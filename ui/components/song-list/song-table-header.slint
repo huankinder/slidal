@@ -44,8 +44,11 @@ export component SongTableHeader inherits Rectangle {
 
     if ThemeInspector.opened: InspectPart {
         active-state: root.theme-state;
-        width: 100%; height: 100%; selector: ".track-header";
-        detail: Appearance.details(".track-header", root.theme-state, root.theme-parent); hidden-parts: root.hidden-parts;
+        width: 100%;
+        height: 100%;
+        selector: ".track-header";
+        detail: Appearance.details(".track-header", root.theme-state, root.theme-parent);
+        hidden-parts: root.hidden-parts;
     }
 
     HorizontalLayout {
@@ -62,18 +65,24 @@ export component SongTableHeader inherits Rectangle {
             if slot.id == TrackColumn.number: SongHeaderCell {
                 theme-parent: root.theme-context;
                 theme-target: ".track-header > .number";
-                heading-size: root.heading-size; heading-weight: root.heading-weight;
-                heading-ink: root.heading-ink; active-ink: root.active-ink;
+                heading-size: root.heading-size;
+                heading-weight: root.heading-weight;
+                heading-ink: root.heading-ink;
+                active-ink: root.active-ink;
                 hidden-parts: root.hidden-parts;
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 text: "#";
                 centered: true;
                 sortable: root.sortable;
-                clicked => { root.request-sort(SongSort.none); }
+                clicked => {
+                    root.request-sort(SongSort.none);
+                }
             }
 
             if slot.id == TrackColumn.cover: Rectangle {
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 accessible-role: none;
             }
 
@@ -81,70 +90,93 @@ export component SongTableHeader inherits Rectangle {
             if slot.id == TrackColumn.title: SongHeaderCell {
                 theme-parent: root.theme-context;
                 theme-target: ".track-header > .title";
-                heading-size: root.heading-size; heading-weight: root.heading-weight;
-                heading-ink: root.heading-ink; active-ink: root.active-ink;
+                heading-size: root.heading-size;
+                heading-weight: root.heading-weight;
+                heading-ink: root.heading-ink;
+                active-ink: root.active-ink;
                 hidden-parts: root.hidden-parts;
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 text: @tr("Title");
                 sortable: root.sortable;
                 active: root.sort-column == SongSort.title;
                 ascending: root.sort-ascending;
-                clicked => { root.request-sort(SongSort.title); }
+                clicked => {
+                    root.request-sort(SongSort.title);
+                }
             }
 
             // @theme .track-header > .artists
             if slot.id == TrackColumn.artists: SongHeaderCell {
                 theme-parent: root.theme-context;
                 theme-target: ".track-header > .artists";
-                heading-size: root.heading-size; heading-weight: root.heading-weight;
-                heading-ink: root.heading-ink; active-ink: root.active-ink;
+                heading-size: root.heading-size;
+                heading-weight: root.heading-weight;
+                heading-ink: root.heading-ink;
+                active-ink: root.active-ink;
                 hidden-parts: root.hidden-parts;
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 text: @tr("Artist");
                 sortable: root.sortable;
                 active: root.sort-column == SongSort.artist;
                 ascending: root.sort-ascending;
-                clicked => { root.request-sort(SongSort.artist); }
+                clicked => {
+                    root.request-sort(SongSort.artist);
+                }
             }
 
             // @theme .track-header > .album
             if slot.id == TrackColumn.album: SongHeaderCell {
                 theme-parent: root.theme-context;
                 theme-target: ".track-header > .album";
-                heading-size: root.heading-size; heading-weight: root.heading-weight;
-                heading-ink: root.heading-ink; active-ink: root.active-ink;
+                heading-size: root.heading-size;
+                heading-weight: root.heading-weight;
+                heading-ink: root.heading-ink;
+                active-ink: root.active-ink;
                 hidden-parts: root.hidden-parts;
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 text: @tr("Album");
                 sortable: root.sortable;
                 active: root.sort-column == SongSort.album;
                 ascending: root.sort-ascending;
-                clicked => { root.request-sort(SongSort.album); }
+                clicked => {
+                    root.request-sort(SongSort.album);
+                }
             }
 
             // @theme .track-header > .date-added
             if slot.id == TrackColumn.date-added: SongHeaderCell {
                 theme-parent: root.theme-context;
                 theme-target: ".track-header > .date-added";
-                heading-size: root.heading-size; heading-weight: root.heading-weight;
-                heading-ink: root.heading-ink; active-ink: root.active-ink;
+                heading-size: root.heading-size;
+                heading-weight: root.heading-weight;
+                heading-ink: root.heading-ink;
+                active-ink: root.active-ink;
                 hidden-parts: root.hidden-parts;
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 text: @tr("Date added");
                 sortable: root.sortable;
                 active: root.sort-column == SongSort.date-added;
                 ascending: root.sort-ascending;
-                clicked => { root.request-sort(SongSort.date-added); }
+                clicked => {
+                    root.request-sort(SongSort.date-added);
+                }
             }
 
             // @theme .track-header > .duration
             if slot.id == TrackColumn.duration: SongHeaderCell {
                 theme-parent: root.theme-context;
                 theme-target: ".track-header > .duration";
-                heading-size: root.heading-size; heading-weight: root.heading-weight;
-                heading-ink: root.heading-ink; active-ink: root.active-ink;
+                heading-size: root.heading-size;
+                heading-weight: root.heading-weight;
+                heading-ink: root.heading-ink;
+                active-ink: root.active-ink;
                 hidden-parts: root.hidden-parts;
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 icon-commands: Icons.clock;
                 icon-viewbox: 640;
                 right-aligned: true;
@@ -152,11 +184,14 @@ export component SongTableHeader inherits Rectangle {
                 sortable: root.sortable;
                 active: root.sort-column == SongSort.duration;
                 ascending: root.sort-ascending;
-                clicked => { root.request-sort(SongSort.duration); }
+                clicked => {
+                    root.request-sort(SongSort.duration);
+                }
             }
 
             if slot.id == TrackColumn.bpm: Text {
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 text: @tr("BPM");
                 font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
                 font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
@@ -167,7 +202,8 @@ export component SongTableHeader inherits Rectangle {
             }
 
             if slot.id == TrackColumn.musical-key: Text {
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 text: root.key-label;
                 font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
                 font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
@@ -178,11 +214,13 @@ export component SongTableHeader inherits Rectangle {
             }
 
             if slot.id == TrackColumn.favorite: Rectangle {
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
             }
 
             if slot.id == TrackColumn.more: Rectangle {
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
             }
         }
     }

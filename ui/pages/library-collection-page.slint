@@ -18,13 +18,18 @@ import { PopupPanel } from "../components/primitives/popup-panel.slint";
 // @theme .library-collection-page
 export component LibraryCollectionPage inherits PageSurface {
     private property <int> scope-more-wrap: Style.scope(root.theme-context, ".library-collection-page > .more-wrap", root.theme-state);
-    private property <int> scope-folder-more-popup: Style.scope(root.scope-more-wrap, ".library-collection-page > .more-wrap > .folder-more-popup", root.theme-state);
-    private property <int> scope-folder-more-layout: Style.scope(root.scope-folder-more-popup, ".library-collection-page > .more-wrap > .folder-more-popup > .folder-more-layout", root.theme-state);
+    private property <int> scope-folder-more-popup: Style.scope(root.scope-more-wrap, ".library-collection-page > .more-wrap > .folder-more-popup",
+        root.theme-state);
+    private property <int> scope-folder-more-layout: Style.scope(root.scope-folder-more-popup, ".library-collection-page > .more-wrap > .folder-more-popup > .folder-more-layout",
+        root.theme-state);
     private property <int> scope-create-wrap: Style.scope(root.theme-context, ".library-collection-page > .create-wrap", root.theme-state);
-    private property <int> scope-create-popup: Style.scope(root.scope-create-wrap, ".library-collection-page > .create-wrap > .create-popup", root.theme-state);
-    private property <int> scope-create-menu-layout: Style.scope(root.scope-create-popup, ".library-collection-page > .create-wrap > .create-popup > .create-menu-layout", root.theme-state);
+    private property <int> scope-create-popup: Style.scope(root.scope-create-wrap, ".library-collection-page > .create-wrap > .create-popup",
+        root.theme-state);
+    private property <int> scope-create-menu-layout: Style.scope(root.scope-create-popup, ".library-collection-page > .create-wrap > .create-popup > .create-menu-layout",
+        root.theme-state);
     private property <int> scope-sort-popup: Style.scope(root.theme-context, ".library-collection-page > .sort-popup", root.theme-state);
-    private property <int> scope-sort-menu-layout: Style.scope(root.scope-sort-popup, ".library-collection-page > .sort-popup > .sort-menu-layout", root.theme-state);
+    private property <int> scope-sort-menu-layout: Style.scope(root.scope-sort-popup, ".library-collection-page > .sort-popup > .sort-menu-layout",
+        root.theme-state);
     theme-target: ".library-collection-page";
     in property <string> page-title;
     in property <[MediaCardRef]> cards;
@@ -154,8 +159,10 @@ export component LibraryCollectionPage inherits PageSurface {
                     close-policy: PopupClosePolicy.close-on-click-outside;
                     x: more-wrap.width - self.width;
                     y: more-wrap.height + Theme.spacing-xs;
-                    width: Style.metric(".library-collection-page > .more-wrap > .folder-more-popup", "width", 0, root.scope-more-wrap, Theme.menu-width);
-                    height: Style.metric(".library-collection-page > .more-wrap > .folder-more-popup", "height", 0, root.scope-more-wrap, folder-more-layout.preferred-height);
+                    width: Style.metric(".library-collection-page > .more-wrap > .folder-more-popup", "width",
+                        0, root.scope-more-wrap, Theme.menu-width);
+                    height: Style.metric(".library-collection-page > .more-wrap > .folder-more-popup", "height",
+                        0, root.scope-more-wrap, folder-more-layout.preferred-height);
 
                     PopupPanel {
                         theme-parent: root.scope-folder-more-popup;
@@ -164,9 +171,12 @@ export component LibraryCollectionPage inherits PageSurface {
 
                         // @theme .library-collection-page > .more-wrap > .folder-more-popup > .folder-more-layout
                         folder-more-layout := VerticalLayout {
-                            alignment: Style.justify(".library-collection-page > .more-wrap > .folder-more-popup > .folder-more-layout", "justify-content", 0, root.scope-folder-more-popup, LayoutAlignment.stretch);
-                            padding: Style.metric(".library-collection-page > .more-wrap > .folder-more-popup > .folder-more-layout", "padding", 0, root.scope-folder-more-popup, Theme.spacing-sm);
-                            spacing: Style.metric(".library-collection-page > .more-wrap > .folder-more-popup > .folder-more-layout", "gap", 0, root.scope-folder-more-popup, Theme.spacing-xs);
+                            alignment: Style.justify(".library-collection-page > .more-wrap > .folder-more-popup > .folder-more-layout", "justify-content",
+                                0, root.scope-folder-more-popup, LayoutAlignment.stretch);
+                            padding: Style.metric(".library-collection-page > .more-wrap > .folder-more-popup > .folder-more-layout", "padding",
+                                0, root.scope-folder-more-popup, Theme.spacing-sm);
+                            spacing: Style.metric(".library-collection-page > .more-wrap > .folder-more-popup > .folder-more-layout", "gap",
+                                0, root.scope-folder-more-popup, Theme.spacing-xs);
 
                             MenuItem {
                                 theme-parent: root.scope-folder-more-layout;
@@ -227,8 +237,10 @@ export component LibraryCollectionPage inherits PageSurface {
                     close-policy: PopupClosePolicy.close-on-click-outside;
                     x: create-wrap.width - self.width;
                     y: create-wrap.height + Theme.spacing-xs;
-                    width: Style.metric(".library-collection-page > .create-wrap > .create-popup", "width", 0, root.scope-create-wrap, Theme.menu-width);
-                    height: Style.metric(".library-collection-page > .create-wrap > .create-popup", "height", 0, root.scope-create-wrap, create-menu-layout.preferred-height);
+                    width: Style.metric(".library-collection-page > .create-wrap > .create-popup", "width",
+                        0, root.scope-create-wrap, Theme.menu-width);
+                    height: Style.metric(".library-collection-page > .create-wrap > .create-popup", "height",
+                        0, root.scope-create-wrap, create-menu-layout.preferred-height);
 
                     PopupPanel {
                         theme-parent: root.scope-create-popup;
@@ -237,9 +249,12 @@ export component LibraryCollectionPage inherits PageSurface {
 
                         // @theme .library-collection-page > .create-wrap > .create-popup > .create-menu-layout
                         create-menu-layout := VerticalLayout {
-                            alignment: Style.justify(".library-collection-page > .create-wrap > .create-popup > .create-menu-layout", "justify-content", 0, root.scope-create-popup, LayoutAlignment.stretch);
-                            padding: Style.metric(".library-collection-page > .create-wrap > .create-popup > .create-menu-layout", "padding", 0, root.scope-create-popup, Theme.spacing-sm);
-                            spacing: Style.metric(".library-collection-page > .create-wrap > .create-popup > .create-menu-layout", "gap", 0, root.scope-create-popup, Theme.spacing-xs);
+                            alignment: Style.justify(".library-collection-page > .create-wrap > .create-popup > .create-menu-layout", "justify-content",
+                                0, root.scope-create-popup, LayoutAlignment.stretch);
+                            padding: Style.metric(".library-collection-page > .create-wrap > .create-popup > .create-menu-layout", "padding",
+                                0, root.scope-create-popup, Theme.spacing-sm);
+                            spacing: Style.metric(".library-collection-page > .create-wrap > .create-popup > .create-menu-layout", "gap",
+                                0, root.scope-create-popup, Theme.spacing-xs);
 
                             if root.show-create-playlist: MenuItem {
                                 theme-parent: root.scope-create-menu-layout;
@@ -321,9 +336,12 @@ export component LibraryCollectionPage inherits PageSurface {
 
             // @theme .library-collection-page > .sort-popup > .sort-menu-layout
             sort-menu-layout := VerticalLayout {
-                alignment: Style.justify(".library-collection-page > .sort-popup > .sort-menu-layout", "justify-content", 0, root.scope-sort-popup, LayoutAlignment.stretch);
-                padding: Style.metric(".library-collection-page > .sort-popup > .sort-menu-layout", "padding", 0, root.scope-sort-popup, Theme.spacing-sm);
-                spacing: Style.metric(".library-collection-page > .sort-popup > .sort-menu-layout", "gap", 0, root.scope-sort-popup, Theme.spacing-xs);
+                alignment: Style.justify(".library-collection-page > .sort-popup > .sort-menu-layout", "justify-content",
+                    0, root.scope-sort-popup, LayoutAlignment.stretch);
+                padding: Style.metric(".library-collection-page > .sort-popup > .sort-menu-layout", "padding",
+                    0, root.scope-sort-popup, Theme.spacing-sm);
+                spacing: Style.metric(".library-collection-page > .sort-popup > .sort-menu-layout", "gap",
+                    0, root.scope-sort-popup, Theme.spacing-xs);
 
                 for option in root.sort-options: MenuItem {
                     theme-parent: root.scope-sort-menu-layout;

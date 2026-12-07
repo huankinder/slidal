@@ -108,12 +108,14 @@ export component LyricsPanel inherits Rectangle {
             lyric-list := VerticalLayout {
                 spacing: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "gap", 0, root.scope-lyric-scroll, 0px);
                 padding: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding", 0, root.scope-lyric-scroll, 0px);
-                alignment: Style.justify(".lyrics-panel > .lyric-scroll > .lyric-list", "justify-content", 0, root.scope-lyric-scroll, LayoutAlignment.stretch);
+                alignment: Style.justify(".lyrics-panel > .lyric-scroll > .lyric-list", "justify-content",
+                    0, root.scope-lyric-scroll, LayoutAlignment.stretch);
                 y: 0;
                 width: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "width", 0, root.scope-lyric-scroll, parent.width);
                 height: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "height", 0, root.scope-lyric-scroll, self.preferred-height);
                 padding-top: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-top", 0, root.scope-lyric-scroll, Theme.spacing-xl);
-                padding-bottom: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-bottom", 0, root.scope-lyric-scroll, root.bottom-inset);
+                padding-bottom: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-bottom",
+                    0, root.scope-lyric-scroll, root.bottom-inset);
 
                 for line[i] in Lyrics.lines: LyricLineView {
                     theme-parent: root.scope-lyric-list;

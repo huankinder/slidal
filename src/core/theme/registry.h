@@ -12,6 +12,7 @@ struct StateSpec {
     std::string_view name;
     unsigned bit;
 };
+
 std::span<const StateSpec> state_registry();
 unsigned state_bit(std::string_view name);
 std::string state_names(unsigned bits);
@@ -27,23 +28,34 @@ enum class Property {
 };
 
 struct PropertySpec {
-    std::string_view name, syntax, binding;
+    std::string_view name;
+    std::string_view syntax;
+    std::string_view binding;
     Property kind;
     bool contextual;
     unsigned states;
 };
 
-enum class ChildState { Owner,
-                        Independent,
-                        Base };
+enum class ChildState {
+    Owner,
+    Independent,
+    Base
+};
+
 struct ChildSpec {
     std::string_view selector;
     ChildState state;
 };
 
 struct TargetSpec {
-    std::string_view selector, status, source, access, pending, base;
-    unsigned states, preview;
+    std::string_view selector;
+    std::string_view status;
+    std::string_view source;
+    std::string_view access;
+    std::string_view pending;
+    std::string_view base;
+    unsigned states;
+    unsigned preview;
     std::span<const PropertySpec> properties;
     std::span<const ChildSpec> children;
     const PropertySpec *property(std::string_view name) const;

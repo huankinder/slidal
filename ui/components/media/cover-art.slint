@@ -38,7 +38,8 @@ export component CoverArt inherits Rectangle {
         : root.icon != "" ? 16 : 640;
 
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, root.bordered ? 1px : 0px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.highlighted ? Theme.border : Theme.border-subtle);
+    border-color: Style.ink(root.theme-target, "border-color",
+        root.theme-state, root.theme-parent, root.highlighted ? Theme.border : Theme.border-subtle);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, root.round ? self.width / 2 : root.radius);
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, Theme.card-bg);
     clip: true;
@@ -64,7 +65,8 @@ export component CoverArt inherits Rectangle {
     }
     if ThemeInspector.opened: InspectPart {
         active-state: root.theme-state;
-        selector: root.theme-target; identity: root.inspection-id;
+        selector: root.theme-target;
+        identity: root.inspection-id;
         detail: Appearance.details(root.theme-target, root.theme-state, root.theme-parent);
     }
 }

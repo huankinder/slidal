@@ -24,9 +24,10 @@ std::string trim(std::string_view s)
 class Parser
 {
   public:
-    Parser(std::string text, const std::filesystem::path &file, unsigned layer,
-           std::vector<Declaration> &rules)
-        : text_(std::move(text)), file_(file), layer_(layer), rules_(rules) {}
+    Parser(std::string text, const std::filesystem::path &file, unsigned layer, std::vector<Declaration> &rules)
+        : text_(std::move(text)), file_(file), layer_(layer), rules_(rules)
+    {
+    }
 
     void parse()
     {
@@ -58,12 +59,19 @@ class Parser
         auto line = std::count(prefix.begin(), prefix.end(), '\n') + 1;
         return {size_t(line), offset - prefix.rfind('\n')};
     }
+
     [[noreturn]] void fail(size_t offset, std::string_view message) const
     {
         auto [line, col] = position(offset);
-        throw std::runtime_error(file_.string() + ":" + std::to_string(line) + ":" + std::to_string(col) + " " + std::string(message));
+        throw std::runtime_error(file_.string() + ":" + std::to_string(line) + ":" + std::to_string(col) + " " +
+                                 std::string(message));
     }
-    void space() { cursor_ = std::min(text_.find_first_not_of(" \r\n\t", cursor_), text_.size()); }
+
+    void space()
+    {
+        cursor_ = std::min(text_.find_first_not_of(" \r\n\t", cursor_), text_.size());
+    }
+
     std::string read_until(char delimiter)
     {
         auto start = cursor_;
@@ -73,6 +81,7 @@ class Parser
         cursor_ = end + 1;
         return trim(std::string_view(text_).substr(start, end - start));
     }
+
     void block(float max_width, bool nested)
     {
         static const std::regex media(R"(@media\s*\(\s*max-width\s*:\s*([0-9]+(?:\.[0-9]+)?)px\s*\))");
@@ -125,7 +134,8 @@ class Parser
                 if (value.empty())
                     fail(cursor_, "expected a value");
                 auto [line, col] = position(offset);
-                rules_.push_back({matched.target.selector, matched.states, max_width, layer_, spec->kind, property, value, selector, file_, line, col});
+                rules_.push_back({matched.target.selector, matched.states, max_width, layer_, spec->kind, property,
+                                  value, selector, file_, line, col});
                 if (property == "padding") {
                     for (auto side : {"padding-left", "padding-right", "padding-top", "padding-bottom"}) {
                         const auto *edge = matched.target.property(side);
@@ -138,6 +148,7 @@ class Parser
             }
         }
     }
+
     std::string text_;
     const std::filesystem::path &file_;
     unsigned layer_;
@@ -170,8 +181,7 @@ auto rank(const Declaration &d, const std::map<Target, int> &parts)
     return std::tuple{d.layer, parts.at(d.target), std::popcount(d.states)};
 }
 
-template <typename Lookup>
-Value substitute(const Declaration &declaration, Lookup lookup)
+template <typename Lookup> Value substitute(const Declaration &declaration, Lookup lookup)
 {
     Value value{declaration.value, &declaration, {}};
     while (value.text.starts_with("var(") && value.text.ends_with(')')) {
@@ -198,10 +208,12 @@ std::string Declaration::location() const
 {
     return file.string() + ":" + std::to_string(line) + ":" + std::to_string(column);
 }
+
 void Stylesheet::append(std::string text, const std::filesystem::path &file, unsigned layer)
 {
     Parser(std::move(text), file, layer, rules_).parse();
 }
+
 std::vector<float> Stylesheet::breakpoints() const
 {
     std::set<float> widths;
@@ -211,6 +223,7 @@ std::vector<float> Stylesheet::breakpoints() const
     widths.insert(std::numeric_limits<float>::infinity());
     return {widths.begin(), widths.end()};
 }
+
 unsigned Stylesheet::relevant_states(Target target) const
 {
     const auto parts = ancestry(target);
@@ -226,7 +239,8 @@ Properties Stylesheet::variables(Target target, unsigned states, float width, co
     const auto parts = ancestry(target);
     std::map<std::string, const Declaration *> local;
     for (const auto &d : rules_) {
-        if (d.kind != Property::Variable || !parts.contains(d.target) || (d.states & states) != d.states || width > d.max_width)
+        if (d.kind != Property::Variable || !parts.contains(d.target) || (d.states & states) != d.states ||
+            width > d.max_width)
             continue;
         auto &winner = local[d.property];
         if (!winner || rank(*winner, parts) <= rank(d, parts))
@@ -277,6 +291,7 @@ Properties Stylesheet::resolve_in(Target target, unsigned states, float width, c
     }
     return result;
 }
+
 const Declaration *Stylesheet::specified(Target target, std::string_view property, unsigned states, float width) const
 {
     const auto parts = ancestry(target);

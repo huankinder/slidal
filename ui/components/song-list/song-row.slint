@@ -102,7 +102,8 @@ export component SongRow inherits Clickable {
             max-width: slot.fixed-width >= 0px ? slot.fixed-width : root.width;
             horizontal-stretch: slot.stretch;
             if slot.id == TrackColumn.number: Rectangle {
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
 
                 // @theme .track-row > .play-icon | states=hover,selected,current,focus,pressed,disabled preview=hover,selected
                 play-icon := Path {
@@ -114,7 +115,8 @@ export component SongRow inherits Clickable {
                     viewbox-width: 640;
                     viewbox-height: 640;
                     commands: root.is-current && root.is-playing ? Icons.pause : Icons.play;
-                    fill: Style.paint(".track-row > .play-icon", "icon-fill", root.theme-state, root.theme-context, root.is-current ? Theme.accent : Theme.text-primary);
+                    fill: Style.paint(".track-row > .play-icon", "icon-fill",
+                        root.theme-state, root.theme-context, root.is-current ? Theme.accent : Theme.text-primary);
                 }
 
                 // @theme .track-row > .number | states=hover,selected,current,focus,pressed,disabled
@@ -126,30 +128,41 @@ export component SongRow inherits Clickable {
                     font-family: Style.family(".track-row > .number", "font-family", root.theme-state, root.theme-context, Theme.font-mono);
                     font-size: Style.size(".track-row > .number", "font-size", root.theme-state, root.theme-context, Theme.caption-size);
                     color: Style.ink(".track-row > .number", "color", root.theme-state, root.theme-context, Theme.text-tertiary);
-                    horizontal-alignment: Style.text-align(".track-row > .number", "text-align", root.theme-state, root.theme-context, TextHorizontalAlignment.center);
-                    vertical-alignment: Style.vertical-align(".track-row > .number", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
+                    horizontal-alignment: Style.text-align(".track-row > .number", "text-align",
+                        root.theme-state, root.theme-context, TextHorizontalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".track-row > .number", "vertical-alignment",
+                        root.theme-state, root.theme-context, TextVerticalAlignment.center);
                     accessible-role: none;
                     if ThemeInspector.opened: InspectPart {
                         active-state: root.theme-state;
-                        selector: ".track-row > .number"; identity: root.row-key;
+                        selector: ".track-row > .number";
+                        identity: root.row-key;
                         detail: Appearance.resolve(".track-row > .number", root.theme-state, root.theme-context).origin;
                         hidden-parts: root.hidden-parts;
                     }
                 }
                 icon-pick := InspectPart {
                     active-state: root.theme-state;
-                    inspected(instance) => { root.inspected-instance = instance; }
+                    inspected(instance) => {
+                        root.inspected-instance = instance;
+                    }
                     // Entering the glyph area reveals the play action even when the number owns hover.
                     visible: ThemeInspector.opened;
-                    x: play-icon.x; y: play-icon.y; width: play-icon.width; height: play-icon.height;
-                    selector: ".track-row > .play-icon"; identity: root.row-key;
-                    detail: Appearance.details(".track-row > .play-icon", root.theme-state, root.theme-context); hidden-parts: root.hidden-parts;
+                    x: play-icon.x;
+                    y: play-icon.y;
+                    width: play-icon.width;
+                    height: play-icon.height;
+                    selector: ".track-row > .play-icon";
+                    identity: root.row-key;
+                    detail: Appearance.details(".track-row > .play-icon", root.theme-state, root.theme-context);
+                    hidden-parts: root.hidden-parts;
                 }
             }
 
             // @theme .track-row > .cover | states=hover,selected,current,focus,pressed,disabled
             if slot.id == TrackColumn.cover: Rectangle {
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
 
                 CoverArt {
                     theme-parent: root.theme-context;
@@ -168,7 +181,8 @@ export component SongRow inherits Clickable {
             }
 
             if slot.id == TrackColumn.title: HorizontalLayout {
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 spacing: Style.metric(root.theme-target, "title-gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
                 cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
 
@@ -181,19 +195,31 @@ export component SongRow inherits Clickable {
                         horizontal-stretch: 1;
                         // @css font-size
                         font-size: root.title-style.sized ? root.title-style.size : Theme.body-size;
-                        font-weight: Style.weight(".track-row > .title", "font-weight", root.theme-state, root.theme-context, Theme.font-weight-semibold);
+                        font-weight: Style.weight(".track-row > .title", "font-weight",
+                            root.theme-state, root.theme-context, Theme.font-weight-semibold);
                         // @css color
-                        color: root.title-style.colored ? root.title-style.foreground : root.is-current ? Theme.accent : Theme.text-primary;
+                        color: root.title-style.colored
+                            ? root.title-style.foreground
+                            : root.is-current
+                            ? Theme.accent
+                            : Theme.text-primary;
                         overflow: elide;
-                        vertical-alignment: Style.vertical-align(".track-row > .title", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
+                        vertical-alignment: Style.vertical-align(".track-row > .title", "vertical-alignment",
+                            root.theme-state, root.theme-context, TextVerticalAlignment.center);
                         accessible-role: none;
                     }
                     title-pick := InspectPart {
                         active-state: root.theme-state;
-                        inspected(instance) => { root.inspected-instance = instance; }
-                        visible: ThemeInspector.opened; width: 100%; height: 100%;
-                        selector: ".track-row > .title"; identity: root.row-key;
-                        detail: root.title-style.origin; hidden-parts: root.hidden-parts;
+                        inspected(instance) => {
+                            root.inspected-instance = instance;
+                        }
+                        visible: ThemeInspector.opened;
+                        width: 100%;
+                        height: 100%;
+                        selector: ".track-row > .title";
+                        identity: root.row-key;
+                        detail: root.title-style.origin;
+                        hidden-parts: root.hidden-parts;
                     }
                 }
 
@@ -246,15 +272,19 @@ export component SongRow inherits Clickable {
             // @theme .track-row > .artists | states=hover,selected,current,focus,pressed,disabled
             if slot.id == TrackColumn.artists: ArtistLinks {
                 theme-parent: root.theme-context;
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 theme-target: ".track-row > .artists";
                 theme-state: root.theme-state;
                 artists: root.song.track.artists;
 
-                open-artist(artist) => { root.open-artist(artist); }
+                open-artist(artist) => {
+                    root.open-artist(artist);
+                }
                 if ThemeInspector.opened: InspectPart {
                     active-state: root.theme-state;
-                    selector: ".track-row > .artists"; identity: root.row-key;
+                    selector: ".track-row > .artists";
+                    identity: root.row-key;
                     detail: Appearance.resolve(".track-row > .artists", root.theme-state, root.theme-context).origin;
                     hidden-parts: root.hidden-parts;
                 }
@@ -263,7 +293,8 @@ export component SongRow inherits Clickable {
             // @theme .track-row > .album | states=hover,selected,current,focus,pressed,disabled
             if slot.id == TrackColumn.album: LinkText {
                 theme-parent: root.theme-context;
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 theme-target: ".track-row > .album";
                 inspection-id: root.row-key;
                 theme-state: root.theme-state;
@@ -277,15 +308,18 @@ export component SongRow inherits Clickable {
 
             // @theme .track-row > .date-added | states=hover,selected,current,focus,pressed,disabled
             if slot.id == TrackColumn.date-added: Text {
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 text: root.song.date-added;
                 font-size: Style.size(".track-row > .date-added", "font-size", root.theme-state, root.theme-context, Theme.caption-size);
                 color: Style.ink(".track-row > .date-added", "color", root.theme-state, root.theme-context, Theme.text-tertiary);
-                vertical-alignment: Style.vertical-align(".track-row > .date-added", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
+                vertical-alignment: Style.vertical-align(".track-row > .date-added", "vertical-alignment",
+                    root.theme-state, root.theme-context, TextVerticalAlignment.center);
                 overflow: elide;
                 if ThemeInspector.opened: InspectPart {
                     active-state: root.theme-state;
-                    selector: ".track-row > .date-added"; identity: root.row-key;
+                    selector: ".track-row > .date-added";
+                    identity: root.row-key;
                     detail: Appearance.resolve(".track-row > .date-added", root.theme-state, root.theme-context).origin;
                     hidden-parts: root.hidden-parts;
                 }
@@ -293,17 +327,21 @@ export component SongRow inherits Clickable {
 
             // @theme .track-row > .duration | states=hover,selected,current,focus,pressed,disabled
             if slot.id == TrackColumn.duration: Text {
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 text: Format.track-duration(root.song.track.duration);
                 font-family: Style.family(".track-row > .duration", "font-family", root.theme-state, root.theme-context, Theme.font-mono);
                 font-size: Style.size(".track-row > .duration", "font-size", root.theme-state, root.theme-context, Theme.caption-size);
                 color: Style.ink(".track-row > .duration", "color", root.theme-state, root.theme-context, Theme.text-tertiary);
-                horizontal-alignment: Style.text-align(".track-row > .duration", "text-align", root.theme-state, root.theme-context, TextHorizontalAlignment.right);
-                vertical-alignment: Style.vertical-align(".track-row > .duration", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
+                horizontal-alignment: Style.text-align(".track-row > .duration", "text-align",
+                    root.theme-state, root.theme-context, TextHorizontalAlignment.right);
+                vertical-alignment: Style.vertical-align(".track-row > .duration", "vertical-alignment",
+                    root.theme-state, root.theme-context, TextVerticalAlignment.center);
                 accessible-role: none;
                 if ThemeInspector.opened: InspectPart {
                     active-state: root.theme-state;
-                    selector: ".track-row > .duration"; identity: root.row-key;
+                    selector: ".track-row > .duration";
+                    identity: root.row-key;
                     detail: Appearance.resolve(".track-row > .duration", root.theme-state, root.theme-context).origin;
                     hidden-parts: root.hidden-parts;
                 }
@@ -311,17 +349,21 @@ export component SongRow inherits Clickable {
 
             // @theme .track-row > .bpm | states=hover,selected,current,focus,pressed,disabled
             if slot.id == TrackColumn.bpm: Text {
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 text: root.song.track.bpm > 0 ? "\{root.song.track.bpm}" : @tr("N/A");
                 font-family: Style.family(".track-row > .bpm", "font-family", root.theme-state, root.theme-context, Theme.font-mono);
                 font-size: Style.size(".track-row > .bpm", "font-size", root.theme-state, root.theme-context, Theme.caption-size);
                 color: Style.ink(".track-row > .bpm", "color", root.theme-state, root.theme-context, Theme.text-tertiary);
-                horizontal-alignment: Style.text-align(".track-row > .bpm", "text-align", root.theme-state, root.theme-context, TextHorizontalAlignment.center);
-                vertical-alignment: Style.vertical-align(".track-row > .bpm", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
+                horizontal-alignment: Style.text-align(".track-row > .bpm", "text-align",
+                    root.theme-state, root.theme-context, TextHorizontalAlignment.center);
+                vertical-alignment: Style.vertical-align(".track-row > .bpm", "vertical-alignment",
+                    root.theme-state, root.theme-context, TextVerticalAlignment.center);
                 accessible-role: none;
                 if ThemeInspector.opened: InspectPart {
                     active-state: root.theme-state;
-                    selector: ".track-row > .bpm"; identity: root.row-key;
+                    selector: ".track-row > .bpm";
+                    identity: root.row-key;
                     detail: Appearance.resolve(".track-row > .bpm", root.theme-state, root.theme-context).origin;
                     hidden-parts: root.hidden-parts;
                 }
@@ -329,24 +371,31 @@ export component SongRow inherits Clickable {
 
             // @theme .track-row > .musical-key | states=hover,selected,current,focus,pressed,disabled
             if slot.id == TrackColumn.musical-key: Text {
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
                 text: root.key-label != "" ? root.key-label : @tr("N/A");
                 font-family: Style.family(".track-row > .musical-key", "font-family", root.theme-state, root.theme-context, Theme.font-mono);
                 font-size: Style.size(".track-row > .musical-key", "font-size", root.theme-state, root.theme-context, Theme.caption-size);
-                color: Style.ink(".track-row > .musical-key", "color", root.theme-state, root.theme-context, root.key-label != "" ? Theme.musical-key-colors[root.song.track.key-color-index] : Theme.text-tertiary);
-                horizontal-alignment: Style.text-align(".track-row > .musical-key", "text-align", root.theme-state, root.theme-context, TextHorizontalAlignment.center);
-                vertical-alignment: Style.vertical-align(".track-row > .musical-key", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
+                color: Style.ink(".track-row > .musical-key", "color",
+                    root.theme-state, root.theme-context,
+                    root.key-label != "" ? Theme.musical-key-colors[root.song.track.key-color-index] : Theme.text-tertiary);
+                horizontal-alignment: Style.text-align(".track-row > .musical-key", "text-align",
+                    root.theme-state, root.theme-context, TextHorizontalAlignment.center);
+                vertical-alignment: Style.vertical-align(".track-row > .musical-key", "vertical-alignment",
+                    root.theme-state, root.theme-context, TextVerticalAlignment.center);
                 accessible-role: none;
                 if ThemeInspector.opened: InspectPart {
                     active-state: root.theme-state;
-                    selector: ".track-row > .musical-key"; identity: root.row-key;
+                    selector: ".track-row > .musical-key";
+                    identity: root.row-key;
                     detail: Appearance.resolve(".track-row > .musical-key", root.theme-state, root.theme-context).origin;
                     hidden-parts: root.hidden-parts;
                 }
             }
 
             if slot.id == TrackColumn.favorite: Rectangle {
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
 
                 // @theme .track-row > .favorite | states=hover,selected,current,focus,pressed,disabled
                 favorite-button := IconButton {
@@ -359,17 +408,22 @@ export component SongRow inherits Clickable {
                     compact: true;
                     flat: true;
                     active-color: Style.ink(".track-row > .favorite", "active-color", root.theme-state, root.theme-context, Theme.accent);
-                    idle-color: Style.ink(".track-row > .favorite", "idle-color", root.theme-state, root.theme-context, root.has-hover ? Theme.text-secondary : Theme.text-tertiary);
+                    idle-color: Style.ink(".track-row > .favorite", "idle-color",
+                        root.theme-state, root.theme-context,
+                        root.has-hover ? Theme.text-secondary : Theme.text-tertiary);
                     icon-commands: root.song.is-favorite ? Icons.heart-filled : Icons.heart-outline;
                     icon-viewbox: 640;
                     label: root.song.is-favorite ? @tr("Remove from favorites") : @tr("Add to favorites");
                     is-active: root.song.is-favorite;
-                    clicked => { root.toggle-favorite(); }
+                    clicked => {
+                        root.toggle-favorite();
+                    }
                 }
             }
 
             if slot.id == TrackColumn.more: Rectangle {
-                width: 100%; height: 100%;
+                width: 100%;
+                height: 100%;
 
                 // @theme .track-row > .more | states=hover,selected,current,focus,pressed,disabled
                 IconButton {
@@ -381,7 +435,9 @@ export component SongRow inherits Clickable {
                     height: Style.metric(".track-row > .more", "height", root.theme-state, root.theme-context, parent.height);
                     compact: true;
                     flat: true;
-                    idle-color: Style.ink(".track-row > .more", "idle-color", root.theme-state, root.theme-context, root.has-hover ? Theme.text-secondary : Theme.text-tertiary);
+                    idle-color: Style.ink(".track-row > .more", "idle-color",
+                        root.theme-state, root.theme-context,
+                        root.has-hover ? Theme.text-secondary : Theme.text-tertiary);
                     icon-commands: Icons.more-horizontal;
                     icon-viewbox: 640;
                     label: @tr("Track actions");

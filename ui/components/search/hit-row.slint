@@ -71,7 +71,9 @@ export component HitRow inherits Rectangle {
                 viewbox-width: 640;
                 viewbox-height: 640;
                 commands: Icons.cancel;
-                fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, delete-touch.has-hover ? Theme.text-primary : Theme.text-tertiary);
+                fill: Style.paint(root.theme-target, "icon-fill",
+                    root.theme-state, root.theme-parent,
+                    delete-touch.has-hover ? Theme.text-primary : Theme.text-tertiary);
                 accessible-role: none;
             }
         }

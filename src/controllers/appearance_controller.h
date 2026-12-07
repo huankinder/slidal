@@ -22,31 +22,38 @@ class AppearanceController
         ResolvedAppearance appearance{};
         std::map<std::string, StyleValue, std::less<>> values;
     };
+
     struct ScopedStyle {
         int scope;
         ComputedStyle style;
     };
+
     struct Styles {
         std::map<std::string_view, unsigned> relevant;
         std::map<std::tuple<std::string_view, int, unsigned>, ScopedStyle> entries;
         const ScopedStyle *lookup(std::string_view role, int parent, unsigned state) const;
     };
+
     using Path = std::filesystem::path;
     using Stamp = std::pair<std::filesystem::file_time_type, std::uintmax_t>;
     using Files = std::map<Path, Stamp>;
     using CompiledStyles = std::map<float, Styles>;
     using Images = std::map<Path, slint::Image>;
+
     struct FileTheme {
         theme::Stylesheet sheet;
         CompiledStyles styles;
         Images images;
         Path editor_directory;
     };
+
     struct Preview {
         std::string rule;
         CompiledStyles styles;
     };
-    static CompiledStyles compile(const theme::Stylesheet &sheet, const std::function<slint::Image(const Path &)> &load_image);
+
+    static CompiledStyles compile(const theme::Stylesheet &sheet,
+                                  const std::function<slint::Image(const Path &)> &load_image);
     static slint::Image load_image(const Path &path, Images &images, Files &dependencies);
     CompiledStyles compile_preview(const std::string &rule, Files &dependencies) const;
     std::string preview_rule(std::string_view role, unsigned states, std::string_view property, std::string_view value);
@@ -59,7 +66,8 @@ class AppearanceController
 
     slint::ComponentHandle<AppWindow> window_;
     Path directory_;
-    Files watched_, active_;
+    Files watched_;
+    Files active_;
     FileTheme files_;
     std::optional<Preview> preview_;
     Files preview_dependencies_;

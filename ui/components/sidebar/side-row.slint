@@ -24,7 +24,13 @@ export component SideRow inherits SideClickable {
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.has-focus ? Theme.accent-dim : transparent);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.is-selected ? Theme.selected-bg : (root.is-pressed ? Theme.selected-bg : (root.has-hover ? Theme.hover-bg : transparent)));
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.is-selected
+        ? Theme.selected-bg
+        : (root.is-pressed
+        ? Theme.selected-bg
+        : (root.has-hover
+        ? Theme.hover-bg
+        : transparent)));
     animate background { duration: Theme.duration-fast; }
     clip: true;
 
@@ -41,7 +47,8 @@ export component SideRow inherits SideClickable {
         padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-sm);
         padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
         spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
-        alignment: Style.justify(root.theme-target, "justify-content", root.theme-state, root.theme-parent, root.compact ? LayoutAlignment.center : LayoutAlignment.stretch);
+        alignment: Style.justify(root.theme-target, "justify-content",
+            root.theme-state, root.theme-parent, root.compact ? LayoutAlignment.center : LayoutAlignment.stretch);
 
         if root.icon-commands != "" : Rectangle {
             width: Theme.icon-sm;
@@ -52,7 +59,8 @@ export component SideRow inherits SideClickable {
                 viewbox-width: root.icon-viewbox;
                 viewbox-height: root.icon-viewbox;
                 commands: root.icon-commands;
-                fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, root.is-selected ? Theme.text-primary : Theme.text-secondary);
+                fill: Style.paint(root.theme-target, "icon-fill",
+                    root.theme-state, root.theme-parent, root.is-selected ? Theme.text-primary : Theme.text-secondary);
             }
         }
 
@@ -64,9 +72,11 @@ export component SideRow inherits SideClickable {
             text: root.title;
             font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
             font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-medium);
-            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, root.is-selected ? Theme.text-primary : Theme.text-secondary);
+            color: Style.ink(root.theme-target, "color",
+                root.theme-state, root.theme-parent, root.is-selected ? Theme.text-primary : Theme.text-secondary);
             overflow: elide;
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", root.theme-state, root.theme-parent, TextVerticalAlignment.center);
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",
+                root.theme-state, root.theme-parent, TextVerticalAlignment.center);
             horizontal-stretch: 1;
             accessible-role: none;
         }

@@ -47,7 +47,8 @@ component MusicTabButton inherits Rectangle {
         y: (parent.height - self.height) / 2;
         text: root.label;
         font-size: Style.size(".music-page > .music-tab-button > .label-text", "font-size", root.theme-state, root.theme-context, Theme.body-size);
-        font-weight: Style.weight(".music-page > .music-tab-button > .label-text", "font-weight", root.theme-state, root.theme-context, Theme.font-weight-semibold);
+        font-weight: Style.weight(".music-page > .music-tab-button > .label-text", "font-weight",
+            root.theme-state, root.theme-context, Theme.font-weight-semibold);
         color: Style.ink(".music-page > .music-tab-button > .label-text", "color", root.theme-state, root.theme-context, MusicView.tab == root.tab || touch.has-hover
             ? Theme.text-primary
             : Theme.text-secondary);

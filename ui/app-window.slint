@@ -280,7 +280,10 @@ export component AppWindow inherits InspectorWindow {
     private property <bool> audio-output-from-settings: false;
     private property <duration> lyrics-anim-duration: root.live-resize ? 0ms : Theme.duration-normal;
 
-    init => { Appearance.window-width = root.width; Layout.page-bottom-inset = root.page-bottom-inset; }
+    init => {
+        Appearance.window-width = root.width;
+        Layout.page-bottom-inset = root.page-bottom-inset;
+    }
     changed page-bottom-inset => { Layout.page-bottom-inset = root.page-bottom-inset; }
 
     // Disarm parks the incoming page active-but-hidden for this dwell so the
@@ -422,7 +425,8 @@ export component AppWindow inherits InspectorWindow {
                     width: Style.metric(".app-window > .shell-row > .pages-host", "width", 0, root.scope-shell-row, shell-row.width - sidebar.width);
                     visible: !root.lyrics-shown || lyrics-panel.x > sidebar.width;
                     background: Style.paint(".app-window > .shell-row > .pages-host", "background", 0, root.scope-shell-row, Theme.page-bg);
-                    border-top-left-radius: Style.metric(".app-window > .shell-row > .pages-host", "border-top-left-radius", 0, root.scope-shell-row, Theme.radius-xl);
+                    border-top-left-radius: Style.metric(".app-window > .shell-row > .pages-host", "border-top-left-radius",
+                        0, root.scope-shell-row, Theme.radius-xl);
                     clip: true;
                     accessible-role: main;
 
@@ -491,7 +495,9 @@ export component AppWindow inherits InspectorWindow {
                     }
 
                     ActivityPage {
-                        theme-parent: root.scope-pages-host; page: NavPage.feed; }
+                        theme-parent: root.scope-pages-host;
+                        page: NavPage.feed;
+                    }
 
                     // @theme .app-window > .shell-row > .pages-host > .radio-page
                     radio-page := RadioPage {
@@ -770,7 +776,8 @@ export component AppWindow inherits InspectorWindow {
                     y: root.video-mode && Player.video-chrome-hidden
                         ? shell-row.height + 40px
                         : shell-row.height - self.height - root.dock-margin;
-                    opacity: Style.opacity(".app-window > .shell-row > .dock", "opacity", 0, root.scope-shell-row, root.video-mode && Player.video-chrome-hidden ? 0.0 : 1.0);
+                    opacity: Style.opacity(".app-window > .shell-row > .dock", "opacity",
+                        0, root.scope-shell-row, root.video-mode && Player.video-chrome-hidden ? 0.0 : 1.0);
                     animate y {
                         duration: Theme.duration-normal;
                         enabled: root.video-mode && !root.live-resize;
@@ -880,17 +887,20 @@ export component AppWindow inherits InspectorWindow {
     // @theme .app-window > .playlist-editor-dialog
     playlist-editor-dialog := PlaylistEditorDialog {
         theme-parent: root.theme-context;
-        theme-target: ".app-window > .playlist-editor-dialog"; }
+        theme-target: ".app-window > .playlist-editor-dialog";
+    }
 
     // @theme .app-window > .folder-editor-dialog
     folder-editor-dialog := FolderEditorDialog {
         theme-parent: root.theme-context;
-        theme-target: ".app-window > .folder-editor-dialog"; }
+        theme-target: ".app-window > .folder-editor-dialog";
+    }
 
     // @theme .app-window > .playlist-picker-dialog
     playlist-picker-dialog := PlaylistPickerDialog {
         theme-parent: root.theme-context;
-        theme-target: ".app-window > .playlist-picker-dialog"; }
+        theme-target: ".app-window > .playlist-picker-dialog";
+    }
 
     // @theme .app-window > .folder-picker-dialog
     folder-picker-dialog := FolderPickerDialog {
@@ -909,22 +919,26 @@ export component AppWindow inherits InspectorWindow {
     // @theme .app-window > .collaborators-dialog
     collaborators-dialog := CollaboratorsDialogView {
         theme-parent: root.theme-context;
-        theme-target: ".app-window > .collaborators-dialog"; }
+        theme-target: ".app-window > .collaborators-dialog";
+    }
 
     // @theme .app-window > .invite-dialog
     invite-dialog := InviteDialogView {
         theme-parent: root.theme-context;
-        theme-target: ".app-window > .invite-dialog"; }
+        theme-target: ".app-window > .invite-dialog";
+    }
 
     // @theme .app-window > .join-playlist-dialog
     join-playlist-dialog := JoinPlaylistDialogView {
         theme-parent: root.theme-context;
-        theme-target: ".app-window > .join-playlist-dialog"; }
+        theme-target: ".app-window > .join-playlist-dialog";
+    }
 
     // @theme .app-window > .confirm-dialog-view
     confirm-dialog-view := ConfirmDialogView {
         theme-parent: root.theme-context;
-        theme-target: ".app-window > .confirm-dialog-view"; }
+        theme-target: ".app-window > .confirm-dialog-view";
+    }
 
     // @theme .app-window > .audio-output-dialog
     audio-output-dialog := AudioOutputDialog {

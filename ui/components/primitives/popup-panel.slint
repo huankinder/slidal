@@ -16,5 +16,7 @@ export component PopupPanel inherits Rectangle {
     drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, Theme.elevation-md-blur);
     drop-shadow-offset-y: Theme.elevation-md-offset-y;
 
-    ShortcutScope { @children }
+    ShortcutScope {
+        @children
+    }
 }

@@ -26,9 +26,12 @@ import { DetailHeader } from "../components/media/detail-header.slint";
 export component RadioPage inherits PageSurface {
     private property <int> scope-page: Style.scope(root.theme-context, ".radio-page > .page", root.theme-state);
     private property <int> scope-controls: Style.scope(root.scope-page, ".radio-page > .page > .controls", root.theme-state);
-    private property <int> scope-more-menu-wrap: Style.scope(root.scope-controls, ".radio-page > .page > .controls > .more-menu-wrap", root.theme-state);
-    private property <int> scope-more-popup: Style.scope(root.scope-more-menu-wrap, ".radio-page > .page > .controls > .more-menu-wrap > .more-popup", root.theme-state);
-    private property <int> scope-more-menu-layout: Style.scope(root.scope-more-popup, ".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", root.theme-state);
+    private property <int> scope-more-menu-wrap: Style.scope(root.scope-controls, ".radio-page > .page > .controls > .more-menu-wrap",
+        root.theme-state);
+    private property <int> scope-more-popup: Style.scope(root.scope-more-menu-wrap, ".radio-page > .page > .controls > .more-menu-wrap > .more-popup",
+        root.theme-state);
+    private property <int> scope-more-menu-layout: Style.scope(root.scope-more-popup, ".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout",
+        root.theme-state);
     theme-target: ".radio-page";
     callback retry;
 
@@ -73,7 +76,8 @@ export component RadioPage inherits PageSurface {
                     text: root.track-count-text;
                     font-size: Style.size(".radio-page > .page", "font-size", 0, root.theme-context, Theme.small-size);
                     color: Style.ink(".radio-page > .page", "color", 0, root.theme-context, Theme.text-secondary);
-                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment",
+                        0, root.theme-context, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
 
@@ -81,7 +85,8 @@ export component RadioPage inherits PageSurface {
                     text: "·";
                     font-size: Style.size(".radio-page > .page", "font-size", 0, root.theme-context, Theme.small-size);
                     color: Style.ink(".radio-page > .page", "color", 0, root.theme-context, Theme.text-tertiary);
-                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment",
+                        0, root.theme-context, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
 
@@ -90,7 +95,8 @@ export component RadioPage inherits PageSurface {
                     font-family: Style.family(".radio-page > .page", "font-family", 0, root.theme-context, Theme.font-mono);
                     font-size: Style.size(".radio-page > .page", "font-size", 0, root.theme-context, Theme.small-size);
                     color: Style.ink(".radio-page > .page", "color", 0, root.theme-context, Theme.text-secondary);
-                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment",
+                        0, root.theme-context, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
             }
@@ -177,8 +183,10 @@ export component RadioPage inherits PageSurface {
                     close-policy: PopupClosePolicy.close-on-click-outside;
                     x: more-menu-wrap.width - self.width;
                     y: more-menu-wrap.height + Theme.spacing-xs;
-                    width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "width", 0, root.scope-more-menu-wrap, Theme.menu-width);
-                    height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "height", 0, root.scope-more-menu-wrap, more-menu-layout.preferred-height);
+                    width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "width",
+                        0, root.scope-more-menu-wrap, Theme.menu-width);
+                    height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "height",
+                        0, root.scope-more-menu-wrap, more-menu-layout.preferred-height);
 
                     PopupPanel {
                         theme-parent: root.scope-more-popup;
@@ -187,9 +195,12 @@ export component RadioPage inherits PageSurface {
 
                         // @theme .radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout
                         more-menu-layout := VerticalLayout {
-                            alignment: Style.justify(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "justify-content", 0, root.scope-more-popup, LayoutAlignment.stretch);
-                            padding: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "padding", 0, root.scope-more-popup, Theme.spacing-sm);
-                            spacing: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "gap", 0, root.scope-more-popup, Theme.spacing-xs);
+                            alignment: Style.justify(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "justify-content",
+                                0, root.scope-more-popup, LayoutAlignment.stretch);
+                            padding: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "padding",
+                                0, root.scope-more-popup, Theme.spacing-sm);
+                            spacing: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "gap",
+                                0, root.scope-more-popup, Theme.spacing-xs);
 
                             MenuItem {
                                 theme-parent: root.scope-more-menu-layout;

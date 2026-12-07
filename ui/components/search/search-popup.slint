@@ -65,7 +65,8 @@ export component SearchPopup inherits PopupPanel {
                 height: Theme.control-md;
                 padding-left: Style.metric(".search-popup > .scroll > .content", "padding-left", 0, root.scope-scroll, Theme.spacing-sm);
                 padding-right: Style.metric(".search-popup > .scroll > .content", "padding-right", 0, root.scope-scroll, Theme.spacing-sm);
-                cross-axis-alignment: Style.align(".search-popup > .scroll > .content", "align-items", 0, root.scope-scroll, CrossAxisAlignment.center);
+                cross-axis-alignment: Style.align(".search-popup > .scroll > .content", "align-items",
+                    0, root.scope-scroll, CrossAxisAlignment.center);
 
                 Text {
                     text: @tr("Searching...");
@@ -77,7 +78,8 @@ export component SearchPopup inherits PopupPanel {
 
             if SearchView.error != "" : HorizontalLayout {
                 padding: Style.metric(".search-popup > .scroll > .content", "padding", 0, root.scope-scroll, Theme.spacing-sm);
-                cross-axis-alignment: Style.align(".search-popup > .scroll > .content", "align-items", 0, root.scope-scroll, CrossAxisAlignment.center);
+                cross-axis-alignment: Style.align(".search-popup > .scroll > .content", "align-items",
+                    0, root.scope-scroll, CrossAxisAlignment.center);
 
                 Text {
                     text: SearchView.error;
@@ -94,7 +96,8 @@ export component SearchPopup inherits PopupPanel {
                 height: Theme.control-md;
                 padding-left: Style.metric(".search-popup > .scroll > .content", "padding-left", 0, root.scope-scroll, Theme.spacing-sm);
                 padding-right: Style.metric(".search-popup > .scroll > .content", "padding-right", 0, root.scope-scroll, Theme.spacing-sm);
-                cross-axis-alignment: Style.align(".search-popup > .scroll > .content", "align-items", 0, root.scope-scroll, CrossAxisAlignment.center);
+                cross-axis-alignment: Style.align(".search-popup > .scroll > .content", "align-items",
+                    0, root.scope-scroll, CrossAxisAlignment.center);
 
                 Text {
                     text: @tr("No results");
@@ -111,7 +114,8 @@ export component SearchPopup inherits PopupPanel {
                     height: Theme.control-sm;
                     padding-left: Style.metric(".search-popup > .scroll > .content", "padding-left", 0, root.scope-scroll, Theme.spacing-sm);
                     padding-right: Style.metric(".search-popup > .scroll > .content", "padding-right", 0, root.scope-scroll, Theme.spacing-sm);
-                    cross-axis-alignment: Style.align(".search-popup > .scroll > .content", "align-items", 0, root.scope-scroll, CrossAxisAlignment.center);
+                    cross-axis-alignment: Style.align(".search-popup > .scroll > .content", "align-items",
+                        0, root.scope-scroll, CrossAxisAlignment.center);
 
                     Text {
                         text: @tr("Recent searches");
@@ -135,7 +139,8 @@ export component SearchPopup inherits PopupPanel {
                 for recent[index] in SearchView.recents : rec-row := VerticalLayout {
                     spacing: Style.metric(".search-popup > .scroll > .content > .rec-row", "gap", 0, root.scope-content, 0px);
                     padding: Style.metric(".search-popup > .scroll > .content > .rec-row", "padding", 0, root.scope-content, 0px);
-                    alignment: Style.justify(".search-popup > .scroll > .content > .rec-row", "justify-content", 0, root.scope-content, LayoutAlignment.stretch);
+                    alignment: Style.justify(".search-popup > .scroll > .content > .rec-row", "justify-content",
+                        0, root.scope-content, LayoutAlignment.stretch);
                     vertical-stretch: 0;
 
                     if recent.id == "" : HistoryRow {

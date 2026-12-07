@@ -15,7 +15,8 @@ export component TitleBarButton inherits Rectangle {
 
     width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, Theme.control-xl);
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, touch.has-hover ? root.hover-background : transparent);
+    background: Style.paint(root.theme-target, "background",
+        root.theme-state, root.theme-parent, touch.has-hover ? root.hover-background : transparent);
     animate background { duration: Theme.duration-fast; }
 
     accessible-role: button;

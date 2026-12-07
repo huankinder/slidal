@@ -33,8 +33,15 @@ export component SidePlaylistRow inherits SideClickable {
         height: Style.metric(".side-playlist-row > .tile", "height", root.theme-state, root.theme-context, Theme.control-xl);
         border-radius: Style.metric(".side-playlist-row > .tile", "border-radius", root.theme-state, root.theme-context, Theme.radius-m);
         border-width: Style.metric(".side-playlist-row > .tile", "border-width", root.theme-state, root.theme-context, 1px);
-        border-color: Style.ink(".side-playlist-row > .tile", "border-color", root.theme-state, root.theme-context, root.has-focus ? Theme.accent-dim : transparent);
-        background: Style.paint(".side-playlist-row > .tile", "background", root.theme-state, root.theme-context, root.is-selected ? Theme.selected-bg : (root.is-pressed ? Theme.selected-bg : (root.row-hover ? Theme.hover-bg : transparent)));
+        border-color: Style.ink(".side-playlist-row > .tile", "border-color",
+            root.theme-state, root.theme-context, root.has-focus ? Theme.accent-dim : transparent);
+        background: Style.paint(".side-playlist-row > .tile", "background", root.theme-state, root.theme-context, root.is-selected
+            ? Theme.selected-bg
+            : (root.is-pressed
+            ? Theme.selected-bg
+            : (root.row-hover
+            ? Theme.hover-bg
+            : transparent)));
         animate background { duration: Theme.duration-fast; }
         clip: true;
 
@@ -56,7 +63,9 @@ export component SidePlaylistRow inherits SideClickable {
                 padding-top: Style.metric(".side-playlist-row > .tile", "padding-top", root.theme-state, root.theme-context, Theme.spacing-xs);
                 padding-bottom: Style.metric(".side-playlist-row > .tile", "padding-bottom", root.theme-state, root.theme-context, Theme.spacing-xs);
                 spacing: Style.metric(".side-playlist-row > .tile", "gap", root.theme-state, root.theme-context, Theme.spacing-sm);
-                alignment: Style.justify(".side-playlist-row > .tile", "justify-content", root.theme-state, root.theme-context, root.compact ? LayoutAlignment.center : LayoutAlignment.stretch);
+                alignment: Style.justify(".side-playlist-row > .tile", "justify-content",
+                    root.theme-state, root.theme-context,
+                    root.compact ? LayoutAlignment.center : LayoutAlignment.stretch);
 
                 if root.compact: CoverArt {
                     theme-parent: root.scope-tile;
@@ -82,11 +91,16 @@ export component SidePlaylistRow inherits SideClickable {
                     // gets evicted to the next row when hover drops.
                     // @theme .side-playlist-row > .tile > .menu-button
                     menu-button := Rectangle {
-                        background: Style.paint(".side-playlist-row > .tile > .menu-button", "background", root.theme-state, root.scope-tile, transparent);
-                        width: Style.metric(".side-playlist-row > .tile > .menu-button", "width", root.theme-state, root.scope-tile, Theme.control-sm);
-                        height: Style.metric(".side-playlist-row > .tile > .menu-button", "height", root.theme-state, root.scope-tile, Theme.control-sm);
-                        border-radius: Style.metric(".side-playlist-row > .tile > .menu-button", "border-radius", root.theme-state, root.scope-tile, Theme.radius-m);
-                        opacity: Style.opacity(".side-playlist-row > .tile > .menu-button", "opacity", root.theme-state, root.scope-tile, interaction.has-hover ? 1 : 0);
+                        background: Style.paint(".side-playlist-row > .tile > .menu-button", "background",
+                            root.theme-state, root.scope-tile, transparent);
+                        width: Style.metric(".side-playlist-row > .tile > .menu-button", "width",
+                            root.theme-state, root.scope-tile, Theme.control-sm);
+                        height: Style.metric(".side-playlist-row > .tile > .menu-button", "height",
+                            root.theme-state, root.scope-tile, Theme.control-sm);
+                        border-radius: Style.metric(".side-playlist-row > .tile > .menu-button", "border-radius",
+                            root.theme-state, root.scope-tile, Theme.radius-m);
+                        opacity: Style.opacity(".side-playlist-row > .tile > .menu-button", "opacity",
+                            root.theme-state, root.scope-tile, interaction.has-hover ? 1 : 0);
                         animate opacity { duration: Theme.duration-fast; }
                         accessible-role: button;
                         accessible-label: @tr("More actions for {0}", root.title);
@@ -100,12 +114,16 @@ export component SidePlaylistRow inherits SideClickable {
                         Path {
                             y: (parent.height - self.height) / 2;
                             x: (parent.width - self.width) / 2;
-                            width: Style.metric(".side-playlist-row > .tile > .menu-button", "icon-size", root.theme-state, root.scope-tile, Theme.icon-sm);
-                            height: Style.metric(".side-playlist-row > .tile > .menu-button", "icon-size", root.theme-state, root.scope-tile, Theme.icon-sm);
+                            width: Style.metric(".side-playlist-row > .tile > .menu-button", "icon-size",
+                                root.theme-state, root.scope-tile, Theme.icon-sm);
+                            height: Style.metric(".side-playlist-row > .tile > .menu-button", "icon-size",
+                                root.theme-state, root.scope-tile, Theme.icon-sm);
                             viewbox-width: 640;
                             viewbox-height: 640;
                             commands: Icons.more-horizontal;
-                            fill: Style.paint(".side-playlist-row > .tile > .menu-button", "icon-fill", root.theme-state, root.scope-tile, menu-touch.has-hover ? Theme.text-primary : Theme.text-secondary);
+                            fill: Style.paint(".side-playlist-row > .tile > .menu-button", "icon-fill",
+                                root.theme-state, root.scope-tile,
+                                menu-touch.has-hover ? Theme.text-primary : Theme.text-secondary);
                         }
                     }
                 }

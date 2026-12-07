@@ -1,5 +1,23 @@
-export enum TrackColumn { number, cover, title, artists, album, date-added, duration, bpm, musical-key, favorite, more }
-export struct TrackColumnSlot { id: TrackColumn, fixed-width: length, stretch: int, order: int, shown: bool }
+export enum TrackColumn {
+    number,
+    cover,
+    title,
+    artists,
+    album,
+    date-added,
+    duration,
+    bpm,
+    musical-key,
+    favorite,
+    more
+}
+export struct TrackColumnSlot {
+    id: TrackColumn,
+    fixed-width: length,
+    stretch: int,
+    order: int,
+    shown: bool
+}
 
 export struct TrackMetrics {
     padding-left: length,

@@ -63,18 +63,84 @@ export component SongListView inherits Rectangle {
         cover: root.column-cover,
     };
     private property <[TrackColumnSlot]> columns: SongColumns.arrange([
-            { id: TrackColumn.number, fixed-width: root.column-number, stretch: 0, order: root.column-number-order, shown: true },
-            { id: TrackColumn.cover, fixed-width: root.column-cover, stretch: 0, order: root.column-cover-order, shown: root.show-covers && root.cover-layout },
-            { id: TrackColumn.title, fixed-width: -1px, stretch: root.column-title-stretch, order: root.column-title-order, shown: true },
-            { id: TrackColumn.artists, fixed-width: -1px, stretch: root.column-artist-stretch, order: root.column-artists-order, shown: root.artists-visible },
-            { id: TrackColumn.album, fixed-width: -1px, stretch: root.column-album-stretch, order: root.column-album-order, shown: root.album-visible },
-            { id: TrackColumn.date-added, fixed-width: root.column-date-added, stretch: 0, order: root.column-date-added-order, shown: root.date-added-visible },
-            { id: TrackColumn.duration, fixed-width: root.column-duration, stretch: 0, order: root.column-duration-order, shown: true },
-            { id: TrackColumn.bpm, fixed-width: root.column-bpm, stretch: 0, order: root.column-bpm-order, shown: root.track-analysis-visible },
-            { id: TrackColumn.musical-key, fixed-width: root.key-width, stretch: 0, order: root.column-musical-key-order, shown: root.track-analysis-visible },
-            { id: TrackColumn.favorite, fixed-width: root.column-favorite, stretch: 0, order: root.column-favorite-order, shown: true },
-            { id: TrackColumn.more, fixed-width: root.column-more, stretch: 0, order: root.column-more-order, shown: true },
-        ]);
+        {
+            id: TrackColumn.number,
+            fixed-width: root.column-number,
+            stretch: 0,
+            order: root.column-number-order,
+            shown: true
+        },
+        {
+            id: TrackColumn.cover,
+            fixed-width: root.column-cover,
+            stretch: 0,
+            order: root.column-cover-order,
+            shown: root.show-covers && root.cover-layout
+        },
+        {
+            id: TrackColumn.title,
+            fixed-width: -1px,
+            stretch: root.column-title-stretch,
+            order: root.column-title-order,
+            shown: true
+        },
+        {
+            id: TrackColumn.artists,
+            fixed-width: -1px,
+            stretch: root.column-artist-stretch,
+            order: root.column-artists-order,
+            shown: root.artists-visible
+        },
+        {
+            id: TrackColumn.album,
+            fixed-width: -1px,
+            stretch: root.column-album-stretch,
+            order: root.column-album-order,
+            shown: root.album-visible
+        },
+        {
+            id: TrackColumn.date-added,
+            fixed-width: root.column-date-added,
+            stretch: 0,
+            order: root.column-date-added-order,
+            shown: root.date-added-visible
+        },
+        {
+            id: TrackColumn.duration,
+            fixed-width: root.column-duration,
+            stretch: 0,
+            order: root.column-duration-order,
+            shown: true
+        },
+        {
+            id: TrackColumn.bpm,
+            fixed-width: root.column-bpm,
+            stretch: 0,
+            order: root.column-bpm-order,
+            shown: root.track-analysis-visible
+        },
+        {
+            id: TrackColumn.musical-key,
+            fixed-width: root.key-width,
+            stretch: 0,
+            order: root.column-musical-key-order,
+            shown: root.track-analysis-visible
+        },
+        {
+            id: TrackColumn.favorite,
+            fixed-width: root.column-favorite,
+            stretch: 0,
+            order: root.column-favorite-order,
+            shown: true
+        },
+        {
+            id: TrackColumn.more,
+            fixed-width: root.column-more,
+            stretch: 0,
+            order: root.column-more-order,
+            shown: true
+        },
+    ]);
     private property <length> inner-padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
     private property <length> header-gap: Style.metric(root.theme-target, "header-gap", 0, root.theme-parent, 0px);
     in property <[Song]> songs;
@@ -96,17 +162,45 @@ export component SongListView inherits Rectangle {
     in property <SongSort> sort-column: SongSort.none;
     in property <bool> sort-ascending: true;
 
+    pure function hidden-column-reason(selector: string, fallback: string) -> string {
+        let source = Style.source(selector, "visibility", root.scope-track-metrics);
+        return source == "" ? fallback : @tr("Hidden by stylesheet") + " · " + source;
+    }
+
     private property <[InspectorPart]> hidden-parts: [
-        { selector: ".track-row > .cover", reason: !root.show-covers ? @tr("disabled in this view") : root.cover-layout ? "" : @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .cover", "visibility", root.scope-track-metrics) },
-        { selector: ".track-row > .album", reason: root.album-visible ? ""
-            : !root.show-album ? @tr("disabled in this view") : Style.source(".track-row > .album", "visibility", root.scope-track-metrics) != "" ? @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .album", "visibility", root.scope-track-metrics) : root.compact ? @tr("compact layout") : @tr("list width below 608px") },
-        { selector: ".track-row > .artists", reason: root.artists-visible ? ""
-            : !root.show-artists ? @tr("disabled in this view") : Style.source(".track-row > .artists", "visibility", root.scope-track-metrics) != "" ? @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .artists", "visibility", root.scope-track-metrics) : @tr("list width below 608px") },
-        { selector: ".track-row > .analysis", reason: root.track-analysis-visible ? ""
-            : !SettingsView.show-track-analysis ? @tr("track analysis disabled") : Style.source(".track-row > .analysis", "visibility", root.scope-track-metrics) != "" ? @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .analysis", "visibility", root.scope-track-metrics) : @tr("columns exceed list width") },
-        { selector: ".track-row > .date-added", reason: root.date-added-visible ? ""
-            : !root.show-date-added ? @tr("disabled in this view") : Style.source(".track-row > .date-added", "visibility", root.scope-track-metrics) != "" ? @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .date-added", "visibility", root.scope-track-metrics) : @tr("list width below 720px") },
+        {
+            selector: ".track-row > .cover",
+            reason: !root.show-covers ? @tr("disabled in this view")
+                : root.cover-layout ? ""
+                : @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .cover", "visibility", root.scope-track-metrics)
+        },
+        {
+            selector: ".track-row > .album",
+            reason: root.album-visible ? ""
+                : !root.show-album ? @tr("disabled in this view")
+                : root.hidden-column-reason(".track-row > .album",
+                    root.compact ? @tr("compact layout") : @tr("list width below 608px"))
+        },
+        {
+            selector: ".track-row > .artists",
+            reason: root.artists-visible ? ""
+                : !root.show-artists ? @tr("disabled in this view")
+                : root.hidden-column-reason(".track-row > .artists", @tr("list width below 608px"))
+        },
+        {
+            selector: ".track-row > .analysis",
+            reason: root.track-analysis-visible ? ""
+                : !SettingsView.show-track-analysis ? @tr("track analysis disabled")
+                : root.hidden-column-reason(".track-row > .analysis", @tr("columns exceed list width"))
+        },
+        {
+            selector: ".track-row > .date-added",
+            reason: root.date-added-visible ? ""
+                : !root.show-date-added ? @tr("disabled in this view")
+                : root.hidden-column-reason(".track-row > .date-added", @tr("list width below 720px"))
+        },
     ];
+
     private property <string> selected-key;
     pure function row-key(song: Song, index: int) -> string {
         return song.item-id != "" ? song.item-id : song.track.id + "/" + index;
@@ -119,14 +213,18 @@ export component SongListView inherits Rectangle {
     callback sort-changed(SongSort, bool);
 
     private property <length> wide-columns-threshold: 720px;
-    private property <bool> album-layout: Style.shown(".track-row > .album", "visibility", 0, root.scope-track-metrics, !root.compact && self.width >= 608px);
+    private property <bool> album-layout: Style.shown(".track-row > .album", "visibility",
+        0, root.scope-track-metrics, !root.compact && self.width >= 608px);
     private property <bool> album-visible: root.show-album && root.album-layout;
     private property <bool> artists-layout: Style.shown(".track-row > .artists", "visibility", 0, root.scope-track-metrics, self.width >= 608px);
     private property <bool> artists-visible: root.show-artists && root.artists-layout;
-    private property <bool> date-added-layout: Style.shown(".track-row > .date-added", "visibility", 0, root.scope-track-metrics, self.width >= root.wide-columns-threshold);
+    private property <bool> date-added-layout: Style.shown(".track-row > .date-added", "visibility",
+        0, root.scope-track-metrics, self.width >= root.wide-columns-threshold);
     private property <bool> date-added-visible: root.show-date-added && root.date-added-layout;
     private property <length> key-width: max(root.column-key, key-text.preferred-width);
-    private property <bool> analysis-layout: Style.shown(".track-row > .analysis", "visibility", 0, root.scope-track-metrics, self.width >= root.wide-columns-threshold + root.column-bpm + root.key-width + 2 * root.column-spacing);
+    private property <bool> analysis-layout: Style.shown(".track-row > .analysis", "visibility",
+        0, root.scope-track-metrics,
+        self.width >= root.wide-columns-threshold + root.column-bpm + root.key-width + 2 * root.column-spacing);
     private property <bool> cover-layout: Style.shown(".track-row > .cover", "visibility", 0, root.scope-track-metrics, true);
     // @theme-group .track-row > .analysis
     private property <bool> track-analysis-visible: SettingsView.show-track-analysis && root.analysis-layout;
@@ -174,7 +272,9 @@ export component SongListView inherits Rectangle {
                 sort-ascending: root.sort-ascending;
                 sort-requested(column, ascending) => { root.sort-changed(column, ascending); }
             }
-            if root.header-gap > 0px: Rectangle { height: root.header-gap; }
+            if root.header-gap > 0px: Rectangle {
+                height: root.header-gap;
+            }
 
             // @theme .song-list-view > .content-layout > .body
             body := Rectangle {
@@ -213,7 +313,10 @@ export component SongListView inherits Rectangle {
                         remove-label: root.remove-label;
                         bottom-inset: i == root.visible-songs.length - 1 ? root.bottom-inset : 0px;
 
-                        play => { root.selected-key = self.row-key; root.play(self.source-index); }
+                        play => {
+                            root.selected-key = self.row-key;
+                            root.play(self.source-index);
+                        }
                         toggle-favorite => { root.toggle-favorite(self.source-index); }
                         open-artist(artist) => { root.open-artist(artist); }
                         open-album => { root.open-album(self.source-index); }
@@ -228,8 +331,10 @@ export component SongListView inherits Rectangle {
                     text: root.songs.length == 0 ? root.empty-text : @tr("No tracks match your search");
                     font-size: Style.size(".song-list-view > .content-layout > .body", "font-size", 0, root.scope-content-layout, Theme.body-size);
                     color: Style.ink(".song-list-view > .content-layout > .body", "color", 0, root.scope-content-layout, Theme.text-tertiary);
-                    horizontal-alignment: Style.text-align(".song-list-view > .content-layout > .body", "text-align", 0, root.scope-content-layout, TextHorizontalAlignment.center);
-                    vertical-alignment: Style.vertical-align(".song-list-view > .content-layout > .body", "vertical-alignment", 0, root.scope-content-layout, TextVerticalAlignment.center);
+                    horizontal-alignment: Style.text-align(".song-list-view > .content-layout > .body", "text-align",
+                        0, root.scope-content-layout, TextHorizontalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".song-list-view > .content-layout > .body", "vertical-alignment",
+                        0, root.scope-content-layout, TextVerticalAlignment.center);
                 }
             }
         }
@@ -246,15 +351,19 @@ export component SongListView inherits Rectangle {
                 sort-ascending: root.sort-ascending;
                 sort-requested(column, ascending) => { root.sort-changed(column, ascending); }
             }
-            if root.header-gap > 0px: Rectangle { height: root.header-gap; }
+            if root.header-gap > 0px: Rectangle {
+                height: root.header-gap;
+            }
 
             if root.visible-songs.length == 0: Text {
                 height: 96px;
                 text: root.songs.length == 0 ? root.empty-text : @tr("No tracks match your search");
                 font-size: Style.size(".song-list-view > .content-layout", "font-size", 0, root.theme-context, Theme.body-size);
                 color: Style.ink(".song-list-view > .content-layout", "color", 0, root.theme-context, Theme.text-tertiary);
-                horizontal-alignment: Style.text-align(".song-list-view > .content-layout", "text-align", 0, root.theme-context, TextHorizontalAlignment.center);
-                vertical-alignment: Style.vertical-align(".song-list-view > .content-layout", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
+                horizontal-alignment: Style.text-align(".song-list-view > .content-layout", "text-align",
+                    0, root.theme-context, TextHorizontalAlignment.center);
+                vertical-alignment: Style.vertical-align(".song-list-view > .content-layout", "vertical-alignment",
+                    0, root.theme-context, TextVerticalAlignment.center);
             }
 
             for song[i] in root.visible-songs: SongListRow {
@@ -275,7 +384,10 @@ export component SongListView inherits Rectangle {
                 removable: root.removable;
                 remove-label: root.remove-label;
 
-                play => { root.selected-key = self.row-key; root.play(self.source-index); }
+                play => {
+                    root.selected-key = self.row-key;
+                    root.play(self.source-index);
+                }
                 toggle-favorite => { root.toggle-favorite(self.source-index); }
                 open-artist(artist) => { root.open-artist(artist); }
                 open-album => { root.open-album(self.source-index); }

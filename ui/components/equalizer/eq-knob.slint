@@ -6,7 +6,13 @@ import { DialArc } from "dial-arc.slint";
 export component EqKnob inherits VerticalLayout {
     in property <int> theme-parent;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
-    in property <int> theme-state: (dial.has-focus || input.has-focus ? ThemeStates.focus : 0) + (dial-touch.has-hover ? ThemeStates.hover : 0) + (dial-touch.pressed ? ThemeStates.pressed : 0);
+    in property <int> theme-state: (dial.has-focus || input.has-focus
+        ? ThemeStates.focus
+        : 0) + (dial-touch.has-hover
+        ? ThemeStates.hover
+        : 0) + (dial-touch.pressed
+        ? ThemeStates.pressed
+        : 0);
     in property <string> theme-target: ".eq-knob";
     padding: Style.metric(root.theme-target, "padding", root.theme-state, root.theme-parent, 0px);
     alignment: Style.justify(root.theme-target, "justify-content", root.theme-state, root.theme-parent, LayoutAlignment.stretch);
@@ -128,8 +134,10 @@ export component EqKnob inherits VerticalLayout {
         // @theme .eq-knob > .input
         input := TextInput {
             text: root.value;
-            horizontal-alignment: Style.text-align(".eq-knob > .input", "text-align", root.theme-state, root.theme-context, TextHorizontalAlignment.center);
-            vertical-alignment: Style.vertical-align(".eq-knob > .input", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
+            horizontal-alignment: Style.text-align(".eq-knob > .input", "text-align",
+                root.theme-state, root.theme-context, TextHorizontalAlignment.center);
+            vertical-alignment: Style.vertical-align(".eq-knob > .input", "vertical-alignment",
+                root.theme-state, root.theme-context, TextVerticalAlignment.center);
             font-family: Style.family(".eq-knob > .input", "font-family", root.theme-state, root.theme-context, Theme.font-mono);
             font-size: Style.size(".eq-knob > .input", "font-size", root.theme-state, root.theme-context, Theme.caption-size);
             color: Style.ink(".eq-knob > .input", "color", root.theme-state, root.theme-context, Theme.text-primary);

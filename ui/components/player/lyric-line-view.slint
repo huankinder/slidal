@@ -66,7 +66,10 @@ export component LyricLineView inherits Rectangle {
             : Theme.text-tertiary);
         wrap: word-wrap;
         overflow: elide;
-        horizontal-alignment: Style.text-align(".lyric-line-view > .lyric-label", "text-align", root.theme-state, root.theme-context, root.right-to-left ? TextHorizontalAlignment.right : TextHorizontalAlignment.left);
-        vertical-alignment: Style.vertical-align(".lyric-line-view > .lyric-label", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
+        horizontal-alignment: Style.text-align(".lyric-line-view > .lyric-label", "text-align",
+            root.theme-state, root.theme-context,
+            root.right-to-left ? TextHorizontalAlignment.right : TextHorizontalAlignment.left);
+        vertical-alignment: Style.vertical-align(".lyric-line-view > .lyric-label", "vertical-alignment",
+            root.theme-state, root.theme-context, TextVerticalAlignment.center);
     }
 }

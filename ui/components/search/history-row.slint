@@ -40,16 +40,19 @@ export component HistoryRow inherits Rectangle {
             viewbox-width: 640;
             viewbox-height: 640;
             commands: Icons.clock;
-            fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, root.is-active ? Theme.text-primary : Theme.text-tertiary);
+            fill: Style.paint(root.theme-target, "icon-fill",
+                root.theme-state, root.theme-parent, root.is-active ? Theme.text-primary : Theme.text-tertiary);
             accessible-role: none;
         }
 
         Text {
             text: root.text;
             font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
-            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, root.is-active ? Theme.text-primary : Theme.text-secondary);
+            color: Style.ink(root.theme-target, "color",
+                root.theme-state, root.theme-parent, root.is-active ? Theme.text-primary : Theme.text-secondary);
             overflow: elide;
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", root.theme-state, root.theme-parent, TextVerticalAlignment.center);
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",
+                root.theme-state, root.theme-parent, TextVerticalAlignment.center);
             horizontal-stretch: 1;
             accessible-role: none;
         }
@@ -75,7 +78,9 @@ export component HistoryRow inherits Rectangle {
                 viewbox-width: 640;
                 viewbox-height: 640;
                 commands: Icons.cancel;
-                fill: Style.paint(".history-row > .delete", "icon-fill", root.theme-state, root.theme-context, delete-touch.has-hover ? Theme.text-primary : Theme.text-tertiary);
+                fill: Style.paint(".history-row > .delete", "icon-fill",
+                    root.theme-state, root.theme-context,
+                    delete-touch.has-hover ? Theme.text-primary : Theme.text-tertiary);
                 accessible-role: none;
             }
         }

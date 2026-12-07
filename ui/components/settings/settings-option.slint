@@ -42,7 +42,8 @@ export component SettingsOption inherits Clickable {
             viewbox-width: root.icon-viewbox;
             viewbox-height: root.icon-viewbox;
             commands: root.icon;
-            fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, root.selected ? Theme.accent : Theme.text-tertiary);
+            fill: Style.paint(root.theme-target, "icon-fill",
+                root.theme-state, root.theme-parent, root.selected ? Theme.accent : Theme.text-tertiary);
             accessible-role: none;
         }
 
@@ -54,7 +55,8 @@ export component SettingsOption inherits Clickable {
                 text: root.title;
                 font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
                 font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-medium);
-                color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, root.selected ? Theme.text-primary : Theme.text-secondary);
+                color: Style.ink(root.theme-target, "color",
+                    root.theme-state, root.theme-parent, root.selected ? Theme.text-primary : Theme.text-secondary);
                 overflow: elide;
                 accessible-role: none;
             }

@@ -57,7 +57,8 @@ std::string fold_case(std::string_view text)
 {
     std::string result(text);
     for (char &c : result)
-        if (c >= 'A' && c <= 'Z') c = char(c - 'A' + 'a');
+        if (c >= 'A' && c <= 'Z')
+            c = char(c - 'A' + 'a');
     return result;
 }
 
@@ -67,7 +68,9 @@ class InspectedInstance final : public slint::VectorModel<int>
 {
   public:
     InspectedInstance(slint::ComponentWeakHandle<AppWindow> window, int id)
-        : slint::VectorModel<int>({id}), window_(std::move(window)), id_(id) {}
+        : slint::VectorModel<int>({id}), window_(std::move(window)), id_(id)
+    {
+    }
 
     ~InspectedInstance() override
     {
@@ -112,8 +115,10 @@ Path local_path(const Path &directory, std::string_view reference)
 slint::SharedString value_for_editor(const theme::Declaration &decl, const Path &directory)
 {
     const std::string_view value(decl.value);
-    if ((decl.kind == theme::Property::Image || decl.kind == theme::Property::LocalImage || decl.kind == theme::Property::Variable) &&
-        value.starts_with("url(\"") && value.ends_with("\")") && value.size() > 7 && decl.file.parent_path() != directory) {
+    if ((decl.kind == theme::Property::Image || decl.kind == theme::Property::LocalImage ||
+         decl.kind == theme::Property::Variable) &&
+        value.starts_with("url(\"") && value.ends_with("\")") && value.size() > 7 &&
+        decl.file.parent_path() != directory) {
         const auto asset = decl.file.parent_path() / std::filesystem::u8path(value.substr(5, value.size() - 7));
         const auto path = asset.lexically_normal().lexically_relative(directory).generic_u8string();
         if (!path.empty()) {
@@ -176,7 +181,9 @@ slint::Brush brush(const std::string &text)
     std::vector<float> positions;
     for (size_t i = 1; i < parts.size(); ++i) {
         auto sep = parts[i].find_first_of(" \r\n\t");
-        auto offset = sep == std::string::npos ? -1.f : number(parts[i].substr(parts[i].find_first_not_of(" \t\r\n", sep)), "%") / 100;
+        auto offset = sep == std::string::npos
+                          ? -1.f
+                          : number(parts[i].substr(parts[i].find_first_not_of(" \t\r\n", sep)), "%") / 100;
         if (sep != std::string::npos && (offset < 0 || offset > 1))
             throw std::runtime_error("Invalid gradient stop position");
         stops.push_back({color(parts[i].substr(0, sep)), offset});
@@ -241,13 +248,17 @@ StyleValue decode_binding(theme::Property kind, const std::string &text)
             (kind == Weight && (result.number < 1 || result.number > 1000)))
             throw std::runtime_error("Number is outside the supported range");
         break;
-    case Paint: result.paint = brush(text); break;
+    case Paint:
+        result.paint = brush(text);
+        break;
     case Order:
         result.number = number(text, "");
         if (result.number != std::trunc(result.number) || result.number < -32768 || result.number > 32767)
             throw std::runtime_error("Expected an integer order from -32768 to 32767");
         break;
-    case Ink: result.ink = color(text); break;
+    case Ink:
+        result.ink = color(text);
+        break;
     case Family:
         if (text.size() < 3 || text.front() != '"' || text.back() != '"')
             throw std::runtime_error("Expected a quoted font family");
@@ -262,16 +273,24 @@ StyleValue decode_binding(theme::Property kind, const std::string &text)
         // The same alternatives are published by the registry to the inspector.
         std::string_view options;
         switch (kind) {
-#define THEME_VALUE(method, id, syntax) case theme::Property::id: options = syntax; break;
+#define THEME_VALUE(method, id, syntax)                                                                                \
+    case theme::Property::id:                                                                                          \
+        options = syntax;                                                                                              \
+        break;
 #include "core/theme/value-types.def"
 #undef THEME_VALUE
-        default: throw std::runtime_error("Unknown style value type");
+        default:
+            throw std::runtime_error("Unknown style value type");
         }
         bool valid = false;
         while (!options.empty()) {
             const auto split = options.find(" | ");
-            if (options.substr(0, split) == text) { valid = true; break; }
-            if (split == options.npos) break;
+            if (options.substr(0, split) == text) {
+                valid = true;
+                break;
+            }
+            if (split == options.npos)
+                break;
             options.remove_prefix(split + 3);
         }
         if (!valid)
@@ -320,7 +339,8 @@ void apply_value(const theme::Value &value, Computed &computed, ImageLoader &loa
             std::smatch m;
             if (!std::regex_match(text, m, url))
                 throw std::runtime_error("Expected url(\"file\")");
-            auto image = load_image(local_path((value.variables.empty() ? decl.file : value.variables.back()->file).parent_path(), m[1].str()));
+            auto image = load_image(local_path(
+                (value.variables.empty() ? decl.file : value.variables.back()->file).parent_path(), m[1].str()));
             if (decl.kind == theme::Property::Image) {
                 style.texture = image;
             } else {
@@ -361,7 +381,9 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
         for (size_t i = 0; i < input->row_count(); ++i)
             if (auto slot = input->row_data(i); slot && slot->shown)
                 columns.push_back(*slot);
-        std::stable_sort(columns.begin(), columns.end(), [](const auto &a, const auto &b) { return a.order < b.order; });
+        std::stable_sort(columns.begin(), columns.end(), [](const auto &a, const auto &b) {
+            return a.order < b.order;
+        });
         return std::make_shared<slint::VectorModel<TrackColumnSlot>>(std::move(columns));
     });
     inspector.on_describe([](const slint::SharedString &selector) {
@@ -379,10 +401,13 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
         }
         return std::make_shared<slint::VectorModel<slint::SharedString>>(std::move(results));
     });
-    window_->global<ThemeInspector>().on_watch_instance([weak = slint::ComponentWeakHandle<AppWindow>(window_)](int id) {
-        return std::make_shared<InspectedInstance>(weak, id);
+    window_->global<ThemeInspector>().on_watch_instance(
+        [weak = slint::ComponentWeakHandle<AppWindow>(window_)](int id) {
+            return std::make_shared<InspectedInstance>(weak, id);
+        });
+    inspector.on_state_names([](int state) {
+        return slint::SharedString{theme::state_names(state)};
     });
-    inspector.on_state_names([](int state) { return slint::SharedString{theme::state_names(state)}; });
     inspector.on_qualify([](const slint::SharedString &role, int states) {
         return slint::SharedString{qualified_selector(role, states)};
     });
@@ -394,7 +419,8 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
                 if (prop.name.find(filter) != std::string_view::npos ||
                     (prop.kind == theme::Property::Variable && filter.starts_with("--"))) {
                     auto name = prop.kind == theme::Property::Variable && part->property(query) == &prop
-                                    ? std::string_view(query) : prop.name;
+                                    ? std::string_view(query)
+                                    : prop.name;
                     choices.push_back({.name = slint::SharedString{name}, .syntax = slint::SharedString{prop.syntax}});
                 }
             }
@@ -419,7 +445,9 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
                                 const slint::SharedString &value) {
         return slint::SharedString{preview_rule(role, states, key, value)};
     });
-    inspector.on_discard_preview([this] { discard_preview(); });
+    inspector.on_discard_preview([this] {
+        discard_preview();
+    });
     view.on_style([this](const slint::SharedString &selector, int state, int parent, float width, int) {
         if (const auto *entry = styles(width).lookup(selector, parent, state))
             return entry->style.appearance;
@@ -432,11 +460,12 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
         const auto *entry = styles(width).lookup(selector, parent, state);
         return entry ? entry->scope : parent;
     });
-    style.on_value([this](const slint::SharedString &selector, const slint::SharedString &key,
-                          int state, int parent, float width, int) {
+    style.on_value([this](const slint::SharedString &selector, const slint::SharedString &key, int state, int parent,
+                          float width, int) {
         if (const auto *entry = styles(width).lookup(selector, parent, state)) {
             const auto &values = entry->style.values;
-            if (auto it = values.find(std::string_view(key)); it != values.end()) return it->second;
+            if (auto it = values.find(std::string_view(key)); it != values.end())
+                return it->second;
         }
         return StyleValue{};
     });
@@ -445,7 +474,9 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
     files_.editor_directory = directory_ / "themes";
     reload();
     timer_.start(slint::TimerMode::Repeated, std::chrono::milliseconds(300), [this] {
-        auto changed = [](const auto &f) { return stamp(f.first) != f.second; };
+        auto changed = [](const auto &f) {
+            return stamp(f.first) != f.second;
+        };
         if (std::any_of(watched_.begin(), watched_.end(), changed))
             reload();
         else if (std::any_of(preview_dependencies_.begin(), preview_dependencies_.end(), changed))
@@ -453,10 +484,12 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
     });
 }
 
-const AppearanceController::ScopedStyle *AppearanceController::Styles::lookup(std::string_view selector, int parent, unsigned state) const
+const AppearanceController::ScopedStyle *AppearanceController::Styles::lookup(std::string_view selector, int parent,
+                                                                              unsigned state) const
 {
     const auto mask = relevant.find(selector);
-    if (mask == relevant.end()) return nullptr;
+    if (mask == relevant.end())
+        return nullptr;
     auto it = entries.find({selector, parent, state & mask->second});
     return it == entries.end() ? nullptr : &it->second;
 }
@@ -475,8 +508,8 @@ slint::Image AppearanceController::load_image(const Path &path, Images &images, 
     if (auto it = images.find(path); it != images.end())
         return it->second;
     auto bytes = read_file(path);
-    auto image = slint::Image::load_from_data(
-        {reinterpret_cast<const uint8_t *>(bytes.data()), bytes.size()}, path.extension().string().substr(1));
+    auto image = slint::Image::load_from_data({reinterpret_cast<const uint8_t *>(bytes.data()), bytes.size()},
+                                              path.extension().string().substr(1));
     if (!image.size().width)
         throw std::runtime_error("Cannot decode " + path.string());
     return images.emplace(path, std::move(image)).first->second;
@@ -489,7 +522,8 @@ void AppearanceController::publish()
     view.set_revision(view.get_revision() == INT_MAX ? 0 : view.get_revision() + 1);
 }
 
-AppearanceController::CompiledStyles AppearanceController::compile_preview(const std::string &rule, Files &dependencies) const
+AppearanceController::CompiledStyles AppearanceController::compile_preview(const std::string &rule,
+                                                                           Files &dependencies) const
 {
     auto combined = files_.sheet;
     combined.append(rule, files_.editor_directory / "Inspector preview", preview_layer);
@@ -503,7 +537,8 @@ AppearanceController::CompiledStyles AppearanceController::compile_preview(const
     });
 }
 
-std::string AppearanceController::preview_rule(std::string_view role, unsigned states, std::string_view property, std::string_view value)
+std::string AppearanceController::preview_rule(std::string_view role, unsigned states, std::string_view property,
+                                               std::string_view value)
 {
     auto &inspector = window_->global<ThemeInspector>();
     if (!inspector.get_opened() || std::string_view(inspector.get_edit_target()) != role)
@@ -516,7 +551,8 @@ std::string AppearanceController::preview_rule(std::string_view role, unsigned s
         return "This property does not support the selected state.";
     if (value.find_first_of(";{}") != value.npos)
         return "Enter one CSS value in the value field.";
-    const auto rule = qualified_selector(role, states) + " {\n    " + std::string(property) + ": " + std::string(value) + ";\n}";
+    const auto rule =
+        qualified_selector(role, states) + " {\n    " + std::string(property) + ": " + std::string(value) + ";\n}";
     if (preview_ && preview_->rule == rule && inspector.get_preview_warning().empty())
         return {};
     try {
@@ -543,8 +579,10 @@ void AppearanceController::refresh_preview()
         window_->global<ThemeInspector>().set_preview_warning("");
         publish();
     } catch (const std::exception &error) {
-        window_->global<ThemeInspector>().set_preview_warning(slint::SharedString{std::string("Keeping the last valid preview. ") + error.what()});
-        for (const auto &[path, _] : preview_dependencies_) dependencies.try_emplace(path, stamp(path));
+        window_->global<ThemeInspector>().set_preview_warning(
+            slint::SharedString{std::string("Keeping the last valid preview. ") + error.what()});
+        for (const auto &[path, _] : preview_dependencies_)
+            dependencies.try_emplace(path, stamp(path));
     }
     preview_dependencies_ = std::move(dependencies);
 }
@@ -561,18 +599,23 @@ void AppearanceController::discard_preview()
     publish();
 }
 
-AppearanceController::CompiledStyles AppearanceController::compile(
-    const theme::Stylesheet &sheet, const std::function<slint::Image(const Path &)> &load_image)
+AppearanceController::CompiledStyles
+AppearanceController::compile(const theme::Stylesheet &sheet,
+                              const std::function<slint::Image(const Path &)> &load_image)
 {
     std::set<theme::Target> declared, has_parent;
-    for (const auto &decl : sheet.declarations()) declared.insert(decl.target);
+    for (const auto &decl : sheet.declarations())
+        declared.insert(decl.target);
     for (const auto &part : theme::registry()) {
-        for (const auto &child : part.children) has_parent.insert(child.selector);
-        if (!part.base.empty()) has_parent.insert(part.base);
+        for (const auto &child : part.children)
+            has_parent.insert(child.selector);
+        if (!part.base.empty())
+            has_parent.insert(part.base);
     }
-    const bool scoped_variables = std::any_of(sheet.declarations().begin(), sheet.declarations().end(), [](const auto &d) {
-        return d.kind == theme::Property::Variable && d.target != theme::root_selector;
-    });
+    const bool scoped_variables =
+        std::any_of(sheet.declarations().begin(), sheet.declarations().end(), [](const auto &d) {
+            return d.kind == theme::Property::Variable && d.target != theme::root_selector;
+        });
     CompiledStyles candidate;
     for (auto width : sheet.breakpoints()) {
         auto &group = candidate[width];
@@ -581,7 +624,8 @@ AppearanceController::CompiledStyles AppearanceController::compile(
         std::vector<const theme::Properties *> by_id;
         auto intern = [&](theme::Properties vars) {
             auto [it, added] = environments.try_emplace(std::move(vars), static_cast<int>(by_id.size()));
-            if (added) by_id.push_back(&it->first);
+            if (added)
+                by_id.push_back(&it->first);
             return it->second;
         };
         intern(sheet.variables(theme::root_selector, 0, width, {}));
@@ -590,8 +634,10 @@ AppearanceController::CompiledStyles AppearanceController::compile(
         using Visit = std::tuple<theme::Target, int, unsigned, unsigned>;
         std::vector<Visit> pending;
         for (const auto &part : theme::registry()) {
-            if (part.selector == theme::root_selector) continue;
-            if (!scoped_variables || !has_parent.contains(part.selector)) pending.emplace_back(part.selector, 0, 0, 0);
+            if (part.selector == theme::root_selector)
+                continue;
+            if (!scoped_variables || !has_parent.contains(part.selector))
+                pending.emplace_back(part.selector, 0, 0, 0);
             for (auto base = &part; base; base = theme::find_target(base->base))
                 if (declared.contains(base->selector)) {
                     group.relevant.emplace(part.selector, sheet.relevant_states(part.selector));
@@ -602,7 +648,8 @@ AppearanceController::CompiledStyles AppearanceController::compile(
         while (!pending.empty()) {
             auto visit = pending.back();
             pending.pop_back();
-            if (!visited.insert(visit).second) continue;
+            if (!visited.insert(visit).second)
+                continue;
             auto [role, parent, fixed, fixed_values] = visit;
             const auto *part = theme::find_target(role);
             const auto relevant = group.relevant.find(role);
@@ -617,11 +664,13 @@ AppearanceController::CompiledStyles AppearanceController::compile(
                     auto &entry = it->second;
                     if (fresh) {
                         entry.scope = intern(sheet.variables(role, state, width, *by_id[parent]));
-                        auto props = sheet.resolve_in(role, state, width, *by_id[entry.scope], [&](const theme::Value &value) {
-                            ComputedStyle scratch{};
-                            apply_value(value, scratch, load_image);
-                        });
-                        for (const auto &[_, v] : props) apply_value(v, entry.style, load_image);
+                        auto props =
+                            sheet.resolve_in(role, state, width, *by_id[entry.scope], [&](const theme::Value &value) {
+                                ComputedStyle scratch{};
+                                apply_value(value, scratch, load_image);
+                            });
+                        for (const auto &[_, v] : props)
+                            apply_value(v, entry.style, load_image);
                         entry.style.appearance.origin = origin(props);
                     }
                     scope = entry.scope;
@@ -636,7 +685,8 @@ AppearanceController::CompiledStyles AppearanceController::compile(
                             pending.emplace_back(child.selector, scope, 0, 0);
                     }
                 }
-                if (variant == 0) break;
+                if (variant == 0)
+                    break;
             }
         }
     }
@@ -647,7 +697,9 @@ void AppearanceController::reload()
 {
     Files dependencies;
     auto &view = window_->global<Appearance>();
-    auto track = [&](const Path &file) { dependencies.try_emplace(file, stamp(file)); };
+    auto track = [&](const Path &file) {
+        dependencies.try_emplace(file, stamp(file));
+    };
     try {
         theme::Stylesheet sheet;
         auto config_path = directory_ / "appearance.json";
@@ -692,11 +744,15 @@ void AppearanceController::reload()
         add(shared, 0, false);
         add(personal, 1, optional_personal);
         Images images;
-        auto candidate = compile(sheet, [&](const Path &path) { return load_image(path, images, dependencies); });
+        auto candidate = compile(sheet, [&](const Path &path) {
+            return load_image(path, images, dependencies);
+        });
         std::string status = shared ? shared->string() : "Built-in theme";
         if (personal && std::filesystem::exists(*personal))
             status += "\n" + personal->string();
-        if (std::any_of(dependencies.begin(), dependencies.end(), [](const auto &f) { return stamp(f.first) != f.second; })) {
+        if (std::any_of(dependencies.begin(), dependencies.end(), [](const auto &f) {
+                return stamp(f.first) != f.second;
+            })) {
             // A save raced this load. Retry on the next tick with the old UI intact.
             watched_ = std::move(dependencies);
             watched_.insert(active_.begin(), active_.end());

@@ -18,7 +18,11 @@ export component SideIconButton inherits SideClickable {
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.has-focus ? Theme.accent-dim : transparent);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.is-pressed ? Theme.selected-bg : (root.has-hover ? Theme.hover-bg : transparent));
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.is-pressed
+        ? Theme.selected-bg
+        : (root.has-hover
+        ? Theme.hover-bg
+        : transparent));
     animate background { duration: Theme.duration-fast; }
 
     accessible-role: button;
@@ -31,6 +35,7 @@ export component SideIconButton inherits SideClickable {
         viewbox-width: root.icon-viewbox;
         viewbox-height: root.icon-viewbox;
         commands: root.icon-commands;
-        fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, root.has-hover ? root.icon-hover-color : root.icon-color);
+        fill: Style.paint(root.theme-target, "icon-fill",
+            root.theme-state, root.theme-parent, root.has-hover ? root.icon-hover-color : root.icon-color);
     }
 }

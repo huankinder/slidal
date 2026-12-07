@@ -19,6 +19,8 @@ NAME = r'[a-z][\w-]*'
 BINDING = re.compile(
     rf'(?m)(?:^[ \t]*|(?<=[{{;}}])[ \t]*)(?:(?:(?:in-out|in|out|private)\s+)?'
     rf'property\s*<([^>\n]+)>\s*)?({NAME}(?:\.{NAME})*)\s*(?::(?!=)|<=>)')
+SCOPE_BINDINGS = {'theme-target', 'theme-state', 'theme-parent', 'theme-context', 'active-state'}
+VISUAL_TYPES = {'length', 'physical-length', 'color', 'brush', 'duration', 'image', 'angle', 'easing'}
 PUBLIC = re.compile(r'^\.[a-z][a-z0-9-]*(?: > \.[a-z][a-z0-9-]*)*$')
 MARK = re.compile(r'(?m)^[ \t]*// @(theme-group|theme|css) (.+)$')
 PROPERTY_DEFINITION = re.compile(r'THEME_PROPERTY\((\w+), "([^"]+)", "([^"]+)", "([^"]+)"\)')
@@ -29,7 +31,8 @@ ACCESSORS = {name: (kind, syntax) for name, kind, syntax in re.findall(
     (ROOT / 'src/core/theme/value-types.def').read_text(encoding='utf-8'))}
 CALL = re.compile(r'\bStyle\.([\w-]+)\(\s*(root\.theme-target|"[^"]+")\s*,\s*"([\w-]+)"\s*,\s*([^,]+),')
 
-STATE_SOURCE = (ROOT / 'ui/style.slint').read_text(encoding='utf-8').split('export global ThemeStates {', 1)[1].split('}', 1)[0]
+STYLE_SOURCE = (ROOT / 'ui/style.slint').read_text(encoding='utf-8')
+STATE_SOURCE = STYLE_SOURCE.split('export global ThemeStates {', 1)[1].split('}', 1)[0]
 STATES = dict((name, int(bit)) for name, bit in re.findall(r'out property <int> ([a-z-]+): (\d+);', STATE_SOURCE))
 if len(set(STATES.values())) != len(STATES) or any(b <= 0 or b & (b - 1) for b in STATES.values()):
     raise ValueError('ThemeStates must define distinct positive state bits')
@@ -252,7 +255,8 @@ class Inventory:
                 base = self.entries[base].base
             child = self.instance_targets.get((file, offset), selector if selector != parent else cls)
             if child and child != parent:
-                self.entries[parent].children.add((child, 'Owner' if not cls or (file, offset) in self.shared_states else 'Independent'))
+                shares_state = not cls or (file, offset) in self.shared_states
+                self.entries[parent].children.add((child, 'Owner' if shares_state else 'Independent'))
         for source, target in self.state_sources:
             states = set((self.entries[target].states + ',' + self.entries[source].states).split(','))
             self.entries[target].states = ','.join(sorted(filter(None, states)))
@@ -322,7 +326,8 @@ class Inventory:
                 branch = re.match(r'Style\.scope\((root\.[\w-]+),\s*"([^"]+)",\s*([^)]*)\)', expression)
                 if branch:
                     self.scope_roles[file, parent.component, match[2]] = branch[2]
-                    self.scope_reads.append((file, parent.component, branch[1], branch[2], 'Base' if branch[3] == '0' else 'Owner'))
+                    state_mode = 'Base' if branch[3] == '0' else 'Owner'
+                    self.scope_reads.append((file, parent.component, branch[1], branch[2], state_mode))
                 call = CALL.match(expression)
                 accessor = re.match(r'Style\.([\w-]+)\(', expression)
                 if accessor and accessor[1] in ACCESSORS and not call:
@@ -335,7 +340,8 @@ class Inventory:
                     if state.strip() == 'root.theme-state' and target.startswith('"'):
                         self.state_sources.append((self.classes[file, parent.component], target[1:-1]))
                     if scope and target.startswith('"'):
-                        self.scope_reads.append((file, parent.component, scope[1], target[1:-1], 'Base' if state.strip() == '0' else 'Owner'))
+                        state_mode = 'Base' if state.strip() == '0' else 'Owner'
+                        self.scope_reads.append((file, parent.component, scope[1], target[1:-1], state_mode))
                     dynamic = target == 'root.theme-target'
                     owner = self.classes[file, parent.component] if dynamic else target[1:-1]
                     binding = Site(file, line, parent.element, match[2], ' '.join(expression.split()))
@@ -361,10 +367,12 @@ class Inventory:
                 if match[1] == 'ResolvedAppearance':
                     lookup = re.match(r'\s*Appearance\.resolve\(\s*(root\.theme-target|"[^"]+")', text[match.end():])
                     if lookup:
-                        lookups[parent.component, parent.owner, name] = (self.classes[file, parent.component] if lookup[1] == 'root.theme-target' else lookup[1][1:-1], lookup[1] == 'root.theme-target')
-                if name.startswith('accessible-') or name in ('theme-target', 'theme-state', 'theme-parent', 'theme-context', 'active-state'):
+                        dynamic = lookup[1] == 'root.theme-target'
+                        selector = self.classes[file, parent.component] if dynamic else lookup[1][1:-1]
+                        lookups[parent.component, parent.owner, name] = selector, dynamic
+                if name.startswith('accessible-') or name in SCOPE_BINDINGS:
                     continue
-                if match[1] and match[1] not in ('length', 'physical-length', 'color', 'brush', 'duration', 'image', 'angle', 'easing') and mark != 'theme-group':
+                if match[1] and match[1] not in VISUAL_TYPES and mark != 'theme-group':
                     continue
                 stop = expression_end(masked, match.end())
                 value = ' '.join(text[match.end():stop].split())
@@ -387,8 +395,12 @@ class Inventory:
                     reference = re.search(r'\b(root|self)\.([\w-]+)\.' + re.escape(output) + r'\b', value)
                     if not reference:
                         raise ValueError(f'{file}:{line} @css {prop} must consume the resolved {output} field')
-                    bridge_owner = next(s.owner for s in stack if s.component == parent.component) if reference[1] == 'root' else parent.owner
-                    consumers.append(((parent.component, bridge_owner, reference[2]), entry.selector, line, prop, name if parent.definition else None))
+                    bridge_owner = parent.owner
+                    if reference[1] == 'root':
+                        bridge_owner = next(scope.owner for scope in stack if scope.component == parent.component)
+                    bridge = (parent.component, bridge_owner, reference[2])
+                    channel = name if parent.definition else None
+                    consumers.append((bridge, entry.selector, line, prop, channel))
                     entry.properties[prop] = syntax, f'{file}:{line} {name} = {value}', kind
                     site.css = prop
                     del marks[line]
@@ -496,33 +508,62 @@ def mask(states):
 
 
 def header(inventory):
-    q = lambda value: json.dumps(value, ensure_ascii=False)
-    out = ['// Generated from Slint source by cmake/generate_theme_registry.py.', '#pragma once',
-           '#include "core/theme/registry.h"', 'namespace slidal::theme::generated {']
+    def quote(value):
+        return json.dumps(value, ensure_ascii=False)
+
+    out = [
+        '// Generated from Slint source by cmake/generate_theme_registry.py.',
+        '#pragma once',
+        '#include "core/theme/registry.h"',
+        'namespace slidal::theme::generated {',
+    ]
     entries = []
-    for i, e in enumerate(inventory.ordered()):
-        props = '{}'
-        if e.properties:
-            props = f'props_{i}'
-            out.append(f'inline constexpr PropertySpec {props}[] = {{')
-            for name, (syntax, source, kind) in e.properties.items():
-                out.append('    {' + ', '.join(map(q, (name, syntax, source))) + ', Property::' + kind +
-                           ', ' + ('true' if name in e.contextual else 'false') +
-                           ', ' + ('0' if name in e.static else mask(e.states)) + '},')
+    for index, entry in enumerate(inventory.ordered()):
+        properties = '{}'
+        if entry.properties:
+            properties = f'props_{index}'
+            out.append(f'inline constexpr PropertySpec {properties}[] = {{')
+            for name, (syntax, source, kind) in entry.properties.items():
+                fields = [
+                    quote(name),
+                    quote(syntax),
+                    quote(source),
+                    f'Property::{kind}',
+                    'true' if name in entry.contextual else 'false',
+                    '0' if name in entry.static else mask(entry.states),
+                ]
+                out.append('    {' + ', '.join(fields) + '},')
             out.append('};')
+
         children = '{}'
-        if e.children:
-            children = f'children_{i}'
+        if entry.children:
+            children = f'children_{index}'
             out.append(f'inline constexpr ChildSpec {children}[] = {{')
-            out.extend('    {' + q(child) + ', ChildState::' + mode + '},' for child, mode in sorted(e.children))
+            for child, mode in sorted(entry.children):
+                out.append(f'    {{{quote(child)}, ChildState::{mode}}},')
             out.append('};')
-        strings = [e.selector, e.status, f'{e.file}:{e.line}', e.pick, e.pending_locations(), e.base]
-        entries.append('    {' + ', '.join(map(q, strings)) +
-                       f', {mask(e.states)}, {mask(e.preview)}, {props}, {children}' + '},')
+
+        fields = [
+            quote(entry.selector),
+            quote(entry.status),
+            quote(f'{entry.file}:{entry.line}'),
+            quote(entry.pick),
+            quote(entry.pending_locations()),
+            quote(entry.base),
+            mask(entry.states),
+            mask(entry.preview),
+            properties,
+            children,
+        ]
+        entries.append('    {' + ', '.join(fields) + '},')
+
     out.append('inline constexpr StateSpec states[] = {')
     out.extend(f'    {{"{name}", {bit}}},' for name, bit in STATES.items())
     out.append('};')
-    return '\n'.join(out + ['inline constexpr TargetSpec entries[] = {'] + entries + ['};', '}', ''])
+    out.append('inline constexpr TargetSpec entries[] = {')
+    out.extend(entries)
+    out.extend(['};', '}', ''])
+    return '\n'.join(out)
 
 
 def main():

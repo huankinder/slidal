@@ -29,7 +29,8 @@ export component CollaboratorAvatar inherits Rectangle {
     }
     if ThemeInspector.opened: InspectPart {
         active-state: root.theme-state;
-        selector: root.theme-target; identity: root.initials;
+        selector: root.theme-target;
+        identity: root.initials;
         detail: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent).origin;
     }
 }

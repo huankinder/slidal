@@ -33,14 +33,17 @@ export component EqualizerPopup inherits Rectangle {
 
     // @theme .equalizer-popup > .popup
     popup := PopupWindow {
-        width: Style.metric(".equalizer-popup > .popup", "width", 0, root.theme-context, min(Theme.equalizer-popup-width, root.width - 2 * Theme.spacing-sm));
-        height: Style.metric(".equalizer-popup > .popup", "height", 0, root.theme-context, clamp(root.dock-top-y - 2 * Theme.spacing-sm, 0px, Theme.equalizer-popup-height));
+        width: Style.metric(".equalizer-popup > .popup", "width",
+            0, root.theme-context, min(Theme.equalizer-popup-width, root.width - 2 * Theme.spacing-sm));
+        height: Style.metric(".equalizer-popup > .popup", "height",
+            0, root.theme-context, clamp(root.dock-top-y - 2 * Theme.spacing-sm, 0px, Theme.equalizer-popup-height));
         x: clamp(root.dock-center-x - self.width / 2,
             Theme.spacing-sm, root.width - self.width - Theme.spacing-sm);
         y: max(Theme.spacing-sm, root.dock-top-y - self.height - Theme.spacing-sm);
         close-policy: PopupClosePolicy.close-on-click-outside;
 
         EqualizerEditor {
-            theme-parent: root.scope-popup; }
+            theme-parent: root.scope-popup;
+        }
     }
 }

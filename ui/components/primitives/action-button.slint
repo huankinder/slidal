@@ -18,7 +18,8 @@ export component ActionButton inherits Clickable {
 
     interactive: !root.is-disabled;
 
-    private property <length> uniform-padding: Style.metric(root.theme-target, "padding", root.theme-state, root.theme-parent, root.icon-only ? 0px : 12px);
+    private property <length> uniform-padding: Style.metric(root.theme-target, "padding",
+        root.theme-state, root.theme-parent, root.icon-only ? 0px : 12px);
     private property <length> pad-top: Style.metric(root.theme-target, "padding-top", root.theme-state, root.theme-parent, 0px);
     private property <length> pad-bottom: Style.metric(root.theme-target, "padding-bottom", root.theme-state, root.theme-parent, 0px);
     private property <length> side-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, root.uniform-padding);
@@ -26,7 +27,8 @@ export component ActionButton inherits Clickable {
     private property <length> content-gap: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
     private property <length> icon-extent: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
     private property <length> label-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
-    private property <int> label-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-semibold);
+    private property <int> label-weight: Style.weight(root.theme-target, "font-weight",
+        root.theme-state, root.theme-parent, Theme.font-weight-semibold);
     private property <length> button-height: Theme.control-md;
     private property <color> content-color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, root.danger
             ? Theme.danger-bright
@@ -36,7 +38,8 @@ export component ActionButton inherits Clickable {
                     ? Theme.accent-bright
                     : (root.has-hover ? Theme.text-primary : Theme.text-secondary));
 
-    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, root.icon-only ? root.button-height : button-layout.preferred-width);
+    width: Style.metric(root.theme-target, "width",
+        root.theme-state, root.theme-parent, root.icon-only ? root.button-height : button-layout.preferred-width);
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, root.button-height);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
@@ -73,9 +76,11 @@ export component ActionButton inherits Clickable {
         alignment: Style.justify(".action-button > .button-layout", "justify-content", root.theme-state, root.theme-context, LayoutAlignment.center);
 
         if root.icon-image.width > 0: Image {
-            width: root.icon-extent; height: root.icon-extent;
+            width: root.icon-extent;
+            height: root.icon-extent;
             y: (parent.height - self.height) / 2;
-            source: root.icon-image; image-fit: contain;
+            source: root.icon-image;
+            image-fit: contain;
             accessible-role: none;
         }
         if root.icon-commands != "" && root.icon-image.width == 0: Path {
@@ -93,14 +98,16 @@ export component ActionButton inherits Clickable {
             font-size: Style.size(".action-button > .button-layout", "font-size", root.theme-state, root.theme-context, root.label-size);
             font-weight: Style.weight(".action-button > .button-layout", "font-weight", root.theme-state, root.theme-context, root.label-weight);
             color: Style.ink(".action-button > .button-layout", "color", root.theme-state, root.theme-context, root.content-color);
-            vertical-alignment: Style.vertical-align(".action-button > .button-layout", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
+            vertical-alignment: Style.vertical-align(".action-button > .button-layout", "vertical-alignment",
+                root.theme-state, root.theme-context, TextVerticalAlignment.center);
             overflow: elide;
             accessible-role: none;
         }
     }
     if ThemeInspector.opened: InspectPart {
         active-state: root.theme-state;
-        selector: root.theme-target; identity: root.label;
+        selector: root.theme-target;
+        identity: root.label;
         detail: Appearance.details(root.theme-target, root.theme-state, root.theme-parent);
     }
 }

@@ -65,7 +65,8 @@ export component PlayerDock inherits Rectangle {
         easing: root.dock-style.ease-out-motion ? ease-out : linear;
     }
     if root.dock-style.texture.width > 0: Image {
-        width: 100%; height: 100%;
+        width: 100%;
+        height: 100%;
         // @css background-image
         source: root.dock-style.texture;
         image-fit: Style.fit(root.theme-target, "object-fit", 0, root.theme-parent, ImageFit.cover);
@@ -200,7 +201,8 @@ export component PlayerDock inherits Rectangle {
                             font-family: Style.family(".player-dock > .info-row", "font-family", 0, root.theme-context, Theme.font-mono);
                             font-size: Style.size(".player-dock > .info-row", "font-size", 0, root.theme-context, Theme.caption-size);
                             color: Style.ink(".player-dock > .info-row", "color", 0, root.theme-context, Theme.text-secondary);
-                            horizontal-alignment: Style.text-align(".player-dock > .info-row", "text-align", 0, root.theme-context, TextHorizontalAlignment.right);
+                            horizontal-alignment: Style.text-align(".player-dock > .info-row", "text-align",
+                                0, root.theme-context, TextHorizontalAlignment.right);
                             overflow: elide;
                             accessible-role: none;
                         }
@@ -211,7 +213,8 @@ export component PlayerDock inherits Rectangle {
                             font-family: Style.family(".player-dock > .info-row", "font-family", 0, root.theme-context, Theme.font-mono);
                             font-size: Style.size(".player-dock > .info-row", "font-size", 0, root.theme-context, Theme.badge-size);
                             color: Style.ink(".player-dock > .info-row", "color", 0, root.theme-context, Theme.text-tertiary);
-                            horizontal-alignment: Style.text-align(".player-dock > .info-row", "text-align", 0, root.theme-context, TextHorizontalAlignment.right);
+                            horizontal-alignment: Style.text-align(".player-dock > .info-row", "text-align",
+                                0, root.theme-context, TextHorizontalAlignment.right);
                             overflow: elide;
                             accessible-role: none;
                         }
@@ -353,7 +356,8 @@ export component PlayerDock inherits Rectangle {
 
             // @theme .player-dock > .playback-menu > .actions
             actions := VerticalLayout {
-                alignment: Style.justify(".player-dock > .playback-menu > .actions", "justify-content", 0, root.scope-playback-menu, LayoutAlignment.stretch);
+                alignment: Style.justify(".player-dock > .playback-menu > .actions", "justify-content",
+                    0, root.scope-playback-menu, LayoutAlignment.stretch);
                 padding: Style.metric(".player-dock > .playback-menu > .actions", "padding", 0, root.scope-playback-menu, Theme.spacing-sm);
                 spacing: Style.metric(".player-dock > .playback-menu > .actions", "gap", 0, root.scope-playback-menu, Theme.spacing-xs);
 
@@ -424,11 +428,14 @@ export component PlayerDock inherits Rectangle {
         // @theme .player-dock > .volume-popup > .volume-view
         volume-view := VolumePopupView {
             theme-parent: root.scope-volume-popup;
-            theme-target: ".player-dock > .volume-popup > .volume-view"; }
+            theme-target: ".player-dock > .volume-popup > .volume-view";
+        }
     }
     if ThemeInspector.opened: InspectPart {
         active-state: root.theme-state;
-        width: 100%; height: 100%; selector: ".player-dock";
+        width: 100%;
+        height: 100%;
+        selector: ".player-dock";
         detail: root.dock-style.origin == "" ? "Built-in dock appearance" : root.dock-style.origin;
     }
 }

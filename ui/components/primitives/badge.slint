@@ -54,7 +54,8 @@ export component Badge inherits Rectangle {
     }
     if ThemeInspector.opened: InspectPart {
         active-state: root.theme-state;
-        selector: root.theme-target; identity: root.inspection-id;
+        selector: root.theme-target;
+        identity: root.inspection-id;
         detail: Appearance.details(root.theme-target, root.theme-state, root.theme-parent);
     }
 }

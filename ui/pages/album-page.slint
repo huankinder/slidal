@@ -67,7 +67,8 @@ export component AlbumPage inherits PageSurface {
                     text: root.track-label;
                     font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
                     color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
-                    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",
+                        0, root.theme-parent, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
 
@@ -75,7 +76,8 @@ export component AlbumPage inherits PageSurface {
                     text: ":";
                     font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
                     color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",
+                        0, root.theme-parent, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
 
@@ -84,7 +86,8 @@ export component AlbumPage inherits PageSurface {
                     font-family: Style.family(root.theme-target, "font-family", 0, root.theme-parent, Theme.font-mono);
                     font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
                     color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
-                    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",
+                        0, root.theme-parent, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
             }
@@ -260,7 +263,9 @@ export component AlbumPage inherits PageSurface {
             padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-lg);
 
             CardShelf {
-                theme-parent: root.theme-context; is-loading: true; }
+                theme-parent: root.theme-context;
+                is-loading: true;
+            }
         }
     }
 }

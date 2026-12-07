@@ -134,8 +134,10 @@ export component Sidebar inherits Rectangle {
                 theme-target: ".sidebar > .create-button";
                 compact: root.collapsed;
                 rail-enabled: false;
-                width: Style.metric(".sidebar > .create-button", "width", 0, root.theme-context, root.collapsed ? Theme.control-xl : Theme.control-sm);
-                height: Style.metric(".sidebar > .create-button", "height", 0, root.theme-context, root.collapsed ? Theme.control-xl : Theme.control-sm);
+                width: Style.metric(".sidebar > .create-button", "width",
+                    0, root.theme-context, root.collapsed ? Theme.control-xl : Theme.control-sm);
+                height: Style.metric(".sidebar > .create-button", "height",
+                    0, root.theme-context, root.collapsed ? Theme.control-xl : Theme.control-sm);
                 label: @tr("Create playlist or folder");
                 icon-commands: Icons.plus;
                 icon-viewbox: 640;

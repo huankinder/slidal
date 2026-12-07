@@ -97,7 +97,8 @@ export component VideoPage inherits PageSurface {
             y: 0;
             width: 100%;
             height: Style.metric(".video-page > .chrome-bar", "height", 0, root.theme-context, 48px);
-            opacity: Style.opacity(".video-page > .chrome-bar", "opacity", 0, root.theme-context, root.is-active && !Player.video-chrome-hidden ? 1.0 : 0.0);
+            opacity: Style.opacity(".video-page > .chrome-bar", "opacity",
+                0, root.theme-context, root.is-active && !Player.video-chrome-hidden ? 1.0 : 0.0);
             animate opacity {
                 duration: Theme.duration-fast;
             }
@@ -132,7 +133,8 @@ export component VideoPage inherits PageSurface {
                     color: Style.ink(".video-page > .chrome-bar", "color", 0, root.theme-context, Theme.text-primary);
                     overflow: elide;
                     horizontal-stretch: 1;
-                    vertical-alignment: Style.vertical-align(".video-page > .chrome-bar", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".video-page > .chrome-bar", "vertical-alignment",
+                        0, root.theme-context, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
             }

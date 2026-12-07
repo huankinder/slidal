@@ -5,7 +5,13 @@ import { Theme } from "../../theme.slint";
 export component PlayerSlider inherits Rectangle {
     in property <int> theme-parent;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
-    in property <int> theme-state: (fs.has-focus ? ThemeStates.focus : 0) + (touch.has-hover ? ThemeStates.hover : 0) + (touch.pressed ? ThemeStates.pressed : 0);
+    in property <int> theme-state: (fs.has-focus
+        ? ThemeStates.focus
+        : 0) + (touch.has-hover
+        ? ThemeStates.hover
+        : 0) + (touch.pressed
+        ? ThemeStates.pressed
+        : 0);
     in property <string> theme-target: ".player-slider";
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, transparent);
     in-out property <float> value: 0;
@@ -85,7 +91,8 @@ export component PlayerSlider inherits Rectangle {
             border-radius: Style.metric(".player-slider > .knob", "border-radius", root.theme-state, root.theme-context, self.height / 2);
             background: Style.paint(".player-slider > .knob", "background", root.theme-state, root.theme-context, Theme.text-primary);
             drop-shadow-color: Style.ink(".player-slider > .knob", "drop-shadow-color", root.theme-state, root.theme-context, Theme.shadow-color);
-            drop-shadow-blur: Style.metric(".player-slider > .knob", "drop-shadow-blur", root.theme-state, root.theme-context, Theme.elevation-sm-blur);
+            drop-shadow-blur: Style.metric(".player-slider > .knob", "drop-shadow-blur",
+                root.theme-state, root.theme-context, Theme.elevation-sm-blur);
             drop-shadow-offset-y: Theme.elevation-sm-offset-y;
         }
 

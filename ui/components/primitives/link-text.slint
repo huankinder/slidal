@@ -32,14 +32,18 @@ export component LinkText inherits Clickable {
         text: root.text;
         font-size: Style.size(".link-text > .label", "font-size", root.theme-state, root.theme-context, root.font-size);
         font-weight: Style.weight(".link-text > .label", "font-weight", root.theme-state, root.theme-context, root.font-weight);
-        color: Style.ink(".link-text > .label", "color", root.theme-state, root.theme-context, root.has-hover || root.has-focus ? root.hover-color : root.text-color);
-        vertical-alignment: Style.vertical-align(".link-text > .label", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
+        color: Style.ink(".link-text > .label", "color",
+            root.theme-state, root.theme-context,
+            root.has-hover || root.has-focus ? root.hover-color : root.text-color);
+        vertical-alignment: Style.vertical-align(".link-text > .label", "vertical-alignment",
+            root.theme-state, root.theme-context, TextVerticalAlignment.center);
         overflow: elide;
         accessible-role: none;
     }
     if ThemeInspector.opened: InspectPart {
         active-state: root.theme-state;
-        selector: root.theme-target; identity: root.inspection-id;
+        selector: root.theme-target;
+        identity: root.inspection-id;
         detail: Appearance.details(root.theme-target, root.theme-state, root.theme-parent);
     }
 }

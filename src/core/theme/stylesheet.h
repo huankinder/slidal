@@ -20,9 +20,12 @@ struct Declaration {
     float max_width;
     unsigned layer;
     Property kind;
-    std::string property, value, selector;
+    std::string property;
+    std::string value;
+    std::string selector;
     std::filesystem::path file;
-    size_t line, column;
+    size_t line;
+    size_t column;
     std::string location() const;
 };
 
@@ -42,7 +45,12 @@ class Stylesheet
     Properties resolve(Target target, unsigned states, float width) const;
     const Declaration *specified(Target target, std::string_view property, unsigned states, float width) const;
     std::vector<float> breakpoints() const;
-    const std::vector<Declaration> &declarations() const { return rules_; }
+
+    const std::vector<Declaration> &declarations() const
+    {
+        return rules_;
+    }
+
     // A scope computes its own variables before passing their values on to its children.
     Properties variables(Target target, unsigned states, float width, const Properties &inherited) const;
     Properties resolve_in(Target target, unsigned states, float width, const Properties &variables,

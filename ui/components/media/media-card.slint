@@ -65,8 +65,10 @@ export component MediaCard inherits Clickable {
             text: root.title;
             font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
             font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-semibold);
-            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, root.hovered ? Theme.text-primary : Theme.text-secondary);
-            horizontal-alignment: Style.text-align(root.theme-target, "text-align", root.theme-state, root.theme-parent, TextHorizontalAlignment.left);
+            color: Style.ink(root.theme-target, "color",
+                root.theme-state, root.theme-parent, root.hovered ? Theme.text-primary : Theme.text-secondary);
+            horizontal-alignment: Style.text-align(root.theme-target, "text-align",
+                root.theme-state, root.theme-parent, TextHorizontalAlignment.left);
             overflow: elide;
             accessible-role: none;
         }
@@ -75,7 +77,8 @@ export component MediaCard inherits Clickable {
             text: root.subtitle;
             font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);
             color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary);
-            horizontal-alignment: Style.text-align(root.theme-target, "text-align", root.theme-state, root.theme-parent, TextHorizontalAlignment.left);
+            horizontal-alignment: Style.text-align(root.theme-target, "text-align",
+                root.theme-state, root.theme-parent, TextHorizontalAlignment.left);
             overflow: elide;
             accessible-role: none;
         }
@@ -105,9 +108,14 @@ export component MediaCard inherits Clickable {
     inspect := InspectPart {
         active-state: root.theme-state;
         visible: ThemeInspector.opened;
-        width: 100%; height: 100%;
+        width: 100%;
+        height: 100%;
         selector: ".media-card";
         identity: root.title;
-        detail: root.surface.origin != "" && root.surface.origin != "Built-in appearance" ? root.surface.origin : root.hovered ? "background · Theme.hover-bg" : "background · Theme.row-alt-bg";
+        detail: root.surface.origin != "" && root.surface.origin != "Built-in appearance"
+            ? root.surface.origin
+            : root.hovered
+            ? "background · Theme.hover-bg"
+            : "background · Theme.row-alt-bg";
     }
 }

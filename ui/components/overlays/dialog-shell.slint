@@ -128,10 +128,12 @@ export component DialogShell inherits Rectangle {
                         Text {
                             text: root.panel-label;
                             font-size: Style.size(".dialog-shell > .panel > .panel-body", "font-size", 0, root.scope-panel, Theme.section-size);
-                            font-weight: Style.weight(".dialog-shell > .panel > .panel-body", "font-weight", 0, root.scope-panel, Theme.font-weight-semibold);
+                            font-weight: Style.weight(".dialog-shell > .panel > .panel-body", "font-weight",
+                                0, root.scope-panel, Theme.font-weight-semibold);
                             color: Style.ink(".dialog-shell > .panel > .panel-body", "color", 0, root.scope-panel, Theme.text-primary);
                             overflow: elide;
-                            vertical-alignment: Style.vertical-align(".dialog-shell > .panel > .panel-body", "vertical-alignment", 0, root.scope-panel, TextVerticalAlignment.center);
+                            vertical-alignment: Style.vertical-align(".dialog-shell > .panel > .panel-body", "vertical-alignment",
+                                0, root.scope-panel, TextVerticalAlignment.center);
                             horizontal-stretch: 1;
                             accessible-role: none;
                         }

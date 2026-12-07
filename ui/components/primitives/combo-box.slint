@@ -10,7 +10,15 @@ import { PopupPanel } from "popup-panel.slint";
 export component ComboBox inherits Rectangle {
     in property <int> theme-parent;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
-    in property <int> theme-state: (trigger.has-focus ? ThemeStates.focus : 0) + (trigger-touch.has-hover ? ThemeStates.hover : 0) + (trigger-touch.pressed ? ThemeStates.pressed : 0) + (root.enabled ? 0 : ThemeStates.disabled);
+    in property <int> theme-state: (trigger.has-focus
+        ? ThemeStates.focus
+        : 0) + (trigger-touch.has-hover
+        ? ThemeStates.hover
+        : 0) + (trigger-touch.pressed
+        ? ThemeStates.pressed
+        : 0) + (root.enabled
+        ? 0
+        : ThemeStates.disabled);
     private property <int> scope-options: Style.scope(root.theme-context, ".combo-box > .options", root.theme-state);
     private property <int> scope-option-list: Style.scope(root.scope-options, ".combo-box > .options > .option-list", root.theme-state);
     in property <string> theme-target: ".combo-box";
@@ -31,8 +39,13 @@ export component ComboBox inherits Rectangle {
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-md);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, trigger.has-focus || options.is-open ? Theme.accent : Theme.border);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, trigger-touch.pressed ? Theme.selected-bg : trigger-touch.has-hover ? Theme.hover-bg : Theme.card-bg);
+    border-color: Style.ink(root.theme-target, "border-color",
+        root.theme-state, root.theme-parent, trigger.has-focus || options.is-open ? Theme.accent : Theme.border);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, trigger-touch.pressed
+        ? Theme.selected-bg
+        : trigger-touch.has-hover
+        ? Theme.hover-bg
+        : Theme.card-bg);
     opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.theme-parent, root.enabled ? 1 : Theme.opacity-disabled);
     forward-focus: trigger;
 
@@ -93,13 +106,16 @@ export component ComboBox inherits Rectangle {
         padding-left: Style.metric(".combo-box > .trigger-layout", "padding-left", root.theme-state, root.theme-context, Theme.spacing-md);
         padding-right: Style.metric(".combo-box > .trigger-layout", "padding-right", root.theme-state, root.theme-context, Theme.spacing-sm);
         spacing: Style.metric(".combo-box > .trigger-layout", "gap", root.theme-state, root.theme-context, Theme.spacing-sm);
-        cross-axis-alignment: Style.align(".combo-box > .trigger-layout", "align-items", root.theme-state, root.theme-context, CrossAxisAlignment.center);
+        cross-axis-alignment: Style.align(".combo-box > .trigger-layout", "align-items",
+            root.theme-state, root.theme-context, CrossAxisAlignment.center);
 
         Text {
             text: root.has-selection ? root.current-value : root.placeholder;
-            color: Style.ink(".combo-box > .trigger-layout", "color", root.theme-state, root.theme-context, root.has-selection ? Theme.text-primary : Theme.text-secondary);
+            color: Style.ink(".combo-box > .trigger-layout", "color",
+                root.theme-state, root.theme-context, root.has-selection ? Theme.text-primary : Theme.text-secondary);
             font-size: Style.size(".combo-box > .trigger-layout", "font-size", root.theme-state, root.theme-context, Theme.body-size);
-            vertical-alignment: Style.vertical-align(".combo-box > .trigger-layout", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
+            vertical-alignment: Style.vertical-align(".combo-box > .trigger-layout", "vertical-alignment",
+                root.theme-state, root.theme-context, TextVerticalAlignment.center);
             overflow: elide;
             horizontal-stretch: 1;
             accessible-role: none;
@@ -119,7 +135,8 @@ export component ComboBox inherits Rectangle {
     options := PopupWindow {
         x: 0;
         y: root.height + Theme.spacing-xs;
-        width: Style.metric(".combo-box > .options", "width", root.theme-state, root.theme-context, Math.max(Theme.menu-width, root.width + 2 * Theme.spacing-xs));
+        width: Style.metric(".combo-box > .options", "width",
+            root.theme-state, root.theme-context, Math.max(Theme.menu-width, root.width + 2 * Theme.spacing-xs));
         height: Style.metric(".combo-box > .options", "height", root.theme-state, root.theme-context, root.visible-height + 2 * Theme.spacing-xs);
         close-policy: close-on-click-outside;
         forward-focus: options-focus;

@@ -19,7 +19,8 @@ export component AccountButton inherits Clickable {
 
     width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, Theme.control-xl);
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.has-hover || menu.is-open ? Theme.title-bar-hover : transparent);
+    background: Style.paint(root.theme-target, "background",
+        root.theme-state, root.theme-parent, root.has-hover || menu.is-open ? Theme.title-bar-hover : transparent);
     animate background { duration: Theme.duration-fast; }
 
     accessible-role: button;
@@ -34,7 +35,9 @@ export component AccountButton inherits Clickable {
         viewbox-width: 640;
         viewbox-height: 640;
         commands: root.icon-commands;
-        fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, root.has-hover || menu.is-open ? Theme.text-primary : Theme.text-secondary);
+        fill: Style.paint(root.theme-target, "icon-fill",
+            root.theme-state, root.theme-parent,
+            root.has-hover || menu.is-open ? Theme.text-primary : Theme.text-secondary);
     }
 
     // @theme .account-button > .menu
@@ -53,7 +56,8 @@ export component AccountButton inherits Clickable {
 
             // @theme .account-button > .menu > .menu-layout
             menu-layout := VerticalLayout {
-                alignment: Style.justify(".account-button > .menu > .menu-layout", "justify-content", root.theme-state, root.scope-menu, LayoutAlignment.stretch);
+                alignment: Style.justify(".account-button > .menu > .menu-layout", "justify-content",
+                    root.theme-state, root.scope-menu, LayoutAlignment.stretch);
                 padding: Style.metric(".account-button > .menu > .menu-layout", "padding", root.theme-state, root.scope-menu, Theme.spacing-sm);
                 spacing: Style.metric(".account-button > .menu > .menu-layout", "gap", root.theme-state, root.scope-menu, Theme.spacing-sm);
 

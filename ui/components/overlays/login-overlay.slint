@@ -55,7 +55,8 @@ export component LoginOverlay inherits Rectangle {
                 text: @tr("Signing in...");
                 font-size: Style.size(".login-overlay > .modal", "font-size", 0, root.theme-context, Theme.body-size);
                 color: Style.ink(".login-overlay > .modal", "color", 0, root.theme-context, Theme.text-secondary);
-                horizontal-alignment: Style.text-align(".login-overlay > .modal", "text-align", 0, root.theme-context, TextHorizontalAlignment.center);
+                horizontal-alignment: Style.text-align(".login-overlay > .modal", "text-align",
+                    0, root.theme-context, TextHorizontalAlignment.center);
             }
 
             if root.login-busy : HorizontalLayout {
@@ -102,7 +103,8 @@ export component LoginOverlay inherits Rectangle {
                 text: root.is-logged-in ? @tr("Signed in") : @tr("Couldn't sign in");
                 font-size: Style.size(".login-overlay > .modal", "font-size", 0, root.theme-context, Theme.body-size);
                 color: Style.ink(".login-overlay > .modal", "color", 0, root.theme-context, root.is-logged-in ? Theme.text-primary : Theme.danger);
-                horizontal-alignment: Style.text-align(".login-overlay > .modal", "text-align", 0, root.theme-context, TextHorizontalAlignment.center);
+                horizontal-alignment: Style.text-align(".login-overlay > .modal", "text-align",
+                    0, root.theme-context, TextHorizontalAlignment.center);
             }
         }
 

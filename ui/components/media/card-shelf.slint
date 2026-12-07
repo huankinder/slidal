@@ -11,8 +11,10 @@ export component CardShelf inherits Rectangle {
     in property <int> theme-state;
     private property <int> scope-shelf-layout: Style.scope(root.theme-context, ".card-shelf > .shelf-layout", root.theme-state);
     private property <int> scope-viewport: Style.scope(root.scope-shelf-layout, ".card-shelf > .shelf-layout > .viewport", root.theme-state);
-    private property <int> scope-cards-view: Style.scope(root.scope-viewport, ".card-shelf > .shelf-layout > .viewport > .cards-view", root.theme-state);
-    private property <int> scope-cards: Style.scope(root.scope-cards-view, ".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", root.theme-state);
+    private property <int> scope-cards-view: Style.scope(root.scope-viewport, ".card-shelf > .shelf-layout > .viewport > .cards-view",
+        root.theme-state);
+    private property <int> scope-cards: Style.scope(root.scope-cards-view, ".card-shelf > .shelf-layout > .viewport > .cards-view > .cards",
+        root.theme-state);
     in property <string> theme-target: ".card-shelf";
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <string> title;
@@ -112,9 +114,12 @@ export component CardShelf inherits Rectangle {
 
                     // @theme .card-shelf > .shelf-layout > .viewport > .cards-view > .cards
                     cards := HorizontalLayout {
-                        padding: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "padding", 0, root.scope-cards-view, 0px);
-                        spacing: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "gap", 0, root.scope-cards-view, Theme.spacing-md);
-                        alignment: Style.justify(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "justify-content", 0, root.scope-cards-view, LayoutAlignment.start);
+                        padding: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "padding",
+                            0, root.scope-cards-view, 0px);
+                        spacing: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "gap",
+                            0, root.scope-cards-view, Theme.spacing-md);
+                        alignment: Style.justify(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "justify-content",
+                            0, root.scope-cards-view, LayoutAlignment.start);
 
                         for item[i] in root.items: MediaCard {
                             theme-parent: root.scope-cards;

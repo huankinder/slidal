@@ -26,7 +26,8 @@ export component ArtistBioDialogView inherits DialogShell {
         bio-text := StyledText {
             x: Theme.spacing-lg;
             y: 0;
-            width: Style.metric(".artist-bio-dialog-view > .bio-text", "width", 0, root.theme-context, root.panel-actual-width - 2 * Theme.spacing-lg);
+            width: Style.metric(".artist-bio-dialog-view > .bio-text", "width",
+                0, root.theme-context, root.panel-actual-width - 2 * Theme.spacing-lg);
             text: ArtistView.biography;
             default-font-size: Style.size(".artist-bio-dialog-view > .bio-text", "font-size", 0, root.theme-context, Theme.small-size);
             default-color: Style.ink(".artist-bio-dialog-view > .bio-text", "color", 0, root.theme-context, Theme.text-secondary);

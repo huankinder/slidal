@@ -32,7 +32,8 @@ export component InputField inherits Rectangle {
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-md);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.enabled && input.has-focus ? Theme.accent : Theme.border);
+    border-color: Style.ink(root.theme-target, "border-color",
+        root.theme-state, root.theme-parent, root.enabled && input.has-focus ? Theme.accent : Theme.border);
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, Theme.card-bg);
     opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.theme-parent, root.enabled ? 1 : Theme.opacity-disabled);
 
@@ -70,7 +71,8 @@ export component InputField inherits Rectangle {
         Text {
             width: 100%;
             height: 100%;
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", root.theme-state, root.theme-parent, TextVerticalAlignment.center);
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",
+                root.theme-state, root.theme-parent, TextVerticalAlignment.center);
             text: root.text == "" && input.preedit-text == "" ? root.placeholder : "";
             font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
             color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary);
@@ -82,13 +84,18 @@ export component InputField inherits Rectangle {
             property <length> scroll-offset;
 
             x: min(0px, max(parent.width - self.width - self.text-cursor-width, self.scroll-offset));
-            width: Style.metric(".input-field > .input", "width", root.theme-state, root.theme-context, max(parent.width - self.text-cursor-width, self.preferred-width));
+            width: Style.metric(".input-field > .input", "width",
+                root.theme-state, root.theme-context,
+                max(parent.width - self.text-cursor-width, self.preferred-width));
             height: 100%;
-            vertical-alignment: Style.vertical-align(".input-field > .input", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
+            vertical-alignment: Style.vertical-align(".input-field > .input", "vertical-alignment",
+                root.theme-state, root.theme-context, TextVerticalAlignment.center);
             font-size: Style.size(".input-field > .input", "font-size", root.theme-state, root.theme-context, Theme.body-size);
             color: Style.ink(".input-field > .input", "color", root.theme-state, root.theme-context, Theme.text-primary);
-            selection-background-color: Style.ink(".input-field > .input", "selection-background-color", root.theme-state, root.theme-context, Theme.selected-bg);
-            selection-foreground-color: Style.ink(".input-field > .input", "selection-foreground-color", root.theme-state, root.theme-context, Theme.text-primary);
+            selection-background-color: Style.ink(".input-field > .input", "selection-background-color",
+                root.theme-state, root.theme-context, Theme.selected-bg);
+            selection-foreground-color: Style.ink(".input-field > .input", "selection-foreground-color",
+                root.theme-state, root.theme-context, Theme.text-primary);
             enabled: root.enabled;
             text <=> root.text;
             accessible-label: root.label;
@@ -142,9 +149,12 @@ export component InputField inherits Rectangle {
 
                 // @theme .input-field > .edit-menu > .menu-layout
                 menu-layout := VerticalLayout {
-                    alignment: Style.justify(".input-field > .edit-menu > .menu-layout", "justify-content", root.theme-state, root.scope-edit-menu, LayoutAlignment.stretch);
-                    padding: Style.metric(".input-field > .edit-menu > .menu-layout", "padding", root.theme-state, root.scope-edit-menu, Theme.spacing-sm);
-                    spacing: Style.metric(".input-field > .edit-menu > .menu-layout", "gap", root.theme-state, root.scope-edit-menu, Theme.spacing-xs);
+                    alignment: Style.justify(".input-field > .edit-menu > .menu-layout", "justify-content",
+                        root.theme-state, root.scope-edit-menu, LayoutAlignment.stretch);
+                    padding: Style.metric(".input-field > .edit-menu > .menu-layout", "padding",
+                        root.theme-state, root.scope-edit-menu, Theme.spacing-sm);
+                    spacing: Style.metric(".input-field > .edit-menu > .menu-layout", "gap",
+                        root.theme-state, root.scope-edit-menu, Theme.spacing-xs);
 
                     EditMenuItem {
                         theme-parent: root.scope-menu-layout;

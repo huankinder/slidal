@@ -48,7 +48,11 @@ export component SongHeaderCell inherits Clickable {
         y: 0;
         width: 100%;
         height: 100%;
-        alignment: Style.justify(root.theme-target, "justify-content", root.theme-state, root.theme-parent, root.centered ? center : root.right-aligned ? end : start);
+        alignment: Style.justify(root.theme-target, "justify-content", root.theme-state, root.theme-parent, root.centered
+            ? center
+            : root.right-aligned
+            ? end
+            : start);
         cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
         spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
 
@@ -67,7 +71,8 @@ export component SongHeaderCell inherits Clickable {
             font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, root.heading-size);
             font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, root.heading-weight);
             color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, root.label-color);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", root.theme-state, root.theme-parent, TextVerticalAlignment.center);
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",
+                root.theme-state, root.theme-parent, TextVerticalAlignment.center);
             overflow: elide;
             accessible-role: none;
         }
@@ -83,7 +88,8 @@ export component SongHeaderCell inherits Clickable {
     }
     if ThemeInspector.opened: InspectPart {
         active-state: root.theme-state;
-        selector: root.theme-target; identity: root.cell-accessible-label;
+        selector: root.theme-target;
+        identity: root.cell-accessible-label;
         detail: Appearance.details(root.theme-target, root.theme-state, root.theme-parent);
         hidden-parts: root.hidden-parts;
     }

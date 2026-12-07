@@ -10,10 +10,12 @@ std::span<const TargetSpec> registry()
 {
     return generated::entries;
 }
+
 std::span<const StateSpec> state_registry()
 {
     return generated::states;
 }
+
 unsigned state_bit(std::string_view name)
 {
     for (const auto &state : state_registry())
@@ -21,6 +23,7 @@ unsigned state_bit(std::string_view name)
             return state.bit;
     return 0;
 }
+
 std::string state_names(unsigned bits)
 {
     std::string names;
@@ -33,25 +36,33 @@ std::string state_names(unsigned bits)
 const TargetSpec *find_target(std::string_view canonical)
 {
     const auto entries = registry();
-    const auto it = std::lower_bound(entries.begin(), entries.end(), canonical,
-                                     [](const TargetSpec &entry, std::string_view name) { return entry.selector < name; });
+    const auto it =
+        std::lower_bound(entries.begin(), entries.end(), canonical, [](const TargetSpec &entry, std::string_view name) {
+            return entry.selector < name;
+        });
     return it != entries.end() && it->selector == canonical ? &*it : nullptr;
 }
 
 const PropertySpec *TargetSpec::property(std::string_view name) const
 {
     for (const auto &spec : properties)
-        if (spec.kind == Property::Variable ? (name.starts_with("--") && name.size() > 2 &&
-                                               name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-", 2) == name.npos)
-                                            : spec.name == name)
+        if (spec.kind == Property::Variable
+                ? (name.starts_with("--") && name.size() > 2 &&
+                   name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-", 2) ==
+                       name.npos)
+                : spec.name == name)
             return &spec;
     return nullptr;
 }
 
 Selector parse_selector(std::string_view text)
 {
-    auto invalid = [&](std::string prefix) { return std::invalid_argument(prefix + std::string(text)); };
-    auto space = [&] { text.remove_prefix(std::min(text.find_first_not_of(" \t\r\n"), text.size())); };
+    auto invalid = [&](std::string prefix) {
+        return std::invalid_argument(prefix + std::string(text));
+    };
+    auto space = [&] {
+        text.remove_prefix(std::min(text.find_first_not_of(" \t\r\n"), text.size()));
+    };
     std::string canonical;
     unsigned states = 0;
     if (text == root_selector) {

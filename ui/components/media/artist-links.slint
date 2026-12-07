@@ -54,7 +54,8 @@ export component ArtistLinks inherits Rectangle {
                     text: ", ";
                     font-size: Style.size(".artist-links > .chain > .slot > .run", "font-size", 0, root.scope-slot, root.font-size);
                     color: Style.ink(".artist-links > .chain > .slot > .run", "color", 0, root.scope-slot, Theme.text-tertiary);
-                    vertical-alignment: Style.vertical-align(".artist-links > .chain > .slot > .run", "vertical-alignment", 0, root.scope-slot, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".artist-links > .chain > .slot > .run", "vertical-alignment",
+                        0, root.scope-slot, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
 
@@ -73,8 +74,10 @@ export component ArtistLinks inherits Rectangle {
                 y: 0;
                 width: self.preferred-width;
                 height: 100%;
-                vertical-alignment: Style.vertical-align(".artist-links > .chain > .slot", "vertical-alignment", 0, root.scope-chain, TextVerticalAlignment.center);
-                horizontal-alignment: Style.text-align(".artist-links > .chain > .slot", "text-align", 0, root.scope-chain, TextHorizontalAlignment.left);
+                vertical-alignment: Style.vertical-align(".artist-links > .chain > .slot", "vertical-alignment",
+                    0, root.scope-chain, TextVerticalAlignment.center);
+                horizontal-alignment: Style.text-align(".artist-links > .chain > .slot", "text-align",
+                    0, root.scope-chain, TextHorizontalAlignment.left);
                 text: j == 0 ? "..." : ", ...";
                 font-size: Style.size(".artist-links > .chain > .slot", "font-size", 0, root.scope-chain, root.font-size);
                 color: Style.ink(".artist-links > .chain > .slot", "color", 0, root.scope-chain, Theme.text-tertiary);

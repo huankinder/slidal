@@ -115,7 +115,8 @@ export component PlaylistPage inherits PageSurface {
                     text: @tr("Created by");
                     font-size: Style.size(".playlist-page > .ownership", "font-size", 0, root.scope-header, Theme.small-size);
                     color: Style.ink(".playlist-page > .ownership", "color", 0, root.scope-header, Theme.text-tertiary);
-                    vertical-alignment: Style.vertical-align(".playlist-page > .ownership", "vertical-alignment", 0, root.scope-header, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".playlist-page > .ownership", "vertical-alignment",
+                        0, root.scope-header, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
 
@@ -124,7 +125,8 @@ export component PlaylistPage inherits PageSurface {
                     font-size: Style.size(".playlist-page > .ownership", "font-size", 0, root.scope-header, Theme.small-size);
                     font-weight: Style.weight(".playlist-page > .ownership", "font-weight", 0, root.scope-header, Theme.font-weight-semibold);
                     color: Style.ink(".playlist-page > .ownership", "color", 0, root.scope-header, Theme.text-secondary);
-                    vertical-alignment: Style.vertical-align(".playlist-page > .ownership", "vertical-alignment", 0, root.scope-header, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".playlist-page > .ownership", "vertical-alignment",
+                        0, root.scope-header, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
 
@@ -142,7 +144,8 @@ export component PlaylistPage inherits PageSurface {
                     font-size: Style.size(".playlist-page > .ownership", "font-size", 0, root.scope-header, Theme.small-size);
                     font-weight: Style.weight(".playlist-page > .ownership", "font-weight", 0, root.scope-header, Theme.font-weight-semibold);
                     color: Style.ink(".playlist-page > .ownership", "color", 0, root.scope-header, Theme.text-secondary);
-                    vertical-alignment: Style.vertical-align(".playlist-page > .ownership", "vertical-alignment", 0, root.scope-header, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".playlist-page > .ownership", "vertical-alignment",
+                        0, root.scope-header, TextVerticalAlignment.center);
                     overflow: elide;
                     accessible-role: none;
                 }
@@ -191,7 +194,8 @@ export component PlaylistPage inherits PageSurface {
                     font-size: self.part-style.sized ? self.part-style.size : Theme.small-size;
                     // @css color
                     color: self.part-style.colored ? self.part-style.foreground : Theme.text-secondary;
-                    vertical-alignment: Style.vertical-align(".playlist-page > .track-count", "vertical-alignment", 0, root.scope-header, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".playlist-page > .track-count", "vertical-alignment",
+                        0, root.scope-header, TextVerticalAlignment.center);
                     accessible-role: none;
                     if ThemeInspector.opened: InspectPart {
                         active-state: root.theme-state;
@@ -205,7 +209,8 @@ export component PlaylistPage inherits PageSurface {
                     text: "·";
                     font-size: Style.size(".playlist-page > .header", "font-size", 0, root.scope-page, Theme.small-size);
                     color: Style.ink(".playlist-page > .header", "color", 0, root.scope-page, Theme.text-tertiary);
-                    vertical-alignment: Style.vertical-align(".playlist-page > .header", "vertical-alignment", 0, root.scope-page, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".playlist-page > .header", "vertical-alignment",
+                        0, root.scope-page, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
 
@@ -218,7 +223,8 @@ export component PlaylistPage inherits PageSurface {
                     font-size: self.part-style.sized ? self.part-style.size : Theme.small-size;
                     // @css color
                     color: self.part-style.colored ? self.part-style.foreground : Theme.text-secondary;
-                    vertical-alignment: Style.vertical-align(".playlist-page > .duration", "vertical-alignment", 0, root.scope-header, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".playlist-page > .duration", "vertical-alignment",
+                        0, root.scope-header, TextVerticalAlignment.center);
                     accessible-role: none;
                     if ThemeInspector.opened: InspectPart {
                         active-state: root.theme-state;
@@ -345,7 +351,8 @@ export component PlaylistPage inherits PageSurface {
 
                         // @theme .playlist-page > .menu > .more-menu-layout
                         more-menu-layout := VerticalLayout {
-                            alignment: Style.justify(".playlist-page > .menu > .more-menu-layout", "justify-content", 0, root.scope-menu, LayoutAlignment.stretch);
+                            alignment: Style.justify(".playlist-page > .menu > .more-menu-layout", "justify-content",
+                                0, root.scope-menu, LayoutAlignment.stretch);
                             padding: Style.metric(".playlist-page > .menu > .more-menu-layout", "padding", 0, root.scope-menu, Theme.spacing-sm);
                             spacing: Style.metric(".playlist-page > .menu > .more-menu-layout", "gap", 0, root.scope-menu, Theme.spacing-xs);
 

@@ -33,7 +33,8 @@ export component IconButton inherits Clickable {
 
     width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, self.size);
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, self.size);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, root.prominent ? self.height / 2 : root.radius);
+    border-radius: Style.metric(root.theme-target, "border-radius",
+        root.theme-state, root.theme-parent, root.prominent ? self.height / 2 : root.radius);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.has-focus ? Theme.accent-dim : transparent);
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.flat
@@ -51,9 +52,12 @@ export component IconButton inherits Clickable {
     accessible-action-default => { root.clicked(); }
 
     if root.icon-image.width > 0: Image {
-        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
-        width: root.glyph-size; height: root.glyph-size;
-        source: root.icon-image; image-fit: contain;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.glyph-size;
+        height: root.glyph-size;
+        source: root.icon-image;
+        image-fit: contain;
         accessible-role: none;
     }
     if root.icon-image.width == 0: Path {
@@ -83,8 +87,10 @@ export component IconButton inherits Clickable {
         badge-label := Text {
             width: 100%;
             height: 100%;
-            horizontal-alignment: Style.text-align(".icon-button > .badge-label", "text-align", root.theme-state, root.theme-context, TextHorizontalAlignment.center);
-            vertical-alignment: Style.vertical-align(".icon-button > .badge-label", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
+            horizontal-alignment: Style.text-align(".icon-button > .badge-label", "text-align",
+                root.theme-state, root.theme-context, TextHorizontalAlignment.center);
+            vertical-alignment: Style.vertical-align(".icon-button > .badge-label", "vertical-alignment",
+                root.theme-state, root.theme-context, TextVerticalAlignment.center);
             text: root.badge-text;
             font-size: Style.size(".icon-button > .badge-label", "font-size", root.theme-state, root.theme-context, Theme.badge-size);
             font-weight: Style.weight(".icon-button > .badge-label", "font-weight", root.theme-state, root.theme-context, Theme.font-weight-bold);
@@ -94,7 +100,8 @@ export component IconButton inherits Clickable {
     }
     if ThemeInspector.opened: InspectPart {
         active-state: root.theme-state;
-        selector: root.theme-target; identity: root.inspection-id;
+        selector: root.theme-target;
+        identity: root.inspection-id;
         detail: Appearance.details(root.theme-target, root.theme-state, root.theme-parent);
     }
 }

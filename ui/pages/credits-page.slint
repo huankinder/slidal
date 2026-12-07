@@ -35,20 +35,23 @@ component TrackCredits inherits Rectangle {
 
             // @theme .credits-page > .track-credits > .content > .header
             header := HorizontalLayout {
-                alignment: Style.justify(".credits-page > .track-credits > .content > .header", "justify-content", 0, root.scope-content, LayoutAlignment.stretch);
+                alignment: Style.justify(".credits-page > .track-credits > .content > .header", "justify-content",
+                    0, root.scope-content, LayoutAlignment.stretch);
                 padding: Style.metric(".credits-page > .track-credits > .content > .header", "padding", 0, root.scope-content, Theme.spacing-md);
                 spacing: Style.metric(".credits-page > .track-credits > .content > .header", "gap", 0, root.scope-content, Theme.spacing-md);
 
                 if root.section.number > 0: Text {
                     text: root.multiple-discs ? root.section.disc + "." + root.section.number : root.section.number;
                     color: Style.ink(".credits-page > .track-credits > .content > .header", "color", 0, root.scope-content, Theme.text-secondary);
-                    vertical-alignment: Style.vertical-align(".credits-page > .track-credits > .content > .header", "vertical-alignment", 0, root.scope-content, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".credits-page > .track-credits > .content > .header", "vertical-alignment",
+                        0, root.scope-content, TextVerticalAlignment.center);
                 }
                 Text {
                     text: root.section.title;
                     color: Style.ink(".credits-page > .track-credits > .content > .header", "color", 0, root.scope-content, Theme.text-primary);
                     font-size: Style.size(".credits-page > .track-credits > .content > .header", "font-size", 0, root.scope-content, Theme.body-size);
-                    font-weight: Style.weight(".credits-page > .track-credits > .content > .header", "font-weight", 0, root.scope-content, Theme.font-weight-bold);
+                    font-weight: Style.weight(".credits-page > .track-credits > .content > .header", "font-weight",
+                        0, root.scope-content, Theme.font-weight-bold);
                     horizontal-stretch: 1;
                     wrap: word-wrap;
                 }

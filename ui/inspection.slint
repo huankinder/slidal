@@ -1,5 +1,6 @@
 // @theme-exempt-file Inspector chrome, hit testing and shortcut routing must remain usable with any stylesheet.
 import { Style } from "style.slint";
+import { ControlFocusScope, FocusCues } from "focus-cues.slint";
 import { Theme } from "theme.slint";
 import { LinkClipboard } from "states/link-clipboard.slint";
 
@@ -123,10 +124,11 @@ export global ThemeInspector {
     }
 }
 
-export component ShortcutScope inherits FocusScope {
+export component ShortcutScope inherits ControlFocusScope {
     focus-on-click: false;
     focus-on-tab-navigation: false;
     capture-key-pressed(event) => {
+        FocusCues.key-pressed(event);
         if event.modifiers.control && event.modifiers.shift && !event.modifiers.alt
             && !event.modifiers.meta && (event.text == "T" || event.text == "t") {
             if !event.repeat {
@@ -247,7 +249,7 @@ component ToolButton inherits ShortcutScope {
     }
     Rectangle {
         background: root.checked ? Theme.selected-bg : touch.has-hover ? Theme.hover-bg : Theme.card-bg;
-        border-width: root.has-focus ? 1px : 0px;
+        border-width: root.focus-visible ? 1px : 0px;
         border-color: Theme.accent;
         Text {
             text: root.label;
@@ -257,6 +259,7 @@ component ToolButton inherits ShortcutScope {
         }
         touch := TouchArea {
             enabled: root.enabled;
+            pointer-event(event) => { FocusCues.pointer-event(event); }
             clicked => {
                 root.clicked();
             }

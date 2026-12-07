@@ -1,3 +1,4 @@
+import { FocusCues } from "../../focus-cues.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
@@ -32,7 +33,7 @@ export component SideFolderRow inherits SideClickable {
         border-radius: Style.metric(".side-folder-row > .tile", "border-radius", root.theme-state, root.theme-context, Theme.radius-m);
         border-width: Style.metric(".side-folder-row > .tile", "border-width", root.theme-state, root.theme-context, 1px);
         border-color: Style.ink(".side-folder-row > .tile", "border-color",
-            root.theme-state, root.theme-context, root.has-focus ? Theme.accent-dim : transparent);
+            root.theme-state, root.theme-context, root.focus-visible ? Theme.accent-dim : transparent);
         background: Style.paint(".side-folder-row > .tile", "background", root.theme-state, root.theme-context, root.is-selected
             ? Theme.selected-bg
             : (root.is-pressed
@@ -50,6 +51,7 @@ export component SideFolderRow inherits SideClickable {
             changed has-hover => { root.row-hover = self.has-hover; }
             clicked => { root.activated(); }
             pointer-event(event) => {
+                FocusCues.pointer-event(event);
                 if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right) {
                     root.menu-requested();
                 }
@@ -123,6 +125,7 @@ export component SideFolderRow inherits SideClickable {
                         accessible-action-default => { root.menu-requested(); }
 
                         menu-touch := TouchArea {
+                            pointer-event(event) => { FocusCues.pointer-event(event); }
                             mouse-cursor: pointer;
                             clicked => { root.menu-requested(); }
                         }

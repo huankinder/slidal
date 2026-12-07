@@ -36,7 +36,7 @@ export component IconButton inherits Clickable {
     border-radius: Style.metric(root.theme-target, "border-radius",
         root.theme-state, root.theme-parent, root.prominent ? self.height / 2 : root.radius);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.has-focus ? Theme.accent-dim : transparent);
+    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.flat
         ? transparent
         : root.prominent

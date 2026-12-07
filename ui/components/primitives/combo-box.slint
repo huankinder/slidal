@@ -1,3 +1,4 @@
+import { ControlFocusScope, FocusCues } from "../../focus-cues.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { ShortcutScope } from "../../inspection.slint";
 import { Icons } from "../../icons.slint";
@@ -40,7 +41,7 @@ export component ComboBox inherits Rectangle {
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color",
-        root.theme-state, root.theme-parent, trigger.has-focus || options.is-open ? Theme.accent : Theme.border);
+        root.theme-state, root.theme-parent, trigger.focus-visible || options.is-open ? Theme.accent : Theme.border);
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, trigger-touch.pressed
         ? Theme.selected-bg
         : trigger-touch.has-hover
@@ -81,7 +82,7 @@ export component ComboBox inherits Rectangle {
         }
     }
 
-    trigger := FocusScope {
+    trigger := ControlFocusScope {
         enabled: root.can-open;
         key-pressed(event) => {
             if event.text == Key.Return || event.text == " "
@@ -93,6 +94,7 @@ export component ComboBox inherits Rectangle {
         }
 
         trigger-touch := TouchArea {
+            pointer-event(event) => { FocusCues.pointer-event(event); }
             enabled: root.can-open;
             mouse-cursor: pointer;
             clicked => { root.open-options(); }

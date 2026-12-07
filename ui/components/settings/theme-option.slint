@@ -19,7 +19,7 @@ export component ThemeOption inherits Clickable {
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, 200px);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.has-focus
+    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible
         ? Theme.accent
         : root.selected
         ? Theme.accent-dim

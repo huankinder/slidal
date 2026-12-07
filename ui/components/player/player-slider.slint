@@ -1,3 +1,4 @@
+import { ControlFocusScope, FocusCues } from "../../focus-cues.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 
@@ -41,7 +42,7 @@ export component PlayerSlider inherits Rectangle {
         root.changed(Math.clamp(px / self.width, 0, 1));
     }
 
-    fs := FocusScope {
+    fs := ControlFocusScope {
         x: 0;
         y: 0;
         focus-on-click: false;
@@ -83,7 +84,7 @@ export component PlayerSlider inherits Rectangle {
 
         // @theme .player-slider > .knob
         knob := Rectangle {
-            visible: root.show-knob || touch.has-hover || touch.pressed || fs.has-focus;
+            visible: root.show-knob || touch.has-hover || touch.pressed || fs.focus-visible;
             x: Math.clamp(root.v * parent.width - self.width / 2, 0px, parent.width - self.width);
             y: (parent.height - self.height) / 2;
             width: Style.metric(".player-slider > .knob", "width", root.theme-state, root.theme-context, root.knob-size);
@@ -97,6 +98,7 @@ export component PlayerSlider inherits Rectangle {
         }
 
         touch := TouchArea {
+            pointer-event(event) => { FocusCues.pointer-event(event); }
             mouse-cursor: pointer;
 
             property <bool> dragging: false;

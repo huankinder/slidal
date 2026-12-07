@@ -32,9 +32,9 @@ export component Checkbox inherits Clickable {
         y: (parent.height - self.height) / 2;
         width: Style.metric(".checkbox > .box", "width", root.theme-state, root.theme-context, Theme.control-sm);
         height: Style.metric(".checkbox > .box", "height", root.theme-state, root.theme-context, Theme.control-sm);
-        border-width: Style.metric(".checkbox > .box", "border-width", root.theme-state, root.theme-context, root.has-focus ? 2px : 1px);
+        border-width: Style.metric(".checkbox > .box", "border-width", root.theme-state, root.theme-context, root.focus-visible ? 2px : 1px);
         border-radius: Style.metric(".checkbox > .box", "border-radius", root.theme-state, root.theme-context, Theme.radius-s);
-        border-color: Style.ink(".checkbox > .box", "border-color", root.theme-state, root.theme-context, root.has-focus
+        border-color: Style.ink(".checkbox > .box", "border-color", root.theme-state, root.theme-context, root.focus-visible
             ? Theme.accent-bright
             : (root.checked
             ? Theme.accent

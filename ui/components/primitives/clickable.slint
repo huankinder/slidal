@@ -1,3 +1,4 @@
+import { ControlFocusScope, FocusCues } from "../../focus-cues.slint";
 import { Style, ThemeStates } from "../../style.slint";
 // @theme .clickable | states=hover,focus,pressed,disabled
 export component Clickable inherits Rectangle {
@@ -18,10 +19,11 @@ export component Clickable inherits Rectangle {
     out property <bool> has-hover: touch.has-hover;
     out property <bool> is-pressed: touch.pressed;
     out property <bool> has-focus: fs.has-focus;
+    out property <bool> focus-visible: fs.focus-visible;
     out property <length> mouse-x: touch.mouse-x;
     out property <length> mouse-y: touch.mouse-y;
 
-    fs := FocusScope {
+    fs := ControlFocusScope {
         x: 0;
         y: 0;
         enabled: root.interactive;
@@ -43,7 +45,10 @@ export component Clickable inherits Rectangle {
                 fs.focus();
                 root.clicked();
             }
-            pointer-event(event) => { root.pointer-event(event); }
+            pointer-event(event) => {
+                FocusCues.pointer-event(event);
+                root.pointer-event(event);
+            }
         }
 
         @children

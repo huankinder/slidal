@@ -130,6 +130,56 @@ slint::SharedString value_for_editor(const theme::Declaration &decl, const Path 
     return slint::SharedString{value};
 }
 
+struct EditorNumberFormat {
+    std::string_view unit;
+    std::string_view hint;
+    bool blur = false;
+};
+
+EditorNumberFormat editor_number_format(theme::Property kind)
+{
+    using enum theme::Property;
+    switch (kind) {
+    case Metric:
+        return {"px", "Pixels, zero or greater (e.g. 2 or 2px)"};
+    case FontSize:
+    case TextSize:
+        return {"px", "Pixels, greater than zero (e.g. 14 or 14px)"};
+    case Duration:
+        return {"ms", "Milliseconds, zero or greater (e.g. 150 or 150ms)"};
+    case BackdropFilter:
+        return {"px", "Blur radius in pixels (e.g. 8 or blur(8px))", true};
+    default:
+        return {};
+    }
+}
+
+std::string editor_css_value(theme::Property kind, std::string_view draft)
+{
+    const auto format = editor_number_format(kind);
+    auto first = draft.find_first_not_of(" \t\r\n");
+    if (first == draft.npos)
+        return {};
+    draft = draft.substr(first, draft.find_last_not_of(" \t\r\n") - first + 1);
+    if (format.unit.empty())
+        return std::string(draft);
+
+    auto amount = draft;
+    if (format.blur && amount.starts_with("blur(") && amount.ends_with(')'))
+        amount = amount.substr(5, amount.size() - 6);
+    if (amount.ends_with(format.unit))
+        amount.remove_suffix(format.unit.size());
+
+    float numeric_value{};
+    const auto [end, error] = std::from_chars(amount.data(), amount.data() + amount.size(), numeric_value);
+    if (amount.empty() || error != std::errc{} || end != amount.data() + amount.size() || !std::isfinite(numeric_value))
+        return std::string(draft);
+
+    std::string css(amount);
+    css += format.unit;
+    return format.blur ? "blur(" + css + ")" : css;
+}
+
 float number(std::string_view text, std::string_view unit)
 {
     if (!text.ends_with(unit))
@@ -302,7 +352,7 @@ StyleValue decode_binding(theme::Property kind, const std::string &text)
 }
 
 template <typename Computed, typename ImageLoader>
-void apply_value(const theme::Value &value, Computed &computed, ImageLoader &load_image)
+void apply_value(const theme::Value &value, Computed &computed, ImageLoader &load_image, const Path &preview_directory)
 {
     const auto &decl = *value.source;
     const auto &text = value.text;
@@ -339,8 +389,11 @@ void apply_value(const theme::Value &value, Computed &computed, ImageLoader &loa
             std::smatch m;
             if (!std::regex_match(text, m, url))
                 throw std::runtime_error("Expected url(\"file\")");
-            auto image = load_image(local_path(
-                (value.variables.empty() ? decl.file : value.variables.back()->file).parent_path(), m[1].str()));
+            const auto &source = value.variables.empty() ? decl.file : value.variables.back()->file;
+            if (source.empty() && preview_directory.empty())
+                throw std::runtime_error("A theme directory is required for relative image URLs");
+            auto directory = source.empty() ? preview_directory : source.parent_path();
+            auto image = load_image(local_path(directory, m[1].str()));
             if (decl.kind == theme::Property::Image) {
                 style.texture = image;
             } else {
@@ -355,7 +408,7 @@ void apply_value(const theme::Value &value, Computed &computed, ImageLoader &loa
             value.origin = std::string_view(decl.location());
         }
     } catch (const std::exception &error) {
-        std::string message = decl.location() + " " + error.what();
+        std::string message = decl.diagnostic(error.what());
         for (const auto *variable : value.variables)
             message += "\n    " + variable->property + " from " + variable->selector + " at " + variable->location();
         throw std::runtime_error(message);
@@ -421,7 +474,9 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
                     auto name = prop.kind == theme::Property::Variable && part->property(query) == &prop
                                     ? std::string_view(query)
                                     : prop.name;
-                    choices.push_back({.name = slint::SharedString{name}, .syntax = slint::SharedString{prop.syntax}});
+                    const auto format = editor_number_format(prop.kind);
+                    const auto hint = format.hint.empty() ? prop.syntax : format.hint;
+                    choices.push_back({.name = slint::SharedString{name}, .syntax = slint::SharedString{hint}});
                 }
             }
         }
@@ -526,15 +581,13 @@ AppearanceController::CompiledStyles AppearanceController::compile_preview(const
                                                                            Files &dependencies) const
 {
     auto combined = files_.sheet;
-    combined.append(rule, files_.editor_directory / "Inspector preview", preview_layer);
+    combined.append(rule, {}, preview_layer);
     Images images;
     return compile(combined, [&](const Path &path) {
-        if (files_.editor_directory.empty())
-            throw std::runtime_error("A theme directory is required for relative image URLs");
         if (auto it = files_.images.find(path); it != files_.images.end())
             return it->second;
         return load_image(path, images, dependencies);
-    });
+    }, files_.editor_directory);
 }
 
 std::string AppearanceController::preview_rule(std::string_view role, unsigned states, std::string_view property,
@@ -551,8 +604,9 @@ std::string AppearanceController::preview_rule(std::string_view role, unsigned s
         return "This property does not support the selected state.";
     if (value.find_first_of(";{}") != value.npos)
         return "Enter one CSS value in the value field.";
+    const auto css_value = editor_css_value(prop->kind, value);
     const auto rule =
-        qualified_selector(role, states) + " {\n    " + std::string(property) + ": " + std::string(value) + ";\n}";
+        qualified_selector(role, states) + " {\n    " + std::string(property) + ": " + css_value + ";\n}";
     if (preview_ && preview_->rule == rule && inspector.get_preview_warning().empty())
         return {};
     try {
@@ -601,7 +655,7 @@ void AppearanceController::discard_preview()
 
 AppearanceController::CompiledStyles
 AppearanceController::compile(const theme::Stylesheet &sheet,
-                              const std::function<slint::Image(const Path &)> &load_image)
+                              const std::function<slint::Image(const Path &)> &load_image, const Path &preview_directory)
 {
     std::set<theme::Target> declared, has_parent;
     for (const auto &decl : sheet.declarations())
@@ -667,10 +721,10 @@ AppearanceController::compile(const theme::Stylesheet &sheet,
                         auto props =
                             sheet.resolve_in(role, state, width, *by_id[entry.scope], [&](const theme::Value &value) {
                                 ComputedStyle scratch{};
-                                apply_value(value, scratch, load_image);
+                                apply_value(value, scratch, load_image, preview_directory);
                             });
                         for (const auto &[_, v] : props)
-                            apply_value(v, entry.style, load_image);
+                            apply_value(v, entry.style, load_image, preview_directory);
                         entry.style.appearance.origin = origin(props);
                     }
                     scope = entry.scope;

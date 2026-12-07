@@ -62,6 +62,8 @@ class Parser
 
     [[noreturn]] void fail(size_t offset, std::string_view message) const
     {
+        if (file_.empty())
+            throw std::runtime_error(std::string(message));
         auto [line, col] = position(offset);
         throw std::runtime_error(file_.string() + ":" + std::to_string(line) + ":" + std::to_string(col) + " " +
                                  std::string(message));
@@ -189,7 +191,7 @@ template <typename Lookup> Value substitute(const Declaration &declaration, Look
         auto comma = args.find(',');
         auto name = trim(args.substr(0, comma));
         if (!name.starts_with("--") || name.size() == 2)
-            throw std::runtime_error(declaration.location() + " invalid variable name " + name);
+            throw std::runtime_error(declaration.diagnostic("Invalid variable name " + name));
         if (const Value *variable = lookup(name)) {
             value.variables.push_back(variable->source);
             value.variables.insert(value.variables.end(), variable->variables.begin(), variable->variables.end());
@@ -197,7 +199,7 @@ template <typename Lookup> Value substitute(const Declaration &declaration, Look
             break;
         }
         if (comma == args.npos)
-            throw std::runtime_error(declaration.location() + " undefined variable " + name);
+            throw std::runtime_error(declaration.diagnostic("undefined variable " + name));
         value.text = trim(args.substr(comma + 1));
     }
     return value;
@@ -206,7 +208,14 @@ template <typename Lookup> Value substitute(const Declaration &declaration, Look
 
 std::string Declaration::location() const
 {
+    if (file.empty())
+        return "Inspector preview";
     return file.string() + ":" + std::to_string(line) + ":" + std::to_string(column);
+}
+
+std::string Declaration::diagnostic(std::string_view message) const
+{
+    return file.empty() ? std::string(message) : location() + " " + std::string(message);
 }
 
 void Stylesheet::append(std::string text, const std::filesystem::path &file, unsigned layer)
@@ -257,7 +266,7 @@ Properties Stylesheet::variables(Target target, unsigned states, float width, co
         if (it == local.end())
             return nullptr;
         if (!resolving.insert(name).second)
-            throw std::runtime_error(it->second->location() + " variable cycle at " + name);
+            throw std::runtime_error(it->second->diagnostic("variable cycle at " + name));
         auto value = substitute(*it->second, lookup);
         resolving.erase(name);
         return &result.emplace(name, std::move(value)).first->second;

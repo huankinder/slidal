@@ -53,7 +53,8 @@ class AppearanceController
     };
 
     static CompiledStyles compile(const theme::Stylesheet &sheet,
-                                  const std::function<slint::Image(const Path &)> &load_image);
+                                  const std::function<slint::Image(const Path &)> &load_image,
+                                  const Path &preview_directory = {});
     static slint::Image load_image(const Path &path, Images &images, Files &dependencies);
     CompiledStyles compile_preview(const std::string &rule, Files &dependencies) const;
     std::string preview_rule(std::string_view role, unsigned states, std::string_view property, std::string_view value);

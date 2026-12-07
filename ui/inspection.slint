@@ -434,6 +434,7 @@ component RuleEditor inherits ShortcutScope {
     private property <[EditorState]> states: ThemeInspector.edit-states(root.target, root.key);
     private property <string> selector: ThemeInspector.qualify(root.target, root.flags);
     private property <string> draft: root.selector + " {\n    " + root.key + ": " + value.value + ";\n}";
+    private property <string> accepted-draft;
 
     function choose(choice: EditorProperty) {
         debounce.stop();
@@ -456,6 +457,9 @@ component RuleEditor inherits ShortcutScope {
         debounce.stop();
         if !root.choosing && ThemeInspector.opened && ThemeInspector.edit-target == root.target {
             ThemeInspector.edit-error = ThemeInspector.preview(root.target, root.flags, root.key, value.value);
+            if ThemeInspector.edit-error == "" {
+                root.accepted-draft = root.draft;
+            }
             root.clipboard-status = "";
         }
     }
@@ -526,7 +530,8 @@ component RuleEditor inherits ShortcutScope {
                 }
             }
             ToolButton {
-                label: ThemeInspector.applied-rule != "" && root.draft != ThemeInspector.applied-rule ? @tr("Copy last valid") : @tr("Copy rule");
+                label: ThemeInspector.applied-rule != "" && root.draft != root.accepted-draft
+                    ? @tr("Copy last valid") : @tr("Copy rule");
                 enabled: ThemeInspector.applied-rule != "";
                 clicked => {
                     root.clipboard-status = LinkClipboard.write(ThemeInspector.applied-rule) ? @tr("Rule copied") : @tr("Clipboard unavailable");

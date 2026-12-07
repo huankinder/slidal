@@ -27,6 +27,7 @@ struct Declaration {
     size_t line;
     size_t column;
     std::string location() const;
+    std::string diagnostic(std::string_view message) const;
 };
 
 struct Value {

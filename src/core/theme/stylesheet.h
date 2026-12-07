@@ -40,6 +40,7 @@ class Stylesheet
   public:
     void append(std::string text, const std::filesystem::path &file, unsigned layer);
     Properties resolve(Target target, unsigned states, float width) const;
+    const Declaration *specified(Target target, std::string_view property, unsigned states, float width) const;
     std::vector<float> breakpoints() const;
     const std::vector<Declaration> &declarations() const { return rules_; }
     // A scope computes its own variables before passing their values on to its children.

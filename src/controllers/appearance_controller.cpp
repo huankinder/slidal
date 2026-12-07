@@ -17,6 +17,14 @@ namespace slidal
 namespace
 {
 using Path = std::filesystem::path;
+constexpr unsigned preview_layer = 2;
+
+std::string qualified_selector(std::string_view role, unsigned states)
+{
+    std::string result(role);
+    result.insert(role.substr(0, role.find(' ')).size(), theme::state_names(states));
+    return result;
+}
 
 ThemeCoverage coverage_entry(const theme::TargetSpec &spec)
 {
@@ -101,6 +109,22 @@ Path local_path(const Path &directory, std::string_view reference)
     return file;
 }
 
+slint::SharedString value_for_editor(const theme::Declaration &decl, const Path &directory)
+{
+    const std::string_view value(decl.value);
+    if ((decl.kind == theme::Property::Image || decl.kind == theme::Property::LocalImage || decl.kind == theme::Property::Variable) &&
+        value.starts_with("url(\"") && value.ends_with("\")") && value.size() > 7 && decl.file.parent_path() != directory) {
+        const auto asset = decl.file.parent_path() / std::filesystem::u8path(value.substr(5, value.size() - 7));
+        const auto path = asset.lexically_normal().lexically_relative(directory).generic_u8string();
+        if (!path.empty()) {
+            std::string css = "url(\"";
+            css.append(reinterpret_cast<const char *>(path.data()), path.size());
+            return slint::SharedString{css + "\")"};
+        }
+    }
+    return slint::SharedString{value};
+}
+
 float number(std::string_view text, std::string_view unit)
 {
     if (!text.ends_with(unit))
@@ -178,6 +202,8 @@ slint::Brush brush(const std::string &text)
 
 std::string source_location(const theme::Declaration &decl)
 {
+    if (decl.layer == preview_layer)
+        return decl.selector + "   inspector preview   line " + std::to_string(decl.line);
     return decl.selector + (decl.layer == 0 ? "   shared   " : "   personal   ") + decl.location();
 }
 
@@ -357,6 +383,43 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
         return std::make_shared<InspectedInstance>(weak, id);
     });
     inspector.on_state_names([](int state) { return slint::SharedString{theme::state_names(state)}; });
+    inspector.on_qualify([](const slint::SharedString &role, int states) {
+        return slint::SharedString{qualified_selector(role, states)};
+    });
+    inspector.on_edit_properties([](const slint::SharedString &role, const slint::SharedString &query) {
+        std::vector<EditorProperty> choices;
+        if (const auto *part = theme::find_target(role)) {
+            const auto filter = fold_case(query);
+            for (const auto &prop : part->properties) {
+                if (prop.name.find(filter) != std::string_view::npos ||
+                    (prop.kind == theme::Property::Variable && filter.starts_with("--"))) {
+                    auto name = prop.kind == theme::Property::Variable && part->property(query) == &prop
+                                    ? std::string_view(query) : prop.name;
+                    choices.push_back({.name = slint::SharedString{name}, .syntax = slint::SharedString{prop.syntax}});
+                }
+            }
+        }
+        return std::make_shared<slint::VectorModel<EditorProperty>>(std::move(choices));
+    });
+    inspector.on_edit_states([](const slint::SharedString &role, const slint::SharedString &key) {
+        std::vector<EditorState> choices;
+        if (const auto *part = theme::find_target(role)) {
+            const auto *prop = part->property(key);
+            for (const auto &state : theme::state_registry())
+                if ((prop ? prop->states : part->states) & state.bit)
+                    choices.push_back({.bit = int(state.bit), .name = slint::SharedString{state.name}});
+        }
+        return std::make_shared<slint::VectorModel<EditorState>>(std::move(choices));
+    });
+    inspector.on_file_value([this](const slint::SharedString &role, int state, const slint::SharedString &key) {
+        auto *d = files_.sheet.specified(role, key, state, window_->global<Appearance>().get_window_width());
+        return d ? value_for_editor(*d, files_.editor_directory) : slint::SharedString{};
+    });
+    inspector.on_preview([this](const slint::SharedString &role, int states, const slint::SharedString &key,
+                                const slint::SharedString &value) {
+        return slint::SharedString{preview_rule(role, states, key, value)};
+    });
+    inspector.on_discard_preview([this] { discard_preview(); });
     view.on_style([this](const slint::SharedString &selector, int state, int parent, float width, int) {
         if (const auto *entry = styles(width).lookup(selector, parent, state))
             return entry->style.appearance;
@@ -379,10 +442,14 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
     });
     if (directory_.empty())
         return;
+    files_.editor_directory = directory_ / "themes";
     reload();
     timer_.start(slint::TimerMode::Repeated, std::chrono::milliseconds(300), [this] {
-        if (std::any_of(watched_.begin(), watched_.end(), [](const auto &f) { return stamp(f.first) != f.second; }))
+        auto changed = [](const auto &f) { return stamp(f.first) != f.second; };
+        if (std::any_of(watched_.begin(), watched_.end(), changed))
             reload();
+        else if (std::any_of(preview_dependencies_.begin(), preview_dependencies_.end(), changed))
+            refresh_preview();
     });
 }
 
@@ -397,8 +464,101 @@ const AppearanceController::ScopedStyle *AppearanceController::Styles::lookup(st
 const AppearanceController::Styles &AppearanceController::styles(float width) const
 {
     static const Styles defaults{};
-    auto at = styles_.lower_bound(width);
-    return at == styles_.end() ? defaults : at->second;
+    const auto &active = preview_ ? preview_->styles : files_.styles;
+    auto at = active.lower_bound(width);
+    return at == active.end() ? defaults : at->second;
+}
+
+slint::Image AppearanceController::load_image(const Path &path, Images &images, Files &dependencies)
+{
+    dependencies.try_emplace(path, stamp(path));
+    if (auto it = images.find(path); it != images.end())
+        return it->second;
+    auto bytes = read_file(path);
+    auto image = slint::Image::load_from_data(
+        {reinterpret_cast<const uint8_t *>(bytes.data()), bytes.size()}, path.extension().string().substr(1));
+    if (!image.size().width)
+        throw std::runtime_error("Cannot decode " + path.string());
+    return images.emplace(path, std::move(image)).first->second;
+}
+
+void AppearanceController::publish()
+{
+    auto &view = window_->global<Appearance>();
+    window_->global<Style>().set_active(preview_.has_value() || !files_.sheet.declarations().empty());
+    view.set_revision(view.get_revision() == INT_MAX ? 0 : view.get_revision() + 1);
+}
+
+AppearanceController::CompiledStyles AppearanceController::compile_preview(const std::string &rule, Files &dependencies) const
+{
+    auto combined = files_.sheet;
+    combined.append(rule, files_.editor_directory / "Inspector preview", preview_layer);
+    Images images;
+    return compile(combined, [&](const Path &path) {
+        if (files_.editor_directory.empty())
+            throw std::runtime_error("A theme directory is required for relative image URLs");
+        if (auto it = files_.images.find(path); it != files_.images.end())
+            return it->second;
+        return load_image(path, images, dependencies);
+    });
+}
+
+std::string AppearanceController::preview_rule(std::string_view role, unsigned states, std::string_view property, std::string_view value)
+{
+    auto &inspector = window_->global<ThemeInspector>();
+    if (!inspector.get_opened() || std::string_view(inspector.get_edit_target()) != role)
+        return "Choose Edit CSS on this target to preview a rule.";
+    const auto *target = theme::find_target(role);
+    const auto *prop = target ? target->property(property) : nullptr;
+    if (!prop)
+        return "Choose a registered property for this selector.";
+    if (states & ~prop->states)
+        return "This property does not support the selected state.";
+    if (value.find_first_of(";{}") != value.npos)
+        return "Enter one CSS value in the value field.";
+    const auto rule = qualified_selector(role, states) + " {\n    " + std::string(property) + ": " + std::string(value) + ";\n}";
+    if (preview_ && preview_->rule == rule && inspector.get_preview_warning().empty())
+        return {};
+    try {
+        Files dependencies;
+        auto styles = compile_preview(rule, dependencies);
+        preview_.emplace(Preview{rule, std::move(styles)});
+        preview_dependencies_ = std::move(dependencies);
+        inspector.set_applied_rule(slint::SharedString{rule});
+        inspector.set_preview_warning("");
+        publish();
+        return {};
+    } catch (const std::exception &error) {
+        return error.what();
+    }
+}
+
+void AppearanceController::refresh_preview()
+{
+    if (!preview_)
+        return;
+    Files dependencies;
+    try {
+        preview_->styles = compile_preview(preview_->rule, dependencies);
+        window_->global<ThemeInspector>().set_preview_warning("");
+        publish();
+    } catch (const std::exception &error) {
+        window_->global<ThemeInspector>().set_preview_warning(slint::SharedString{std::string("Keeping the last valid preview. ") + error.what()});
+        for (const auto &[path, _] : preview_dependencies_) dependencies.try_emplace(path, stamp(path));
+    }
+    preview_dependencies_ = std::move(dependencies);
+}
+
+void AppearanceController::discard_preview()
+{
+    if (!preview_)
+        return;
+    preview_.reset();
+    preview_dependencies_.clear();
+    auto &inspector = window_->global<ThemeInspector>();
+    inspector.set_applied_rule("");
+    inspector.set_preview_warning("");
+    publish();
 }
 
 AppearanceController::CompiledStyles AppearanceController::compile(
@@ -531,20 +691,8 @@ void AppearanceController::reload()
         };
         add(shared, 0, false);
         add(personal, 1, optional_personal);
-        std::map<Path, slint::Image> images;
-        auto load_image = [&](const Path &path) {
-            track(path);
-            if (!images.contains(path)) {
-                auto bytes = read_file(path);
-                auto image = slint::Image::load_from_data(
-                    {reinterpret_cast<const uint8_t *>(bytes.data()), bytes.size()}, path.extension().string().substr(1));
-                if (!image.size().width)
-                    throw std::runtime_error("Cannot decode " + path.string());
-                images.emplace(path, std::move(image));
-            }
-            return images.at(path);
-        };
-        auto candidate = compile(sheet, load_image);
+        Images images;
+        auto candidate = compile(sheet, [&](const Path &path) { return load_image(path, images, dependencies); });
         std::string status = shared ? shared->string() : "Built-in theme";
         if (personal && std::filesystem::exists(*personal))
             status += "\n" + personal->string();
@@ -554,10 +702,13 @@ void AppearanceController::reload()
             watched_.insert(active_.begin(), active_.end());
             return;
         }
-        styles_.swap(candidate);
-        window_->global<Style>().set_active(!sheet.declarations().empty());
+        files_ = {std::move(sheet), std::move(candidate), std::move(images),
+                  personal ? personal->parent_path() : directory_ / "themes"};
         active_ = dependencies;
-        view.set_revision(view.get_revision() == INT_MAX ? 0 : view.get_revision() + 1);
+        if (preview_)
+            refresh_preview();
+        else
+            publish();
         view.set_status(slint::SharedString{status});
     } catch (const std::exception &e) {
         view.set_status(slint::SharedString{std::string("Reload failed · ") + e.what()});

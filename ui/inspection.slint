@@ -12,6 +12,8 @@ export struct ThemeCoverage {
     source: string, pending: string, bindings: string, access: string,
     styleable: bool, preview-hover: bool, preview-selected: bool
 }
+export struct EditorProperty { name: string, syntax: string }
+export struct EditorState { bit: int, name: string }
 
 export struct ResolvedAppearance {
     colored: bool, foreground: color, sized: bool, size: length,
@@ -41,6 +43,16 @@ export global ThemeInspector {
     pure callback state-names(int) -> string;
     pure callback describe(string) -> ThemeCoverage;
     pure callback search-coverage(string) -> [string];
+    pure callback edit-properties(string, string) -> [EditorProperty];
+    pure callback edit-states(string, string) -> [EditorState];
+    pure callback qualify(string, int) -> string;
+    pure callback file-value(string, int, string) -> string;
+    callback preview(string, int, string, string) -> string;
+    callback discard-preview();
+    in-out property <string> edit-target;
+    in property <string> applied-rule;
+    in property <string> preview-warning;
+    in-out property <string> edit-error;
     in-out property <int> target;
     in-out property <string> selector;
     in-out property <string> detail;
@@ -68,9 +80,16 @@ export global ThemeInspector {
         root.browsed-selector = "";
     }
     public function toggle() {
+        root.end-edit();
         root.clear-target();
         root.opened = !root.opened;
     }
+    public function end-edit() {
+        root.discard-preview();
+        root.edit-target = "";
+        root.edit-error = "";
+    }
+    changed opened => { if !root.opened && root.edit-target != "" { root.end-edit(); } }
 }
 
 export component ShortcutScope inherits FocusScope {
@@ -106,7 +125,7 @@ export component InspectPart inherits Rectangle {
         + (root.active-state == 0 ? "" : "\n" + ThemeInspector.state-names(root.active-state)) + "\n" + root.detail;
 
     function inspect(pin: bool) {
-        if !ThemeInspector.opened || (ThemeInspector.pinned && !pin) { return; }
+        if !ThemeInspector.opened || ThemeInspector.edit-target != "" || (ThemeInspector.pinned && !pin) { return; }
         if root.instance.length == 0 {
             root.instance = ThemeInspector.watch-instance(ThemeInspector.allocate());
         }
@@ -142,16 +161,26 @@ export component InspectPart inherits Rectangle {
     }
 }
 
-component ToolButton inherits Rectangle {
+component ToolButton inherits ShortcutScope {
     in property <string> label;
+    in property <bool> checked;
     callback clicked;
     height: 26px;
-    background: touch.has-hover ? Theme.hover-bg : Theme.card-bg;
+    focus-on-tab-navigation: true;
+    focus-on-click: false;
     accessible-role: button;
     accessible-label: root.label;
-    accessible-action-default => { root.clicked(); }
-    Text { text: root.label; color: Theme.text-primary; horizontal-alignment: center; vertical-alignment: center; }
-    touch := TouchArea { clicked => { root.clicked(); } }
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    key-pressed(event) => {
+        if root.enabled && (event.text == Key.Return || event.text == " ") { root.clicked(); accept } else { reject }
+    }
+    Rectangle {
+        background: root.checked ? Theme.selected-bg : touch.has-hover ? Theme.hover-bg : Theme.card-bg;
+        border-width: root.has-focus ? 1px : 0px; border-color: Theme.accent;
+        Text { text: root.label; color: root.enabled ? Theme.text-primary : Theme.text-tertiary; horizontal-alignment: center; vertical-alignment: center; }
+        touch := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
+    }
 }
 
 component CoverageBrowser inherits ShortcutScope {
@@ -160,7 +189,7 @@ component CoverageBrowser inherits ShortcutScope {
     private property <int> page;
     private property <[string]> matches: ThemeInspector.search-coverage(filter.text);
     private property <ThemeCoverage> entry: ThemeInspector.describe(root.chosen);
-    height: body.preferred-height;
+    height: self.visible ? body.preferred-height : 0px;
     body := VerticalLayout {
         spacing: 4px;
         Rectangle {
@@ -191,6 +220,7 @@ component CoverageBrowser inherits ShortcutScope {
             spacing: 4px;
             Text { text: root.entry.selector + " · " + root.entry.status; color: Theme.accent-bright; wrap: word-wrap; }
             ToolButton { label: root.entry.styleable ? @tr("Copy selector") : @tr("Copy target name"); clicked => { LinkClipboard.write(root.entry.selector); } }
+            if root.entry.styleable: ToolButton { label: @tr("Edit CSS"); clicked => { ThemeInspector.edit-target = root.entry.selector; } }
             Text { text: root.entry.source; color: Theme.text-secondary; wrap: word-wrap; }
             if root.entry.styleable: Text { text: root.entry.bindings; color: Theme.text-primary; wrap: word-wrap; }
             if root.entry.access != "": Text { text: @tr("Picker access") + " · " + root.entry.access; color: Theme.text-secondary; }
@@ -203,10 +233,176 @@ component CoverageBrowser inherits ShortcutScope {
     }
 }
 
+component EditorInput inherits Rectangle {
+    in property <string> hint;
+    in property <string> label;
+    in-out property <string> value <=> field.text;
+    callback edited <=> field.edited;
+    callback accepted <=> field.accepted;
+    forward-focus: field;
+    public function select-value() { field.focus(); field.select-all(); }
+    height: self.visible ? Theme.control-md : 0px;
+    background: Theme.card-bg; border-color: field.has-focus ? Theme.accent : Theme.border; border-width: 1px;
+    Rectangle {
+        x: 6px; width: parent.width - 12px; height: parent.height; clip: true;
+        field := TextInput {
+            private property <length> offset;
+            x: min(0px, max(parent.width - self.width, self.offset));
+            width: max(parent.width, self.preferred-width + self.text-cursor-width); height: parent.height;
+            color: Theme.text-primary; vertical-alignment: center; accessible-label: root.label;
+            cursor-position-changed(pos) => {
+                if pos.x + self.x < 0px { self.offset = -pos.x; }
+                else if pos.x + self.x + self.text-cursor-width > parent.width {
+                    self.offset = parent.width - pos.x - self.text-cursor-width;
+                }
+            }
+        }
+    }
+    if field.text == "": Text {
+        x: 6px; width: parent.width - 12px; height: parent.height;
+        color: Theme.text-secondary; text: root.hint; vertical-alignment: center; overflow: elide;
+        accessible-role: none;
+    }
+}
+
+component RuleEditor inherits ShortcutScope {
+    in property <string> target;
+    private property <EditorProperty> property-choice;
+    private property <bool> choosing: true;
+    private property <int> page;
+    private property <int> flags;
+    private property <bool> choosing-states;
+    private property <bool> modified;
+    private property <string> clipboard-status;
+    private property <string> key: root.property-choice.name == "--*" ? variable.value : root.property-choice.name;
+    private property <[EditorProperty]> choices: ThemeInspector.edit-properties(root.target, filter.value);
+    private property <[EditorState]> states: ThemeInspector.edit-states(root.target, root.key);
+    private property <string> selector: ThemeInspector.qualify(root.target, root.flags);
+    private property <string> draft: root.selector + " {\n    " + root.key + ": " + value.value + ";\n}";
+
+    function choose(choice: EditorProperty) {
+        debounce.stop();
+        root.property-choice = choice;
+        root.flags = 0;
+        root.choosing = false;
+        root.choosing-states = false;
+        root.modified = false;
+        root.clipboard-status = "";
+        ThemeInspector.edit-error = "";
+        variable.value = "--";
+        value.value = ThemeInspector.file-value(root.target, 0, root.key);
+        if choice.name == "--*" { variable.focus(); } else { value.select-value(); }
+    }
+    function apply() {
+        debounce.stop();
+        if !root.choosing && ThemeInspector.opened && ThemeInspector.edit-target == root.target {
+            ThemeInspector.edit-error = ThemeInspector.preview(root.target, root.flags, root.key, value.value);
+            root.clipboard-status = "";
+        }
+    }
+    function edited() {
+        root.modified = true;
+        root.clipboard-status = "";
+        debounce.stop();
+        debounce.start();
+    }
+    function discard() {
+        debounce.stop();
+        ThemeInspector.discard-preview();
+        ThemeInspector.edit-error = "";
+        root.modified = false;
+        root.clipboard-status = "";
+        value.value = ThemeInspector.file-value(root.target, root.flags, root.key);
+    }
+    function change-state(bit: int) {
+        if bit == 0 { root.flags = 0; }
+        else if Math.mod(floor(root.flags / bit), 2) == 1 { root.flags -= bit; }
+        else { root.flags += bit; }
+        if !root.modified { value.value = ThemeInspector.file-value(root.target, root.flags, root.key); }
+        if value.value != "" { root.apply(); }
+    }
+    init => { filter.focus(); }
+    height: body.preferred-height;
+    debounce := Timer { interval: 180ms; running: false; triggered => { root.apply(); } }
+    body := VerticalLayout {
+        spacing: 5px;
+        Text { text: root.selector; color: Theme.accent-bright; font-family: Theme.font-mono; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 4px;
+            ToolButton { label: @tr("Preview"); enabled: !root.choosing && root.key != ""; clicked => { root.apply(); } }
+            ToolButton { label: @tr("Discard"); enabled: !root.choosing || ThemeInspector.applied-rule != ""; clicked => { root.discard(); } }
+            ToolButton {
+                label: ThemeInspector.applied-rule != "" && root.draft != ThemeInspector.applied-rule ? @tr("Copy last valid") : @tr("Copy rule");
+                enabled: ThemeInspector.applied-rule != "";
+                clicked => {
+                    root.clipboard-status = LinkClipboard.write(ThemeInspector.applied-rule) ? @tr("Rule copied") : @tr("Clipboard unavailable");
+                }
+            }
+        }
+        filter := EditorInput {
+            visible: root.choosing; label: @tr("Search CSS properties"); hint: self.label;
+            edited => { root.page = 0; }
+            accepted => { if root.choices.length > 0 { root.choose(root.choices[4 * root.page]); } }
+        }
+        if root.choosing: VerticalLayout {
+            spacing: 3px;
+            for i in min(4, max(0, root.choices.length - 4 * root.page)): ToolButton {
+                private property <EditorProperty> choice: root.choices[4 * root.page + i];
+                label: self.choice.name == "--*" ? @tr("Custom property (--name)") : self.choice.name;
+                clicked => { root.choose(self.choice); }
+            }
+            if root.choices.length == 0: Text { text: @tr("No matching properties"); color: Theme.text-secondary; }
+            if root.choices.length > 4: HorizontalLayout {
+                ToolButton { label: @tr("Previous"); enabled: root.page > 0; clicked => { root.page -= 1; } }
+                Text { text: (root.page + 1) + " / " + ceil(root.choices.length / 4.0); color: Theme.text-secondary; horizontal-alignment: center; }
+                ToolButton { label: @tr("Next"); enabled: (root.page + 1) * 4 < root.choices.length; clicked => { root.page += 1; } }
+            }
+        }
+        if !root.choosing: HorizontalLayout {
+            spacing: 4px;
+            ToolButton { label: root.property-choice.name; clicked => {
+                debounce.stop(); root.choosing = true; root.choosing-states = false; root.page = 0;
+                filter.value = ""; filter.focus();
+            } }
+            if root.states.length > 0: ToolButton {
+                label: @tr("States"); checked: root.choosing-states;
+                clicked => { root.choosing-states = !root.choosing-states; }
+            }
+        }
+        if root.choosing-states: VerticalLayout {
+            spacing: 2px;
+            ToolButton { label: @tr("Base state"); checked: root.flags == 0; clicked => { root.change-state(0); } }
+            for state in root.states: ToolButton {
+                label: ":" + state.name; checked: Math.mod(floor(root.flags / state.bit), 2) == 1;
+                clicked => { root.change-state(state.bit); }
+            }
+        }
+        variable := EditorInput {
+            visible: !root.choosing && root.property-choice.name == "--*";
+            label: @tr("Custom property name"); hint: "--name"; edited => { root.edited(); }
+            accepted => { value.select-value(); }
+        }
+        value := EditorInput {
+            visible: !root.choosing; label: @tr("CSS value"); hint: root.property-choice.syntax;
+            edited => { root.edited(); } accepted => { root.apply(); }
+        }
+        if !root.choosing && value.value != "": Text { text: root.property-choice.syntax; color: Theme.text-secondary; wrap: word-wrap; }
+        if ThemeInspector.edit-error != "": Text { text: ThemeInspector.edit-error; color: Theme.danger-bright; wrap: word-wrap; }
+        if ThemeInspector.preview-warning != "": Text { text: ThemeInspector.preview-warning; color: Theme.danger-bright; wrap: word-wrap; }
+        if ThemeInspector.applied-rule != "": Text {
+            text: @tr("Applied preview") + "\n" + ThemeInspector.applied-rule; color: Theme.text-primary;
+            font-family: Theme.font-mono; wrap: word-wrap;
+        }
+        if root.clipboard-status != "": Text { text: root.clipboard-status; color: Theme.text-secondary; }
+    }
+}
+
 export component InspectorWindow inherits Window {
     forward-focus: shell-keys;
     public function focus-content() { shell-keys.focus(); }
     shell-keys := ShortcutScope { width: 100%; height: 100%; @children }
+    private property <bool> editing-rule: ThemeInspector.edit-target != "";
+    changed editing-rule => { if !root.editing-rule { root.focus-content(); } }
     if ThemeInspector.opened: panel := Rectangle {
         clip: true;
         private property <bool> coverage-open;
@@ -217,7 +413,7 @@ export component InspectorWindow inherits Window {
         height: min(parent.height - 16px, layout.preferred-height);
         background: Theme.panel-bg; border-color: Theme.accent; border-width: 1px;
         TouchArea { }
-        Flickable {
+        scroll := Flickable {
             mouse-drag-pan-enabled: false;
             width: parent.width; height: parent.height;
             content-width: self.width; content-height: layout.preferred-height;
@@ -226,11 +422,20 @@ export component InspectorWindow inherits Window {
                 padding: 10px; spacing: 5px;
                 HorizontalLayout {
                     Text { text: @tr("Theme Inspector"); color: Theme.text-primary; font-weight: 700; }
-                    ToolButton { label: panel.coverage-open ? @tr("Back to picker") : @tr("Coverage");
-                        clicked => { panel.coverage-open = !panel.coverage-open; } }
+                    if !root.editing-rule && !panel.coverage-open && panel.current.styleable: ToolButton {
+                        label: @tr("Edit CSS"); clicked => { ThemeInspector.edit-target = panel.current-selector; }
+                    }
+                    ToolButton { label: root.editing-rule ? (ThemeInspector.applied-rule == "" ? @tr("Back") : @tr("Discard & back"))
+                            : panel.coverage-open ? @tr("Back to picker") : @tr("Coverage");
+                        clicked => {
+                            if root.editing-rule { ThemeInspector.end-edit(); } else { panel.coverage-open = !panel.coverage-open; }
+                            scroll.content-y = 0px;
+                        } }
+                    if root.editing-rule: ToolButton { label: @tr("Close"); clicked => { ThemeInspector.toggle(); } }
                 }
-                if panel.coverage-open: CoverageBrowser { initial-selector: panel.current-selector; }
-                if !panel.coverage-open: VerticalLayout {
+                if root.editing-rule: RuleEditor { target: ThemeInspector.edit-target; init => { scroll.content-y = 0px; } }
+                if panel.coverage-open: CoverageBrowser { visible: !root.editing-rule; initial-selector: panel.current-selector; }
+                if !root.editing-rule && !panel.coverage-open: VerticalLayout {
                     spacing: 5px;
                     Text { text: Appearance.status; color: Theme.text-secondary; wrap: word-wrap; }
                     Text { text: ThemeInspector.selector == "" ? @tr("Point at a part. Click to pin it.")

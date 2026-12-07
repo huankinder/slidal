@@ -6,6 +6,8 @@
 #include <tuple>
 #include <filesystem>
 #include <map>
+#include <optional>
+#include <string>
 #include <string_view>
 
 namespace slidal
@@ -33,7 +35,24 @@ class AppearanceController
     using Stamp = std::pair<std::filesystem::file_time_type, std::uintmax_t>;
     using Files = std::map<Path, Stamp>;
     using CompiledStyles = std::map<float, Styles>;
+    using Images = std::map<Path, slint::Image>;
+    struct FileTheme {
+        theme::Stylesheet sheet;
+        CompiledStyles styles;
+        Images images;
+        Path editor_directory;
+    };
+    struct Preview {
+        std::string rule;
+        CompiledStyles styles;
+    };
     static CompiledStyles compile(const theme::Stylesheet &sheet, const std::function<slint::Image(const Path &)> &load_image);
+    static slint::Image load_image(const Path &path, Images &images, Files &dependencies);
+    CompiledStyles compile_preview(const std::string &rule, Files &dependencies) const;
+    std::string preview_rule(std::string_view role, unsigned states, std::string_view property, std::string_view value);
+    void refresh_preview();
+    void discard_preview();
+    void publish();
     void reload();
     const Styles &styles(float width) const;
     static Stamp stamp(const Path &path);
@@ -41,7 +60,9 @@ class AppearanceController
     slint::ComponentHandle<AppWindow> window_;
     Path directory_;
     Files watched_, active_;
-    CompiledStyles styles_;
+    FileTheme files_;
+    std::optional<Preview> preview_;
+    Files preview_dependencies_;
     slint::Timer timer_;
 };
 } // namespace slidal

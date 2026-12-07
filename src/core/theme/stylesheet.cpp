@@ -154,6 +154,22 @@ std::map<Target, int> ancestry(Target target)
     return order;
 }
 
+bool applies(const Declaration &d, Target target, unsigned states, float width, const std::map<Target, int> &parts)
+{
+    if (!parts.contains(d.target) || (states & d.states) != d.states || width > d.max_width)
+        return false;
+    if (d.target == target || d.kind == Property::Variable)
+        return true;
+    const auto *prop = find_target(d.target)->property(d.property);
+    const auto *local = find_target(target)->property(d.property);
+    return prop->contextual && local && local->kind == prop->kind;
+}
+
+auto rank(const Declaration &d, const std::map<Target, int> &parts)
+{
+    return std::tuple{d.layer, parts.at(d.target), std::popcount(d.states)};
+}
+
 template <typename Lookup>
 Value substitute(const Declaration &declaration, Lookup lookup)
 {
@@ -208,13 +224,12 @@ unsigned Stylesheet::relevant_states(Target target) const
 Properties Stylesheet::variables(Target target, unsigned states, float width, const Properties &inherited) const
 {
     const auto parts = ancestry(target);
-    auto rank = [&](const Declaration &d) { return std::tuple{d.layer, parts.at(d.target), std::popcount(d.states)}; };
     std::map<std::string, const Declaration *> local;
     for (const auto &d : rules_) {
         if (d.kind != Property::Variable || !parts.contains(d.target) || (d.states & states) != d.states || width > d.max_width)
             continue;
         auto &winner = local[d.property];
-        if (!winner || rank(*winner) <= rank(d))
+        if (!winner || rank(*winner, parts) <= rank(d, parts))
             winner = &d;
     }
     auto result = inherited;
@@ -247,16 +262,9 @@ Properties Stylesheet::resolve_in(Target target, unsigned states, float width, c
 {
     Properties result;
     const auto proximity = ancestry(target);
-    auto rank = [&](const Declaration &d) { return std::tuple{d.layer, proximity.at(d.target), std::popcount(d.states)}; };
     for (const auto &r : rules_) {
-        if (r.kind == Property::Variable || !proximity.contains(r.target) || (states & r.states) != r.states || width > r.max_width)
+        if (r.kind == Property::Variable || !applies(r, target, states, width, proximity))
             continue;
-        if (r.target != target) {
-            const auto *prop = find_target(r.target)->property(r.property);
-            const auto *local = find_target(target)->property(r.property);
-            if (!prop->contextual || !local || local->kind != prop->kind)
-                continue;
-        }
         auto value = substitute(r, [&](const std::string &name) -> const Value * {
             const auto it = variables.find(name);
             return it == variables.end() ? nullptr : &it->second;
@@ -264,10 +272,20 @@ Properties Stylesheet::resolve_in(Target target, unsigned states, float width, c
         if (validate)
             validate(value);
         auto &winner = result[r.property];
-        if (!winner.source || rank(*winner.source) <= rank(r))
+        if (!winner.source || rank(*winner.source, proximity) <= rank(r, proximity))
             winner = std::move(value);
     }
     return result;
+}
+const Declaration *Stylesheet::specified(Target target, std::string_view property, unsigned states, float width) const
+{
+    const auto parts = ancestry(target);
+    const Declaration *winner = nullptr;
+    for (const auto &d : rules_)
+        if (d.property == property && applies(d, target, states, width, parts) &&
+            (!winner || rank(*winner, parts) <= rank(d, parts)))
+            winner = &d;
+    return winner;
 }
 
 Properties Stylesheet::resolve(Target target, unsigned states, float width) const

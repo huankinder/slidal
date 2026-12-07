@@ -76,7 +76,6 @@ class Parser
     void block(float max_width, bool nested)
     {
         static const std::regex media(R"(@media\s*\(\s*max-width\s*:\s*([0-9]+(?:\.[0-9]+)?)px\s*\))");
-        static const std::regex title(R"(\.track-row((?::(?:selected|hover))*)\s*>\s*\.title)");
         for (;;) {
             space();
             if (cursor_ == text_.size()) {
@@ -97,26 +96,13 @@ class Parser
                 block(std::stof(m[1].str()), true);
                 continue;
             }
-            Target target;
-            unsigned states = 0;
-            if (selector == ":root")
-                target = Target::root;
-            else if (selector == ".player-dock")
-                target = Target::dock;
-            else if (selector == ".feed-row" || selector == ".feed-row:hover" ||
-                     selector == ".media-card" || selector == ".media-card:hover") {
-                target = selector.starts_with(".feed-row") ? Target::feed_row : Target::media_card;
-                if (selector.ends_with(":hover"))
-                    states = State::hovered;
-            }
-            else if (std::regex_match(selector, m, title)) {
-                target = Target::title;
-                if (m[1].str().find(":selected") != std::string::npos)
-                    states |= State::selected;
-                if (m[1].str().find(":hover") != std::string::npos)
-                    states |= State::hovered;
-            } else
-                fail(start, "unknown selector " + selector);
+            const auto matched = [&] {
+                try {
+                    return parse_selector(selector);
+                } catch (const std::invalid_argument &error) {
+                    fail(start, error.what());
+                }
+            }();
             for (;;) {
                 space();
                 if (cursor_ == text_.size())
@@ -127,11 +113,8 @@ class Parser
                 }
                 auto offset = cursor_;
                 auto property = read_until(':');
-                const bool valid = target == Target::root    ? property.starts_with("--") && property.size() > 2
-                                   : target == Target::title ? property == "color" || property == "font-size"
-                                   : target != Target::dock ? property == "background"
-                                                             : property == "background" || property == "backdrop-filter" || property == "background-image" || property == "transition-duration" || property == "transition-timing-function";
-                if (!valid)
+                const auto *spec = matched.target.property(property);
+                if (!spec)
                     fail(offset, "unsupported property " + property + " on " + selector);
                 auto end = text_.find_first_of(";{}", cursor_);
                 if (end == text_.npos || text_[end] == '{')
@@ -140,7 +123,7 @@ class Parser
                 if (value.empty())
                     fail(cursor_, "expected a value");
                 auto [line, col] = position(offset);
-                rules_.push_back({target, states, max_width, layer_, property, value, selector, file_, line, col});
+                rules_.push_back({matched.target.selector, matched.states, max_width, layer_, spec->kind, property, value, selector, file_, line, col});
                 cursor_ = end + (text_[end] == ';');
             }
         }
@@ -191,7 +174,7 @@ std::string Stylesheet::expand(const Declaration &d, unsigned states, float widt
             throw std::runtime_error(d.location() + " variable cycle at " + name);
         const Declaration *winner = nullptr;
         for (const auto &r : rules_)
-            if (matches(r, Target::root, states, width) && r.property == name && (!winner || priority(*winner) <= priority(r)))
+            if (matches(r, root_selector, states, width) && r.property == name && (!winner || priority(*winner) <= priority(r)))
                 winner = &r;
         if (winner)
             text = winner->value;

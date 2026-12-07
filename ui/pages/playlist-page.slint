@@ -1,3 +1,4 @@
+import { Appearance, ResolvedAppearance, InspectPart, ThemeInspector } from "../inspection.slint";
 import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { Format } from "../format.slint";
@@ -28,6 +29,7 @@ import {
     CollaboratorAvatar,
 } from "../components/media/collaborator-avatar.slint";
 
+// @theme .playlist-page
 export component PlaylistPage inherits PageSurface {
     private property <string> filter-text: "";
     private property <string> watched-playlist-id: PlaylistView.playlist-id;
@@ -55,19 +57,30 @@ export component PlaylistPage inherits PageSurface {
         padding-right: Theme.spacing-xl;
         padding-top: Theme.spacing-xl;
 
+        // @theme .playlist-page > .header
         DetailHeader {
             cover: PlaylistView.cover;
             title: PlaylistView.title;
 
+            // @theme .playlist-page > .description
             if PlaylistView.description != "": Text {
+                private property <ResolvedAppearance> part-style: Appearance.resolve(".playlist-page > .description", false, false);
                 text: PlaylistView.description;
-                font-size: Theme.small-size;
-                color: Theme.text-secondary;
+                // @css font-size
+                font-size: self.part-style.sized ? self.part-style.size : Theme.small-size;
+                // @css color
+                color: self.part-style.colored ? self.part-style.foreground : Theme.text-secondary;
                 wrap: word-wrap;
                 max-lines: 4;
                 overflow: elide;
+                if ThemeInspector.opened: InspectPart {
+                    selector: ".playlist-page > .description";
+                    identity: parent.text;
+                    detail: parent.part-style.origin;
+                }
             }
 
+            // @theme .playlist-page > .ownership
             if PlaylistView.owner-name != "" || PlaylistView.is-owned || PlaylistView.collaborator-count > 0: HorizontalLayout {
                 alignment: start;
                 spacing: Theme.spacing-xs;
@@ -107,6 +120,7 @@ export component PlaylistPage inherits PageSurface {
                     accessible-role: none;
                 }
 
+                // @theme .playlist-page > .avatars
                 if !root.compact-mode && PlaylistView.collaborator-count > 0: HorizontalLayout {
                     spacing: Theme.spacing-xs;
                     cross-axis-alignment: center;
@@ -117,6 +131,7 @@ export component PlaylistPage inherits PageSurface {
                     }
                 }
 
+                // @theme .playlist-page > .collaborators
                 if PlaylistView.collaborator-count > 0 || PlaylistView.is-owned: LinkText {
                     min-width: Theme.cover-lg;
                     text: PlaylistView.collaborator-count == 0 ? @tr("Invite collaborators")
@@ -136,12 +151,21 @@ export component PlaylistPage inherits PageSurface {
                 alignment: start;
                 spacing: Theme.spacing-xs;
 
+                // @theme .playlist-page > .track-count
                 Text {
+                    private property <ResolvedAppearance> part-style: Appearance.resolve(".playlist-page > .track-count", false, false);
                     text: root.track-count-text;
-                    font-size: Theme.small-size;
-                    color: Theme.text-secondary;
+                    // @css font-size
+                    font-size: self.part-style.sized ? self.part-style.size : Theme.small-size;
+                    // @css color
+                    color: self.part-style.colored ? self.part-style.foreground : Theme.text-secondary;
                     vertical-alignment: center;
                     accessible-role: none;
+                    if ThemeInspector.opened: InspectPart {
+                        selector: ".playlist-page > .track-count";
+                        identity: parent.text;
+                        detail: parent.part-style.origin;
+                    }
                 }
 
                 Text {
@@ -152,13 +176,22 @@ export component PlaylistPage inherits PageSurface {
                     accessible-role: none;
                 }
 
+                // @theme .playlist-page > .duration
                 Text {
+                    private property <ResolvedAppearance> part-style: Appearance.resolve(".playlist-page > .duration", false, false);
                     text: Format.total-duration(PlaylistView.duration-seconds);
                     font-family: Theme.font-mono;
-                    font-size: Theme.small-size;
-                    color: Theme.text-secondary;
+                    // @css font-size
+                    font-size: self.part-style.sized ? self.part-style.size : Theme.small-size;
+                    // @css color
+                    color: self.part-style.colored ? self.part-style.foreground : Theme.text-secondary;
                     vertical-alignment: center;
                     accessible-role: none;
+                    if ThemeInspector.opened: InspectPart {
+                        selector: ".playlist-page > .duration";
+                        identity: parent.text;
+                        detail: parent.part-style.origin;
+                    }
                 }
             }
         }
@@ -167,9 +200,11 @@ export component PlaylistPage inherits PageSurface {
             height: Theme.spacing-md;
         }
 
+        // @theme .playlist-page > .controls
         controls := HorizontalLayout {
             spacing: Theme.spacing-xs;
 
+            // @theme .playlist-page > .play
             ActionButton {
                 label: @tr("Play");
                 icon-commands: Icons.play;
@@ -180,6 +215,7 @@ export component PlaylistPage inherits PageSurface {
                 clicked => { root.play-playlist(); }
             }
 
+            // @theme .playlist-page > .shuffle
             playlist-shuffle := ActionButton {
                 label: @tr("Shuffle");
                 icon-commands: Icons.shuffle;
@@ -189,6 +225,7 @@ export component PlaylistPage inherits PageSurface {
                 clicked => { root.shuffle-playlist(); }
             }
 
+            // @theme .playlist-page > .favorite
             if !PlaylistView.is-owned: ActionButton {
                 icon-only: true;
                 icon-commands: PlaylistView.is-favorite ? Icons.heart-filled : Icons.heart-outline;
@@ -200,6 +237,7 @@ export component PlaylistPage inherits PageSurface {
                 }
             }
 
+            // @theme .playlist-page > .edit
             if PlaylistView.is-owned: ActionButton {
                 label: @tr("Edit");
                 icon-commands: Icons.edit;
@@ -212,6 +250,7 @@ export component PlaylistPage inherits PageSurface {
                 horizontal-stretch: 1;
             }
 
+            // @theme .playlist-page > .filter
             search-field := SearchBar {
                 width: root.compact-mode ? 176px : 224px;
                 horizontal-stretch: 0;
@@ -219,6 +258,7 @@ export component PlaylistPage inherits PageSurface {
                 text <=> root.filter-text;
             }
 
+            // @theme .playlist-page > .copy-link
             if PlaylistView.share-url != "": CopyLinkButton {
                 copy-label: @tr("Copy playlist link");
                 share-url: PlaylistView.share-url;
@@ -228,6 +268,7 @@ export component PlaylistPage inherits PageSurface {
                 width: Theme.control-md;
                 height: Theme.control-md;
 
+                // @theme .playlist-page > .more
                 more-menu := ActionButton {
                     icon-only: true;
                     icon-commands: Icons.more-horizontal;
@@ -237,6 +278,7 @@ export component PlaylistPage inherits PageSurface {
                     clicked => { more-popup.show(); }
                 }
 
+                // @theme .playlist-page > .menu
                 more-popup := PopupWindow {
                     close-policy: PopupClosePolicy.close-on-click-outside;
                     x: more-menu-wrap.width - self.width;
@@ -282,6 +324,7 @@ export component PlaylistPage inherits PageSurface {
             height: Theme.spacing-md;
         }
 
+        // @theme .playlist-page > .load-state
         if PlaylistView.loading || PlaylistView.error != "": VerticalLayout {
             vertical-stretch: 1;
             alignment: center;
@@ -305,6 +348,7 @@ export component PlaylistPage inherits PageSurface {
             }
         }
 
+        // @theme .playlist-page > .tracks
         if !PlaylistView.loading && PlaylistView.error == "": SongListView {
             vertical-stretch: 1;
             songs: PlaylistView.songs;

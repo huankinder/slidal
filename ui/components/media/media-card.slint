@@ -1,4 +1,4 @@
-import { Appearance, FeedSurface, InspectPart, SurfaceAppearance, ThemeInspector } from "../../inspection.slint";
+import { Appearance, InspectPart, ResolvedAppearance, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MediaKind } from "../../enums/index.slint";
@@ -6,6 +6,7 @@ import { Clickable } from "../primitives/clickable.slint";
 import { CoverArt } from "cover-art.slint";
 import { IconButton } from "../primitives/icon-button.slint";
 
+// @theme .media-card | states=hover preview=hover
 export component MediaCard inherits Clickable {
     in property <string> title;
     in property <string> subtitle: "";
@@ -32,7 +33,8 @@ export component MediaCard inherits Clickable {
     border-color: root.has-focus ? Theme.accent-dim : transparent;
     border-radius: Theme.radius-m;
     private property <bool> hovered: root.has-hover || inspect.pointed || inspect.forced-hover;
-    private property <SurfaceAppearance> surface: Appearance.surface(FeedSurface.card, root.hovered, Appearance.window-width, Appearance.revision);
+    private property <ResolvedAppearance> surface: Appearance.resolve(".media-card", false, root.hovered);
+    // @css background
     background: root.surface.filled ? root.surface.fill : root.hovered ? Theme.hover-bg : Theme.row-alt-bg;
     animate background { duration: Theme.duration-fast; }
 
@@ -100,7 +102,6 @@ export component MediaCard inherits Clickable {
         width: 100%; height: 100%;
         selector: ".media-card";
         identity: root.title;
-        supports-hover: true;
         detail: root.surface.filled ? root.surface.origin : root.hovered ? "background · Theme.hover-bg" : "background · Theme.row-alt-bg";
     }
 }

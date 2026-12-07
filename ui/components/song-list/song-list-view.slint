@@ -59,6 +59,7 @@ export component SongListView inherits Rectangle {
     private property <bool> artists-visible: root.show-artists && self.width >= 608px;
     private property <bool> date-added-visible: root.show-date-added && self.width >= root.wide-columns-threshold;
     private property <length> key-width: max(SongColumns.key, key-text.preferred-width);
+    // @theme-group .track-row > .analysis
     private property <bool> track-analysis-visible: SettingsView.show-track-analysis
         && self.width >= root.wide-columns-threshold + SongColumns.bpm + root.key-width + 2 * SongColumns.spacing;
 

@@ -1,3 +1,4 @@
+import { Appearance, ResolvedAppearance, InspectPart, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Badge } from "../primitives/badge.slint";
 import { CoverArt } from "cover-art.slint";
@@ -13,6 +14,7 @@ export component DetailHeader inherits HorizontalLayout {
 
     spacing: Theme.spacing-lg;
 
+    // @theme .detail-header > .cover
     CoverArt {
         width: Theme.cover-xl;
         height: Theme.cover-xl;
@@ -49,14 +51,23 @@ export component DetailHeader inherits HorizontalLayout {
             }
         }
 
+        // @theme .detail-header > .title
         Text {
+            private property <ResolvedAppearance> part-style: Appearance.resolve(".detail-header > .title", false, false);
             text: root.title;
-            font-size: Theme.title-size;
+            // @css font-size
+            font-size: self.part-style.sized ? self.part-style.size : Theme.title-size;
             font-weight: Theme.font-weight-bold;
-            color: Theme.text-primary;
+            // @css color
+            color: self.part-style.colored ? self.part-style.foreground : Theme.text-primary;
             wrap: word-wrap;
             max-height: 80px;
             overflow: elide;
+            if ThemeInspector.opened: InspectPart {
+                selector: ".detail-header > .title";
+                identity: parent.text;
+                detail: parent.part-style.origin;
+            }
         }
 
         @children

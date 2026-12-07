@@ -85,7 +85,15 @@ if(NOT HOST_LOGICAL_CORES OR HOST_LOGICAL_CORES LESS 1)
 endif()
 
 set(SLIDAL_UI_COMPILATION_UNITS "${HOST_LOGICAL_CORES}" CACHE STRING "Number of generated Slint C++ compilation units")
-add_library(slidal_ui STATIC src/controllers/appearance_controller.cpp src/core/theme/stylesheet.cpp)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+file(GLOB_RECURSE SLIDAL_THEME_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/ui/*.slint")
+set(SLIDAL_THEME_REGISTRY "${CMAKE_CURRENT_BINARY_DIR}/theme_registry.generated.h")
+add_custom_command(OUTPUT "${SLIDAL_THEME_REGISTRY}"
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/cmake/generate_theme_registry.py" --header "${SLIDAL_THEME_REGISTRY}"
+    DEPENDS cmake/generate_theme_registry.py src/core/theme/registry.h src/core/theme/properties.def ${SLIDAL_THEME_SOURCES}
+    VERBATIM)
+add_library(slidal_ui STATIC src/controllers/appearance_controller.cpp src/core/theme/stylesheet.cpp
+    src/core/theme/registry.cpp "${SLIDAL_THEME_REGISTRY}")
 set_target_properties(slidal_ui PROPERTIES
     SLINT_TRANSLATION_DOMAIN slidal
     SLINT_BUNDLE_TRANSLATIONS "${CMAKE_CURRENT_SOURCE_DIR}/translations"

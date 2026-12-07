@@ -1,5 +1,5 @@
 import { SettingsView } from "../../states/settings-view.slint";
-import { InspectorPart, RowAppearance, Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
+import { InspectorPart, ResolvedAppearance, Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { Format } from "../../format.slint";
@@ -13,6 +13,7 @@ import { Badge } from "../primitives/badge.slint";
 import { TrackContextMenu } from "track-context-menu.slint";
 import { LinkText } from "../primitives/link-text.slint";
 
+// @theme .track-row
 export component SongRow inherits Clickable {
     in property <Song> song;
     in property <bool> selected;
@@ -22,9 +23,8 @@ export component SongRow inherits Clickable {
         && (title-pick.picked || icon-pick.picked);
     private property <bool> preview-selected: root.inspecting-row && ThemeInspector.force-selection;
     private property <bool> hovered: root.has-hover || (root.inspecting-row && ThemeInspector.force-hover);
-    private property <RowAppearance> title-style: Appearance.row(
-        root.selected || root.preview-selected, root.hovered,
-        Appearance.window-width, Appearance.revision);
+    private property <ResolvedAppearance> title-style: Appearance.resolve(".track-row > .title",
+        root.selected || root.preview-selected, root.hovered);
     in property <int> number: 1;
     in property <bool> is-current: false;
     in property <bool> is-playing: false;
@@ -98,6 +98,7 @@ export component SongRow inherits Clickable {
         Rectangle {
             width: SongColumns.number;
 
+            // @theme .track-row > .play-icon | preview=hover,selected
             play-icon := Path {
                 visible: root.is-current || root.hovered || icon-pick.picked;
                 x: (parent.width - self.width) / 2;
@@ -110,6 +111,7 @@ export component SongRow inherits Clickable {
                 fill: root.is-current ? Theme.accent : Theme.text-primary;
             }
 
+            // @theme .track-row > .number
             Text {
                 visible: !play-icon.visible;
                 width: 100%;
@@ -125,12 +127,12 @@ export component SongRow inherits Clickable {
             icon-pick := InspectPart {
                 visible: ThemeInspector.opened && play-icon.visible;
                 x: play-icon.x; y: play-icon.y; width: play-icon.width; height: play-icon.height;
-                supports-hover: true; supports-selection: true;
                 selector: ".track-row > .play-icon"; identity: root.row-key;
                 detail: "SongRow play icon"; hidden-parts: root.hidden-parts;
             }
         }
 
+        // @theme .track-row > .cover
         if root.show-covers: Rectangle {
             width: SongColumns.cover;
 
@@ -156,11 +158,14 @@ export component SongRow inherits Clickable {
             Rectangle {
                 horizontal-stretch: 1;
                 preferred-height: label.preferred-height;
+                // @theme .track-row > .title | states=hover,selected preview=hover,selected
                 label := Text {
                     text: root.title-text;
                     horizontal-stretch: 1;
+                    // @css font-size
                     font-size: root.title-style.sized ? root.title-style.size : Theme.body-size;
                     font-weight: Theme.font-weight-semibold;
+                    // @css color
                     color: root.title-style.colored ? root.title-style.foreground : root.is-current ? Theme.accent : Theme.text-primary;
                     overflow: elide;
                     vertical-alignment: center;
@@ -168,12 +173,12 @@ export component SongRow inherits Clickable {
                 }
                 title-pick := InspectPart {
                     visible: ThemeInspector.opened; width: 100%; height: 100%;
-                    supports-hover: true; supports-selection: true;
                     selector: ".track-row > .title"; identity: root.row-key;
                     detail: root.title-style.origin; hidden-parts: root.hidden-parts;
                 }
             }
 
+            // @theme .track-row > .video-badge
             if root.song.track.is-video: Badge {
                 icon-commands: Icons.video;
                 icon-viewbox-w: 640;
@@ -181,10 +186,12 @@ export component SongRow inherits Clickable {
                 badge-color: Theme.text-tertiary;
             }
 
+            // @theme .track-row > .explicit-badge
             if root.song.track.is-explicit: Badge {
                 text: "E";
             }
 
+            // @theme .track-row > .atmos-badge
             if root.song.track.is-dolby-atmos: Badge {
                 icon-commands: Icons.dolby-atmos;
                 icon-viewbox-w: 24;
@@ -192,6 +199,7 @@ export component SongRow inherits Clickable {
                 badge-color: Theme.text-tertiary;
             }
 
+            // @theme .track-row > .upload-badge
             if root.song.track.is-uploaded: Badge {
                 icon-commands: Icons.uploaded-badge;
                 icon-viewbox-w: 640;
@@ -200,6 +208,7 @@ export component SongRow inherits Clickable {
             }
         }
 
+        // @theme .track-row > .artists
         if root.show-artists: ArtistLinks {
             horizontal-stretch: SongColumns.artist-stretch;
             preferred-width: 0px;
@@ -209,6 +218,7 @@ export component SongRow inherits Clickable {
             open-artist(artist) => { root.open-artist(artist); }
         }
 
+        // @theme .track-row > .album
         if root.show-album: LinkText {
             horizontal-stretch: SongColumns.album-stretch;
             preferred-width: 0px;
@@ -220,6 +230,7 @@ export component SongRow inherits Clickable {
             }
         }
 
+        // @theme .track-row > .date-added
         if root.show-date-added: Text {
             width: SongColumns.date-added;
             text: root.song.date-added;
@@ -229,6 +240,7 @@ export component SongRow inherits Clickable {
             overflow: elide;
         }
 
+        // @theme .track-row > .duration
         Text {
             width: SongColumns.duration;
             text: Format.track-duration(root.song.track.duration);
@@ -240,6 +252,7 @@ export component SongRow inherits Clickable {
             accessible-role: none;
         }
 
+        // @theme .track-row > .bpm
         if root.show-track-analysis: Text {
             width: SongColumns.bpm;
             text: root.song.track.bpm > 0 ? "\{root.song.track.bpm}" : @tr("N/A");
@@ -251,6 +264,7 @@ export component SongRow inherits Clickable {
             accessible-role: none;
         }
 
+        // @theme .track-row > .musical-key
         if root.show-track-analysis: Text {
             width: root.key-width;
             text: root.key-label != "" ? root.key-label : @tr("N/A");
@@ -265,6 +279,7 @@ export component SongRow inherits Clickable {
         Rectangle {
             width: SongColumns.favorite;
 
+            // @theme .track-row > .favorite
             favorite-button := IconButton {
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
@@ -283,6 +298,7 @@ export component SongRow inherits Clickable {
         Rectangle {
             width: SongColumns.more;
 
+            // @theme .track-row > .more
             IconButton {
                 width: parent.width;
                 height: parent.height;
@@ -301,6 +317,7 @@ export component SongRow inherits Clickable {
         }
     }
 
+    // @theme .track-row > .actions-menu
     row-menu := TrackContextMenu {
         anchor-x: root.menu-x;
         anchor-y: root.menu-y;

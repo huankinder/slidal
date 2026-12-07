@@ -9,6 +9,7 @@
 #include <fstream>
 #include <limits>
 #include <regex>
+#include <set>
 #include <stdexcept>
 
 namespace slidal
@@ -16,6 +17,39 @@ namespace slidal
 namespace
 {
 using Path = std::filesystem::path;
+
+ThemeCoverage coverage_entry(const theme::TargetSpec &spec)
+{
+    ThemeCoverage entry{};
+    entry.selector = spec.selector;
+    entry.status = spec.status;
+    entry.source = spec.source;
+    entry.access = spec.access;
+    entry.pending = spec.pending;
+    entry.styleable = !spec.properties.empty();
+    entry.preview_hover = spec.preview & theme::hovered;
+    entry.preview_selected = spec.preview & theme::selected;
+    if (spec.states & theme::hovered) entry.states = ":hover";
+    if (spec.states & theme::selected) entry.states += entry.states.empty() ? ":selected" : ", :selected";
+    for (const auto &prop : spec.properties) {
+        std::string label = std::string(prop.name) + " (" + std::string(prop.syntax) + ")";
+        if (!entry.properties.empty()) {
+            entry.properties += ", ";
+            entry.bindings += "\n";
+        }
+        entry.properties += label;
+        entry.bindings += label + " · " + std::string(prop.binding);
+    }
+    return entry;
+}
+
+std::string fold_case(std::string_view text)
+{
+    std::string result(text);
+    for (char &c : result)
+        if (c >= 'A' && c <= 'Z') c = char(c - 'A' + 'a');
+    return result;
+}
 
 // Slint releases this handle when the inspected item leaves the live tree.
 // Defer the notification until Slint has finished destroying that subtree.
@@ -152,43 +186,43 @@ std::string origin(const theme::Properties &props)
 }
 
 template <typename ImageLoader>
-void apply_value(const theme::Declaration &decl, const std::string &text, RowAppearance &row,
-                 DockAppearance &dock, ImageLoader &load_image)
+void apply_value(const theme::Declaration &decl, const std::string &text, ResolvedAppearance &style, ImageLoader &load_image)
 {
     try {
-        const auto &name = decl.property;
-        if (name == "color") {
-            row.foreground = color(text);
-            row.colored = true;
-        } else if (name == "font-size") {
-            row.size = number(text, "px");
-            if (row.size <= 0)
+        if (decl.kind == theme::Property::Color) {
+            style.foreground = color(text);
+            style.colored = true;
+        } else if (decl.kind == theme::Property::FontSize) {
+            style.size = number(text, "px");
+            if (style.size <= 0)
                 throw std::runtime_error("Font size must be positive");
-            row.sized = true;
-        } else if (name == "background") {
-            dock.fill = brush(text);
-            dock.filled = true;
-        } else if (name == "backdrop-filter") {
+            style.sized = true;
+        } else if (decl.kind == theme::Property::Background) {
+            style.fill = brush(text);
+            style.filled = true;
+        } else if (decl.kind == theme::Property::BackdropFilter) {
             if (!text.starts_with("blur(") || !text.ends_with(')'))
                 throw std::runtime_error("Expected blur(length)");
-            dock.blur = number(std::string_view(text).substr(5, text.size() - 6), "px");
-            if (dock.blur < 0)
+            style.blur = number(std::string_view(text).substr(5, text.size() - 6), "px");
+            if (style.blur < 0)
                 throw std::runtime_error("Blur must be nonnegative");
-        } else if (name == "transition-duration") {
+        } else if (decl.kind == theme::Property::Duration) {
             auto ms = number(text, "ms");
             if (ms < 0 || ms >= float(std::numeric_limits<int64_t>::max()))
                 throw std::runtime_error("Invalid duration");
-            dock.duration = static_cast<int64_t>(ms);
-        } else if (name == "transition-timing-function") {
+            style.duration = static_cast<int64_t>(ms);
+        } else if (decl.kind == theme::Property::Timing) {
             if (text != "linear" && text != "ease-out")
                 throw std::runtime_error("Expected linear or ease-out");
-            dock.ease_out_motion = text == "ease-out";
-        } else if (name == "background-image") {
+            style.ease_out_motion = text == "ease-out";
+        } else if (decl.kind == theme::Property::Image) {
             static const std::regex url(R"css(url\("([^"]+)"\))css");
             std::smatch m;
             if (!std::regex_match(text, m, url))
                 throw std::runtime_error("Expected url(\"file\")");
-            dock.texture = load_image(local_path(decl.file.parent_path(), m[1].str()));
+            style.texture = load_image(local_path(decl.file.parent_path(), m[1].str()));
+        } else if (decl.target != theme::root_selector) {
+            throw std::runtime_error("No value decoder for " + decl.property);
         }
     } catch (const std::exception &error) {
         throw std::runtime_error(decl.location() + " " + error.what());
@@ -207,16 +241,33 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
     : window_(std::move(window)), directory_(std::move(directory))
 {
     auto &view = window_->global<Appearance>();
+    auto &inspector = window_->global<ThemeInspector>();
+    inspector.on_describe([](const slint::SharedString &selector) {
+        const auto *spec = theme::find_target(selector);
+        return spec ? coverage_entry(*spec) : ThemeCoverage{};
+    });
+    inspector.on_search_coverage([](const slint::SharedString &query) {
+        std::vector<slint::SharedString> results;
+        const auto needle = fold_case(query);
+        for (const auto &spec : theme::registry()) {
+            if (needle.empty() || spec.selector.find(needle) != std::string_view::npos ||
+                fold_case(spec.status).find(needle) != std::string::npos ||
+                fold_case(spec.source).find(needle) != std::string::npos)
+                results.emplace_back(spec.selector);
+        }
+        return std::make_shared<slint::VectorModel<slint::SharedString>>(std::move(results));
+    });
     window_->global<ThemeInspector>().on_watch_instance([weak = slint::ComponentWeakHandle<AppWindow>(window_)](int id) {
         return std::make_shared<InspectedInstance>(weak, id);
     });
-    view.on_row([this](bool selected, bool hovered, float width, int) {
-        return styles(width).rows[(selected ? theme::selected : 0) | (hovered ? theme::hovered : 0)];
-    });
-    view.on_resized([this](float width) { window_->global<Appearance>().set_dock(styles(width).dock); });
-    view.on_surface([this](FeedSurface surface, bool hover, float width, int) {
+    view.on_style([this](const slint::SharedString &selector, bool selected, bool hovered, float width, int) {
         const auto &group = styles(width);
-        return (surface == FeedSurface::Card ? group.media_cards : group.feed_rows)[hover];
+        const auto it = group.find(std::string_view(selector));
+        if (it != group.end())
+            return it->second[(selected ? theme::selected : 0) | (hovered ? theme::hovered : 0)];
+        ResolvedAppearance fallback{};
+        fallback.origin = "Built-in appearance";
+        return fallback;
     });
     if (directory_.empty())
         return;
@@ -295,39 +346,28 @@ void AppearanceController::reload()
             }
             return images.at(path);
         };
+        std::set<theme::Target> targets;
+        for (const auto &decl : sheet.declarations())
+            if (decl.target != theme::root_selector)
+                targets.insert(decl.target);
         std::map<float, Styles> candidate;
         for (auto width : sheet.breakpoints()) {
             auto &group = candidate[width];
-            // Validate shadowed declarations too so an edit cannot leave a
-            // broken rule waiting behind a personal override.
-            for (const auto &d : sheet.declarations()) {
-                if (width > d.max_width)
-                    continue;
-                RowAppearance row{};
-                DockAppearance dock{};
-                apply_value(d, sheet.expand(d, d.states, width), row, dock, load_image);
-            }
-            RowAppearance unused_row{};
-            auto props = sheet.resolve(theme::Target::dock, 0, width);
-            for (const auto &[_, v] : props)
-                apply_value(*v.source, v.text, unused_row, group.dock, load_image);
-            group.dock.origin = origin(props);
-            for (auto target : {theme::Target::feed_row, theme::Target::media_card}) {
-                auto &surfaces = target == theme::Target::feed_row ? group.feed_rows : group.media_cards;
-                for (unsigned hover = 0; hover < surfaces.size(); ++hover) {
-                    const auto values = sheet.resolve(target, hover ? theme::hovered : 0, width);
-                    if (const auto it = values.find("background"); it != values.end()) {
-                        surfaces[hover].filled = true;
-                        surfaces[hover].fill = brush(it->second.text);
-                        surfaces[hover].origin = origin(values);
-                    }
+            // Validate shadowed values before publishing any part of the new theme.
+            for (const auto &decl : sheet.declarations()) {
+                if (width <= decl.max_width) {
+                    ResolvedAppearance scratch{};
+                    apply_value(decl, sheet.expand(decl, decl.states, width), scratch, load_image);
                 }
             }
-            for (unsigned state = 0; state < group.rows.size(); ++state) {
-                auto row_props = sheet.resolve(theme::Target::title, state, width);
-                for (const auto &[_, v] : row_props)
-                    apply_value(*v.source, v.text, group.rows[state], group.dock, load_image);
-                group.rows[state].origin = origin(row_props);
+            for (auto target : targets) {
+                auto &variants = group[target];
+                for (unsigned state = 0; state < variants.size(); ++state) {
+                    const auto props = sheet.resolve(target, state, width);
+                    for (const auto &[_, v] : props)
+                        apply_value(*v.source, v.text, variants[state], load_image);
+                    variants[state].origin = origin(props);
+                }
             }
         }
         std::string status = shared ? shared->string() : "Built-in theme";
@@ -341,7 +381,6 @@ void AppearanceController::reload()
         }
         styles_.swap(candidate);
         active_ = dependencies;
-        view.set_dock(styles(view.get_window_width()).dock);
         view.set_revision(view.get_revision() == INT_MAX ? 0 : view.get_revision() + 1);
         view.set_status(slint::SharedString{status});
     } catch (const std::exception &e) {

@@ -1,4 +1,5 @@
 #pragma once
+#include "registry.h"
 
 #include <filesystem>
 #include <map>
@@ -9,17 +10,15 @@
 
 namespace slidal::theme
 {
-enum class Target { root,
-                    title,
-                    dock, feed_row, media_card };
-enum State { selected = 1,
-             hovered = 2 };
+// Interned selector from the generated registry.
+using Target = std::string_view;
 
 struct Declaration {
     Target target;
     unsigned states;
     float max_width;
     unsigned layer;
+    Property kind;
     std::string property, value, selector;
     std::filesystem::path file;
     size_t line, column;

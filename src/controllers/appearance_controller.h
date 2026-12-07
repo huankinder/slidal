@@ -5,7 +5,7 @@
 #include <array>
 #include <filesystem>
 #include <map>
-#include <set>
+#include <string_view>
 
 namespace slidal
 {
@@ -15,11 +15,7 @@ class AppearanceController
     AppearanceController(slint::ComponentHandle<AppWindow> window, std::filesystem::path directory);
 
   private:
-    struct Styles {
-        std::array<RowAppearance, 4> rows{};
-        std::array<SurfaceAppearance, 2> feed_rows{}, media_cards{};
-        DockAppearance dock{};
-    };
+    using Styles = std::map<std::string_view, std::array<ResolvedAppearance, 4>>;
     using Path = std::filesystem::path;
     using Stamp = std::pair<std::filesystem::file_time_type, std::uintmax_t>;
     using Files = std::map<Path, Stamp>;

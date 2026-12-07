@@ -1,30 +1,32 @@
+// @theme-exempt-file Inspector chrome, hit testing and shortcut routing must remain usable with any stylesheet.
 import { Theme } from "theme.slint";
+import { ScrollArea } from "components/primitives/list-view.slint";
 import { LinkClipboard } from "components/primitives/copy-link-button.slint";
 
 export struct InspectorPart {
     selector: string, reason: string
 }
 
-export struct RowAppearance {
-    colored: bool, foreground: color, sized: bool, size: length, origin: string
+export struct ThemeCoverage {
+    selector: string, status: string, properties: string, states: string,
+    source: string, pending: string, bindings: string, access: string,
+    styleable: bool, preview-hover: bool, preview-selected: bool
 }
-export enum FeedSurface { row, card }
-export struct SurfaceAppearance { filled: bool, fill: brush, origin: string }
 
-export struct DockAppearance {
+export struct ResolvedAppearance {
+    colored: bool, foreground: color, sized: bool, size: length,
     filled: bool, fill: brush, blur: length, duration: duration, ease-out-motion: bool,
     texture: image, origin: string
 }
 
 export global Appearance {
-    in property <DockAppearance> dock;
     in property <string> status;
     in-out property <length> window-width;
-    callback resized(length);
-    changed window-width => { root.resized(root.window-width); }
     in-out property <int> revision;
-    pure callback row(bool, bool, length, int) -> RowAppearance;
-    pure callback surface(FeedSurface, bool, length, int) -> SurfaceAppearance;
+    pure callback style(string, bool, bool, length, int) -> ResolvedAppearance;
+    public pure function resolve(selector: string, selected: bool, hovered: bool) -> ResolvedAppearance {
+        return root.style(selector, selected, hovered, root.window-width, root.revision);
+    }
 }
 
 export global ThemeInspector {
@@ -33,6 +35,8 @@ export global ThemeInspector {
     in-out property <bool> can-hover;
     in-out property <bool> can-select;
     callback watch-instance(int) -> [int];
+    pure callback describe(string) -> ThemeCoverage;
+    pure callback search-coverage(string) -> [string];
     in-out property <int> target;
     in-out property <string> selector;
     in-out property <string> detail;
@@ -85,8 +89,6 @@ export component InspectPart inherits Rectangle {
     in property <string> identity;
     in property <string> detail;
     in property <[InspectorPart]> hidden-parts;
-    in property <bool> supports-hover;
-    in property <bool> supports-selection;
     // The model is owned by this mounted part. Its release invalidates the pick.
     private property <[int]> instance;
     private property <string> inspected-identity;
@@ -110,8 +112,8 @@ export component InspectPart inherits Rectangle {
         ThemeInspector.selector = root.selector;
         ThemeInspector.detail = root.description;
         ThemeInspector.hidden-parts = root.hidden-parts;
-        ThemeInspector.can-hover = root.supports-hover;
-        ThemeInspector.can-select = root.supports-selection;
+        ThemeInspector.can-hover = ThemeInspector.describe(root.selector).preview-hover;
+        ThemeInspector.can-select = ThemeInspector.describe(root.selector).preview-selected;
         ThemeInspector.pinned = pin;
     }
 
@@ -144,40 +146,112 @@ component ToolButton inherits Rectangle {
     touch := TouchArea { clicked => { root.clicked(); } }
 }
 
+component CoverageBrowser inherits ShortcutScope {
+    in property <string> initial-selector;
+    private property <string> chosen: root.initial-selector;
+    private property <int> page;
+    private property <[string]> matches: ThemeInspector.search-coverage(filter.text);
+    private property <ThemeCoverage> entry: ThemeInspector.describe(root.chosen);
+    height: body.preferred-height;
+    body := VerticalLayout {
+        spacing: 4px;
+        Rectangle {
+            height: Theme.control-md; background: Theme.card-bg;
+            filter := TextInput {
+                x: 5px; width: parent.width - 10px; height: parent.height;
+                color: Theme.text-primary;
+                accessible-label: @tr("Search selectors, files or coverage status");
+                changed text => { root.page = 0; root.chosen = ""; }
+            }
+            if filter.text == "" && !filter.has-focus: Text {
+                x: 5px; text: @tr("Search selectors, files or status"); color: Theme.text-secondary;
+                vertical-alignment: center;
+            }
+        }
+        for i in min(4, max(0, root.matches.length - 4 * root.page)): ToolButton {
+            private property <ThemeCoverage> result: ThemeInspector.describe(root.matches[4 * root.page + i]);
+            label: self.result.selector + " · " + self.result.status;
+            clicked => { root.chosen = self.result.selector; }
+        }
+        if root.matches.length == 0: Text { text: @tr("No matching targets"); color: Theme.text-secondary; }
+        if root.matches.length > 4: HorizontalLayout {
+            ToolButton { label: @tr("Previous"); clicked => { root.page = max(0, root.page - 1); } }
+            Text { text: (root.page + 1) + " / " + ceil(root.matches.length / 4.0); color: Theme.text-secondary; horizontal-alignment: center; }
+            ToolButton { label: @tr("Next"); clicked => { root.page = min(ceil(root.matches.length / 4.0) - 1, root.page + 1); } }
+        }
+        if root.entry.selector != "": VerticalLayout {
+            spacing: 4px;
+            Text { text: root.entry.selector + " · " + root.entry.status; color: Theme.accent-bright; wrap: word-wrap; }
+            ToolButton { label: root.entry.styleable ? @tr("Copy selector") : @tr("Copy target name"); clicked => { LinkClipboard.write(root.entry.selector); } }
+            Text { text: root.entry.source; color: Theme.text-secondary; wrap: word-wrap; }
+            if root.entry.styleable: Text { text: root.entry.bindings; color: Theme.text-primary; wrap: word-wrap; }
+            if root.entry.access != "": Text { text: @tr("Picker access") + " · " + root.entry.access; color: Theme.text-secondary; }
+            if root.entry.states != "": Text { text: @tr("CSS states") + " · " + root.entry.states; color: Theme.text-primary; }
+            if root.entry.pending != "": Text {
+                text: @tr("Source bindings to review") + " · " + root.entry.pending;
+                color: Theme.text-secondary; wrap: word-wrap;
+            }
+        }
+    }
+}
+
 export component InspectorWindow inherits Window {
     forward-focus: shell-keys;
     shell-keys := ShortcutScope { width: 100%; height: 100%; @children }
-    if ThemeInspector.opened: Rectangle {
+    if ThemeInspector.opened: panel := Rectangle {
+        private property <bool> coverage-open;
+        private property <string> current-selector: ThemeInspector.browsed-selector == "" ? ThemeInspector.selector : ThemeInspector.browsed-selector;
+        private property <ThemeCoverage> current: ThemeInspector.describe(self.current-selector);
         x: parent.width - self.width - 8px; y: 8px;
         width: min(390px, parent.width - 16px);
-        height: layout.preferred-height;
+        height: min(parent.height - 16px, layout.preferred-height);
         background: Theme.panel-bg; border-color: Theme.accent; border-width: 1px;
         TouchArea { }
-        layout := VerticalLayout {
-            padding: 10px; spacing: 5px;
-            Text { text: @tr("Theme Inspector"); color: Theme.text-primary; font-weight: 700; }
-            Text { text: Appearance.status; color: Theme.text-secondary; wrap: word-wrap; }
-            Text { text: ThemeInspector.selector == "" ? @tr("Point at a part. Click to pin it.")
-                    : (ThemeInspector.target == 0 ? (ThemeInspector.pinned ? @tr("Pinned snapshot") : @tr("Last inspected"))
-                        : ThemeInspector.pinned ? @tr("Pinned") : @tr("Under pointer")) + "  "
-                        + (ThemeInspector.browsed-selector != "" ? ThemeInspector.browsed-selector : ThemeInspector.selector);
-                color: Theme.accent-bright; }
-            if ThemeInspector.selector != "": Text { text: ThemeInspector.detail; color: Theme.text-primary; wrap: word-wrap; }
-            for part in ThemeInspector.hidden-parts: ToolButton {
-                visible: ThemeInspector.pinned && part.reason != "";
-                label: part.selector + " · " + part.reason;
-                clicked => { ThemeInspector.browsed-selector = part.selector; }
-            }
-            HorizontalLayout {
-                spacing: 4px;
-                if ThemeInspector.pinned && ThemeInspector.can-hover && ThemeInspector.browsed-selector == "": ToolButton { label: ThemeInspector.force-hover ? @tr("Hover forced") : @tr("Force hover"); clicked => { ThemeInspector.force-hover = !ThemeInspector.force-hover; } }
-                if ThemeInspector.pinned && ThemeInspector.can-select && ThemeInspector.browsed-selector == "": ToolButton { label: ThemeInspector.force-selection ? @tr("Selected forced") : @tr("Force selected"); clicked => { ThemeInspector.force-selection = !ThemeInspector.force-selection; } }
-            }
-            HorizontalLayout {
-                spacing: 4px;
-                if ThemeInspector.selector != "": ToolButton { label: @tr("Pick again"); clicked => { ThemeInspector.clear-target(); } }
-                if ThemeInspector.selector != "": ToolButton { label: @tr("Copy selector"); clicked => { LinkClipboard.write(ThemeInspector.browsed-selector != "" ? ThemeInspector.browsed-selector : ThemeInspector.selector); } }
-                ToolButton { label: @tr("Close"); clicked => { ThemeInspector.toggle(); } }
+        ScrollArea {
+            width: parent.width; height: parent.height;
+            content-width: self.width; content-height: layout.preferred-height;
+            layout := VerticalLayout {
+                width: panel.width;
+                padding: 10px; spacing: 5px;
+                HorizontalLayout {
+                    Text { text: @tr("Theme Inspector"); color: Theme.text-primary; font-weight: 700; }
+                    ToolButton { label: panel.coverage-open ? @tr("Back to picker") : @tr("Coverage");
+                        clicked => { panel.coverage-open = !panel.coverage-open; } }
+                }
+                if panel.coverage-open: CoverageBrowser { initial-selector: panel.current-selector; }
+                if !panel.coverage-open: VerticalLayout {
+                    spacing: 5px;
+                    Text { text: Appearance.status; color: Theme.text-secondary; wrap: word-wrap; }
+                    Text { text: ThemeInspector.selector == "" ? @tr("Point at a part. Click to pin it.")
+                            : (ThemeInspector.target == 0 ? (ThemeInspector.pinned ? @tr("Pinned snapshot") : @tr("Last inspected"))
+                                : ThemeInspector.pinned ? @tr("Pinned") : @tr("Under pointer")) + "  "
+                                + (ThemeInspector.browsed-selector != "" ? ThemeInspector.browsed-selector : ThemeInspector.selector);
+                        color: Theme.accent-bright; }
+                    if ThemeInspector.selector != "" && ThemeInspector.browsed-selector == "": Text { text: ThemeInspector.detail; color: Theme.text-primary; wrap: word-wrap; }
+                    if panel.current.selector != "": Text {
+                        text: panel.current.status + (panel.current.styleable ? " · " + panel.current.properties : "");
+                        color: Theme.text-secondary; wrap: word-wrap;
+                    }
+                    for part in ThemeInspector.hidden-parts: ToolButton {
+                        visible: ThemeInspector.pinned && part.reason != "";
+                        label: part.selector + " · " + part.reason;
+                        clicked => { ThemeInspector.browsed-selector = part.selector; }
+                    }
+                    HorizontalLayout {
+                        spacing: 4px;
+                        if ThemeInspector.pinned && ThemeInspector.can-hover && ThemeInspector.browsed-selector == "": ToolButton { label: ThemeInspector.force-hover ? @tr("Hover forced") : @tr("Force hover"); clicked => { ThemeInspector.force-hover = !ThemeInspector.force-hover; } }
+                        if ThemeInspector.pinned && ThemeInspector.can-select && ThemeInspector.browsed-selector == "": ToolButton { label: ThemeInspector.force-selection ? @tr("Selected forced") : @tr("Force selected"); clicked => { ThemeInspector.force-selection = !ThemeInspector.force-selection; } }
+                    }
+                    HorizontalLayout {
+                        spacing: 4px;
+                        if ThemeInspector.selector != "": ToolButton { label: @tr("Pick again"); clicked => { ThemeInspector.clear-target(); } }
+                        if panel.current.selector != "": ToolButton {
+                            label: panel.current.styleable ? @tr("Copy selector") : @tr("Copy target name");
+                            clicked => { LinkClipboard.write(panel.current-selector); }
+                        }
+                        ToolButton { label: @tr("Close"); clicked => { ThemeInspector.toggle(); } }
+                    }
+                }
             }
         }
     }

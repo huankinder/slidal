@@ -1,4 +1,4 @@
-import { Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
+import { Appearance, ResolvedAppearance, InspectPart, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { Format } from "../../format.slint";
@@ -14,7 +14,9 @@ import { PopupPanel } from "../primitives/popup-panel.slint";
 import { VolumePopupView } from "volume-popup.slint";
 import { Library, Navigation, Player, Lyrics } from "../../states/index.slint";
 
+// @theme .player-dock
 export component PlayerDock inherits Rectangle {
+    private property <ResolvedAppearance> dock-style: Appearance.resolve(".player-dock", false, false);
     in property <length> available-width: 0px;
     callback equalizer-requested();
     callback audio-output-requested();
@@ -43,14 +45,21 @@ export component PlayerDock inherits Rectangle {
     private property <length> dock-width: Math.max(496px, Math.min(816px, root.available-width - 2 * Theme.spacing-lg));
     width: root.dock-width;
     height: 64px;
-    background: Appearance.dock.filled ? Appearance.dock.fill : Theme.panel-bg.with-alpha(Theme.opacity-panel);
-    backdrop-blur: Appearance.dock.blur;
+    // @css background
+    background: root.dock-style.filled ? root.dock-style.fill : Theme.panel-bg.with-alpha(Theme.opacity-panel);
+    // @css backdrop-filter
+    backdrop-blur: root.dock-style.blur;
     animate background {
-        duration: Appearance.dock.duration;
-        easing: Appearance.dock.ease-out-motion ? ease-out : linear;
+        // @css transition-duration
+        duration: root.dock-style.duration;
+        // @css transition-timing-function
+        easing: root.dock-style.ease-out-motion ? ease-out : linear;
     }
-    if Appearance.dock.texture.width > 0: Image {
-        width: 100%; height: 100%; source: Appearance.dock.texture; image-fit: cover;
+    if root.dock-style.texture.width > 0: Image {
+        width: 100%; height: 100%;
+        // @css background-image
+        source: root.dock-style.texture;
+        image-fit: cover;
     }
     border-width: 1px;
     border-color: Theme.border;
@@ -353,6 +362,6 @@ export component PlayerDock inherits Rectangle {
     }
     if ThemeInspector.opened: InspectPart {
         width: 100%; height: 100%; selector: ".player-dock";
-        detail: Appearance.dock.origin == "" ? "Built-in dock appearance" : Appearance.dock.origin;
+        detail: root.dock-style.origin == "" ? "Built-in dock appearance" : root.dock-style.origin;
     }
 }

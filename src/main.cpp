@@ -1,4 +1,6 @@
 #include "controllers/app-window-controller.h"
+#include "controllers/appearance_controller.h"
+#include "core/app_paths.h"
 #include "app-window.h"
 #include "core/autostart.h"
 
@@ -23,6 +25,7 @@ int run_app(std::vector<std::string> args)
     ui->set_release_build(SLIDAL_RELEASE_BUILD);
     slidal::AppWindowController logic(ui, std::move(args), std::move(settings));
     if (logic.is_primary()) {
+        slidal::AppearanceController appearance(ui, slidal::settings_file().parent_path());
 #ifdef __linux__
         slidal::autostart::repair_appimage_registration();
 #endif

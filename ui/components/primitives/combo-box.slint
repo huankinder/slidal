@@ -1,3 +1,4 @@
+import { ShortcutScope } from "../../inspection.slint";
 import { Icons } from "../../icons.slint";
 import { Theme } from "../../theme.slint";
 import { ListView } from "list-view.slint";
@@ -111,7 +112,7 @@ export component ComboBox inherits Rectangle {
         close-policy: close-on-click-outside;
         forward-focus: options-focus;
 
-        options-focus := FocusScope {
+        options-focus := ShortcutScope {
             focus-changed-event => {
                 if self.has-focus {
                     option-list.content-y = -Math.min(

@@ -1,3 +1,4 @@
+import { InspectorPart } from "../../inspection.slint";
 import { SettingsView } from "../../states/settings-view.slint";
 import { SongColumns } from "song-columns.slint";
 import { Theme } from "../../theme.slint";
@@ -32,6 +33,20 @@ export component SongListView inherits Rectangle {
     in property <SongSort> sort-column: SongSort.none;
     in property <bool> sort-ascending: true;
 
+    private property <[InspectorPart]> hidden-parts: [
+        { selector: ".track-row > .album", reason: root.album-visible ? ""
+            : !root.show-album ? @tr("disabled in this view") : root.compact ? @tr("compact layout") : @tr("list width below 608px") },
+        { selector: ".track-row > .artists", reason: root.artists-visible ? ""
+            : !root.show-artists ? @tr("disabled in this view") : @tr("list width below 608px") },
+        { selector: ".track-row > .analysis", reason: root.track-analysis-visible ? ""
+            : !SettingsView.show-track-analysis ? @tr("track analysis disabled") : @tr("columns exceed list width") },
+        { selector: ".track-row > .date-added", reason: root.date-added-visible ? ""
+            : !root.show-date-added ? @tr("disabled in this view") : @tr("list width below 720px") },
+    ];
+    private property <string> selected-key;
+    pure function row-key(song: Song, index: int) -> string {
+        return song.item-id != "" ? song.item-id : song.track.id + "/" + index;
+    }
     callback play(int);
     callback toggle-favorite(int);
     callback open-artist(ArtistRef);
@@ -75,6 +90,7 @@ export component SongListView inherits Rectangle {
 
         if !root.embedded: VerticalLayout {
             SongTableHeader {
+                hidden-parts: root.hidden-parts;
                 show-covers: root.show-covers;
                 show-album: root.album-visible;
                 show-artists: root.artists-visible;
@@ -104,6 +120,9 @@ export component SongListView inherits Rectangle {
                     for song[i] in root.visible-songs: SongListRow {
                         song: song;
                         source-index: root.source-index(i);
+                        row-key: root.row-key(song, self.source-index);
+                        selected: self.row-key == root.selected-key;
+                        hidden-parts: root.hidden-parts;
                         number: root.row-number(song, self.source-index);
                         alternate: Math.mod(i, 2) == 1;
                         is-current: song.track.id == root.current-track-id;
@@ -119,7 +138,7 @@ export component SongListView inherits Rectangle {
                         remove-label: root.remove-label;
                         bottom-inset: i == root.visible-songs.length - 1 ? root.bottom-inset : 0px;
 
-                        play => { root.play(self.source-index); }
+                        play => { root.selected-key = self.row-key; root.play(self.source-index); }
                         toggle-favorite => { root.toggle-favorite(self.source-index); }
                         open-artist(artist) => { root.open-artist(artist); }
                         open-album => { root.open-album(self.source-index); }
@@ -142,6 +161,7 @@ export component SongListView inherits Rectangle {
 
         if root.embedded: VerticalLayout {
             SongTableHeader {
+                hidden-parts: root.hidden-parts;
                 show-covers: root.show-covers;
                 show-album: root.album-visible;
                 show-artists: root.artists-visible;
@@ -167,6 +187,9 @@ export component SongListView inherits Rectangle {
             for song[i] in root.visible-songs: SongListRow {
                 song: song;
                 source-index: root.source-index(i);
+                row-key: root.row-key(song, self.source-index);
+                selected: self.row-key == root.selected-key;
+                hidden-parts: root.hidden-parts;
                 number: root.row-number(song, self.source-index);
                 alternate: Math.mod(i, 2) == 1;
                 is-current: song.track.id == root.current-track-id;
@@ -181,7 +204,7 @@ export component SongListView inherits Rectangle {
                 removable: root.removable;
                 remove-label: root.remove-label;
 
-                play => { root.play(self.source-index); }
+                play => { root.selected-key = self.row-key; root.play(self.source-index); }
                 toggle-favorite => { root.toggle-favorite(self.source-index); }
                 open-artist(artist) => { root.open-artist(artist); }
                 open-album => { root.open-album(self.source-index); }

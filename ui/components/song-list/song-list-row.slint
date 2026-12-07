@@ -1,3 +1,4 @@
+import { InspectorPart } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { ArtistRef, Song } from "../../models/index.slint";
 import { SongColumns } from "song-columns.slint";
@@ -5,6 +6,9 @@ import { SongRow } from "song-row.slint";
 
 export component SongListRow inherits VerticalLayout {
     in property <Song> song;
+    in property <bool> selected;
+    in property <string> row-key;
+    in property <[InspectorPart]> hidden-parts;
     in property <int> source-index;
     in property <int> number: 1;
     in property <bool> is-current: false;
@@ -48,6 +52,9 @@ export component SongListRow inherits VerticalLayout {
 
     SongRow {
         song: root.song;
+        selected: root.selected;
+        row-key: root.row-key;
+        hidden-parts: root.hidden-parts;
         number: root.number;
         alternate: root.alternate;
         is-current: root.is-current;

@@ -1,3 +1,4 @@
+import { ShortcutScope } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 
 export component PopupPanel inherits Rectangle {
@@ -9,5 +10,5 @@ export component PopupPanel inherits Rectangle {
     drop-shadow-blur: Theme.elevation-md-blur;
     drop-shadow-offset-y: Theme.elevation-md-offset-y;
 
-    @children
+    ShortcutScope { @children }
 }

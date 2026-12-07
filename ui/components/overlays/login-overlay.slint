@@ -1,3 +1,4 @@
+import { ShortcutScope } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 
@@ -32,7 +33,7 @@ export component LoginOverlay inherits Rectangle {
             background: Theme.scrim;
         }
 
-        login-keys := FocusScope {
+        login-keys := ShortcutScope {
             key-pressed(event) => { accept }
         }
 

@@ -1,3 +1,5 @@
+import { Appearance, InspectorWindow } from "inspection.slint";
+export { Appearance, RowAppearance, DockAppearance, ThemeInspector } from "inspection.slint";
 import { EqualizerPopup } from "components/equalizer/equalizer-popup.slint";
 import { AudioOutputDialog } from "components/overlays/audio-output-dialog.slint";
 export { AudioOutputView, AudioOutputRow } from "states/audio-output-view.slint";
@@ -176,7 +178,7 @@ export { UiMessages } from "states/ui-messages.slint";
 export { LinkClipboard } from "components/primitives/copy-link-button.slint";
 export { SongFilter } from "components/song-list/song-list-view.slint";
 
-export component AppWindow inherits Window {
+export component AppWindow inherits InspectorWindow {
     no-frame: true;
     title: "Slidal";
     icon: @image-url("../resources/slidal.png");
@@ -258,7 +260,7 @@ export component AppWindow inherits Window {
     private property <bool> audio-output-from-settings: false;
     private property <duration> lyrics-anim-duration: root.live-resize ? 0ms : Theme.duration-normal;
 
-    init => { Layout.page-bottom-inset = root.page-bottom-inset; }
+    init => { Appearance.window-width = root.width; Layout.page-bottom-inset = root.page-bottom-inset; }
     changed page-bottom-inset => { Layout.page-bottom-inset = root.page-bottom-inset; }
 
     // Disarm parks the incoming page active-but-hidden for this dwell so the
@@ -295,6 +297,7 @@ export component AppWindow inherits Window {
     }
 
     changed width => {
+        Appearance.window-width = root.width;
         root.live-resize = true;
         // restart() from a changed-callback is dropped by the runtime; stop+start re-arms
         resize-settle.stop();

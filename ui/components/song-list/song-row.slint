@@ -1,4 +1,5 @@
 import { SettingsView } from "../../states/settings-view.slint";
+import { InspectorPart, RowAppearance, Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { Format } from "../../format.slint";
@@ -14,6 +15,16 @@ import { LinkText } from "../primitives/link-text.slint";
 
 export component SongRow inherits Clickable {
     in property <Song> song;
+    in property <bool> selected;
+    in property <string> row-key;
+    in property <[InspectorPart]> hidden-parts;
+    private property <bool> inspecting-row: ThemeInspector.opened && ThemeInspector.target > 0
+        && (title-pick.picked || icon-pick.picked);
+    private property <bool> preview-selected: root.inspecting-row && ThemeInspector.force-selection;
+    private property <bool> hovered: root.has-hover || (root.inspecting-row && ThemeInspector.force-hover);
+    private property <RowAppearance> title-style: Appearance.row(
+        root.selected || root.preview-selected, root.hovered,
+        Appearance.window-width, Appearance.revision);
     in property <int> number: 1;
     in property <bool> is-current: false;
     in property <bool> is-playing: false;
@@ -59,9 +70,9 @@ export component SongRow inherits Clickable {
     border-width: 1px;
     border-radius: Theme.radius-m;
     border-color: root.has-focus ? Theme.accent-dim : transparent;
-    background: root.has-hover
+    background: root.hovered
         ? Theme.hover-bg
-        : root.is-current
+        : root.is-current || root.preview-selected
         ? Theme.selected-bg-dim
         : (root.alternate ? Theme.row-alt-bg : transparent);
     animate background { duration: Theme.duration-fast; }
@@ -87,8 +98,8 @@ export component SongRow inherits Clickable {
         Rectangle {
             width: SongColumns.number;
 
-            Path {
-                visible: root.is-current || root.has-hover;
+            play-icon := Path {
+                visible: root.is-current || root.hovered || icon-pick.picked;
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
                 width: Theme.icon-sm;
@@ -100,7 +111,7 @@ export component SongRow inherits Clickable {
             }
 
             Text {
-                visible: !root.is-current && !root.has-hover;
+                visible: !play-icon.visible;
                 width: 100%;
                 height: 100%;
                 text: root.number;
@@ -110,6 +121,13 @@ export component SongRow inherits Clickable {
                 horizontal-alignment: center;
                 vertical-alignment: center;
                 accessible-role: none;
+            }
+            icon-pick := InspectPart {
+                visible: ThemeInspector.opened && play-icon.visible;
+                x: play-icon.x; y: play-icon.y; width: play-icon.width; height: play-icon.height;
+                supports-hover: true; supports-selection: true;
+                selector: ".track-row > .play-icon"; identity: root.row-key;
+                detail: "SongRow play icon"; hidden-parts: root.hidden-parts;
             }
         }
 
@@ -135,15 +153,25 @@ export component SongRow inherits Clickable {
             spacing: Theme.spacing-xs;
             cross-axis-alignment: center;
 
-            Text {
-                text: root.title-text;
+            Rectangle {
                 horizontal-stretch: 1;
-                font-size: Theme.body-size;
-                font-weight: Theme.font-weight-semibold;
-                color: root.is-current ? Theme.accent : Theme.text-primary;
-                overflow: elide;
-                vertical-alignment: center;
-                accessible-role: none;
+                preferred-height: label.preferred-height;
+                label := Text {
+                    text: root.title-text;
+                    horizontal-stretch: 1;
+                    font-size: root.title-style.sized ? root.title-style.size : Theme.body-size;
+                    font-weight: Theme.font-weight-semibold;
+                    color: root.title-style.colored ? root.title-style.foreground : root.is-current ? Theme.accent : Theme.text-primary;
+                    overflow: elide;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                title-pick := InspectPart {
+                    visible: ThemeInspector.opened; width: 100%; height: 100%;
+                    supports-hover: true; supports-selection: true;
+                    selector: ".track-row > .title"; identity: root.row-key;
+                    detail: root.title-style.origin; hidden-parts: root.hidden-parts;
+                }
             }
 
             if root.song.track.is-video: Badge {

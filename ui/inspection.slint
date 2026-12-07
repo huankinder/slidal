@@ -1,0 +1,184 @@
+import { Theme } from "theme.slint";
+import { LinkClipboard } from "components/primitives/copy-link-button.slint";
+
+export struct InspectorPart {
+    selector: string, reason: string
+}
+
+export struct RowAppearance {
+    colored: bool, foreground: color, sized: bool, size: length, origin: string
+}
+export enum FeedSurface { row, card }
+export struct SurfaceAppearance { filled: bool, fill: brush, origin: string }
+
+export struct DockAppearance {
+    filled: bool, fill: brush, blur: length, duration: duration, ease-out-motion: bool,
+    texture: image, origin: string
+}
+
+export global Appearance {
+    in property <DockAppearance> dock;
+    in property <string> status;
+    in-out property <length> window-width;
+    callback resized(length);
+    changed window-width => { root.resized(root.window-width); }
+    in-out property <int> revision;
+    pure callback row(bool, bool, length, int) -> RowAppearance;
+    pure callback surface(FeedSurface, bool, length, int) -> SurfaceAppearance;
+}
+
+export global ThemeInspector {
+    in-out property <bool> opened;
+    in-out property <bool> pinned;
+    in-out property <bool> can-hover;
+    in-out property <bool> can-select;
+    callback watch-instance(int) -> [int];
+    in-out property <int> target;
+    in-out property <string> selector;
+    in-out property <string> detail;
+    in-out property <[InspectorPart]> hidden-parts;
+    in-out property <bool> force-hover;
+    in-out property <bool> force-selection;
+    in-out property <string> browsed-selector;
+    private property <int> serial;
+    public function allocate() -> int { root.serial += 1; return root.serial; }
+    // Drop the link to the live item. The last inspection stays readable and
+    // copyable even if a playlist refresh destroys or recycles the row.
+    public function release-target() {
+        root.target = 0;
+        root.can-hover = false;
+        root.can-select = false;
+        root.force-hover = false;
+        root.force-selection = false;
+    }
+    public function clear-target() {
+        root.release-target();
+        root.pinned = false;
+        root.selector = "";
+        root.detail = "";
+        root.hidden-parts = [];
+        root.browsed-selector = "";
+    }
+    public function toggle() {
+        root.clear-target();
+        root.opened = !root.opened;
+    }
+}
+
+export component ShortcutScope inherits FocusScope {
+    focus-on-click: false;
+    focus-on-tab-navigation: false;
+    capture-key-pressed(event) => {
+        if event.modifiers.control && event.modifiers.shift && !event.modifiers.alt
+            && !event.modifiers.meta && (event.text == "T" || event.text == "t") {
+            if !event.repeat { ThemeInspector.toggle(); }
+            accept
+        } else { reject }
+    }
+    @children
+}
+
+// Draw a hit target only while inspecting. Slint applies the same transforms,
+// clipping and stacking as the underlying part, including virtualized rows.
+export component InspectPart inherits Rectangle {
+    in property <string> selector;
+    in property <string> identity;
+    in property <string> detail;
+    in property <[InspectorPart]> hidden-parts;
+    in property <bool> supports-hover;
+    in property <bool> supports-selection;
+    // The model is owned by this mounted part. Its release invalidates the pick.
+    private property <[int]> instance;
+    private property <string> inspected-identity;
+    out property <bool> picked: root.instance.length > 0 && ThemeInspector.target == root.instance[0];
+    out property <bool> forced-hover: root.picked && ThemeInspector.force-hover;
+    out property <bool> pointed: touch.has-hover;
+    private property <string> description: root.identity + "   " + round(root.width / 1px) + " × " + round(root.height / 1px)
+        + " @ " + round(self.absolute-position.x / 1px) + ", " + round(self.absolute-position.y / 1px)
+        + "\n" + root.detail;
+
+    function inspect(pin: bool) {
+        if !ThemeInspector.opened || (ThemeInspector.pinned && !pin) { return; }
+        if root.instance.length == 0 {
+            root.instance = ThemeInspector.watch-instance(ThemeInspector.allocate());
+        }
+        if !root.picked {
+            ThemeInspector.clear-target();
+            ThemeInspector.target = root.instance[0];
+        }
+        root.inspected-identity = root.identity;
+        ThemeInspector.selector = root.selector;
+        ThemeInspector.detail = root.description;
+        ThemeInspector.hidden-parts = root.hidden-parts;
+        ThemeInspector.can-hover = root.supports-hover;
+        ThemeInspector.can-select = root.supports-selection;
+        ThemeInspector.pinned = pin;
+    }
+
+    changed identity => {
+        if root.picked && root.identity != root.inspected-identity { ThemeInspector.release-target(); }
+    }
+    changed description => { if root.picked && root.identity == root.inspected-identity { ThemeInspector.detail = root.description; } }
+    changed hidden-parts => { if root.picked && root.identity == root.inspected-identity { ThemeInspector.hidden-parts = root.hidden-parts; } }
+    border-color: Theme.accent-bright;
+    border-width: root.picked || touch.has-hover ? 2px : 0px;
+    touch := TouchArea {
+        changed has-hover => {
+            if self.has-hover { root.inspect(false); }
+            else if root.picked && !ThemeInspector.pinned { ThemeInspector.release-target(); }
+        }
+        moved => { if !ThemeInspector.pinned && !root.picked { root.inspect(false); } }
+        clicked => { root.inspect(true); }
+    }
+}
+
+component ToolButton inherits Rectangle {
+    in property <string> label;
+    callback clicked;
+    height: 26px;
+    background: touch.has-hover ? Theme.hover-bg : Theme.card-bg;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Text { text: root.label; color: Theme.text-primary; horizontal-alignment: center; vertical-alignment: center; }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component InspectorWindow inherits Window {
+    forward-focus: shell-keys;
+    shell-keys := ShortcutScope { width: 100%; height: 100%; @children }
+    if ThemeInspector.opened: Rectangle {
+        x: parent.width - self.width - 8px; y: 8px;
+        width: min(390px, parent.width - 16px);
+        height: layout.preferred-height;
+        background: Theme.panel-bg; border-color: Theme.accent; border-width: 1px;
+        TouchArea { }
+        layout := VerticalLayout {
+            padding: 10px; spacing: 5px;
+            Text { text: @tr("Theme Inspector"); color: Theme.text-primary; font-weight: 700; }
+            Text { text: Appearance.status; color: Theme.text-secondary; wrap: word-wrap; }
+            Text { text: ThemeInspector.selector == "" ? @tr("Point at a part. Click to pin it.")
+                    : (ThemeInspector.target == 0 ? (ThemeInspector.pinned ? @tr("Pinned snapshot") : @tr("Last inspected"))
+                        : ThemeInspector.pinned ? @tr("Pinned") : @tr("Under pointer")) + "  "
+                        + (ThemeInspector.browsed-selector != "" ? ThemeInspector.browsed-selector : ThemeInspector.selector);
+                color: Theme.accent-bright; }
+            if ThemeInspector.selector != "": Text { text: ThemeInspector.detail; color: Theme.text-primary; wrap: word-wrap; }
+            for part in ThemeInspector.hidden-parts: ToolButton {
+                visible: ThemeInspector.pinned && part.reason != "";
+                label: part.selector + " · " + part.reason;
+                clicked => { ThemeInspector.browsed-selector = part.selector; }
+            }
+            HorizontalLayout {
+                spacing: 4px;
+                if ThemeInspector.pinned && ThemeInspector.can-hover && ThemeInspector.browsed-selector == "": ToolButton { label: ThemeInspector.force-hover ? @tr("Hover forced") : @tr("Force hover"); clicked => { ThemeInspector.force-hover = !ThemeInspector.force-hover; } }
+                if ThemeInspector.pinned && ThemeInspector.can-select && ThemeInspector.browsed-selector == "": ToolButton { label: ThemeInspector.force-selection ? @tr("Selected forced") : @tr("Force selected"); clicked => { ThemeInspector.force-selection = !ThemeInspector.force-selection; } }
+            }
+            HorizontalLayout {
+                spacing: 4px;
+                if ThemeInspector.selector != "": ToolButton { label: @tr("Pick again"); clicked => { ThemeInspector.clear-target(); } }
+                if ThemeInspector.selector != "": ToolButton { label: @tr("Copy selector"); clicked => { LinkClipboard.write(ThemeInspector.browsed-selector != "" ? ThemeInspector.browsed-selector : ThemeInspector.selector); } }
+                ToolButton { label: @tr("Close"); clicked => { ThemeInspector.toggle(); } }
+            }
+        }
+    }
+}

@@ -1,3 +1,4 @@
+import { InspectorPart, InspectPart, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { SongSort } from "../../enums/index.slint";
@@ -5,6 +6,7 @@ import { SongColumns } from "song-columns.slint";
 import { SongHeaderCell } from "song-header-cell.slint";
 
 export component SongTableHeader inherits Rectangle {
+    in property <[InspectorPart]> hidden-parts;
     in property <bool> show-covers: true;
     in property <bool> show-album: true;
     in property <bool> show-artists: true;
@@ -134,5 +136,10 @@ export component SongTableHeader inherits Rectangle {
         Rectangle {
             width: SongColumns.more;
         }
+    }
+
+    if ThemeInspector.opened: InspectPart {
+        width: 100%; height: 100%; selector: ".track-header";
+        detail: "Track columns"; hidden-parts: root.hidden-parts;
     }
 }

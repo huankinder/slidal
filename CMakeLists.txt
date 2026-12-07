@@ -85,10 +85,21 @@ if(NOT HOST_LOGICAL_CORES OR HOST_LOGICAL_CORES LESS 1)
 endif()
 
 set(SLIDAL_UI_COMPILATION_UNITS "${HOST_LOGICAL_CORES}" CACHE STRING "Number of generated Slint C++ compilation units")
-set_property(TARGET slidal PROPERTY SLINT_BUNDLE_TRANSLATIONS "${CMAKE_CURRENT_SOURCE_DIR}/translations")
-set_property(TARGET slidal PROPERTY SLINT_NO_DEFAULT_TRANSLATION_CONTEXT TRUE)
-slint_target_sources(slidal slint-project.json COMPILATION_UNITS ${SLIDAL_UI_COMPILATION_UNITS})
-set_property(TARGET slidal PROPERTY SLINT_EMBED_RESOURCES embed-files)
+add_library(slidal_ui STATIC src/controllers/appearance_controller.cpp src/core/theme/stylesheet.cpp)
+set_target_properties(slidal_ui PROPERTIES
+    SLINT_TRANSLATION_DOMAIN slidal
+    SLINT_BUNDLE_TRANSLATIONS "${CMAKE_CURRENT_SOURCE_DIR}/translations"
+    SLINT_NO_DEFAULT_TRANSLATION_CONTEXT TRUE
+    SLINT_EMBED_RESOURCES embed-files)
+slint_target_sources(slidal_ui slint-project.json COMPILATION_UNITS ${SLIDAL_UI_COMPILATION_UNITS})
+target_include_directories(slidal_ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(slidal_ui PUBLIC Slint::Slint PRIVATE simdjson::simdjson)
+target_precompile_headers(slidal_ui PRIVATE <slint.h>)
+if(MSVC)
+    target_compile_definitions(slidal_ui PRIVATE NOMINMAX)
+    target_compile_options(slidal_ui PRIVATE /utf-8 /bigobj)
+endif()
+target_link_libraries(slidal PRIVATE slidal_ui)
 
 target_precompile_headers(slidal PRIVATE
     <algorithm>
@@ -111,7 +122,10 @@ target_link_libraries(slidal PRIVATE Slint::Slint saucer::saucer ap4 cpr::cpr ad
 
 # On Windows, copy the Slint DLL next to the application binary so that it's found.
 if (WIN32)
-    add_custom_command(TARGET slidal POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:slint_cpp-shared>" "$<TARGET_FILE_DIR:slidal>")
+    add_custom_target(slidal_runtime_files
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:slint_cpp-shared>" "$<TARGET_FILE_DIR:slidal>"
+        DEPENDS slint_cpp-shared)
+    add_dependencies(slidal slidal_runtime_files)
     target_include_directories(slidal PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows")
     target_sources(slidal PRIVATE platform/windows/slidal.rc src/core/autostart_win.cpp src/core/clipboard_win.cpp src/core/app_paths_win.cpp src/core/text_collation_win.cpp src/core/file_picker_win.cpp src/core/webview_runtime_win.cpp src/core/media/media_controls_win.cpp src/core/power/power_monitor_win.cpp src/core/audio/default_device_monitor_win.cpp src/core/video/video_engine_win.cpp src/core/video/frame_swizzle.cpp src/core/single_instance_win.cpp)
     target_link_libraries(slidal PRIVATE comctl32 dwmapi shell32 advapi32 windowsapp powrprof gdi32 user32 ole32 mfplat mfuuid d3d11 dxgi)

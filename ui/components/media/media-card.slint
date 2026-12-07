@@ -1,3 +1,4 @@
+import { Appearance, FeedSurface, InspectPart, SurfaceAppearance, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MediaKind } from "../../enums/index.slint";
@@ -30,7 +31,9 @@ export component MediaCard inherits Clickable {
     border-width: 1px;
     border-color: root.has-focus ? Theme.accent-dim : transparent;
     border-radius: Theme.radius-m;
-    background: root.has-hover ? Theme.hover-bg : Theme.row-alt-bg;
+    private property <bool> hovered: root.has-hover || inspect.pointed || inspect.forced-hover;
+    private property <SurfaceAppearance> surface: Appearance.surface(FeedSurface.card, root.hovered, Appearance.window-width, Appearance.revision);
+    background: root.surface.filled ? root.surface.fill : root.hovered ? Theme.hover-bg : Theme.row-alt-bg;
     animate background { duration: Theme.duration-fast; }
 
     accessible-role: button;
@@ -48,7 +51,7 @@ export component MediaCard inherits Clickable {
             height: root.card-width;
             cover: root.cover;
             kind: root.kind;
-            highlighted: root.has-hover;
+            highlighted: root.hovered;
             icon-size: Theme.icon-lg;
         }
 
@@ -56,7 +59,7 @@ export component MediaCard inherits Clickable {
             text: root.title;
             font-size: Theme.small-size;
             font-weight: Theme.font-weight-semibold;
-            color: root.has-hover ? Theme.text-primary : Theme.text-secondary;
+            color: root.hovered ? Theme.text-primary : Theme.text-secondary;
             horizontal-alignment: left;
             overflow: elide;
             accessible-role: none;
@@ -90,5 +93,14 @@ export component MediaCard inherits Clickable {
             icon-viewbox: 640;
             clicked => { root.menu-requested(); }
         }
+    }
+
+    inspect := InspectPart {
+        visible: ThemeInspector.opened;
+        width: 100%; height: 100%;
+        selector: ".media-card";
+        identity: root.title;
+        supports-hover: true;
+        detail: root.surface.filled ? root.surface.origin : root.hovered ? "background · Theme.hover-bg" : "background · Theme.row-alt-bg";
     }
 }

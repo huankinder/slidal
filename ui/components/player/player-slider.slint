@@ -15,7 +15,7 @@ export component PlayerSlider inherits Rectangle {
     in property <string> theme-target: ".player-slider";
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, transparent);
     in-out property <float> value: 0;
-    in property <color> fill-color: Theme.accent;
+    in property <color> fill-color: Style.ink(root.theme-target, "fill-color", root.theme-state, root.theme-parent, Theme.accent);
     in property <bool> show-knob: false;
     in property <string> label;
     in property <length> track-height: Style.metric(root.theme-target, "track-height", root.theme-state, root.theme-parent, 4px);

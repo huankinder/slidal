@@ -1,3 +1,5 @@
+import { AudioOutputView, DirectOutputStatus } from "../../states/audio-output-view.slint";
+import { Clickable } from "../primitives/clickable.slint";
 import { Style } from "../../style.slint";
 import { Appearance, ResolvedAppearance, InspectPart, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
@@ -31,7 +33,25 @@ export component PlayerDock inherits Rectangle {
     callback audio-output-requested();
     callback lyrics-toggled;
 
-    public function focus-more() { more-button.focus(); }
+    public function focus-more() {
+        if root.docked {
+            quality.focus();
+        } else {
+            more-button.focus();
+        }
+    }
+
+    function show-actions(x: length, y: length) {
+        root.actions-anchor-x = x - root.absolute-position.x;
+        root.actions-anchor-y = y - root.absolute-position.y;
+        playback-menu.show();
+    }
+
+    private property <string> layout-mode: Style.player-layout(root.theme-target, "player-layout", 0, root.theme-parent);
+    out property <bool> docked: root.layout-mode == "docked";
+    private property <bool> inline-volume: root.docked && root.width >= 900px
+        && AudioOutputView.direct-status != DirectOutputStatus.active;
+
 
     private property <bool> seeking-drag: false;
     private property <float> drag-value: 0;
@@ -41,7 +61,7 @@ export component PlayerDock inherits Rectangle {
     callback open-playlist(string);
     callback open-card(MediaKind, string);
 
-    private property <bool> show-playback-modes: root.dock-width >= 568px;
+    private property <bool> show-playback-modes: root.docked || root.dock-width >= 568px;
     private property <bool> show-lyrics: root.dock-width >= 616px;
     private property <length> menu-x;
     private property <length> menu-y;
@@ -52,8 +72,9 @@ export component PlayerDock inherits Rectangle {
     private property <length> actions-anchor-y;
 
     private property <length> dock-width: Math.max(496px, Math.min(816px, root.available-width - 2 * Theme.spacing-lg));
-    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, root.dock-width);
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, 64px);
+    private property <length> floating-width: Style.metric(root.theme-target, "width", 0, root.theme-parent, root.dock-width);
+    width: root.docked ? root.available-width : root.floating-width;
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, root.docked ? 88px : 64px);
     // @css background
     background: root.dock-style.filled ? root.dock-style.fill : Theme.panel-bg.with-alpha(Theme.opacity-panel);
     // @css backdrop-filter
@@ -73,7 +94,7 @@ export component PlayerDock inherits Rectangle {
     }
     border-width: Style.metric(root.theme-target, "border-width", 0, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", 0, root.theme-parent, Theme.border);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-xl);
+    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, root.docked ? 0px : Theme.radius-xl);
     clip: true;
     drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, root.theme-parent, Theme.shadow-color);
     drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, Theme.elevation-lg-blur);
@@ -81,17 +102,29 @@ export component PlayerDock inherits Rectangle {
 
     TouchArea { }
 
-    HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-sm);
-        padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-sm);
-        padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
+    private property <length> control-gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+    private property <length> section-gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+    private property <LayoutAlignment> info-alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.center);
 
-        HorizontalLayout {
-            horizontal-stretch: 0;
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+    // @theme .player-dock > .content
+    content := Rectangle {
+        private property <length> right-inset: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-sm);
+        private property <length> bottom-inset: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-sm);
+        private property <length> gap: Style.metric(".player-dock > .content", "gap", 0, root.theme-context, root.section-gap);
+        private property <length> middle-x: transport.width + self.gap;
+        private property <length> middle-width: max(0px, utilities.x - self.gap - self.middle-x);
+        x: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
+        y: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-sm);
+        width: max(0px, parent.width - self.x - self.right-inset);
+        height: max(0px, parent.height - self.y - self.bottom-inset);
+
+        // @theme .player-dock > .transport
+        transport := HorizontalLayout {
+            x: root.docked ? (parent.width - self.width) / 2 : 0px;
+            y: root.docked ? parent.height * 0.32 - self.height / 2 : (parent.height - self.height) / 2;
+            width: self.preferred-width;
+            height: self.preferred-height;
+            spacing: Style.metric(".player-dock > .transport", "gap", 0, root.theme-context, root.control-gap);
             cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
 
             // @theme .player-dock > .shuffle-button
@@ -125,7 +158,7 @@ export component PlayerDock inherits Rectangle {
                 icon-commands: Player.is-playing ? Icons.pause : Icons.play;
                 icon-viewbox: 640;
                 label: Player.is-playing ? @tr("Pause") : @tr("Play");
-                prominent: true;
+                prominent: !root.docked;
                 clicked => { Player.toggle-play(); }
             }
 
@@ -154,90 +187,129 @@ export component PlayerDock inherits Rectangle {
             }
         }
 
-        VerticalLayout {
-            horizontal-stretch: 1;
-            alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.center);
+        // @theme .player-dock > .info-row
+        info-row := Rectangle {
+            x: root.docked ? 0px : content.middle-x;
+            private property <length> slack: max(0px, parent.height - self.height - seek-row.height);
+            private property <length> lead: root.info-alignment == LayoutAlignment.end ? self.slack
+                : root.info-alignment == LayoutAlignment.center ? self.slack / 2
+                : root.info-alignment == LayoutAlignment.space-around ? self.slack / 4
+                : root.info-alignment == LayoutAlignment.space-evenly ? self.slack / 3 : 0px;
+            y: root.docked ? 0px : self.lead;
+            width: root.docked ? min(self.preferred-width, max(0px, seek-row.x - content.gap)) : content.middle-width;
+            height: root.docked ? parent.height : self.preferred-height;
+            background: Style.paint(".player-dock > .info-row", "background", 0, root.theme-context, transparent);
+            info-touch := TouchArea {
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right && Player.has-track) {
+                        root.menu-x = Math.max(0px, Math.min(
+                            info-touch.absolute-position.x + info-touch.mouse-x - root.absolute-position.x,
+                            root.width - root.menu-width));
+                        root.menu-y = info-touch.absolute-position.y + info-touch.mouse-y - root.absolute-position.y;
+                        dock-menu.show();
+                    }
+                }
+            }
 
-            // @theme .player-dock > .info-row
-            info-row := Rectangle {
-                background: Style.paint(".player-dock > .info-row", "background", 0, root.theme-context, transparent);
-                info-touch := TouchArea {
-                    pointer-event(event) => {
-                        if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right && Player.has-track) {
-                            root.menu-x = Math.max(0px, Math.min(
-                                info-touch.absolute-position.x + info-touch.mouse-x - root.absolute-position.x,
-                                root.width - root.menu-width));
-                            root.menu-y = info-touch.absolute-position.y + info-touch.mouse-y - root.absolute-position.y;
-                            dock-menu.show();
-                        }
+            HorizontalLayout {
+                spacing: Style.metric(".player-dock > .info-row", "gap", 0, root.theme-context, Theme.spacing-sm);
+                cross-axis-alignment: Style.align(".player-dock > .info-row", "align-items", 0, root.theme-context, CrossAxisAlignment.center);
+
+                // @theme .player-dock > .info-row > .song-info
+                song-info := SongInfo {
+                    theme-parent: root.scope-info-row;
+                    theme-target: ".player-dock > .info-row > .song-info";
+                    cover-size: Style.metric(".player-dock > .info-row > .song-info", "cover-size", 0, root.scope-info-row, root.docked ? 52px : Theme.cover-sm);
+                    cover: Player.cover;
+                    track: Player.current-track;
+                    album-label: root.docked ? Player.current-track.album : "";
+                    album-activated => { root.open-album(Player.current-track.album-id); }
+                    video-shortcut: Player.is-video && Navigation.page != NavPage.video;
+                    video-cover: Player.video-frame;
+
+                    open-artist(artist) => { root.open-artist(artist); }
+                    open-video() => { Navigation.open-video(); }
+                }
+
+                if !root.docked: VerticalLayout {
+                    horizontal-stretch: 0;
+                    alignment: Style.justify(".player-dock > .info-row", "justify-content", 0, root.theme-context, LayoutAlignment.center);
+
+                    Text {
+                        text: Format.track-duration(Math.round(Player.progress * Player.duration)) + " / " + Format.track-duration(Player.duration);
+                        min-width: 96px;
+                        font-family: Style.family(".player-dock > .info-row", "font-family", 0, root.theme-context, Theme.font-mono);
+                        font-size: Style.size(".player-dock > .info-row", "font-size", 0, root.theme-context, Theme.caption-size);
+                        color: Style.ink(".player-dock > .info-row", "color", 0, root.theme-context, Theme.text-secondary);
+                        horizontal-alignment: Style.text-align(".player-dock > .info-row", "text-align",
+                            0, root.theme-context, TextHorizontalAlignment.right);
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+
+                    if Player.quality-label != "": Text {
+                        text: Player.quality-label;
+                        min-width: 96px;
+                        font-family: Style.family(".player-dock > .info-row", "font-family", 0, root.theme-context, Theme.font-mono);
+                        font-size: Style.size(".player-dock > .info-row", "font-size", 0, root.theme-context, Theme.badge-size);
+                        color: Style.ink(".player-dock > .info-row", "color", 0, root.theme-context, Theme.text-tertiary);
+                        horizontal-alignment: Style.text-align(".player-dock > .info-row", "text-align",
+                            0, root.theme-context, TextHorizontalAlignment.right);
+                        overflow: elide;
+                        accessible-role: none;
                     }
                 }
 
-                HorizontalLayout {
-                    spacing: Style.metric(".player-dock > .info-row", "gap", 0, root.theme-context, Theme.spacing-sm);
-                    cross-axis-alignment: Style.align(".player-dock > .info-row", "align-items", 0, root.theme-context, CrossAxisAlignment.center);
-
-                    // @theme .player-dock > .info-row > .song-info
-                    song-info := SongInfo {
-                        theme-parent: root.scope-info-row;
-                        theme-target: ".player-dock > .info-row > .song-info";
-                        cover-size: Style.metric(".player-dock > .info-row > .song-info", "cover-size", 0, root.scope-info-row, Theme.cover-sm);
-                        cover: Player.cover;
-                        track: Player.current-track;
-                        video-shortcut: Player.is-video && Navigation.page != NavPage.video;
-                        video-cover: Player.video-frame;
-
-                        open-artist(artist) => { root.open-artist(artist); }
-                        open-video() => { Navigation.open-video(); }
-                    }
-
-                    VerticalLayout {
-                        horizontal-stretch: 0;
-                        alignment: Style.justify(".player-dock > .info-row", "justify-content", 0, root.theme-context, LayoutAlignment.center);
-
-                        Text {
-                            text: Format.track-duration(Math.round(Player.progress * Player.duration)) + " / " + Format.track-duration(Player.duration);
-                            min-width: 96px;
-                            font-family: Style.family(".player-dock > .info-row", "font-family", 0, root.theme-context, Theme.font-mono);
-                            font-size: Style.size(".player-dock > .info-row", "font-size", 0, root.theme-context, Theme.caption-size);
-                            color: Style.ink(".player-dock > .info-row", "color", 0, root.theme-context, Theme.text-secondary);
-                            horizontal-alignment: Style.text-align(".player-dock > .info-row", "text-align",
-                                0, root.theme-context, TextHorizontalAlignment.right);
-                            overflow: elide;
-                            accessible-role: none;
-                        }
-
-                        if Player.quality-label != "": Text {
-                            text: Player.quality-label;
-                            min-width: 96px;
-                            font-family: Style.family(".player-dock > .info-row", "font-family", 0, root.theme-context, Theme.font-mono);
-                            font-size: Style.size(".player-dock > .info-row", "font-size", 0, root.theme-context, Theme.badge-size);
-                            color: Style.ink(".player-dock > .info-row", "color", 0, root.theme-context, Theme.text-tertiary);
-                            horizontal-alignment: Style.text-align(".player-dock > .info-row", "text-align",
-                                0, root.theme-context, TextHorizontalAlignment.right);
-                            overflow: elide;
-                            accessible-role: none;
-                        }
-                    }
-
-                    // @theme .player-dock > .info-row > .favorite-button
-                    if Player.has-track: favorite-button := IconButton {
-                        theme-parent: root.scope-info-row;
-                        theme-target: ".player-dock > .info-row > .favorite-button";
-                        compact: true;
-                        icon-commands: Player.is-favorite ? Icons.heart-filled : Icons.heart-outline;
-                        icon-viewbox: 640;
-                        label: Player.is-favorite ? @tr("Remove from favorites") : @tr("Add to favorites");
-                        is-active: Player.is-favorite;
-                        clicked => {
-                            if (Player.current-track.is-video) {
-                                Library.toggle-video-favorite(Player.current-track.id);
-                            } else {
-                                Library.toggle-track-favorite(Player.current-track.id);
-                            }
+                // @theme .player-dock > .info-row > .favorite-button
+                if Player.has-track: favorite-button := IconButton {
+                    theme-parent: root.scope-info-row;
+                    theme-target: ".player-dock > .info-row > .favorite-button";
+                    compact: true;
+                    icon-commands: Player.is-favorite ? Icons.heart-filled : Icons.heart-outline;
+                    icon-viewbox: 640;
+                    label: Player.is-favorite ? @tr("Remove from favorites") : @tr("Add to favorites");
+                    is-active: Player.is-favorite;
+                    clicked => {
+                        if (Player.current-track.is-video) {
+                            Library.toggle-video-favorite(Player.current-track.id);
+                        } else {
+                            Library.toggle-track-favorite(Player.current-track.id);
                         }
                     }
                 }
+                // @theme .player-dock > .info-row > .track-actions
+                if root.docked && Player.has-track: IconButton {
+                    theme-parent: root.scope-info-row;
+                    theme-target: ".player-dock > .info-row > .track-actions";
+                    compact: true;
+                    icon-commands: Icons.more-horizontal;
+                    icon-viewbox: 640;
+                    label: @tr("Track actions");
+                    clicked => {
+                        root.menu-x = self.absolute-position.x - root.absolute-position.x;
+                        root.menu-y = self.absolute-position.y - root.absolute-position.y;
+                        dock-menu.show();
+                    }
+                }
+            }
+        }
+
+        // @theme .player-dock > .timeline
+        seek-row := HorizontalLayout {
+            x: root.docked ? (parent.width - self.width) / 2 : content.middle-x;
+            private property <length> between: root.info-alignment == LayoutAlignment.space-around ? info-row.slack / 2
+                : root.info-alignment == LayoutAlignment.space-evenly ? info-row.slack / 3
+                : root.info-alignment == LayoutAlignment.space-between ? info-row.slack : 0px;
+            y: root.docked ? parent.height * 0.8 - self.height / 2 : info-row.y + info-row.height + self.between;
+            width: root.docked ? min(parent.width * 0.42, 700px, max(0px, parent.width - 2 * (utilities.width + content.gap))) : content.middle-width;
+            height: self.preferred-height;
+            spacing: Style.metric(".player-dock > .timeline", "gap", 0, root.theme-context, root.docked ? Theme.spacing-sm : 0px);
+
+            if root.docked: Text {
+                text: Format.track-duration(Math.round(Player.progress * Player.duration));
+                font-size: Theme.caption-size;
+                color: Theme.text-secondary;
+                vertical-alignment: center;
             }
 
             // @theme .player-dock > .progress-slider
@@ -256,11 +328,22 @@ export component PlayerDock inherits Rectangle {
                     Player.seek(v);
                 }
             }
+
+            if root.docked: Text {
+                text: Format.track-duration(Player.duration);
+                font-size: Theme.caption-size;
+                color: Theme.text-secondary;
+                vertical-alignment: center;
+            }
         }
 
-        HorizontalLayout {
-            horizontal-stretch: 0;
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+        // @theme .player-dock > .utilities
+        utilities := HorizontalLayout {
+            x: parent.width - self.width;
+            y: (parent.height - self.height) / 2;
+            width: self.preferred-width;
+            height: self.preferred-height;
+            spacing: Style.metric(".player-dock > .utilities", "gap", 0, root.theme-context, root.control-gap);
             cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
 
             // @theme .player-dock > .queue-panel
@@ -274,7 +357,7 @@ export component PlayerDock inherits Rectangle {
             }
 
             // @theme .player-dock > .lyrics-button
-            if root.show-lyrics && !Player.is-video: lyrics-button := IconButton {
+            if !root.docked && root.show-lyrics && !Player.is-video: lyrics-button := IconButton {
                 theme-parent: root.theme-context;
                 theme-target: ".player-dock > .lyrics-button";
                 compact: true;
@@ -293,11 +376,21 @@ export component PlayerDock inherits Rectangle {
                 icon-commands: Icons.more-horizontal;
                 icon-viewbox: 640;
                 label: @tr("More playback controls");
-                clicked => {
-                    root.actions-anchor-x = more-button.absolute-position.x + more-button.width - root.absolute-position.x;
-                    root.actions-anchor-y = more-button.absolute-position.y - root.absolute-position.y;
-                    playback-menu.show();
-                }
+                visible: !root.docked;
+                private property <length> button-width: Style.metric(".player-dock > .more-button", "width", 0, root.theme-context, Theme.control-sm);
+                width: root.docked ? 0px : self.button-width;
+                clicked => { root.show-actions(self.absolute-position.x + self.width, self.absolute-position.y); }
+            }
+
+            // @theme .player-dock > .audio-output
+            if root.docked: IconButton {
+                theme-parent: root.theme-context;
+                theme-target: ".player-dock > .audio-output";
+                compact: true;
+                label: @tr("Audio output");
+                icon-commands: Icons.audio-output;
+                icon-viewbox: 24;
+                clicked => { root.audio-output-requested(); }
             }
 
             // @theme .player-dock > .volume-button
@@ -307,10 +400,12 @@ export component PlayerDock inherits Rectangle {
                 compact: true;
                 icon-commands: Player.is-muted ? Icons.volume-muted : Icons.volume;
                 icon-viewbox: 640;
-                label: @tr("Show volume controls");
+                label: root.inline-volume ? (Player.is-muted ? @tr("Unmute") : @tr("Mute")) : @tr("Show volume controls");
                 is-active: Player.is-muted;
                 clicked => {
-                    if (volume-popup.is-open) {
+                    if root.inline-volume {
+                        Player.toggle-mute();
+                    } else if (volume-popup.is-open) {
                         volume-popup.close();
                     } else {
                         root.volume-anchor-x = volume-button.absolute-position.x + volume-button.width - root.absolute-position.x;
@@ -320,6 +415,52 @@ export component PlayerDock inherits Rectangle {
                 }
             }
 
+            // @theme .player-dock > .inline-volume
+            if root.inline-volume: PlayerSlider {
+                theme-parent: root.theme-context;
+                theme-target: ".player-dock > .inline-volume";
+                width: 86px;
+                label: @tr("Volume");
+                value: Player.volume / 100;
+                scroll-step: 0.05;
+                scroll-step-fine: 0.01;
+                changed(v) => {
+                    Player.volume = round(v * 100);
+                    Player.volume-changed(Player.volume);
+                }
+            }
+
+            if root.inline-volume: Text {
+                width: 32px;
+                text: Player.volume;
+                color: Theme.text-primary;
+                font-size: Theme.small-size;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            // @theme .player-dock > .quality
+            quality := Clickable {
+                theme-parent: root.theme-context;
+                theme-target: ".player-dock > .quality";
+                visible: root.docked;
+                accessible-label: @tr("Playback quality and options");
+                accessible-role: button;
+                width: self.visible ? quality-text.preferred-width + 2 * Theme.spacing-md : 0px;
+                height: Theme.control-md;
+                border-radius: self.height / 2;
+                background: Style.paint(".player-dock > .quality", "background", 0, root.theme-context, Theme.card-bg);
+                clicked => { root.show-actions(self.absolute-position.x + self.width, self.absolute-position.y); }
+
+                // @theme .player-dock > .quality > .label
+                quality-text := Text {
+                    text: Player.quality-label != "" ? Player.quality-label : @tr("Playback");
+                    color: Style.ink(".player-dock > .quality", "color", 0, root.theme-context, Theme.text-primary);
+                    font-size: Style.size(".player-dock > .quality > .label", "font-size", 0, root.theme-context, Theme.caption-size);
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
         }
     }
 
@@ -377,7 +518,7 @@ export component PlayerDock inherits Rectangle {
                     text: Player.repeat-mode == RepeatMode.off ? @tr("Repeat off") : (Player.repeat-mode == RepeatMode.all ? @tr("Repeat all") : @tr("Repeat one track"));
                     clicked => { Player.cycle-repeat(); playback-menu.close(); }
                 }
-                if !root.show-lyrics && !Player.is-video: MenuItem {
+                if (root.docked || !root.show-lyrics) && !Player.is-video: MenuItem {
                     theme-parent: root.scope-actions;
                     fit-content: true;
                     icon-commands: Icons.lyrics;

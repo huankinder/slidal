@@ -270,9 +270,8 @@ export component AppWindow inherits InspectorWindow {
             root.focus-content();
         }
     }
-    private property <length> page-bottom-inset: root.video-mode
-        ? 0px
-        : dock.height + 2 * root.dock-margin;
+    private property <length> page-bottom-inset: root.video-mode ? 0px
+        : dock.docked ? dock.height : dock.height + 2 * root.dock-margin;
     private property <bool> lyrics-shown: Lyrics.visible && !Player.is-video;
     private property <length> sidebar-eff: SidebarState.user-collapsed ? Theme.sidebar-compact-width : Theme.sidebar-width;
     // Resize-driven lyrics mode flips must land at their final geometry on the
@@ -385,6 +384,8 @@ export component AppWindow inherits InspectorWindow {
             shell-row := Rectangle {
                 background: Style.paint(".app-window > .shell-row", "background", 0, root.theme-context, transparent);
                 vertical-stretch: 1;
+                private property <length> sidebar-height: dock.docked && !(root.video-mode && Player.video-chrome-hidden)
+                    ? max(0px, self.height - dock.height) : self.height;
 
                 // @theme .app-window > .shell-row > .sidebar
                 sidebar := Sidebar {
@@ -392,7 +393,7 @@ export component AppWindow inherits InspectorWindow {
                     theme-target: ".app-window > .shell-row > .sidebar";
                     x: 0;
                     y: 0;
-                    height: 100%;
+                    height: shell-row.sidebar-height;
 
                     activate-section(section) => {
                         library-menu.dismiss();
@@ -778,10 +779,10 @@ export component AppWindow inherits InspectorWindow {
                 dock := PlayerDock {
                     theme-parent: root.scope-shell-row;
                     theme-target: ".app-window > .shell-row > .dock";
-                    x: pages-host.x + (pages-host.width - self.width) / 2;
+                    x: self.docked ? 0px : pages-host.x + (pages-host.width - self.width) / 2;
                     y: root.video-mode && Player.video-chrome-hidden
                         ? shell-row.height + 40px
-                        : shell-row.height - self.height - root.dock-margin;
+                        : shell-row.height - self.height - (self.docked ? 0px : root.dock-margin);
                     opacity: Style.opacity(".app-window > .shell-row > .dock", "opacity",
                         0, root.scope-shell-row, root.video-mode && Player.video-chrome-hidden ? 0.0 : 1.0);
                     animate y {
@@ -792,7 +793,7 @@ export component AppWindow inherits InspectorWindow {
                         duration: Theme.duration-fast;
                         enabled: !root.live-resize;
                     }
-                    available-width: pages-host.width;
+                    available-width: self.docked ? shell-row.width : pages-host.width;
                     equalizer-requested => { equalizer-popup.show(); }
                     audio-output-requested => {
                         root.audio-output-from-settings = false;

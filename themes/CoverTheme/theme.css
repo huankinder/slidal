@@ -1,4 +1,6 @@
-/* Artwork palette and gradient arrangement inspired by Nick Oates' CoverTheme. */
+/* SPDX-FileCopyrightText: 2026 Slidal contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Artwork palette and gradient arrangement inspired by Nick Oates' CoverTheme. */
 .app-window {
     background-layers:
         radial-gradient(ellipse at left top, artwork(dark-vibrant, 0.5), artwork(dark-vibrant, 0) 70%),
@@ -20,4 +22,50 @@
 
 .title-bar {
     background: #2222264d;
+}
+
+.player-dock {
+    player-layout: docked;
+    height: 88px;
+    padding-left: 18px;
+    padding-right: 18px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    background: #232326bb;
+    backdrop-filter: blur(18px);
+    border-radius: 0px;
+    border-width: 0px;
+    drop-shadow-blur: 0px;
+    drop-shadow-color: transparent;
+}
+
+.player-dock > .info-row > .song-info {
+    cover-size: 52px;
+    gap: 16px;
+}
+
+.player-dock > .quality {
+    background: linear-gradient(125deg, #101010, #24241c 40%, #0c0c0c);
+    color: #ffce37;
+}
+
+.player-dock > .utilities {
+    gap: 8px;
+}
+
+.player-dock > .transport {
+    gap: 22px;
+}
+
+.player-dock > .play-button {
+    icon-size: 22px;
+    icon-fill: #ffffff;
+}
+
+.player-dock > .progress-slider {
+    fill-color: #ffffff;
+}
+
+.player-dock > .inline-volume {
+    fill-color: #ffffff;
 }

@@ -90,6 +90,10 @@ export global Style {
         return root.lookup(role, key, state, parent).number * 1ms;
     }
 
+    public pure function player-layout(role: string, key: string, state: int, parent: int) -> string {
+        return root.lookup(role, key, state, parent).text;
+    }
+
     public pure function opacity(role: string, key: string, state: int, parent: int, fallback: float) -> float {
         let resolved = root.lookup(role, key, state, parent);
         return resolved.present ? resolved.number : fallback;

@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Slidal contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Decoder, CSS property, accepted syntax, ResolvedAppearance output field.
-THEME_PROPERTY(Color, "color", "#RRGGBB or #RRGGBBAA", "foreground")
+THEME_PROPERTY(Color, "color", "hex color, transparent or artwork(swatch)", "foreground")
 THEME_PROPERTY(FontSize, "font-size", "positive px", "size")
-THEME_PROPERTY(Background, "background", "hex color or linear-gradient", "fill")
+THEME_PROPERTY(Background, "background", "color, artwork(swatch) or linear-gradient", "fill")
 THEME_PROPERTY(BackdropFilter, "backdrop-filter", "blur(nonnegative px)", "blur")
 THEME_PROPERTY(Duration, "transition-duration", "nonnegative ms", "duration")
 THEME_PROPERTY(Timing, "transition-timing-function", "linear or ease-out", "ease-out-motion")

@@ -1,3 +1,4 @@
+import { LinkText } from "../primitives/link-text.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
@@ -34,6 +35,8 @@ export component MediaInfo inherits HorizontalLayout {
     in property <color> subtitle-color: root.dim ? Theme.text-tertiary : Theme.text-secondary;
     callback open-artist(ArtistRef);
     callback open-video();
+    in property <string> album-label;
+    callback album-activated();
 
     spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
     cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
@@ -171,6 +174,14 @@ export component MediaInfo inherits HorizontalLayout {
             vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
             accessible-role: text;
             accessible-label: root.subtitle;
+        }
+
+        if root.album-label != "": LinkText {
+            theme-parent: root.theme-context;
+            text: root.album-label;
+            font-size: Theme.caption-size;
+            text-color: Theme.text-tertiary;
+            clicked => { root.album-activated(); }
         }
     }
 }

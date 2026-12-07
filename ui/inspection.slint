@@ -23,12 +23,12 @@ export global Appearance {
     in property <string> status;
     in-out property <length> window-width <=> Style.window-width;
     in-out property <int> revision <=> Style.revision;
-    pure callback style(string, bool, bool, length, int) -> ResolvedAppearance;
-    public pure function details(selector: string, state: int) -> string {
-        return root.resolve(selector, Math.mod(state, 2) != 0, state >= 2).origin;
+    pure callback style(string, int, int, length, int) -> ResolvedAppearance;
+    public pure function details(selector: string, state: int, parent: int) -> string {
+        return root.resolve(selector, state, parent).origin;
     }
-    public pure function resolve(selector: string, selected: bool, hovered: bool) -> ResolvedAppearance {
-        return root.style(selector, selected, hovered, root.window-width, root.revision);
+    public pure function resolve(selector: string, state: int, parent: int) -> ResolvedAppearance {
+        return root.style(selector, state, parent, root.window-width, root.revision);
     }
 }
 
@@ -38,6 +38,7 @@ export global ThemeInspector {
     in-out property <bool> can-hover;
     in-out property <bool> can-select;
     callback watch-instance(int) -> [int];
+    pure callback state-names(int) -> string;
     pure callback describe(string) -> ThemeCoverage;
     pure callback search-coverage(string) -> [string];
     in-out property <int> target;
@@ -90,6 +91,7 @@ export component ShortcutScope inherits FocusScope {
 export component InspectPart inherits Rectangle {
     in property <string> selector;
     in property <string> identity;
+    in property <int> active-state;
     callback inspected(int);
     in property <string> detail;
     in property <[InspectorPart]> hidden-parts;
@@ -101,7 +103,7 @@ export component InspectPart inherits Rectangle {
     out property <bool> pointed: touch.has-hover;
     private property <string> description: root.identity + "   " + round(root.width / 1px) + " × " + round(root.height / 1px)
         + " @ " + round(self.absolute-position.x / 1px) + ", " + round(self.absolute-position.y / 1px)
-        + "\n" + root.detail;
+        + (root.active-state == 0 ? "" : "\n" + ThemeInspector.state-names(root.active-state)) + "\n" + root.detail;
 
     function inspect(pin: bool) {
         if !ThemeInspector.opened || (ThemeInspector.pinned && !pin) { return; }

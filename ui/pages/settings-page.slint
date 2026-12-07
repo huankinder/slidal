@@ -40,11 +40,15 @@ import { ThemeGrid } from "../components/settings/theme-grid.slint";
 
 // @theme .settings-section
 export component SettingsSection {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
     in property <string> theme-target: ".settings-section";
     in property <string> title;
 
     VerticalLayout {
         SectionHeader {
+            theme-parent: root.theme-context;
             title: title;
         }
 
@@ -53,7 +57,7 @@ export component SettingsSection {
         }
 
         VerticalLayout {
-            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
+            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
 
             @children
         }
@@ -69,25 +73,28 @@ export component SettingsPage inherits PageSurface {
     callback open-about();
 
     ScrollPage {
+        theme-parent: root.theme-context;
         width: 100%;
         height: 100%;
         bottom-inset: Layout.page-bottom-inset;
 
         VerticalLayout {
-            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xl);
+            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xl);
 
             Text {
                 text: @tr("Settings");
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.title-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-bold);
-                color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
                 overflow: elide;
             }
 
             SettingsSection {
+                theme-parent: root.theme-context;
                 title: @tr("General");
 
                 SettingsComboBox {
+                    theme-parent: root.theme-context;
                     title: @tr("App language");
                     description: @tr("Choose the language for Slidal and TIDAL content where available");
                     icon: Icons.language;
@@ -98,6 +105,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsToggle {
+                    theme-parent: root.theme-context;
                     title: @tr("Open at login");
                     description: SettingsView.launch-at-login-pending ? @tr("Saving startup preference...")
                         : SettingsView.launch-at-login-failed ? @tr("Couldn't save your startup preference")
@@ -110,6 +118,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsToggle {
+                    theme-parent: root.theme-context;
                     title: @tr("Hardware acceleration");
                     description: @tr("Use your GPU for rendering. Restart Slidal to apply");
                     icon: Icons.hardware-acceleration;
@@ -120,9 +129,11 @@ export component SettingsPage inherits PageSurface {
             }
 
             SettingsSection {
+                theme-parent: root.theme-context;
                 title: @tr("Interface");
 
                 SettingsToggle {
+                    theme-parent: root.theme-context;
                     title: @tr("Show BPM and key");
                     description: @tr("Show the tempo and key of each track in the list");
                     icon: Icons.drum;
@@ -132,6 +143,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsToggle {
+                    theme-parent: root.theme-context;
                     title: @tr("Use Camelot notation");
                     description: @tr("Show Camelot codes such as 8A and 8B");
                     icon: Icons.camelot-key;
@@ -143,9 +155,11 @@ export component SettingsPage inherits PageSurface {
             }
 
             SettingsSection {
+                theme-parent: root.theme-context;
                 title: @tr("Audio quality");
 
                 SettingsOption {
+                    theme-parent: root.theme-context;
                     title: @tr("Hi-Res Lossless");
                     description: @tr("FLAC up to 24-bit / 192 kHz");
                     icon: Icons.quality-hires;
@@ -154,6 +168,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsOption {
+                    theme-parent: root.theme-context;
                     title: @tr("Lossless");
                     description: @tr("FLAC 16-bit / 44.1 kHz");
                     icon: Icons.quality-lossless;
@@ -162,6 +177,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsOption {
+                    theme-parent: root.theme-context;
                     title: @tr("High");
                     description: @tr("AAC 320 kbps");
                     icon: Icons.quality-high;
@@ -170,6 +186,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsOption {
+                    theme-parent: root.theme-context;
                     title: @tr("Low");
                     description: @tr("AAC 96 kbps");
                     icon: Icons.quality-low;
@@ -179,16 +196,18 @@ export component SettingsPage inherits PageSurface {
 
                 Text {
                     text: @tr("The new quality setting takes effect on the next track.");
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                    color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
                     overflow: elide;
                 }
             }
 
             SettingsSection {
+                theme-parent: root.theme-context;
                 title: @tr("Integrations");
 
                 SettingsButton {
+                    theme-parent: root.theme-context;
                     private property <bool> is-linked: SettingsView.last-fm-state == linked
                         || SettingsView.last-fm-state == unlink-failed;
 
@@ -217,10 +236,12 @@ export component SettingsPage inherits PageSurface {
             }
 
             SettingsSection {
+                theme-parent: root.theme-context;
                 title: @tr("Playback");
 
                 // @theme .settings-page > .audio-output-action
                 audio-output-action := SettingsAction {
+                    theme-parent: root.theme-context;
                     theme-target: ".settings-page > .audio-output-action";
                     title: @tr("Audio output");
                     description: AudioOutputView.fallback
@@ -235,6 +256,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsAction {
+                    theme-parent: root.theme-context;
                     title: @tr("Equalizer");
                     description: @tr("Adjust frequency bands and overall volume");
                     icon: Icons.sliders;
@@ -243,6 +265,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsToggle {
+                    theme-parent: root.theme-context;
                     title: @tr("Autoplay");
                     description: @tr("Keep playing similar tracks when the queue ends");
                     icon: Icons.mixes-radio;
@@ -252,6 +275,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsComboBox {
+                    theme-parent: root.theme-context;
                     private property <[{
                         mode: NormalizationMode,
                         label: string,
@@ -297,6 +321,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 if SettingsView.normalization-mode != NormalizationMode.off: SettingsSlider {
+                    theme-parent: root.theme-context;
                     title: @tr("Target loudness");
                     description: @tr("Recommended: -16 LUFS");
                     icon: Icons.volume;
@@ -311,9 +336,11 @@ export component SettingsPage inherits PageSurface {
             }
 
             SettingsSection {
+                theme-parent: root.theme-context;
                 title: @tr("Video");
 
                 SettingsOption {
+                    theme-parent: root.theme-context;
                     title: @tr("High quality");
                     description: @tr("Up to 1080p (most data)");
                     icon: Icons.quality-video-best;
@@ -322,6 +349,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsOption {
+                    theme-parent: root.theme-context;
                     title: @tr("Medium");
                     description: @tr("Around 720p");
                     icon: Icons.quality-video-hd;
@@ -331,6 +359,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsOption {
+                    theme-parent: root.theme-context;
                     title: @tr("Data saver");
                     description: @tr("Around 480p (least data)");
                     icon: Icons.quality-video-sd;
@@ -341,16 +370,18 @@ export component SettingsPage inherits PageSurface {
 
                 Text {
                     text: @tr("The next video will play at the closest available resolution.");
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                    color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
                     overflow: elide;
                 }
             }
 
             SettingsSection {
+                theme-parent: root.theme-context;
                 title: @tr("Theme");
 
                 ThemeGrid {
+                    theme-parent: root.theme-context;
                     items: [
                         {
                             title: @tr("Cobalt Dark"),
@@ -418,9 +449,11 @@ export component SettingsPage inherits PageSurface {
             }
 
             SettingsSection {
+                theme-parent: root.theme-context;
                 title: @tr("App info and storage");
 
                 SettingsAction {
+                    theme-parent: root.theme-context;
                     title: @tr("About Slidal");
                     description: @tr("Version, source code, and licenses");
                     icon: Icons.circle-info;
@@ -429,6 +462,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsAction {
+                    theme-parent: root.theme-context;
                     title: @tr("Report a bug");
                     description: @tr("Opens in your browser");
                     icon: Icons.bug;
@@ -441,6 +475,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsAction {
+                    theme-parent: root.theme-context;
                     title: @tr("Clear cover cache");
                     description: @tr("Remove downloaded cover art to free up space");
                     icon: Icons.trash;
@@ -456,6 +491,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsAction {
+                    theme-parent: root.theme-context;
                     title: @tr("TIDAL Privacy Notice");
                     description: @tr("Opens in your browser");
                     icon: Icons.lock-closed;
@@ -468,6 +504,7 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsAction {
+                    theme-parent: root.theme-context;
                     title: @tr("TIDAL Terms & Conditions");
                     description: @tr("Opens in your browser");
                     icon: Icons.lyrics;

@@ -7,13 +7,17 @@ import { MediaCard } from "media-card.slint";
 
 // @theme .media-grid
 export component MediaGrid inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
+    private property <int> scope-grid: Style.scope(root.theme-context, ".media-grid > .grid", root.theme-state);
     in property <string> theme-target: ".media-grid";
-    background: Style.paint(root.theme-target, "background", 0, transparent);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <[MediaCardRef]> cards;
     in property <length> bottom-inset: 0px;
     in property <bool> menu-enabled: false;
     in property <length> cell-width: Theme.card-width + Theme.spacing-md * 2;
-    in property <length> cell-spacing: Style.metric(root.theme-target, "cell-spacing", 0, Theme.spacing-md);
+    in property <length> cell-spacing: Style.metric(root.theme-target, "cell-spacing", 0, root.theme-parent, Theme.spacing-md);
     in property <length> row-spacing: Theme.spacing-md;
     in property <int> max-columns: 99;
 
@@ -31,6 +35,7 @@ export component MediaGrid inherits Rectangle {
 
     // @theme .media-grid > .grid
     grid := ListView {
+        theme-parent: root.theme-context;
         theme-target: ".media-grid > .grid";
         width: 100%;
         height: 100%;
@@ -41,10 +46,11 @@ export component MediaGrid inherits Rectangle {
                 : root.row-height;
 
             HorizontalLayout {
-                alignment: Style.justify(".media-grid > .grid", "justify-content", 0, LayoutAlignment.start);
-                spacing: Style.metric(".media-grid > .grid", "gap", 0, root.cell-spacing);
+                alignment: Style.justify(".media-grid > .grid", "justify-content", 0, root.theme-context, LayoutAlignment.start);
+                spacing: Style.metric(".media-grid > .grid", "gap", 0, root.theme-context, root.cell-spacing);
 
                 for k in GridLayout.cols-at-row(root.cards.length, root.columns, r): MediaCard {
+                    theme-parent: root.scope-grid;
                     width: root.cell-width;
                     title: root.cards[r * root.columns + k].title;
                     subtitle: root.cards[r * root.columns + k].subtitle;

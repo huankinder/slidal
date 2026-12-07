@@ -8,8 +8,13 @@ namespace slidal::theme
 {
 inline constexpr std::string_view root_selector = ":root";
 
-enum State { selected = 1,
-             hovered = 2 };
+struct StateSpec {
+    std::string_view name;
+    unsigned bit;
+};
+std::span<const StateSpec> state_registry();
+unsigned state_bit(std::string_view name);
+std::string state_names(unsigned bits);
 
 enum class Property {
     Variable,
@@ -28,10 +33,19 @@ struct PropertySpec {
     unsigned states;
 };
 
+enum class ChildState { Owner,
+                        Independent,
+                        Base };
+struct ChildSpec {
+    std::string_view selector;
+    ChildState state;
+};
+
 struct TargetSpec {
     std::string_view selector, status, source, access, pending, base;
     unsigned states, preview;
     std::span<const PropertySpec> properties;
+    std::span<const ChildSpec> children;
     const PropertySpec *property(std::string_view name) const;
 };
 

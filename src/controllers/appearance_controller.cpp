@@ -28,10 +28,9 @@ ThemeCoverage coverage_entry(const theme::TargetSpec &spec)
     entry.pending = spec.pending;
     entry.styleable = !spec.properties.empty();
     entry.property_count = static_cast<int>(spec.properties.size());
-    entry.preview_hover = spec.preview & theme::hovered;
-    entry.preview_selected = spec.preview & theme::selected;
-    if (spec.states & theme::hovered) entry.states = ":hover";
-    if (spec.states & theme::selected) entry.states += entry.states.empty() ? ":selected" : ", :selected";
+    entry.preview_hover = spec.preview & theme::state_bit("hover");
+    entry.preview_selected = spec.preview & theme::state_bit("selected");
+    entry.states = slint::SharedString{theme::state_names(spec.states)};
     for (const auto &prop : spec.properties) {
         std::string label = std::string(prop.name) + " (" + std::string(prop.syntax) + ")";
         if (spec.states && !prop.states)
@@ -177,13 +176,20 @@ slint::Brush brush(const std::string &text)
     return slint::private_api::LinearGradientBrush(angle, stops.data(), static_cast<int>(stops.size()));
 }
 
+std::string source_location(const theme::Declaration &decl)
+{
+    return decl.selector + (decl.layer == 0 ? "   shared   " : "   personal   ") + decl.location();
+}
+
 std::string origin(const theme::Properties &props)
 {
     std::string result;
     for (const auto &[name, value] : props) {
         if (!result.empty())
             result += '\n';
-        result += name + ": " + value.text + "   " + value.source->selector + "   " + value.source->location();
+        result += name + ": " + value.text + "   " + source_location(*value.source);
+        for (const auto *variable : value.variables)
+            result += "\n    " + variable->property + " = " + variable->value + "   " + source_location(*variable);
     }
     return result.empty() ? "Built-in appearance" : result;
 }
@@ -251,8 +257,10 @@ StyleValue decode_binding(theme::Property kind, const std::string &text)
 }
 
 template <typename Computed, typename ImageLoader>
-void apply_value(const theme::Declaration &decl, const std::string &text, Computed &computed, ImageLoader &load_image)
+void apply_value(const theme::Value &value, Computed &computed, ImageLoader &load_image)
 {
+    const auto &decl = *value.source;
+    const auto &text = value.text;
     auto &style = computed.appearance;
     try {
         if (decl.kind == theme::Property::Color) {
@@ -286,7 +294,7 @@ void apply_value(const theme::Declaration &decl, const std::string &text, Comput
             std::smatch m;
             if (!std::regex_match(text, m, url))
                 throw std::runtime_error("Expected url(\"file\")");
-            auto image = load_image(local_path(decl.file.parent_path(), m[1].str()));
+            auto image = load_image(local_path((value.variables.empty() ? decl.file : value.variables.back()->file).parent_path(), m[1].str()));
             if (decl.kind == theme::Property::Image) {
                 style.texture = image;
             } else {
@@ -301,7 +309,10 @@ void apply_value(const theme::Declaration &decl, const std::string &text, Comput
             value.origin = std::string_view(decl.location());
         }
     } catch (const std::exception &error) {
-        throw std::runtime_error(decl.location() + " " + error.what());
+        std::string message = decl.location() + " " + error.what();
+        for (const auto *variable : value.variables)
+            message += "\n    " + variable->property + " from " + variable->selector + " at " + variable->location();
+        throw std::runtime_error(message);
     }
 }
 } // namespace
@@ -345,23 +356,24 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
     window_->global<ThemeInspector>().on_watch_instance([weak = slint::ComponentWeakHandle<AppWindow>(window_)](int id) {
         return std::make_shared<InspectedInstance>(weak, id);
     });
-    view.on_style([this](const slint::SharedString &selector, bool selected, bool hovered, float width, int) {
-        const auto &group = styles(width);
-        const auto it = group.find(std::string_view(selector));
-        if (it != group.end())
-            return it->second[(selected ? theme::selected : 0) | (hovered ? theme::hovered : 0)].appearance;
+    inspector.on_state_names([](int state) { return slint::SharedString{theme::state_names(state)}; });
+    view.on_style([this](const slint::SharedString &selector, int state, int parent, float width, int) {
+        if (const auto *entry = styles(width).lookup(selector, parent, state))
+            return entry->style.appearance;
         ResolvedAppearance fallback{};
         fallback.origin = "Built-in appearance";
         return fallback;
     });
-    window_->global<Style>().on_value([this](const slint::SharedString &selector, const slint::SharedString &key,
-                                           int state, float width, int) {
-        const auto &group = styles(width);
-        const auto target = group.find(std::string_view(selector));
-        if (target != group.end() && state >= 0 && size_t(state) < target->second.size()) {
-            const auto &values = target->second[state].values;
-            if (auto it = values.find(std::string_view(key)); it != values.end())
-                return it->second;
+    auto &style = window_->global<Style>();
+    style.on_child_scope([this](int parent, const slint::SharedString &selector, int state, float width, int) {
+        const auto *entry = styles(width).lookup(selector, parent, state);
+        return entry ? entry->scope : parent;
+    });
+    style.on_value([this](const slint::SharedString &selector, const slint::SharedString &key,
+                          int state, int parent, float width, int) {
+        if (const auto *entry = styles(width).lookup(selector, parent, state)) {
+            const auto &values = entry->style.values;
+            if (auto it = values.find(std::string_view(key)); it != values.end()) return it->second;
         }
         return StyleValue{};
     });
@@ -374,11 +386,101 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
     });
 }
 
+const AppearanceController::ScopedStyle *AppearanceController::Styles::lookup(std::string_view selector, int parent, unsigned state) const
+{
+    const auto mask = relevant.find(selector);
+    if (mask == relevant.end()) return nullptr;
+    auto it = entries.find({selector, parent, state & mask->second});
+    return it == entries.end() ? nullptr : &it->second;
+}
+
 const AppearanceController::Styles &AppearanceController::styles(float width) const
 {
     static const Styles defaults{};
     auto at = styles_.lower_bound(width);
     return at == styles_.end() ? defaults : at->second;
+}
+
+AppearanceController::CompiledStyles AppearanceController::compile(
+    const theme::Stylesheet &sheet, const std::function<slint::Image(const Path &)> &load_image)
+{
+    std::set<theme::Target> declared, has_parent;
+    for (const auto &decl : sheet.declarations()) declared.insert(decl.target);
+    for (const auto &part : theme::registry()) {
+        for (const auto &child : part.children) has_parent.insert(child.selector);
+        if (!part.base.empty()) has_parent.insert(part.base);
+    }
+    const bool scoped_variables = std::any_of(sheet.declarations().begin(), sheet.declarations().end(), [](const auto &d) {
+        return d.kind == theme::Property::Variable && d.target != theme::root_selector;
+    });
+    CompiledStyles candidate;
+    for (auto width : sheet.breakpoints()) {
+        auto &group = candidate[width];
+        // IDs denote distinct inherited values and provenance, never individual mounted rows.
+        std::map<theme::Properties, int> environments;
+        std::vector<const theme::Properties *> by_id;
+        auto intern = [&](theme::Properties vars) {
+            auto [it, added] = environments.try_emplace(std::move(vars), static_cast<int>(by_id.size()));
+            if (added) by_id.push_back(&it->first);
+            return it->second;
+        };
+        intern(sheet.variables(theme::root_selector, 0, width, {}));
+        // A part can share its owner's states, have its own, or supply a base-only layout measurement.
+        // Keeping those constraints prevents validating impossible combinations of scoped tokens.
+        using Visit = std::tuple<theme::Target, int, unsigned, unsigned>;
+        std::vector<Visit> pending;
+        for (const auto &part : theme::registry()) {
+            if (part.selector == theme::root_selector) continue;
+            if (!scoped_variables || !has_parent.contains(part.selector)) pending.emplace_back(part.selector, 0, 0, 0);
+            for (auto base = &part; base; base = theme::find_target(base->base))
+                if (declared.contains(base->selector)) {
+                    group.relevant.emplace(part.selector, sheet.relevant_states(part.selector));
+                    break;
+                }
+        }
+        std::set<Visit> visited;
+        while (!pending.empty()) {
+            auto visit = pending.back();
+            pending.pop_back();
+            if (!visited.insert(visit).second) continue;
+            auto [role, parent, fixed, fixed_values] = visit;
+            const auto *part = theme::find_target(role);
+            const auto relevant = group.relevant.find(role);
+            const unsigned mask = relevant == group.relevant.end() ? 0 : relevant->second;
+            const unsigned free = mask & ~fixed;
+            // Enumerate only flags actually mentioned by this theme on this role.
+            for (unsigned variant = free;; variant = (variant - 1) & free) {
+                const unsigned state = variant | (fixed_values & mask);
+                int scope = parent;
+                if (relevant != group.relevant.end()) {
+                    auto [it, fresh] = group.entries.try_emplace({role, parent, state});
+                    auto &entry = it->second;
+                    if (fresh) {
+                        entry.scope = intern(sheet.variables(role, state, width, *by_id[parent]));
+                        auto props = sheet.resolve_in(role, state, width, *by_id[entry.scope], [&](const theme::Value &value) {
+                            ComputedStyle scratch{};
+                            apply_value(value, scratch, load_image);
+                        });
+                        for (const auto &[_, v] : props) apply_value(v, entry.style, load_image);
+                        entry.style.appearance.origin = origin(props);
+                    }
+                    scope = entry.scope;
+                }
+                for (auto base = scoped_variables ? part : nullptr; base; base = theme::find_target(base->base)) {
+                    for (const auto &child : base->children) {
+                        if (child.state == theme::ChildState::Owner)
+                            pending.emplace_back(child.selector, scope, fixed | mask, fixed_values | state);
+                        else if (child.state == theme::ChildState::Base)
+                            pending.emplace_back(child.selector, scope, ~0u, 0);
+                        else
+                            pending.emplace_back(child.selector, scope, 0, 0);
+                    }
+                }
+                if (variant == 0) break;
+            }
+        }
+    }
+    return candidate;
 }
 
 void AppearanceController::reload()
@@ -442,34 +544,7 @@ void AppearanceController::reload()
             }
             return images.at(path);
         };
-        std::set<theme::Target> targets;
-        for (const auto &decl : sheet.declarations())
-            if (decl.target != theme::root_selector)
-                targets.insert(decl.target);
-        const auto declared = targets;
-        for (const auto &entry : theme::registry())
-            for (auto base = entry.base; !base.empty(); base = theme::find_target(base)->base)
-                if (declared.contains(base)) { targets.insert(entry.selector); break; }
-        std::map<float, Styles> candidate;
-        for (auto width : sheet.breakpoints()) {
-            auto &group = candidate[width];
-            // Validate shadowed values before publishing any part of the new theme.
-            for (const auto &decl : sheet.declarations()) {
-                if (width <= decl.max_width) {
-                    ComputedStyle scratch{};
-                    apply_value(decl, sheet.expand(decl, decl.states, width), scratch, load_image);
-                }
-            }
-            for (auto target : targets) {
-                auto &variants = group[target];
-                for (unsigned state = 0; state < variants.size(); ++state) {
-                    const auto props = sheet.resolve(target, state, width);
-                    for (const auto &[_, v] : props)
-                        apply_value(*v.source, v.text, variants[state], load_image);
-                    variants[state].appearance.origin = origin(props);
-                }
-            }
-        }
+        auto candidate = compile(sheet, load_image);
         std::string status = shared ? shared->string() : "Built-in theme";
         if (personal && std::filesystem::exists(*personal))
             status += "\n" + personal->string();
@@ -480,7 +555,7 @@ void AppearanceController::reload()
             return;
         }
         styles_.swap(candidate);
-        window_->global<Style>().set_active(!targets.empty());
+        window_->global<Style>().set_active(!sheet.declarations().empty());
         active_ = dependencies;
         view.set_revision(view.get_revision() == INT_MAX ? 0 : view.get_revision() + 1);
         view.set_status(slint::SharedString{status});

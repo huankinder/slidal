@@ -6,13 +6,18 @@ import { LyricLineView } from "lyric-line-view.slint";
 
 // @theme .lyrics-panel
 export component LyricsPanel inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
+    private property <int> scope-lyric-scroll: Style.scope(root.theme-context, ".lyrics-panel > .lyric-scroll", root.theme-state);
+    private property <int> scope-lyric-list: Style.scope(root.scope-lyric-scroll, ".lyrics-panel > .lyric-scroll > .lyric-list", root.theme-state);
     in property <string> theme-target: ".lyrics-panel";
     in property <length> bottom-inset: 0px;
     in property <bool> docked: false;
     callback lyrics-dismissed();
 
-    background: Style.paint(root.theme-target, "background", 0, Theme.page-bg-raised);
-    border-top-left-radius: Style.metric(root.theme-target, "border-top-left-radius", 0, Theme.radius-xl);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.page-bg-raised);
+    border-top-left-radius: Style.metric(root.theme-target, "border-top-left-radius", 0, root.theme-parent, Theme.radius-xl);
     clip: true;
 
     private property <bool> follow: true;
@@ -79,17 +84,17 @@ export component LyricsPanel inherits Rectangle {
                 width: parent.width - 2 * Theme.spacing-lg;
                 height: 100%;
                 text: Player.title-line;
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
-                color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
                 overflow: elide;
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
             }
         }
 
         // @theme .lyrics-panel > .lyric-scroll
         lyric-scroll := Flickable {
-            opacity: Style.opacity(".lyrics-panel > .lyric-scroll", "opacity", 0, 1);
+            opacity: Style.opacity(".lyrics-panel > .lyric-scroll", "opacity", 0, root.theme-context, 1);
             vertical-stretch: 1;
             content-height: lyric-list.preferred-height;
             content-width: self.width;
@@ -101,16 +106,17 @@ export component LyricsPanel inherits Rectangle {
 
             // @theme .lyrics-panel > .lyric-scroll > .lyric-list
             lyric-list := VerticalLayout {
-                spacing: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "gap", 0, 0px);
-                padding: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding", 0, 0px);
-                alignment: Style.justify(".lyrics-panel > .lyric-scroll > .lyric-list", "justify-content", 0, LayoutAlignment.stretch);
+                spacing: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "gap", 0, root.scope-lyric-scroll, 0px);
+                padding: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding", 0, root.scope-lyric-scroll, 0px);
+                alignment: Style.justify(".lyrics-panel > .lyric-scroll > .lyric-list", "justify-content", 0, root.scope-lyric-scroll, LayoutAlignment.stretch);
                 y: 0;
-                width: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "width", 0, parent.width);
-                height: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "height", 0, self.preferred-height);
-                padding-top: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-top", 0, Theme.spacing-xl);
-                padding-bottom: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-bottom", 0, root.bottom-inset);
+                width: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "width", 0, root.scope-lyric-scroll, parent.width);
+                height: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "height", 0, root.scope-lyric-scroll, self.preferred-height);
+                padding-top: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-top", 0, root.scope-lyric-scroll, Theme.spacing-xl);
+                padding-bottom: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-bottom", 0, root.scope-lyric-scroll, root.bottom-inset);
 
                 for line[i] in Lyrics.lines: LyricLineView {
+                    theme-parent: root.scope-lyric-list;
                     time-ms: line.time-ms;
                     lyric-text: line.text;
                     is-gap: line.is-gap;
@@ -129,6 +135,7 @@ export component LyricsPanel inherits Rectangle {
     }
 
     if !root.follow && Lyrics.lines.length > 0: ActionButton {
+        theme-parent: root.theme-context;
         label: @tr("Jump to current line");
         x: (parent.width - self.width) / 2;
         y: parent.height - self.height - root.bottom-inset;
@@ -143,8 +150,8 @@ export component LyricsPanel inherits Rectangle {
         background: Theme.page-bg-raised;
 
         VerticalLayout {
-            alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.center);
-            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-md);
+            alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.center);
+            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
 
             Rectangle {
                 width: 176px;
@@ -170,9 +177,9 @@ export component LyricsPanel inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: parent.width - 2 * Theme.spacing-lg;
         text: Lyrics.error != "" ? Lyrics.error : @tr("No lyrics available");
-        font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-        color: Style.ink(root.theme-target, "color", 0, Lyrics.error != "" ? Theme.text-secondary : Theme.text-tertiary);
+        font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+        color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Lyrics.error != "" ? Theme.text-secondary : Theme.text-tertiary);
         wrap: word-wrap;
-        horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
+        horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
     }
 }

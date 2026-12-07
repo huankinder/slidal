@@ -29,6 +29,11 @@ ACCESSORS = {name: (kind, syntax) for name, kind, syntax in re.findall(
     (ROOT / 'src/core/theme/value-types.def').read_text(encoding='utf-8'))}
 CALL = re.compile(r'\bStyle\.([\w-]+)\(\s*(root\.theme-target|"[^"]+")\s*,\s*"([\w-]+)"\s*,\s*([^,]+),')
 
+STATE_SOURCE = (ROOT / 'ui/style.slint').read_text(encoding='utf-8').split('export global ThemeStates {', 1)[1].split('}', 1)[0]
+STATES = dict((name, int(bit)) for name, bit in re.findall(r'out property <int> ([a-z-]+): (\d+);', STATE_SOURCE))
+if len(set(STATES.values())) != len(STATES) or any(b <= 0 or b & (b - 1) for b in STATES.values()):
+    raise ValueError('ThemeStates must define distinct positive state bits')
+
 
 def slug(name):
     return re.sub(r'([a-z0-9])([A-Z])', r'\1-\2', name).lower()
@@ -62,6 +67,7 @@ class Entry:
     pick: str = ''
     properties: dict = field(default_factory=dict)
     sites: list = field(default_factory=list)
+    children: set = field(default_factory=set)
     base: str = ''
     contextual: set = field(default_factory=set)
     static: set = field(default_factory=set)
@@ -94,6 +100,7 @@ class Scope:
     inspect_children_only: bool = False
     own_bindings: set = field(default_factory=set)
     definition: bool = False
+    offset: int = 0
 
 
 class Inventory:
@@ -113,6 +120,15 @@ class Inventory:
         self.root_targets = set()
         self.carriers = {}
         self.readers = []
+        self.mounts = []
+        self.uses = []
+        self.instance_targets = {}
+        self.scoped_classes = set()
+        self.passed_scopes = set()
+        self.shared_states = set()
+        self.state_sources = []
+        self.scope_roles = {}
+        self.scope_reads = []
 
     def add(self, selector, file, line, owner, options):
         if selector in self.entries:
@@ -222,8 +238,36 @@ class Inventory:
             if selector not in self.entries:
                 raise ValueError(f'{file}:{line} inspector advertises an unregistered part {selector}')
             self.entries[selector].pick = ', '.join(sorted(access))
+        for file, component, parent, selector, kind, offset, line in self.mounts:
+            symbol = (file, kind)
+            visited = set()
+            while symbol not in self.classes and symbol in self.imports and symbol not in visited:
+                visited.add(symbol)
+                symbol = self.imports[symbol]
+            cls = self.classes.get(symbol)
+            base = cls
+            while base:
+                if base in self.scoped_classes and (file, offset) not in self.passed_scopes:
+                    raise ValueError(f'{file}:{line} {kind} must pass its enclosing theme-parent')
+                base = self.entries[base].base
+            child = self.instance_targets.get((file, offset), selector if selector != parent else cls)
+            if child and child != parent:
+                self.entries[parent].children.add((child, 'Owner' if not cls or (file, offset) in self.shared_states else 'Independent'))
+        for source, target in self.state_sources:
+            states = set((self.entries[target].states + ',' + self.entries[source].states).split(','))
+            self.entries[target].states = ','.join(sorted(filter(None, states)))
+        for file, component, scope, child, mode in self.scope_reads:
+            if scope == 'root.theme-context':
+                self.uses.append((self.classes[file, component], child, mode))
+            elif scope.startswith('root.'):
+                self.uses.append((self.scope_roles.get((file, component, scope[5:])), child, mode))
+        for parent, child, mode in self.uses:
+            if parent and parent != child and child in self.entries:
+                self.entries[parent].children.add((child, mode))
         for entry in self.entries.values():
             role = entry
+            if entry.properties and entry.selector != ':root':
+                entry.properties['--*'] = ('custom property value', 'Inherited by logical children', 'Variable')
             while role:
                 if role.selector in self.pointer_roles:
                     entry.pick = ', '.join(sorted(set(filter(None, entry.pick.split(', '))) | {'pointer'}))
@@ -239,6 +283,8 @@ class Inventory:
                  for m in MARK.finditer(text)}
         events = [(m.start(), m[0], m) for m in re.finditer(r'[{};]', masked)]
         events.extend((m.start(2), 'binding', m) for m in BINDING.finditer(masked))
+        events.extend((m.start(), 'scope-contract', m) for m in
+                      re.finditer(r'\bin\s+property\s*<int>\s+theme-parent\s*;', masked))
         stack = [Scope()]
         lookups = {}
         consumers = []
@@ -247,13 +293,23 @@ class Inventory:
             parent = stack[-1]
             line = bisect.bisect_right(starts, offset)
             mark, arg = marks.get(line, ('', ''))
+            if event == 'scope-contract':
+                if parent.definition:
+                    self.scoped_classes.add(parent.owner)
+                continue
             if event == 'binding':
                 parent.own_bindings.add(match[2])
+                if match[2] == 'theme-parent':
+                    if match[1] and parent.definition:
+                        self.scoped_classes.add(parent.owner)
+                    else:
+                        self.passed_scopes.add((file, parent.offset))
                 if match[2] == 'theme-target':
                     literal = re.match(r'\s*"([^"]+)"', text[match.end():])
                     if literal:
                         if literal[1] != parent.owner:
                             raise ValueError(f'{file}:{line} theme-target must match its public selector {parent.owner}')
+                        self.instance_targets[file, parent.offset] = literal[1]
                         if parent.definition:
                             self.root_targets.add(parent.owner)
                         if not match[1]:
@@ -261,6 +317,12 @@ class Inventory:
                             self.parents[parent.owner] = (file, cls, parent.own_bindings)
                 end = expression_end(masked, match.end())
                 expression = text[match.end():end].strip()
+                if match[2] == 'theme-state' and expression == 'root.theme-state':
+                    self.shared_states.add((file, parent.offset))
+                branch = re.match(r'Style\.scope\((root\.[\w-]+),\s*"([^"]+)",\s*([^)]*)\)', expression)
+                if branch:
+                    self.scope_roles[file, parent.component, match[2]] = branch[2]
+                    self.scope_reads.append((file, parent.component, branch[1], branch[2], 'Base' if branch[3] == '0' else 'Owner'))
                 call = CALL.match(expression)
                 accessor = re.match(r'Style\.([\w-]+)\(', expression)
                 if accessor and accessor[1] in ACCESSORS and not call:
@@ -269,6 +331,11 @@ class Inventory:
                     kind, target, key, state = call.groups()
                     if kind not in ACCESSORS:
                         raise ValueError(f'{file}:{line} unknown Style accessor {kind}')
+                    scope = re.match(r'\s*(root\.[\w-]+)\s*,', expression[call.end():])
+                    if state.strip() == 'root.theme-state' and target.startswith('"'):
+                        self.state_sources.append((self.classes[file, parent.component], target[1:-1]))
+                    if scope and target.startswith('"'):
+                        self.scope_reads.append((file, parent.component, scope[1], target[1:-1], 'Base' if state.strip() == '0' else 'Owner'))
                     dynamic = target == 'root.theme-target'
                     owner = self.classes[file, parent.component] if dynamic else target[1:-1]
                     binding = Site(file, line, parent.element, match[2], ' '.join(expression.split()))
@@ -292,10 +359,10 @@ class Inventory:
                     continue
                 name = match[2]
                 if match[1] == 'ResolvedAppearance':
-                    lookup = re.match(r'\s*Appearance\.resolve\(\s*"([^"]+)"', text[match.end():])
+                    lookup = re.match(r'\s*Appearance\.resolve\(\s*(root\.theme-target|"[^"]+")', text[match.end():])
                     if lookup:
-                        lookups[parent.component, parent.owner, name] = lookup[1]
-                if name.startswith('accessible-') or name in ('theme-target', 'theme-state'):
+                        lookups[parent.component, parent.owner, name] = (self.classes[file, parent.component] if lookup[1] == 'root.theme-target' else lookup[1][1:-1], lookup[1] == 'root.theme-target')
+                if name.startswith('accessible-') or name in ('theme-target', 'theme-state', 'theme-parent', 'theme-context', 'active-state'):
                     continue
                 if match[1] and match[1] not in ('length', 'physical-length', 'color', 'brush', 'duration', 'image', 'angle', 'easing') and mark != 'theme-group':
                     continue
@@ -321,7 +388,7 @@ class Inventory:
                     if not reference:
                         raise ValueError(f'{file}:{line} @css {prop} must consume the resolved {output} field')
                     bridge_owner = next(s.owner for s in stack if s.component == parent.component) if reference[1] == 'root' else parent.owner
-                    consumers.append(((parent.component, bridge_owner, reference[2]), entry.selector, line))
+                    consumers.append(((parent.component, bridge_owner, reference[2]), entry.selector, line, prop, name if parent.definition else None))
                     entry.properties[prop] = syntax, f'{file}:{line} {name} = {value}', kind
                     site.css = prop
                     del marks[line]
@@ -362,9 +429,11 @@ class Inventory:
                             if not PUBLIC.fullmatch(selector):
                                 raise ValueError(f'{file}:{line} invalid public selector {selector}')
                             for option, states in options.items():
-                                if option not in ('states', 'preview') or set(states.split(',')) - {'hover', 'selected'}:
+                                if option not in ('states', 'preview') or set(states.split(',')) - STATES.keys():
                                     raise ValueError(f'{file}:{line} invalid theme option {option}={states}')
                             del marks[line]
+                        if element:
+                            self.mounts.append((file, component, parent.owner, selector, kind, offset, line))
                         if definition or selector != parent.owner:
                             self.add(selector, file, line, component, options)
                         if definition:
@@ -372,14 +441,16 @@ class Inventory:
                             self.classes[file, component] = selector
                             inherited = re.search(r'\binherits\s+([\w-]+)', definition[0])
                             supertype = inherited[1] if inherited else ''
-                        scope = Scope(component, selector, kind, True, definition=bool(definition))
+                        scope = Scope(component, selector, kind, True, definition=bool(definition), offset=offset)
                         site = Site(file, line, kind, '', '')
                         self.sites.append(site)
                         self.entries[selector].sites.append(site)
                 elif parent.ui and (re.search(r'\banimate\s+[\w.*-]+\s*$', head)
                                     or re.search(r'\b(?:in|out|in-out)\s*$', head)
                                     or head.rstrip().endswith(':')):
-                    scope = parent
+                    # Animation members and conditional state bindings belong to their block.
+                    # A duration for position cannot replace the duration of a background animation.
+                    scope = Scope(parent.component, parent.owner, parent.element, True)
                 stack.append(scope)
             elif event == '}':
                 if len(stack) == 1:
@@ -390,9 +461,14 @@ class Inventory:
             raise ValueError(f'{file}:{min(marks)} theme annotation did not match a declaration')
         if len(stack) != 1:
             raise ValueError(f'{file}: unbalanced Slint source')
-        for bridge, selector, line in consumers:
-            if lookups.get(bridge) != selector:
+        for bridge, selector, line, prop, channel in consumers:
+            resolved, dynamic = lookups.get(bridge, (None, False))
+            if resolved != selector:
                 raise ValueError(f'{file}:{line} @css for {selector} must read a style resolved for that selector')
+            if dynamic:
+                entry = self.entries[selector]
+                entry.contextual.add(prop)
+                entry.channels.setdefault(prop, {}).setdefault(channel, []).append(entry.properties[prop][1])
 
     def ordered(self):
         return sorted(self.entries.values(), key=lambda e: e.selector)
@@ -416,8 +492,7 @@ def expression_end(masked, start):
 
 
 def mask(states):
-    flags = {'hover': 'hovered', 'selected': 'selected'}
-    return ' | '.join(flags[s] for s in sorted(set(states.split(','))) if s) or '0'
+    return str(sum(STATES[s] for s in set(states.split(',')) if s))
 
 
 def header(inventory):
@@ -435,9 +510,18 @@ def header(inventory):
                            ', ' + ('true' if name in e.contextual else 'false') +
                            ', ' + ('0' if name in e.static else mask(e.states)) + '},')
             out.append('};')
+        children = '{}'
+        if e.children:
+            children = f'children_{i}'
+            out.append(f'inline constexpr ChildSpec {children}[] = {{')
+            out.extend('    {' + q(child) + ', ChildState::' + mode + '},' for child, mode in sorted(e.children))
+            out.append('};')
         strings = [e.selector, e.status, f'{e.file}:{e.line}', e.pick, e.pending_locations(), e.base]
         entries.append('    {' + ', '.join(map(q, strings)) +
-                       f', {mask(e.states)}, {mask(e.preview)}, {props}' + '},')
+                       f', {mask(e.states)}, {mask(e.preview)}, {props}, {children}' + '},')
+    out.append('inline constexpr StateSpec states[] = {')
+    out.extend(f'    {{"{name}", {bit}}},' for name, bit in STATES.items())
+    out.append('};')
     return '\n'.join(out + ['inline constexpr TargetSpec entries[] = {'] + entries + ['};', '}', ''])
 
 

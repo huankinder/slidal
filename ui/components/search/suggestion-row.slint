@@ -1,18 +1,21 @@
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 
-// @theme .suggestion-row
+// @theme .suggestion-row | states=hover,pressed
 export component SuggestionRow inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state: (touch.has-hover ? ThemeStates.hover : 0) + (touch.pressed ? ThemeStates.pressed : 0);
     in property <string> theme-target: ".suggestion-row";
     in property <string> text;
     in property <bool> is-active: false;
 
     callback activated;
 
-    height: Style.metric(root.theme-target, "height", 0, Theme.control-md);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, Theme.radius-s);
-    background: Style.paint(root.theme-target, "background", 0, root.is-active
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-md);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.is-active
         ? Theme.selected-bg
         : touch.has-hover ? Theme.hover-bg : transparent);
 
@@ -25,27 +28,27 @@ export component SuggestionRow inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-sm);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, CrossAxisAlignment.center);
+        padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
 
         Path {
-            width: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-sm);
-            height: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-sm);
+            width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+            height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
             viewbox-width: 640;
             viewbox-height: 640;
             commands: Icons.search;
-            fill: Style.paint(root.theme-target, "icon-fill", 0, root.is-active ? Theme.text-primary : Theme.text-tertiary);
+            fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, root.is-active ? Theme.text-primary : Theme.text-tertiary);
             accessible-role: none;
         }
 
         Text {
             text: root.text;
-            font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-            color: Style.ink(root.theme-target, "color", 0, root.is-active ? Theme.text-primary : Theme.text-secondary);
+            font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
+            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, root.is-active ? Theme.text-primary : Theme.text-secondary);
             overflow: elide;
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", root.theme-state, root.theme-parent, TextVerticalAlignment.center);
             horizontal-stretch: 1;
             accessible-role: none;
         }

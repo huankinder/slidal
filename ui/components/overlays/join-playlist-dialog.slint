@@ -20,14 +20,16 @@ export component JoinPlaylistDialogView inherits DialogShell {
 
     VerticalLayout {
         DialogBody {
+            theme-parent: root.theme-context;
             VerticalLayout {
-                padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-lg);
-                padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-lg);
-                padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, Theme.spacing-md);
-                spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-md);
+                padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-lg);
+                padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-lg);
+                padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-md);
+                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
 
                 // @theme .join-playlist-dialog-view > .code-field
                 code-field := InputField {
+                    theme-parent: root.theme-context;
                     theme-target: ".join-playlist-dialog-view > .code-field";
 
                     placeholder: @tr("Invite link");
@@ -43,21 +45,24 @@ export component JoinPlaylistDialogView inherits DialogShell {
 
                 if JoinPlaylistDialog.error != "" : Text {
                     text: JoinPlaylistDialog.error;
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                    color: Style.ink(root.theme-target, "color", 0, Theme.danger);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.danger);
                     wrap: word-wrap;
                 }
             }
         }
 
         DialogFooter {
+            theme-parent: root.theme-context;
             ActionButton {
+                theme-parent: root.theme-context;
                 label: @tr("Cancel");
                 is-disabled: JoinPlaylistDialog.busy;
                 clicked => { root.request-dismiss(); }
             }
 
             ActionButton {
+                theme-parent: root.theme-context;
                 label: JoinPlaylistDialog.busy ? @tr("Joining...") : @tr("Join");
                 primary: true;
                 is-disabled: JoinPlaylistDialog.busy || JoinPlaylistDialog.code == "";

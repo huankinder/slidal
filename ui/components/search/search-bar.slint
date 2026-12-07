@@ -1,5 +1,5 @@
 import { Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 
@@ -10,18 +10,24 @@ import { PopupPanel } from "../primitives/popup-panel.slint";
 component EditMenuItem inherits MenuItem {
     theme-target: ".search-bar > .edit-menu-item";
     accessible-enabled: root.interactive;
-    opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.interactive ? 1 : Theme.opacity-disabled);
+    opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.theme-parent, root.interactive ? 1 : Theme.opacity-disabled);
     accessible-action-default => {
         if root.interactive { root.clicked(); }
     }
 }
 
-// @theme .search-bar
+// @theme .search-bar | states=focus,disabled
 export component SearchBar inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state: (root.has-focus ? ThemeStates.focus : 0) + (root.enabled ? 0 : ThemeStates.disabled);
+    private property <int> scope-edit-menu: Style.scope(root.theme-context, ".search-bar > .edit-menu", root.theme-state);
+    private property <int> scope-menu-layout: Style.scope(root.scope-edit-menu, ".search-bar > .edit-menu > .menu-layout", root.theme-state);
+    private property <int> scope-input-container: Style.scope(root.theme-context, ".search-bar > .input-container", root.theme-state);
     in property <string> theme-target: ".search-bar";
-    private property <length> input-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-    private property <color> input-ink: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
-    private property <color> placeholder-ink: Style.ink(root.theme-target, "placeholder-color", 0, Theme.text-tertiary);
+    private property <length> input-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
+    private property <color> input-ink: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-primary);
+    private property <color> placeholder-ink: Style.ink(root.theme-target, "placeholder-color", root.theme-state, root.theme-parent, Theme.text-tertiary);
     in-out property <string> text <=> search-input.text;
     in property <string> placeholder-text: @tr("Search TIDAL...");
     in property <bool> enabled: true;
@@ -52,16 +58,16 @@ export component SearchBar inherits Rectangle {
         }
     }
 
-    min-width: Style.metric(root.theme-target, "min-width", 0, 144px);
+    min-width: Style.metric(root.theme-target, "min-width", root.theme-state, root.theme-parent, 144px);
     horizontal-stretch: 1;
-    height: Style.metric(root.theme-target, "height", 0, Theme.control-md);
-    background: Style.paint(root.theme-target, "background", 0, Theme.card-bg);
-    border-width: Style.metric(root.theme-target, "border-width", 0, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", 0, root.enabled && self.has-focus ? Theme.accent : Theme.border);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, Theme.radius-l);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-md);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, Theme.card-bg);
+    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
+    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.enabled && self.has-focus ? Theme.accent : Theme.border);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-l);
     forward-focus: search-input;
 
-    opacity: Style.opacity(root.theme-target, "opacity", 0, root.enabled ? 1 : Theme.opacity-disabled);
+    opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.theme-parent, root.enabled ? 1 : Theme.opacity-disabled);
 
     function show-edit-menu(x: length, y: length) {
         search-input.focus();
@@ -81,9 +87,9 @@ export component SearchBar inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-sm);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
+        padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
 
         Rectangle {
             width: Theme.icon-sm;
@@ -92,16 +98,16 @@ export component SearchBar inherits Rectangle {
                 y: (parent.height - self.height) / 2;
                 viewbox-height: 640;
                 viewbox-width: 640;
-                fill: Style.paint(root.theme-target, "icon-fill", 0, root.has-focus ? Theme.text-primary : Theme.text-secondary);
-                width: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-sm);
-                height: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-sm);
+                fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, root.has-focus ? Theme.text-primary : Theme.text-secondary);
+                width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+                height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
                 commands: Icons.search;
             }
         }
 
         // @theme .search-bar > .input-container
         input-container := Rectangle {
-            background: Style.paint(".search-bar > .input-container", "background", 0, transparent);
+            background: Style.paint(".search-bar > .input-container", "background", root.theme-state, root.theme-context, transparent);
             horizontal-stretch: 1;
             clip: true;
 
@@ -109,10 +115,10 @@ export component SearchBar inherits Rectangle {
             placeholder := Text {
                 width: 100%;
                 height: 100%;
-                vertical-alignment: Style.vertical-align(".search-bar > .input-container > .placeholder", "vertical-alignment", 0, TextVerticalAlignment.center);
+                vertical-alignment: Style.vertical-align(".search-bar > .input-container > .placeholder", "vertical-alignment", root.theme-state, root.scope-input-container, TextVerticalAlignment.center);
                 text: (root.text == "" && search-input.preedit-text == "") ? root.placeholder-text : "";
-                font-size: Style.size(".search-bar > .input-container > .placeholder", "font-size", 0, root.input-size);
-                color: Style.ink(".search-bar > .input-container > .placeholder", "color", 0, root.placeholder-ink);
+                font-size: Style.size(".search-bar > .input-container > .placeholder", "font-size", root.theme-state, root.scope-input-container, root.input-size);
+                color: Style.ink(".search-bar > .input-container > .placeholder", "color", root.theme-state, root.scope-input-container, root.placeholder-ink);
                 accessible-role: none;
             }
 
@@ -121,13 +127,13 @@ export component SearchBar inherits Rectangle {
                 property <length> computed-x;
 
                 x: min(0px, max(parent.width - self.width - self.text-cursor-width, self.computed-x));
-                width: Style.metric(".search-bar > .input-container > .search-input", "width", 0, max(parent.width - self.text-cursor-width, self.preferred-width));
+                width: Style.metric(".search-bar > .input-container > .search-input", "width", root.theme-state, root.scope-input-container, max(parent.width - self.text-cursor-width, self.preferred-width));
                 height: 100%;
-                vertical-alignment: Style.vertical-align(".search-bar > .input-container > .search-input", "vertical-alignment", 0, TextVerticalAlignment.center);
-                font-size: Style.size(".search-bar > .input-container > .search-input", "font-size", 0, root.input-size);
-                color: Style.ink(".search-bar > .input-container > .search-input", "color", 0, root.input-ink);
-                selection-background-color: Style.ink(".search-bar > .input-container > .search-input", "selection-background-color", 0, Theme.selected-bg);
-                selection-foreground-color: Style.ink(".search-bar > .input-container > .search-input", "selection-foreground-color", 0, Theme.text-primary);
+                vertical-alignment: Style.vertical-align(".search-bar > .input-container > .search-input", "vertical-alignment", root.theme-state, root.scope-input-container, TextVerticalAlignment.center);
+                font-size: Style.size(".search-bar > .input-container > .search-input", "font-size", root.theme-state, root.scope-input-container, root.input-size);
+                color: Style.ink(".search-bar > .input-container > .search-input", "color", root.theme-state, root.scope-input-container, root.input-ink);
+                selection-background-color: Style.ink(".search-bar > .input-container > .search-input", "selection-background-color", root.theme-state, root.scope-input-container, Theme.selected-bg);
+                selection-foreground-color: Style.ink(".search-bar > .input-container > .search-input", "selection-foreground-color", root.theme-state, root.scope-input-container, Theme.text-primary);
                 enabled: root.enabled;
                 accessible-label: root.placeholder-text;
                 accessible-placeholder-text: root.placeholder-text;
@@ -173,11 +179,12 @@ export component SearchBar inherits Rectangle {
         close-policy: PopupClosePolicy.close-on-click-outside;
         x: root.menu-x;
         y: root.menu-y;
-        width: Style.metric(".search-bar > .edit-menu", "width", 0, Theme.menu-width);
-        height: Style.metric(".search-bar > .edit-menu", "height", 0, menu-layout.preferred-height);
+        width: Style.metric(".search-bar > .edit-menu", "width", root.theme-state, root.theme-context, Theme.menu-width);
+        height: Style.metric(".search-bar > .edit-menu", "height", root.theme-state, root.theme-context, menu-layout.preferred-height);
         forward-focus: paste-item;
 
         PopupPanel {
+            theme-parent: root.scope-edit-menu;
             width: 100%;
             height: 100%;
 
@@ -194,17 +201,19 @@ export component SearchBar inherits Rectangle {
 
                 // @theme .search-bar > .edit-menu > .menu-layout
                 menu-layout := VerticalLayout {
-                    alignment: Style.justify(".search-bar > .edit-menu > .menu-layout", "justify-content", 0, LayoutAlignment.stretch);
-                    padding: Style.metric(".search-bar > .edit-menu > .menu-layout", "padding", 0, Theme.spacing-sm);
-                    spacing: Style.metric(".search-bar > .edit-menu > .menu-layout", "gap", 0, Theme.spacing-xs);
+                    alignment: Style.justify(".search-bar > .edit-menu > .menu-layout", "justify-content", root.theme-state, root.scope-edit-menu, LayoutAlignment.stretch);
+                    padding: Style.metric(".search-bar > .edit-menu > .menu-layout", "padding", root.theme-state, root.scope-edit-menu, Theme.spacing-sm);
+                    spacing: Style.metric(".search-bar > .edit-menu > .menu-layout", "gap", root.theme-state, root.scope-edit-menu, Theme.spacing-xs);
 
                     EditMenuItem {
+                        theme-parent: root.scope-menu-layout;
                         text: @tr("Cut");
                         interactive: search-input.has-selection;
                         clicked => { search-input.cut(); edit-menu.close(); }
                     }
 
                     EditMenuItem {
+                        theme-parent: root.scope-menu-layout;
                         text: @tr("Copy");
                         interactive: search-input.has-selection;
                         clicked => { search-input.copy(); edit-menu.close(); }
@@ -212,12 +221,14 @@ export component SearchBar inherits Rectangle {
 
                     // @theme .search-bar > .edit-menu > .menu-layout > .paste-item
                     paste-item := MenuItem {
+                        theme-parent: root.scope-menu-layout;
                         theme-target: ".search-bar > .edit-menu > .menu-layout > .paste-item";
                         text: @tr("Paste");
                         clicked => { search-input.paste(); edit-menu.close(); }
                     }
 
                     EditMenuItem {
+                        theme-parent: root.scope-menu-layout;
                         text: @tr("Select all");
                         interactive: !root.text.is-empty;
                         clicked => { search-input.select-all(); edit-menu.close(); }
@@ -227,7 +238,8 @@ export component SearchBar inherits Rectangle {
         }
     }
     if ThemeInspector.opened: InspectPart {
+        active-state: root.theme-state;
         selector: root.theme-target; identity: root.placeholder-text;
-        detail: Appearance.details(root.theme-target, 0);
+        detail: Appearance.details(root.theme-target, root.theme-state, root.theme-parent);
     }
 }

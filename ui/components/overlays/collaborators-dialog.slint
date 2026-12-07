@@ -17,15 +17,16 @@ export component CollaboratorsDialogView inherits DialogShell {
 
     VerticalLayout {
         VerticalLayout {
-            padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-lg);
-            padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-lg);
-            padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, Theme.spacing-lg);
-            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-md);
+            padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-lg);
+            padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-lg);
+            padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-lg);
+            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
             vertical-stretch: 1;
 
             ListView {
+                theme-parent: root.theme-context;
                 preferred-height: Math.min(PlaylistView.collaborators.length * Theme.control-xl, 320px);
-                min-height: Style.metric(root.theme-target, "min-height", 0, Theme.control-xl);
+                min-height: Style.metric(root.theme-target, "min-height", 0, root.theme-parent, Theme.control-xl);
                 vertical-stretch: 1;
 
                 for person in PlaylistView.collaborators : Rectangle {
@@ -37,34 +38,35 @@ export component CollaboratorsDialogView inherits DialogShell {
                         + (person.is-you ? @tr(", you") : "");
 
                     HorizontalLayout {
-                        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-sm);
-                        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-md);
-                        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
-                        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, CrossAxisAlignment.center);
+                        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
+                        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-md);
+                        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+                        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
 
                         CollaboratorAvatar {
+                            theme-parent: root.theme-context;
                             initials: person.initials;
-                            avatar-size: Style.metric(root.theme-target, "avatar-size", 0, Theme.cover-sm);
+                            avatar-size: Style.metric(root.theme-target, "avatar-size", 0, root.theme-parent, Theme.cover-sm);
                         }
 
                         Text {
                             text: person.name;
-                            font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-                            color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
+                            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+                            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
                             overflow: elide;
                             horizontal-stretch: 1;
                         }
 
                         if person.is-owner && !person.is-you : Text {
                             text: @tr("Owner");
-                            font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                            color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
+                            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
                         }
 
                         if person.is-you : Text {
                             text: @tr("You");
-                            font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                            color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
+                            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
                         }
                     }
                 }
@@ -72,14 +74,16 @@ export component CollaboratorsDialogView inherits DialogShell {
 
             if PlaylistView.collaborators.length <= 1 : Text {
                 text: @tr("No one else has joined yet");
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-                color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
-                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.left);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.left);
             }
         }
 
         if PlaylistView.is-owned : DialogFooter {
+            theme-parent: root.theme-context;
             ActionButton {
+                theme-parent: root.theme-context;
                 label: @tr("Invite people");
                 primary: true;
                 clicked => {

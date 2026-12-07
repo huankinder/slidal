@@ -7,6 +7,7 @@ import { PopupPanel } from "../primitives/popup-panel.slint";
 
 // @theme .library-menu
 export component LibraryMenu inherits PopupPanel {
+    private property <int> scope-menu-layout: Style.scope(root.theme-context, ".library-menu > .menu-layout", root.theme-state);
     theme-target: ".library-menu";
     in property <length> anchor-x;
     in property <length> anchor-y;
@@ -31,8 +32,8 @@ export component LibraryMenu inherits PopupPanel {
     visible: root.open;
     x: root.anchor-x;
     y: Math.max(Theme.spacing-sm, Math.min(root.anchor-y, root.max-y - self.height));
-    width: Style.metric(root.theme-target, "width", 0, Theme.menu-width);
-    height: Style.metric(root.theme-target, "height", 0, menu-layout.preferred-height);
+    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.menu-width);
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, menu-layout.preferred-height);
 
     public function toggle() {
         if (root.open) {
@@ -98,12 +99,13 @@ export component LibraryMenu inherits PopupPanel {
 
         // @theme .library-menu > .menu-layout
         menu-layout := VerticalLayout {
-            alignment: Style.justify(".library-menu > .menu-layout", "justify-content", 0, LayoutAlignment.stretch);
-            padding: Style.metric(".library-menu > .menu-layout", "padding", 0, Theme.spacing-sm);
-            spacing: Style.metric(".library-menu > .menu-layout", "gap", 0, Theme.spacing-xs);
+            alignment: Style.justify(".library-menu > .menu-layout", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
+            padding: Style.metric(".library-menu > .menu-layout", "padding", 0, root.theme-context, Theme.spacing-sm);
+            spacing: Style.metric(".library-menu > .menu-layout", "gap", 0, root.theme-context, Theme.spacing-xs);
 
             // @theme .library-menu > .menu-layout > .mixes-item
             mixes-item := MenuItem {
+                theme-parent: root.scope-menu-layout;
                 theme-target: ".library-menu > .menu-layout > .mixes-item";
                 text: @tr("Mixes & Radio");
                 icon-commands: Icons.mixes-radio;
@@ -116,6 +118,7 @@ export component LibraryMenu inherits PopupPanel {
 
             // @theme .library-menu > .menu-layout > .playlists-item
             playlists-item := MenuItem {
+                theme-parent: root.scope-menu-layout;
                 theme-target: ".library-menu > .menu-layout > .playlists-item";
                 text: @tr("Playlists");
                 icon-commands: Icons.playlists;
@@ -128,6 +131,7 @@ export component LibraryMenu inherits PopupPanel {
 
             // @theme .library-menu > .menu-layout > .albums-item
             albums-item := MenuItem {
+                theme-parent: root.scope-menu-layout;
                 theme-target: ".library-menu > .menu-layout > .albums-item";
                 text: @tr("Albums");
                 icon-commands: Icons.albums;
@@ -140,6 +144,7 @@ export component LibraryMenu inherits PopupPanel {
 
             // @theme .library-menu > .menu-layout > .tracks-item
             tracks-item := MenuItem {
+                theme-parent: root.scope-menu-layout;
                 theme-target: ".library-menu > .menu-layout > .tracks-item";
                 text: @tr("Tracks");
                 icon-commands: Icons.music-note;
@@ -152,6 +157,7 @@ export component LibraryMenu inherits PopupPanel {
 
             // @theme .library-menu > .menu-layout > .profiles-item
             profiles-item := MenuItem {
+                theme-parent: root.scope-menu-layout;
                 theme-target: ".library-menu > .menu-layout > .profiles-item";
                 text: @tr("Profiles");
                 icon-commands: Icons.account;
@@ -164,6 +170,7 @@ export component LibraryMenu inherits PopupPanel {
 
             // @theme .library-menu > .menu-layout > .videos-item
             videos-item := MenuItem {
+                theme-parent: root.scope-menu-layout;
                 theme-target: ".library-menu > .menu-layout > .videos-item";
                 text: @tr("Videos");
                 icon-commands: Icons.video;

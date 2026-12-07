@@ -19,23 +19,25 @@ export component FolderEditorDialog inherits DialogShell {
 
     VerticalLayout {
         DialogBody {
+            theme-parent: root.theme-context;
             VerticalLayout {
-                padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-lg);
-                padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-lg);
-                spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-md);
+                padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-lg);
+                padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-lg);
+                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
 
                 VerticalLayout {
-                    spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
+                    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
 
                     Text {
                         text: @tr("Name");
-                        font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
-                        color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
+                        font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
+                        color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
                         accessible-role: none;
                     }
 
                     // @theme .folder-editor-dialog > .name-field
                     name-field := InputField {
+                        theme-parent: root.theme-context;
                         theme-target: ".folder-editor-dialog > .name-field";
 
                         placeholder: @tr("Folder name");
@@ -52,8 +54,8 @@ export component FolderEditorDialog inherits DialogShell {
 
                 if FolderEditor.error != "" : Text {
                     text: FolderEditor.error;
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
-                    color: Style.ink(root.theme-target, "color", 0, Theme.danger);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.danger);
                     wrap: word-wrap;
                     accessible-role: none;
                 }
@@ -63,13 +65,16 @@ export component FolderEditorDialog inherits DialogShell {
         }
 
         DialogFooter {
+            theme-parent: root.theme-context;
             ActionButton {
+                theme-parent: root.theme-context;
                 label: @tr("Cancel");
                 is-disabled: FolderEditor.busy;
                 clicked => { root.request-dismiss(); }
             }
 
             ActionButton {
+                theme-parent: root.theme-context;
                 label: FolderEditor.busy
                     ? (FolderEditor.is-rename ? @tr("Renaming...") : @tr("Creating..."))
                     : (FolderEditor.is-rename ? @tr("Rename") : @tr("Create folder"));

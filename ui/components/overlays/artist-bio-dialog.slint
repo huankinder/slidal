@@ -8,14 +8,15 @@ import { ArtistView } from "../../states/index.slint";
 export component ArtistBioDialogView inherits DialogShell {
     theme-target: ".artist-bio-dialog-view";
     open: ArtistView.bio-dialog-visible;
-    panel-width: Style.metric(root.theme-target, "panel-width", 0, Theme.dialog-wide-width);
-    panel-max-height: Style.metric(root.theme-target, "panel-max-height", 0, Theme.artist-bio-dialog-max-height);
+    panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, Theme.dialog-wide-width);
+    panel-max-height: Style.metric(root.theme-target, "panel-max-height", 0, root.theme-parent, Theme.artist-bio-dialog-max-height);
     panel-label: @tr("About {0}", ArtistView.name);
     dismissed => { ArtistView.bio-dialog-visible = false; }
     callback bio-link(string);
 
     if root.visible : ScrollArea {
-        min-height: Style.metric(root.theme-target, "min-height", 0, 0px);
+        theme-parent: root.theme-context;
+        min-height: Style.metric(root.theme-target, "min-height", 0, root.theme-parent, 0px);
         preferred-height: bio-text.preferred-height + Theme.spacing-lg;
         vertical-stretch: 1;
         content-width: self.width;
@@ -25,11 +26,11 @@ export component ArtistBioDialogView inherits DialogShell {
         bio-text := StyledText {
             x: Theme.spacing-lg;
             y: 0;
-            width: Style.metric(".artist-bio-dialog-view > .bio-text", "width", 0, root.panel-actual-width - 2 * Theme.spacing-lg);
+            width: Style.metric(".artist-bio-dialog-view > .bio-text", "width", 0, root.theme-context, root.panel-actual-width - 2 * Theme.spacing-lg);
             text: ArtistView.biography;
-            default-font-size: Style.size(".artist-bio-dialog-view > .bio-text", "font-size", 0, Theme.small-size);
-            default-color: Style.ink(".artist-bio-dialog-view > .bio-text", "color", 0, Theme.text-secondary);
-            link-color: Style.ink(".artist-bio-dialog-view > .bio-text", "link-color", 0, Theme.accent);
+            default-font-size: Style.size(".artist-bio-dialog-view > .bio-text", "font-size", 0, root.theme-context, Theme.small-size);
+            default-color: Style.ink(".artist-bio-dialog-view > .bio-text", "color", 0, root.theme-context, Theme.text-secondary);
+            link-color: Style.ink(".artist-bio-dialog-view > .bio-text", "link-color", 0, root.theme-context, Theme.accent);
 
             link-clicked(link) => {
                 ArtistView.bio-dialog-visible = false;

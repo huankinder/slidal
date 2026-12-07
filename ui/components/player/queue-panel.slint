@@ -8,10 +8,14 @@ import { QueuePanelView } from "queue-panel-view.slint";
 
 // @theme .queue-panel
 export component QueuePanel inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
+    private property <int> scope-panel: Style.scope(root.theme-context, ".queue-panel > .panel", root.theme-state);
     in property <string> theme-target: ".queue-panel";
-    background: Style.paint(root.theme-target, "background", 0, transparent);
-    width: Style.metric(root.theme-target, "width", 0, Theme.control-sm);
-    height: Style.metric(root.theme-target, "height", 0, Theme.control-sm);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.control-sm);
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-sm);
 
     callback open-artist(ArtistRef);
     callback open-album(int);
@@ -22,6 +26,7 @@ export component QueuePanel inherits Rectangle {
 
     // @theme .queue-panel > .trigger
     trigger := IconButton {
+        theme-parent: root.theme-context;
         theme-target: ".queue-panel > .trigger";
         compact: true;
         icon-commands: Icons.queue;
@@ -35,11 +40,12 @@ export component QueuePanel inherits Rectangle {
     panel := PopupWindow {
         x: root.width - self.width;
         y: -self.height - Theme.spacing-sm;
-        width: Style.metric(".queue-panel > .panel", "width", 0, Theme.popup-width);
-        height: Style.metric(".queue-panel > .panel", "height", 0, 440px);
+        width: Style.metric(".queue-panel > .panel", "width", 0, root.theme-context, Theme.popup-width);
+        height: Style.metric(".queue-panel > .panel", "height", 0, root.theme-context, 440px);
         close-policy: PopupClosePolicy.close-on-click-outside;
 
         if root.panel-open : QueuePanelView {
+            theme-parent: root.scope-panel;
             activated => { panel.close(); }
             open-artist(artist) => { root.open-artist(artist); }
             open-album(id) => { root.open-album(id); }

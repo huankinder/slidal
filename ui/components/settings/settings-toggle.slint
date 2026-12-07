@@ -14,6 +14,7 @@ export component SettingsToggle inherits SettingsControlRow {
     accessible-checked: root.checked;
 
     Checkbox {
+        theme-parent: root.theme-context;
         checked: root.checked;
         is-disabled: root.is-disabled;
         label: root.title;

@@ -16,34 +16,37 @@ export component PlaylistEditorDialog inherits DialogShell {
     open: PlaylistEditor.visible;
     focus-target => { name-field.focus-input(); }
     busy: PlaylistEditor.busy;
-    panel-width: Style.metric(root.theme-target, "panel-width", 0, Theme.dialog-wide-width);
+    panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, Theme.dialog-wide-width);
     panel-label: PlaylistEditor.is-edit ? @tr("Edit playlist") : @tr("New playlist");
     panel-closable: false;
     dismissed => { PlaylistEditor.visible = false; }
 
     VerticalLayout {
         DialogBody {
+            theme-parent: root.theme-context;
             HorizontalLayout {
-                padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-lg);
-                padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-lg);
-                padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, Theme.spacing-lg);
-                spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-lg);
+                padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-lg);
+                padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-lg);
+                padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-lg);
+                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-lg);
 
                 VerticalLayout {
                     width: Theme.cover-2xl;
-                    spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
+                    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
 
                     CoverArt {
+                        theme-parent: root.theme-context;
                         width: Theme.cover-2xl;
                         height: Theme.cover-2xl;
                         cover: PlaylistEditor.cover;
                         kind: MediaKind.playlist;
-                        radius: Style.metric(root.theme-target, "border-radius", 0, Theme.radius-l);
-                        icon-size: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-xl);
+                        radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-l);
+                        icon-size: Style.metric(root.theme-target, "icon-size", 0, root.theme-parent, Theme.icon-xl);
                     }
 
                     HorizontalLayout {
                         ActionButton {
+                            theme-parent: root.theme-context;
                             width: Theme.cover-2xl;
                             horizontal-stretch: 1;
                             label: @tr("Change image");
@@ -55,21 +58,22 @@ export component PlaylistEditorDialog inherits DialogShell {
 
                 VerticalLayout {
                     horizontal-stretch: 1;
-                    spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-md);
-                    alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.start);
+                    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+                    alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
 
                     VerticalLayout {
-                        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
+                        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
 
                         Text {
                             text: @tr("Name");
-                            font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
-                            color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
+                            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
+                            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
                             accessible-role: none;
                         }
 
                         // @theme .playlist-editor-dialog > .name-field
                         name-field := InputField {
+                            theme-parent: root.theme-context;
                             theme-target: ".playlist-editor-dialog > .name-field";
 
                             placeholder: @tr("Playlist name");
@@ -85,16 +89,17 @@ export component PlaylistEditorDialog inherits DialogShell {
                     }
 
                     VerticalLayout {
-                        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
+                        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
 
                         Text {
                             text: @tr("Description");
-                            font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
-                            color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
+                            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
+                            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
                             accessible-role: none;
                         }
 
                         InputField {
+                            theme-parent: root.theme-context;
                             placeholder: @tr("Description (optional)");
                             text <=> PlaylistEditor.description;
                             enabled: !PlaylistEditor.busy;
@@ -103,6 +108,7 @@ export component PlaylistEditorDialog inherits DialogShell {
                     }
 
                     CheckboxCard {
+                        theme-parent: root.theme-context;
                         title: @tr("Public playlist");
                         description: @tr("Anyone can find this playlist on your profile.");
                         checked: PlaylistEditor.is-public;
@@ -112,8 +118,8 @@ export component PlaylistEditorDialog inherits DialogShell {
 
                     if PlaylistEditor.error != "" : Text {
                         text: PlaylistEditor.error;
-                        font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
-                        color: Style.ink(root.theme-target, "color", 0, Theme.danger);
+                        font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
+                        color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.danger);
                         wrap: word-wrap;
                         accessible-role: none;
                     }
@@ -122,13 +128,16 @@ export component PlaylistEditorDialog inherits DialogShell {
         }
 
         DialogFooter {
+            theme-parent: root.theme-context;
             ActionButton {
+                theme-parent: root.theme-context;
                 label: @tr("Cancel");
                 is-disabled: PlaylistEditor.busy;
                 clicked => { root.request-dismiss(); }
             }
 
             ActionButton {
+                theme-parent: root.theme-context;
                 label: PlaylistEditor.busy
                     ? (PlaylistEditor.is-edit ? @tr("Saving...") : @tr("Creating..."))
                     : (PlaylistEditor.is-edit ? @tr("Save") : @tr("Create"));

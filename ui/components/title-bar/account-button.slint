@@ -7,6 +7,8 @@ import { PopupPanel } from "../primitives/popup-panel.slint";
 
 // @theme .account-button
 export component AccountButton inherits Clickable {
+    private property <int> scope-menu: Style.scope(root.theme-context, ".account-button > .menu", root.theme-state);
+    private property <int> scope-menu-layout: Style.scope(root.scope-menu, ".account-button > .menu > .menu-layout", root.theme-state);
     theme-target: ".account-button";
     in property <bool> is-logged-in: false;
     in property <string> icon-commands: Icons.account;
@@ -15,9 +17,9 @@ export component AccountButton inherits Clickable {
     callback open-profile;
     callback logout;
 
-    width: Style.metric(root.theme-target, "width", root.theme-state, Theme.control-xl);
-    height: Style.metric(root.theme-target, "height", root.theme-state, Theme.control-xl);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.has-hover || menu.is-open ? Theme.title-bar-hover : transparent);
+    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, Theme.control-xl);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.has-hover || menu.is-open ? Theme.title-bar-hover : transparent);
     animate background { duration: Theme.duration-fast; }
 
     accessible-role: button;
@@ -27,12 +29,12 @@ export component AccountButton inherits Clickable {
     clicked => { root.activate(); }
 
     Path {
-        width: Style.metric(root.theme-target, "icon-size", root.theme-state, Theme.icon-sm);
-        height: Style.metric(root.theme-target, "icon-size", root.theme-state, Theme.icon-sm);
+        width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+        height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
         viewbox-width: 640;
         viewbox-height: 640;
         commands: root.icon-commands;
-        fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.has-hover || menu.is-open ? Theme.text-primary : Theme.text-secondary);
+        fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, root.has-hover || menu.is-open ? Theme.text-primary : Theme.text-secondary);
     }
 
     // @theme .account-button > .menu
@@ -40,22 +42,24 @@ export component AccountButton inherits Clickable {
         close-policy: PopupClosePolicy.close-on-click-outside;
         x: root.width - self.width;
         y: root.height + Theme.spacing-xs;
-        width: Style.metric(".account-button > .menu", "width", root.theme-state, Theme.menu-width);
-        height: Style.metric(".account-button > .menu", "height", root.theme-state, menu-layout.preferred-height);
+        width: Style.metric(".account-button > .menu", "width", root.theme-state, root.theme-context, Theme.menu-width);
+        height: Style.metric(".account-button > .menu", "height", root.theme-state, root.theme-context, menu-layout.preferred-height);
         forward-focus: profile-item;
 
         PopupPanel {
+            theme-parent: root.scope-menu;
             width: 100%;
             height: 100%;
 
             // @theme .account-button > .menu > .menu-layout
             menu-layout := VerticalLayout {
-                alignment: Style.justify(".account-button > .menu > .menu-layout", "justify-content", root.theme-state, LayoutAlignment.stretch);
-                padding: Style.metric(".account-button > .menu > .menu-layout", "padding", root.theme-state, Theme.spacing-sm);
-                spacing: Style.metric(".account-button > .menu > .menu-layout", "gap", root.theme-state, Theme.spacing-sm);
+                alignment: Style.justify(".account-button > .menu > .menu-layout", "justify-content", root.theme-state, root.scope-menu, LayoutAlignment.stretch);
+                padding: Style.metric(".account-button > .menu > .menu-layout", "padding", root.theme-state, root.scope-menu, Theme.spacing-sm);
+                spacing: Style.metric(".account-button > .menu > .menu-layout", "gap", root.theme-state, root.scope-menu, Theme.spacing-sm);
 
                 // @theme .account-button > .menu > .menu-layout > .profile-item
                 profile-item := MenuItem {
+                    theme-parent: root.scope-menu-layout;
                     theme-target: ".account-button > .menu > .menu-layout > .profile-item";
                     text: @tr("Profile");
                     icon-commands: Icons.user-circle;
@@ -67,6 +71,7 @@ export component AccountButton inherits Clickable {
                 }
 
                 MenuItem {
+                    theme-parent: root.scope-menu-layout;
                     text: @tr("Sign out");
                     icon-commands: Icons.sign-out;
                     icon-viewbox: 512;

@@ -19,6 +19,9 @@ import {
 
 // @theme .equalizer-editor
 export component EqualizerEditor inherits PopupPanel {
+    private property <int> scope-plot: Style.scope(root.theme-context, ".equalizer-editor > .plot", root.theme-state);
+    private property <int> scope-controls: Style.scope(root.theme-context, ".equalizer-editor > .controls", root.theme-state);
+    private property <int> scope-menu: Style.scope(root.scope-controls, ".equalizer-editor > .controls > .menu", root.theme-state);
     theme-target: ".equalizer-editor";
     private property <int> selected: 0;
     private property <bool> editor-open: true;
@@ -81,8 +84,8 @@ export component EqualizerEditor inherits PopupPanel {
     }
 
     VerticalLayout {
-        padding: Style.metric(root.theme-target, "padding", 0, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
+        padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-sm);
+        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
 
         Rectangle {
             background: Theme.page-bg;
@@ -93,11 +96,11 @@ export component EqualizerEditor inherits PopupPanel {
 
             // @theme .equalizer-editor > .plot
             plot := Rectangle {
-                background: Style.paint(".equalizer-editor > .plot", "background", 0, transparent);
+                background: Style.paint(".equalizer-editor > .plot", "background", 0, root.theme-context, transparent);
                 x: Theme.equalizer-plot-inset-left;
                 y: Theme.spacing-lg;
-                width: Style.metric(".equalizer-editor > .plot", "width", 0, parent.width - self.x - Theme.equalizer-plot-inset-right);
-                height: Style.metric(".equalizer-editor > .plot", "height", 0, parent.height - self.y - Theme.spacing-xl);
+                width: Style.metric(".equalizer-editor > .plot", "width", 0, root.theme-context, parent.width - self.x - Theme.equalizer-plot-inset-right);
+                height: Style.metric(".equalizer-editor > .plot", "height", 0, root.theme-context, parent.height - self.y - Theme.spacing-xl);
                 for label[i] in ["+12", "+6", "0", "−6", "−12"]: Rectangle {
                     y: i * plot.height / 4;
                     height: 1px;
@@ -109,10 +112,10 @@ export component EqualizerEditor inherits PopupPanel {
                         y: -Theme.spacing-sm;
                         width: Theme.control-md;
                         text: label;
-                        horizontal-alignment: Style.text-align(".equalizer-editor > .plot", "text-align", 0, TextHorizontalAlignment.right);
-                        font-size: Style.size(".equalizer-editor > .plot", "font-size", 0, Theme.caption-size);
-                        font-family: Style.family(".equalizer-editor > .plot", "font-family", 0, Theme.font-mono);
-                        color: Style.ink(".equalizer-editor > .plot", "color", 0, Theme.text-tertiary);
+                        horizontal-alignment: Style.text-align(".equalizer-editor > .plot", "text-align", 0, root.theme-context, TextHorizontalAlignment.right);
+                        font-size: Style.size(".equalizer-editor > .plot", "font-size", 0, root.theme-context, Theme.caption-size);
+                        font-family: Style.family(".equalizer-editor > .plot", "font-family", 0, root.theme-context, Theme.font-mono);
+                        color: Style.ink(".equalizer-editor > .plot", "color", 0, root.theme-context, Theme.text-tertiary);
                     }
                 }
                 for tick in [
@@ -137,32 +140,36 @@ export component EqualizerEditor inherits PopupPanel {
                         y: parent.height + Theme.spacing-sm;
                         width: Theme.control-xl;
                         text: tick.t;
-                        horizontal-alignment: Style.text-align(".equalizer-editor > .plot", "text-align", 0, TextHorizontalAlignment.center);
-                        font-size: Style.size(".equalizer-editor > .plot", "font-size", 0, Theme.caption-size);
-                        font-family: Style.family(".equalizer-editor > .plot", "font-family", 0, Theme.font-mono);
-                        color: Style.ink(".equalizer-editor > .plot", "color", 0, Theme.text-tertiary);
+                        horizontal-alignment: Style.text-align(".equalizer-editor > .plot", "text-align", 0, root.theme-context, TextHorizontalAlignment.center);
+                        font-size: Style.size(".equalizer-editor > .plot", "font-size", 0, root.theme-context, Theme.caption-size);
+                        font-family: Style.family(".equalizer-editor > .plot", "font-family", 0, root.theme-context, Theme.font-mono);
+                        color: Style.ink(".equalizer-editor > .plot", "color", 0, root.theme-context, Theme.text-tertiary);
                     }
                 }
                 Rectangle {
                     clip: true;
                     if EqualizerView.pre-spectrum != "": Trace {
+                        theme-parent: root.scope-plot;
                         fill: @linear-gradient(180deg, Theme.equalizer-spectrum-fill.with-alpha(Theme.opacity-tint-rest), transparent);
                         commands: EqualizerView.pre-spectrum;
                     }
                     if EqualizerView.spectrum != "": Trace {
+                        theme-parent: root.scope-plot;
                         stroke: Theme.equalizer-spectrum-line;
-                        stroke-width: Style.metric(".equalizer-editor > .plot", "stroke-width", 0, 1px);
+                        stroke-width: Style.metric(".equalizer-editor > .plot", "stroke-width", 0, root.theme-context, 1px);
                         commands: EqualizerView.spectrum;
                     }
                     for band[i] in EqualizerView.bands: Trace {
+                        theme-parent: root.scope-plot;
                         visible: !band.bypassed;
                         commands: EqualizerView.curves[i];
                         stroke: root.band-color(i).with-alpha(i == root.selected ? Theme.opacity-dim : Theme.opacity-tint-hover);
-                        stroke-width: Style.metric(".equalizer-editor > .plot", "stroke-width", 0, 2px);
+                        stroke-width: Style.metric(".equalizer-editor > .plot", "stroke-width", 0, root.theme-context, 2px);
                     }
                     Trace {
+                        theme-parent: root.scope-plot;
                         stroke: Theme.equalizer-response;
-                        stroke-width: Style.metric(".equalizer-editor > .plot", "stroke-width", 0, 4px);
+                        stroke-width: Style.metric(".equalizer-editor > .plot", "stroke-width", 0, root.theme-context, 4px);
                         commands: EqualizerView.total-curve;
                     }
                 }
@@ -188,11 +195,11 @@ export component EqualizerEditor inherits PopupPanel {
 
                         Text {
                             text: i + 1;
-                            font-family: Style.family(".equalizer-editor > .plot", "font-family", 0, Theme.font-mono);
-                            font-size: Style.size(".equalizer-editor > .plot", "font-size", 0, Theme.caption-size);
-                            color: Style.ink(".equalizer-editor > .plot", "color", 0, Theme.equalizer-band-label);
-                            horizontal-alignment: Style.text-align(".equalizer-editor > .plot", "text-align", 0, TextHorizontalAlignment.center);
-                            vertical-alignment: Style.vertical-align(".equalizer-editor > .plot", "vertical-alignment", 0, TextVerticalAlignment.center);
+                            font-family: Style.family(".equalizer-editor > .plot", "font-family", 0, root.theme-context, Theme.font-mono);
+                            font-size: Style.size(".equalizer-editor > .plot", "font-size", 0, root.theme-context, Theme.caption-size);
+                            color: Style.ink(".equalizer-editor > .plot", "color", 0, root.theme-context, Theme.equalizer-band-label);
+                            horizontal-alignment: Style.text-align(".equalizer-editor > .plot", "text-align", 0, root.theme-context, TextHorizontalAlignment.center);
+                            vertical-alignment: Style.vertical-align(".equalizer-editor > .plot", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
                         }
                     }
 
@@ -246,12 +253,13 @@ export component EqualizerEditor inherits PopupPanel {
                     x: Theme.spacing-lg;
                     y: clamp(i * parent.height / 4 - self.height / 2, 0px, parent.height - self.height);
                     text: label;
-                    color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
-                    font-family: Style.family(root.theme-target, "font-family", 0, Theme.font-mono);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
+                    font-family: Style.family(root.theme-target, "font-family", 0, root.theme-parent, Theme.font-mono);
                 }
 
                 PeakMeterChannel {
+                    theme-parent: root.theme-context;
                     x: 0px;
                     height: parent.height;
                     level: EqualizerView.meter.left;
@@ -260,6 +268,7 @@ export component EqualizerEditor inherits PopupPanel {
                 }
 
                 PeakMeterChannel {
+                    theme-parent: root.theme-context;
                     x: Theme.spacing-sm + Theme.spacing-xs;
                     height: parent.height;
                     level: EqualizerView.meter.right;
@@ -271,9 +280,9 @@ export component EqualizerEditor inherits PopupPanel {
                     x: 0px;
                     y: parent.height + Theme.spacing-sm;
                     text: @tr("dBFS");
-                    color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
-                    font-family: Style.family(root.theme-target, "font-family", 0, Theme.font-mono);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
+                    font-family: Style.family(root.theme-target, "font-family", 0, root.theme-parent, Theme.font-mono);
                 }
             }
 
@@ -282,10 +291,11 @@ export component EqualizerEditor inherits PopupPanel {
                 y: Theme.spacing-xs;
                 text: EqualizerView.stream-rate == EqualizerView.device-rate ? @tr("{} Hz", EqualizerView.device-rate)
                     : @tr("Stream {0} Hz · Output {1} Hz", EqualizerView.stream-rate, EqualizerView.device-rate);
-                color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
             }
             PopupPanel {
+                theme-parent: root.theme-context;
                 width: controls.preferred-width;
                 height: controls.preferred-height;
                 x: (parent.width - self.width) / 2;
@@ -296,23 +306,24 @@ export component EqualizerEditor inherits PopupPanel {
 
                 // @theme .equalizer-editor > .controls
                 controls := VerticalLayout {
-                    alignment: Style.justify(".equalizer-editor > .controls", "justify-content", 0, LayoutAlignment.stretch);
-                    padding: Style.metric(".equalizer-editor > .controls", "padding", 0, Theme.spacing-sm);
-                    spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, Theme.spacing-xs);
+                    alignment: Style.justify(".equalizer-editor > .controls", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
+                    padding: Style.metric(".equalizer-editor > .controls", "padding", 0, root.theme-context, Theme.spacing-sm);
+                    spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, root.theme-context, Theme.spacing-xs);
                     if root.editor-open && EqualizerView.bands.length > 0: HorizontalLayout {
-                        spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, Theme.spacing-sm);
-                        cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, CrossAxisAlignment.center);
+                        spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, root.theme-context, Theme.spacing-sm);
+                        cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, root.theme-context, CrossAxisAlignment.center);
 
                         VerticalLayout {
                             width: Theme.equalizer-filter-width;
-                            spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, Theme.spacing-xs);
-                            alignment: Style.justify(".equalizer-editor > .controls", "justify-content", 0, LayoutAlignment.center);
+                            spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, root.theme-context, Theme.spacing-xs);
+                            alignment: Style.justify(".equalizer-editor > .controls", "justify-content", 0, root.theme-context, LayoutAlignment.center);
 
                             HorizontalLayout {
-                                spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, Theme.spacing-xs);
-                                cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, CrossAxisAlignment.center);
+                                spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, root.theme-context, Theme.spacing-xs);
+                                cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, root.theme-context, CrossAxisAlignment.center);
 
                                 IconButton {
+                                    theme-parent: root.scope-controls;
                                     compact: true;
                                     label: @tr("Previous band");
                                     icon-commands: Icons.chevron-left;
@@ -323,12 +334,13 @@ export component EqualizerEditor inherits PopupPanel {
 
                                 Text {
                                     text: @tr("Band {0}", root.selected + 1);
-                                    horizontal-alignment: Style.text-align(".equalizer-editor > .controls", "text-align", 0, TextHorizontalAlignment.center);
-                                    color: Style.ink(".equalizer-editor > .controls", "color", 0, root.selected-color);
-                                    font-weight: Style.weight(".equalizer-editor > .controls", "font-weight", 0, Theme.font-weight-bold);
+                                    horizontal-alignment: Style.text-align(".equalizer-editor > .controls", "text-align", 0, root.theme-context, TextHorizontalAlignment.center);
+                                    color: Style.ink(".equalizer-editor > .controls", "color", 0, root.theme-context, root.selected-color);
+                                    font-weight: Style.weight(".equalizer-editor > .controls", "font-weight", 0, root.theme-context, Theme.font-weight-bold);
                                 }
 
                                 IconButton {
+                                    theme-parent: root.scope-controls;
                                     compact: true;
                                     label: @tr("Next band");
                                     icon-commands: Icons.chevron-right;
@@ -339,6 +351,7 @@ export component EqualizerEditor inherits PopupPanel {
                             }
 
                             ActionButton {
+                                theme-parent: root.scope-controls;
                                 width: Theme.equalizer-filter-width;
                                 label: root.shape-label(root.active-band.shape);
                                 icon-commands: Icons.caret-up;
@@ -348,13 +361,15 @@ export component EqualizerEditor inherits PopupPanel {
                                 // @theme .equalizer-editor > .controls > .menu
                                 menu := PopupWindow {
                                     y: -self.height - Theme.spacing-xs;
-                                    width: Style.metric(".equalizer-editor > .controls > .menu", "width", 0, Theme.equalizer-filter-width);
-                                    height: Style.metric(".equalizer-editor > .controls > .menu", "height", 0, root.shapes.length * Theme.control-md + 2 * Theme.spacing-xs);
+                                    width: Style.metric(".equalizer-editor > .controls > .menu", "width", 0, root.scope-controls, Theme.equalizer-filter-width);
+                                    height: Style.metric(".equalizer-editor > .controls > .menu", "height", 0, root.scope-controls, root.shapes.length * Theme.control-md + 2 * Theme.spacing-xs);
 
                                     PopupPanel {
+                                        theme-parent: root.scope-menu;
                                         VerticalLayout {
-                                            padding: Style.metric(".equalizer-editor > .controls > .menu", "padding", 0, Theme.spacing-xs);
+                                            padding: Style.metric(".equalizer-editor > .controls > .menu", "padding", 0, root.scope-controls, Theme.spacing-xs);
                                             for shape in root.shapes: MenuItem {
+                                                theme-parent: root.scope-menu;
                                                 text: root.shape-label(shape);
                                                 clicked => { EqualizerView.bands[root.selected].shape = shape; EqualizerView.edited(); menu.close(); }
                                             }
@@ -365,10 +380,11 @@ export component EqualizerEditor inherits PopupPanel {
                         }
 
                         HorizontalLayout {
-                            spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, Theme.spacing-sm);
-                            cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, CrossAxisAlignment.center);
+                            spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, root.theme-context, Theme.spacing-sm);
+                            cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, root.theme-context, CrossAxisAlignment.center);
 
                             EqKnob {
+                                theme-parent: root.scope-controls;
                                 label: @tr("Frequency (Hz)");
                                 value: round(root.active-band.hz);
                                 minimum: 20;
@@ -379,6 +395,7 @@ export component EqualizerEditor inherits PopupPanel {
                             }
 
                             if !root.is-cut(root.active-band.shape): EqKnob {
+                                theme-parent: root.scope-controls;
                                 label: @tr("Gain (dB)");
                                 value: round(root.active-band.gain * 10) / 10;
                                 minimum: -12;
@@ -388,6 +405,7 @@ export component EqualizerEditor inherits PopupPanel {
                                 edited(db) => { EqualizerView.bands[root.selected].gain = round(db * 10) / 10; EqualizerView.edited(); }
                             }
                             if !root.is-cut(root.active-band.shape): EqKnob {
+                                theme-parent: root.scope-controls;
                                 label: "Q";
                                 value: root.active-band.q;
                                 minimum: 0.1;
@@ -397,6 +415,7 @@ export component EqualizerEditor inherits PopupPanel {
                                 edited(q) => { EqualizerView.bands[root.selected].q = round(q * 100) / 100; EqualizerView.edited(); }
                             }
                             if root.is-cut(root.active-band.shape): EqKnob {
+                                theme-parent: root.scope-controls;
                                 label: @tr("Slope (dB/oct)");
                                 value: root.active-band.slope;
                                 minimum: 6;
@@ -408,10 +427,11 @@ export component EqualizerEditor inherits PopupPanel {
                         }
 
                         VerticalLayout {
-                            spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, Theme.spacing-xs);
-                            cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, CrossAxisAlignment.end);
+                            spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, root.theme-context, Theme.spacing-xs);
+                            cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, root.theme-context, CrossAxisAlignment.end);
 
                             IconButton {
+                                theme-parent: root.scope-controls;
                                 compact: true;
                                 label: @tr("Hide controls");
                                 icon-commands: Icons.cancel;
@@ -420,16 +440,18 @@ export component EqualizerEditor inherits PopupPanel {
                             }
 
                             IconButton {
+                                theme-parent: root.scope-controls;
                                 compact: true;
                                 label: root.active-band.bypassed ? @tr("Turn band on") : @tr("Turn band off");
                                 icon-commands: Icons.power;
                                 icon-viewbox: 640;
                                 is-active: !root.active-band.bypassed;
-                                active-color: Style.ink(".equalizer-editor > .controls", "active-color", 0, root.selected-color);
+                                active-color: Style.ink(".equalizer-editor > .controls", "active-color", 0, root.theme-context, root.selected-color);
                                 clicked => { EqualizerView.bands[root.selected].bypassed = !root.active-band.bypassed; EqualizerView.edited(); }
                             }
 
                             IconButton {
+                                theme-parent: root.scope-controls;
                                 compact: true;
                                 label: @tr("Remove band");
                                 icon-commands: Icons.trash;
@@ -439,15 +461,16 @@ export component EqualizerEditor inherits PopupPanel {
                         }
                     }
                     HorizontalLayout {
-                        spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, Theme.spacing-sm);
-                        cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, CrossAxisAlignment.center);
+                        spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, root.theme-context, Theme.spacing-sm);
+                        cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, root.theme-context, CrossAxisAlignment.center);
 
                         Text {
                             text: @tr("Preamp");
-                            color: Style.ink(".equalizer-editor > .controls", "color", 0, Theme.text-secondary);
+                            color: Style.ink(".equalizer-editor > .controls", "color", 0, root.theme-context, Theme.text-secondary);
                         }
 
                         PlayerSlider {
+                            theme-parent: root.scope-controls;
                             min-width: 5 * Theme.control-sm;
                             height: Theme.control-sm;
                             label: @tr("Preamp");
@@ -466,15 +489,16 @@ export component EqualizerEditor inherits PopupPanel {
 
                             Text {
                                 text: @tr("{} dB", EqualizerView.preamp);
-                                font-family: Style.family(".equalizer-editor > .controls", "font-family", 0, Theme.font-mono);
-                                font-size: Style.size(".equalizer-editor > .controls", "font-size", 0, Theme.caption-size);
-                                color: Style.ink(".equalizer-editor > .controls", "color", 0, Theme.text-secondary);
-                                horizontal-alignment: Style.text-align(".equalizer-editor > .controls", "text-align", 0, TextHorizontalAlignment.center);
-                                vertical-alignment: Style.vertical-align(".equalizer-editor > .controls", "vertical-alignment", 0, TextVerticalAlignment.center);
+                                font-family: Style.family(".equalizer-editor > .controls", "font-family", 0, root.theme-context, Theme.font-mono);
+                                font-size: Style.size(".equalizer-editor > .controls", "font-size", 0, root.theme-context, Theme.caption-size);
+                                color: Style.ink(".equalizer-editor > .controls", "color", 0, root.theme-context, Theme.text-secondary);
+                                horizontal-alignment: Style.text-align(".equalizer-editor > .controls", "text-align", 0, root.theme-context, TextHorizontalAlignment.center);
+                                vertical-alignment: Style.vertical-align(".equalizer-editor > .controls", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
                             }
                         }
 
                         IconButton {
+                            theme-parent: root.scope-controls;
                             compact: true;
                             label: @tr("Add band");
                             icon-commands: Icons.plus;

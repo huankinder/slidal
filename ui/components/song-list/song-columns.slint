@@ -1,57 +1,16 @@
-import { Style } from "../../style.slint";
-import { Theme } from "../../theme.slint";
-
 export enum TrackColumn { number, cover, title, artists, album, date-added, duration, bpm, musical-key, favorite, more }
 export struct TrackColumnSlot { id: TrackColumn, fixed-width: length, stretch: int, order: int, shown: bool }
 
+export struct TrackMetrics {
+    padding-left: length,
+    padding-right: length,
+    spacing: length,
+    row-height: length,
+    disc-header-height: length,
+    header-height: length,
+    cover: length,
+}
+
 export global SongColumns {
     pure callback arrange([TrackColumnSlot]) -> [TrackColumnSlot];
-    public pure function columns(covers: bool, artists: bool, albums: bool, dates: bool, analysis: bool,
-                                 key-width: length) -> [TrackColumnSlot] {
-        return root.arrange([
-            { id: TrackColumn.number, fixed-width: root.number, stretch: 0, order: root.number-order, shown: true },
-            { id: TrackColumn.cover, fixed-width: root.cover, stretch: 0, order: root.cover-order, shown: covers },
-            { id: TrackColumn.title, fixed-width: -1px, stretch: root.title-stretch, order: root.title-order, shown: true },
-            { id: TrackColumn.artists, fixed-width: -1px, stretch: root.artist-stretch, order: root.artists-order, shown: artists },
-            { id: TrackColumn.album, fixed-width: -1px, stretch: root.album-stretch, order: root.album-order, shown: albums },
-            { id: TrackColumn.date-added, fixed-width: root.date-added, stretch: 0, order: root.date-added-order, shown: dates },
-            { id: TrackColumn.duration, fixed-width: root.duration, stretch: 0, order: root.duration-order, shown: true },
-            { id: TrackColumn.bpm, fixed-width: root.bpm, stretch: 0, order: root.bpm-order, shown: analysis },
-            { id: TrackColumn.musical-key, fixed-width: key-width, stretch: 0, order: root.musical-key-order, shown: analysis },
-            { id: TrackColumn.favorite, fixed-width: root.favorite, stretch: 0, order: root.favorite-order, shown: true },
-            { id: TrackColumn.more, fixed-width: root.more, stretch: 0, order: root.more-order, shown: true },
-        ]);
-    }
-
-    out property <length> padding-left: Style.metric(".track-row", "padding-left", 0, Theme.spacing-sm);
-    out property <length> padding-right: Style.metric(".track-row", "padding-right", 0, Theme.spacing-xs);
-    out property <length> spacing: Style.metric(".track-row", "gap", 0, Theme.spacing-md);
-
-    out property <length> row-height: Style.metric(".track-row", "height", 0, Theme.control-lg);
-    out property <length> header-height: Style.metric(".track-header", "height", 0, Theme.control-md);
-    out property <length> disc-header-height: Style.metric(".song-list-row", "disc-height", 0, Theme.control-md);
-    out property <length> number: Style.metric(".track-row > .number", "width", 0, Theme.control-lg);
-    out property <length> cover: Style.metric(".track-row > .cover", "width", 0, Theme.cover-sm);
-    out property <length> duration: Style.metric(".track-row > .duration", "width", 0, 56px);
-    out property <length> bpm: Style.metric(".track-row > .bpm", "width", 0, Theme.control-lg);
-    out property <length> key: Style.metric(".track-row > .musical-key", "width", 0, Theme.control-lg);
-    out property <length> date-added: Style.metric(".track-row > .date-added", "width", 0, 88px);
-    out property <length> favorite: Style.metric(".track-row > .favorite", "column-width", 0, Theme.control-md);
-    out property <length> more: Style.metric(".track-row > .more", "column-width", 0, Theme.control-md);
-
-    out property <int> title-stretch: Style.stretch(".track-row > .title", "column-stretch", 0, 4);
-    out property <int> artist-stretch: Style.stretch(".track-row > .artists", "column-stretch", 0, 3);
-    out property <int> album-stretch: Style.stretch(".track-row > .album", "column-stretch", 0, 3);
-
-    out property <int> number-order: Style.order(".track-row > .number", "order", 0, 0);
-    out property <int> cover-order: Style.order(".track-row > .cover", "order", 0, 0);
-    out property <int> title-order: Style.order(".track-row > .title", "order", 0, 0);
-    out property <int> artists-order: Style.order(".track-row > .artists", "order", 0, 0);
-    out property <int> album-order: Style.order(".track-row > .album", "order", 0, 0);
-    out property <int> date-added-order: Style.order(".track-row > .date-added", "order", 0, 0);
-    out property <int> duration-order: Style.order(".track-row > .duration", "order", 0, 0);
-    out property <int> bpm-order: Style.order(".track-row > .bpm", "order", 0, 0);
-    out property <int> musical-key-order: Style.order(".track-row > .musical-key", "order", 0, 0);
-    out property <int> favorite-order: Style.order(".track-row > .favorite", "order", 0, 0);
-    out property <int> more-order: Style.order(".track-row > .more", "order", 0, 0);
 }

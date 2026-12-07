@@ -12,6 +12,7 @@ import { MediaInfo } from "../media/media-info.slint";
 
 // @theme .playlist-picker-dialog
 export component PlaylistPickerDialog inherits DialogShell {
+    private property <int> scope-list: Style.scope(root.theme-context, ".playlist-picker-dialog > .list", root.theme-state);
     theme-target: ".playlist-picker-dialog";
     open: PlaylistPicker.visible;
     focus-target => { search.focus(); }
@@ -26,13 +27,14 @@ export component PlaylistPickerDialog inherits DialogShell {
     }
 
     VerticalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-lg);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-lg);
-        padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, Theme.spacing-lg);
-        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-md);
+        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-lg);
+        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-lg);
+        padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-lg);
+        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
 
         // @theme .playlist-picker-dialog > .search
         search := SearchBar {
+            theme-parent: root.theme-context;
             theme-target: ".playlist-picker-dialog > .search";
 
             placeholder-text: @tr("Search playlists...");
@@ -42,20 +44,20 @@ export component PlaylistPickerDialog inherits DialogShell {
 
         if PlaylistPicker.loading : Text {
             text: @tr("Loading playlists...");
-            font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-            color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
-            horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+            horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
             vertical-stretch: 1;
             accessible-role: none;
         }
 
         if !PlaylistPicker.loading && PlaylistPicker.error != "" : Text {
             text: PlaylistPicker.error;
-            font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-            color: Style.ink(root.theme-target, "color", 0, Theme.danger);
-            horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.danger);
+            horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
             vertical-stretch: 1;
             wrap: word-wrap;
         }
@@ -63,10 +65,10 @@ export component PlaylistPickerDialog inherits DialogShell {
         if !PlaylistPicker.loading && PlaylistPicker.error == ""
             && PlaylistPicker.playlists.length == 0 : Text {
             text: @tr("You don't have any playlists you can edit");
-            font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-            color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
-            horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+            horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
             vertical-stretch: 1;
             accessible-role: none;
         }
@@ -77,11 +79,13 @@ export component PlaylistPickerDialog inherits DialogShell {
 
             // @theme .playlist-picker-dialog > .list
             list := ListView {
+                theme-parent: root.theme-context;
                 theme-target: ".playlist-picker-dialog > .list";
                 width: 100%;
                 height: 100%;
 
                 for playlist in PlaylistPicker.playlists : Clickable {
+                    theme-parent: root.scope-list;
                     width: 100%;
                     height: root.matches(playlist) ? Theme.control-xl : 0px;
                     interactive: root.matches(playlist);
@@ -94,13 +98,14 @@ export component PlaylistPickerDialog inherits DialogShell {
                     clicked => { PlaylistPicker.choose(playlist.id); }
 
                     HorizontalLayout {
-                        padding-left: Style.metric(".playlist-picker-dialog > .list", "padding-left", 0, Theme.spacing-sm);
-                        padding-right: Style.metric(".playlist-picker-dialog > .list", "padding-right", 0, Theme.spacing-sm);
+                        padding-left: Style.metric(".playlist-picker-dialog > .list", "padding-left", 0, root.theme-context, Theme.spacing-sm);
+                        padding-right: Style.metric(".playlist-picker-dialog > .list", "padding-right", 0, root.theme-context, Theme.spacing-sm);
 
                         MediaInfo {
+                            theme-parent: root.scope-list;
                             cover: playlist.cover;
                             kind: MediaKind.playlist;
-                            cover-size: Style.metric(".playlist-picker-dialog > .list", "cover-size", 0, Theme.cover-sm);
+                            cover-size: Style.metric(".playlist-picker-dialog > .list", "cover-size", 0, root.theme-context, Theme.cover-sm);
                             title: playlist.title;
                             subtitle: @tr("{n} track" | "{n} tracks" % playlist.track-count);
                         }
@@ -112,10 +117,10 @@ export component PlaylistPickerDialog inherits DialogShell {
                 width: 100%;
                 height: 100%;
                 text: @tr("No playlists match your search");
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-                color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
-                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
+                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
                 accessible-role: none;
             }
         }

@@ -28,15 +28,16 @@ export component SearchResultsPage inherits PageSurface {
         || SearchResultsView.videos.length > 0 || SearchResultsView.albums.length > 0 || SearchResultsView.artists.length > 0 || SearchResultsView.playlists.length > 0;
 
     ScrollPage {
+        theme-parent: root.theme-context;
         bottom-inset: Layout.page-bottom-inset;
 
         Text {
             text: SearchResultsView.query;
-            font-size: Style.size(root.theme-target, "font-size", 0, Theme.title-size);
-            font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-bold);
-            color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
+            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
+            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
+            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
             wrap: word-wrap;
-            max-height: Style.metric(root.theme-target, "max-height", 0, 80px);
+            max-height: Style.metric(root.theme-target, "max-height", 0, root.theme-parent, 80px);
             overflow: elide;
         }
 
@@ -44,9 +45,10 @@ export component SearchResultsPage inherits PageSurface {
             height: Theme.spacing-xs;
         }
         if SearchResultsView.did-you-mean != "": LinkText {
+            theme-parent: root.theme-context;
             text: @tr("Did you mean \"{0}\"?", SearchResultsView.did-you-mean);
-            font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-            font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
+            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
             clicked => { root.search-again(SearchResultsView.did-you-mean); }
         }
 
@@ -56,8 +58,9 @@ export component SearchResultsPage inherits PageSurface {
 
         // @theme .search-results-page > .search-status
         if SearchResultsView.loading || SearchResultsView.error != "" || (root.loaded && !root.has-results): search-status := LoadState {
+            theme-parent: root.theme-context;
             theme-target: ".search-results-page > .search-status";
-            height: Style.metric(".search-results-page > .search-status", "height", 0, 96px);
+            height: Style.metric(".search-results-page > .search-status", "height", 0, root.theme-context, 96px);
             loading: SearchResultsView.loading;
             loading-text: @tr("Searching...");
             error: SearchResultsView.error;
@@ -65,6 +68,7 @@ export component SearchResultsPage inherits PageSurface {
         }
 
         if root.loaded && SearchResultsView.top-result.id != "": TopResult {
+            theme-parent: root.theme-context;
             result: SearchResultsView.top-result;
             activated => { Navigation.open-card(SearchResultsView.top-result.kind, SearchResultsView.top-result.id); }
         }
@@ -73,10 +77,12 @@ export component SearchResultsPage inherits PageSurface {
             height: Theme.spacing-lg;
         }
         if root.loaded && SearchResultsView.tracks.length > 0: SectionHeader {
+            theme-parent: root.theme-context;
             title: @tr("Tracks");
         }
 
         if root.loaded && SearchResultsView.tracks.length > 0: SongListView {
+            theme-parent: root.theme-context;
             embedded: true;
             songs: SearchResultsView.tracks;
             current-track-id: Player.current-track.id;
@@ -104,6 +110,7 @@ export component SearchResultsPage inherits PageSurface {
             height: Theme.spacing-lg;
         }
         if root.loaded && SearchResultsView.videos.length > 0: CardShelf {
+            theme-parent: root.theme-context;
             title: @tr("Videos");
             items: SearchResultsView.videos;
             activated(index) => { Navigation.open-card(SearchResultsView.videos[index].kind, SearchResultsView.videos[index].id); }
@@ -113,6 +120,7 @@ export component SearchResultsPage inherits PageSurface {
             height: Theme.spacing-lg;
         }
         if root.loaded && SearchResultsView.albums.length > 0: CardShelf {
+            theme-parent: root.theme-context;
             title: @tr("Albums");
             items: SearchResultsView.albums;
             activated(index) => { Navigation.open-card(SearchResultsView.albums[index].kind, SearchResultsView.albums[index].id); }
@@ -122,6 +130,7 @@ export component SearchResultsPage inherits PageSurface {
             height: Theme.spacing-lg;
         }
         if root.loaded && SearchResultsView.artists.length > 0: CardShelf {
+            theme-parent: root.theme-context;
             title: @tr("Artists");
             items: SearchResultsView.artists;
             activated(index) => { Navigation.open-card(SearchResultsView.artists[index].kind, SearchResultsView.artists[index].id); }
@@ -131,6 +140,7 @@ export component SearchResultsPage inherits PageSurface {
             height: Theme.spacing-lg;
         }
         if root.loaded && SearchResultsView.playlists.length > 0: CardShelf {
+            theme-parent: root.theme-context;
             title: @tr("Playlists");
             items: SearchResultsView.playlists;
             activated(index) => { Navigation.open-card(SearchResultsView.playlists[index].kind, SearchResultsView.playlists[index].id); }

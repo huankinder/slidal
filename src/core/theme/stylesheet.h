@@ -2,6 +2,7 @@
 #include "registry.h"
 
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -27,7 +28,9 @@ struct Declaration {
 
 struct Value {
     std::string text;
-    const Declaration *source;
+    const Declaration *source{};
+    std::vector<const Declaration *> variables;
+    auto operator<=>(const Value &) const = default;
 };
 
 using Properties = std::map<std::string, Value>;
@@ -39,7 +42,11 @@ class Stylesheet
     Properties resolve(Target target, unsigned states, float width) const;
     std::vector<float> breakpoints() const;
     const std::vector<Declaration> &declarations() const { return rules_; }
-    std::string expand(const Declaration &, unsigned states, float width) const;
+    // A scope computes its own variables before passing their values on to its children.
+    Properties variables(Target target, unsigned states, float width, const Properties &inherited) const;
+    Properties resolve_in(Target target, unsigned states, float width, const Properties &variables,
+                          const std::function<void(const Value &)> &validate = {}) const;
+    unsigned relevant_states(Target target) const;
 
   private:
     std::vector<Declaration> rules_;

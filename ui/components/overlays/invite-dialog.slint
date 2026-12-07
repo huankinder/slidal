@@ -20,16 +20,17 @@ export component InviteDialogView inherits DialogShell {
 
     VerticalLayout {
         DialogBody {
+            theme-parent: root.theme-context;
             VerticalLayout {
-                padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-lg);
-                padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-lg);
-                padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, Theme.spacing-md);
-                spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-md);
+                padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-lg);
+                padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-lg);
+                padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-md);
+                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
 
                 Text {
                     text: @tr("Anyone with this link can join and edit the playlist.");
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-                    color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
                     wrap: word-wrap;
                     accessible-role: none;
                 }
@@ -41,22 +42,23 @@ export component InviteDialogView inherits DialogShell {
                     border-color: Theme.border-subtle;
 
                     HorizontalLayout {
-                        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-sm);
-                        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-xs);
-                        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
+                        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
+                        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-xs);
+                        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
 
                         Text {
                             text: InviteDialog.link;
-                            font-family: Style.family(root.theme-target, "font-family", 0, Theme.font-mono);
-                            font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                            color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
+                            font-family: Style.family(root.theme-target, "font-family", 0, root.theme-parent, Theme.font-mono);
+                            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
                             overflow: elide;
                             horizontal-stretch: 1;
-                            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+                            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
                             accessible-role: none;
                         }
 
                         CopyLinkButton {
+                            theme-parent: root.theme-context;
                             copy-label: @tr("Copy invite link");
                             share-url: InviteDialog.link;
                         }
@@ -65,22 +67,24 @@ export component InviteDialogView inherits DialogShell {
 
                 if InviteDialog.created : Text {
                     text: @tr("Expires {0}", InviteDialog.expires-text);
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                    color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
                     accessible-role: none;
                 }
 
                 if InviteDialog.error != "" : Text {
                     text: InviteDialog.error;
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                    color: Style.ink(root.theme-target, "color", 0, Theme.danger);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.danger);
                     wrap: word-wrap;
                 }
             }
         }
 
         DialogFooter {
+            theme-parent: root.theme-context;
             if InviteDialog.created : ActionButton {
+                theme-parent: root.theme-context;
                 label: @tr("Turn off link");
                 danger: true;
                 is-disabled: InviteDialog.busy;
@@ -88,6 +92,7 @@ export component InviteDialogView inherits DialogShell {
             }
 
             if InviteDialog.created : ActionButton {
+                theme-parent: root.theme-context;
                 label: @tr("Done");
                 primary: true;
                 is-disabled: InviteDialog.busy;
@@ -95,12 +100,14 @@ export component InviteDialogView inherits DialogShell {
             }
 
             if !InviteDialog.created : ActionButton {
+                theme-parent: root.theme-context;
                 label: @tr("Cancel");
                 is-disabled: InviteDialog.busy;
                 clicked => { root.request-dismiss(); }
             }
 
             if !InviteDialog.created : ActionButton {
+                theme-parent: root.theme-context;
                 label: InviteDialog.busy ? @tr("Creating...") : @tr("Create invite link");
                 primary: true;
                 is-disabled: InviteDialog.busy;

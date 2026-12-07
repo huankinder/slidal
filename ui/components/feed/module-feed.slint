@@ -7,8 +7,12 @@ import { ListModule } from "list-module.slint";
 
 // @theme .module-feed
 export component ModuleFeed inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
+    private property <int> scope-feed-layout: Style.scope(root.theme-context, ".module-feed > .feed-layout", root.theme-state);
     in property <string> theme-target: ".module-feed";
-    background: Style.paint(root.theme-target, "background", 0, transparent);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <[HomeModuleRef]> modules: [];
     in property <int> current-track-id: 0;
 
@@ -18,20 +22,21 @@ export component ModuleFeed inherits Rectangle {
     callback open-album(int);
 
     width: 100%;
-    height: Style.metric(root.theme-target, "height", 0, feed-layout.preferred-height);
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, feed-layout.preferred-height);
 
     // @theme .module-feed > .feed-layout
     feed-layout := VerticalLayout {
-        padding: Style.metric(".module-feed > .feed-layout", "padding", 0, 0px);
+        padding: Style.metric(".module-feed > .feed-layout", "padding", 0, root.theme-context, 0px);
         width: 100%;
-        spacing: Style.metric(".module-feed > .feed-layout", "gap", 0, Theme.spacing-xl);
-        alignment: Style.justify(".module-feed > .feed-layout", "justify-content", 0, LayoutAlignment.start);
+        spacing: Style.metric(".module-feed > .feed-layout", "gap", 0, root.theme-context, Theme.spacing-xl);
+        alignment: Style.justify(".module-feed > .feed-layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
 
         for module[i] in root.modules: VerticalLayout {
             width: 100%;
-            alignment: Style.justify(".module-feed > .feed-layout", "justify-content", 0, LayoutAlignment.start);
+            alignment: Style.justify(".module-feed > .feed-layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
 
             if module.layout == ModuleLayout.list: ListModule {
+                theme-parent: root.scope-feed-layout;
                 title: module.title;
                 entries: module.rows;
                 current-track-id: root.current-track-id;
@@ -41,6 +46,7 @@ export component ModuleFeed inherits Rectangle {
             }
 
             if module.layout != ModuleLayout.list: CardShelf {
+                theme-parent: root.scope-feed-layout;
                 title: module.custom-mixes ? @tr("Custom mixes") : module.title;
                 items: module.cards;
                 activated(card-index) => { root.card-activated(i, card-index); }

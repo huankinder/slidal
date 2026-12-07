@@ -6,15 +6,22 @@ import { ScrollBar } from "../primitives/scroll-bar.slint";
 
 // @theme .card-shelf
 export component CardShelf inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
+    private property <int> scope-shelf-layout: Style.scope(root.theme-context, ".card-shelf > .shelf-layout", root.theme-state);
+    private property <int> scope-viewport: Style.scope(root.scope-shelf-layout, ".card-shelf > .shelf-layout > .viewport", root.theme-state);
+    private property <int> scope-cards-view: Style.scope(root.scope-viewport, ".card-shelf > .shelf-layout > .viewport > .cards-view", root.theme-state);
+    private property <int> scope-cards: Style.scope(root.scope-cards-view, ".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", root.theme-state);
     in property <string> theme-target: ".card-shelf";
-    background: Style.paint(root.theme-target, "background", 0, transparent);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <string> title;
     in property <[MediaCardRef]> items;
     in property <bool> is-loading: false;
     callback activated(int);
 
     private property <length> card-width: Theme.card-width + Theme.spacing-md * 2;
-    private property <length> cover-size: Style.metric(root.theme-target, "cover-size", 0, Theme.card-width);
+    private property <length> cover-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, Theme.card-width);
     private property <length> row-height: root.card-width + 56px;
     private property <length> bar-gap: Theme.spacing-md;
     private property <length> bar-height: 8px;
@@ -23,29 +30,29 @@ export component CardShelf inherits Rectangle {
     private property <[int]> skeleton-slots: [0, 1, 2, 3, 4];
 
     width: 100%;
-    height: Style.metric(root.theme-target, "height", 0, shelf-layout.preferred-height);
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, shelf-layout.preferred-height);
 
     // @theme .card-shelf > .shelf-layout
     shelf-layout := VerticalLayout {
-        padding: Style.metric(".card-shelf > .shelf-layout", "padding", 0, 0px);
+        padding: Style.metric(".card-shelf > .shelf-layout", "padding", 0, root.theme-context, 0px);
         width: 100%;
-        spacing: Style.metric(".card-shelf > .shelf-layout", "gap", 0, Theme.spacing-md);
-        alignment: Style.justify(".card-shelf > .shelf-layout", "justify-content", 0, LayoutAlignment.start);
+        spacing: Style.metric(".card-shelf > .shelf-layout", "gap", 0, root.theme-context, Theme.spacing-md);
+        alignment: Style.justify(".card-shelf > .shelf-layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
 
         if root.title != "": Text {
             text: root.title;
-            font-size: Style.size(".card-shelf > .shelf-layout", "font-size", 0, Theme.section-size);
-            font-weight: Style.weight(".card-shelf > .shelf-layout", "font-weight", 0, Theme.font-weight-semibold);
-            color: Style.ink(".card-shelf > .shelf-layout", "color", 0, Theme.text-primary);
+            font-size: Style.size(".card-shelf > .shelf-layout", "font-size", 0, root.theme-context, Theme.section-size);
+            font-weight: Style.weight(".card-shelf > .shelf-layout", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
+            color: Style.ink(".card-shelf > .shelf-layout", "color", 0, root.theme-context, Theme.text-primary);
             overflow: elide;
             accessible-role: none;
         }
 
         // @theme .card-shelf > .shelf-layout > .viewport
         viewport := Rectangle {
-            background: Style.paint(".card-shelf > .shelf-layout > .viewport", "background", 0, transparent);
+            background: Style.paint(".card-shelf > .shelf-layout > .viewport", "background", 0, root.scope-shelf-layout, transparent);
             width: 100%;
-            height: Style.metric(".card-shelf > .shelf-layout > .viewport", "height", 0, root.row-height
+            height: Style.metric(".card-shelf > .shelf-layout > .viewport", "height", 0, root.scope-shelf-layout, root.row-height
                 + ((!root.is-loading && root.overflows)
                 ? (root.bar-gap + root.bar-height + root.bar-pad)
                 : 0px));
@@ -55,7 +62,7 @@ export component CardShelf inherits Rectangle {
                 x: 0;
                 y: 0;
                 height: root.row-height;
-                spacing: Style.metric(".card-shelf > .shelf-layout > .viewport", "gap", 0, Theme.spacing-md);
+                spacing: Style.metric(".card-shelf > .shelf-layout > .viewport", "gap", 0, root.scope-shelf-layout, Theme.spacing-md);
                 opacity: 0.5 + 0.5 * abs(sin(180deg * animation-tick() / 1400ms));
 
                 for slot in root.skeleton-slots: Rectangle {
@@ -99,17 +106,18 @@ export component CardShelf inherits Rectangle {
                     x: 0;
                     y: 0;
                     width: 100%;
-                    height: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view", "height", 0, root.row-height);
+                    height: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view", "height", 0, root.scope-viewport, root.row-height);
                     content-width: cards.preferred-width;
                     content-height: self.height;
 
                     // @theme .card-shelf > .shelf-layout > .viewport > .cards-view > .cards
                     cards := HorizontalLayout {
-                        padding: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "padding", 0, 0px);
-                        spacing: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "gap", 0, Theme.spacing-md);
-                        alignment: Style.justify(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "justify-content", 0, LayoutAlignment.start);
+                        padding: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "padding", 0, root.scope-cards-view, 0px);
+                        spacing: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "gap", 0, root.scope-cards-view, Theme.spacing-md);
+                        alignment: Style.justify(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "justify-content", 0, root.scope-cards-view, LayoutAlignment.start);
 
                         for item[i] in root.items: MediaCard {
+                            theme-parent: root.scope-cards;
                             title: item.title;
                             subtitle: item.subtitle;
                             cover: item.cover;
@@ -120,6 +128,7 @@ export component CardShelf inherits Rectangle {
                 }
 
                 ScrollBar {
+                    theme-parent: root.scope-viewport;
                     horizontal: true;
                     x: 0;
                     y: root.row-height + root.bar-gap;

@@ -13,10 +13,10 @@ export component Checkbox inherits Clickable {
     callback toggled(bool);
 
     interactive: !root.is-disabled;
-    opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.is-disabled ? Theme.opacity-disabled : 1);
+    opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.theme-parent, root.is-disabled ? Theme.opacity-disabled : 1);
 
-    width: Style.metric(root.theme-target, "width", root.theme-state, Theme.control-md);
-    height: Style.metric(root.theme-target, "height", root.theme-state, Theme.control-md);
+    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, Theme.control-md);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-md);
 
     clicked => { root.toggled(!root.checked); }
 
@@ -30,16 +30,16 @@ export component Checkbox inherits Clickable {
     box := Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        width: Style.metric(".checkbox > .box", "width", root.theme-state, Theme.control-sm);
-        height: Style.metric(".checkbox > .box", "height", root.theme-state, Theme.control-sm);
-        border-width: Style.metric(".checkbox > .box", "border-width", root.theme-state, root.has-focus ? 2px : 1px);
-        border-radius: Style.metric(".checkbox > .box", "border-radius", root.theme-state, Theme.radius-s);
-        border-color: Style.ink(".checkbox > .box", "border-color", root.theme-state, root.has-focus
+        width: Style.metric(".checkbox > .box", "width", root.theme-state, root.theme-context, Theme.control-sm);
+        height: Style.metric(".checkbox > .box", "height", root.theme-state, root.theme-context, Theme.control-sm);
+        border-width: Style.metric(".checkbox > .box", "border-width", root.theme-state, root.theme-context, root.has-focus ? 2px : 1px);
+        border-radius: Style.metric(".checkbox > .box", "border-radius", root.theme-state, root.theme-context, Theme.radius-s);
+        border-color: Style.ink(".checkbox > .box", "border-color", root.theme-state, root.theme-context, root.has-focus
             ? Theme.accent-bright
             : (root.checked
             ? Theme.accent
             : (root.is-pressed || root.has-hover ? Theme.text-secondary : Theme.text-tertiary)));
-        background: Style.paint(".checkbox > .box", "background", root.theme-state, root.checked
+        background: Style.paint(".checkbox > .box", "background", root.theme-state, root.theme-context, root.checked
             ? (root.is-pressed ? Theme.accent-dim : Theme.accent)
             : (root.is-pressed ? Theme.selected-bg : (root.has-hover ? Theme.hover-bg : transparent)));
         animate background { duration: Theme.duration-fast; }
@@ -48,12 +48,12 @@ export component Checkbox inherits Clickable {
         if root.checked: Path {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            width: Style.metric(".checkbox > .box", "icon-size", root.theme-state, Theme.icon-sm);
-            height: Style.metric(".checkbox > .box", "icon-size", root.theme-state, Theme.icon-sm);
+            width: Style.metric(".checkbox > .box", "icon-size", root.theme-state, root.theme-context, Theme.icon-sm);
+            height: Style.metric(".checkbox > .box", "icon-size", root.theme-state, root.theme-context, Theme.icon-sm);
             viewbox-width: 640;
             viewbox-height: 640;
             commands: Icons.check;
-            fill: Style.paint(".checkbox > .box", "icon-fill", root.theme-state, Theme.on-accent);
+            fill: Style.paint(".checkbox > .box", "icon-fill", root.theme-state, root.theme-context, Theme.on-accent);
         }
     }
 }

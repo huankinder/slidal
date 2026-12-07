@@ -5,6 +5,9 @@ import { PlayerSlider } from "../player/player-slider.slint";
 
 // @theme .settings-slider
 export component SettingsSlider inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
     in property <string> theme-target: ".settings-slider";
     in property <string> title;
     in property <string> description;
@@ -15,41 +18,41 @@ export component SettingsSlider inherits Rectangle {
 
     callback changed(float);
 
-    height: Style.metric(root.theme-target, "height", 0, Theme.control-xl + Theme.spacing-sm);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, Theme.radius-m);
-    background: Style.paint(root.theme-target, "background", 0, Theme.page-bg-raised);
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-xl + Theme.spacing-sm);
+    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-m);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.page-bg-raised);
     accessible-role: slider;
     accessible-label: root.title + ". " + root.description;
     accessible-value: root.value;
 
     HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-md);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-md);
-        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-md);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, CrossAxisAlignment.center);
+        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-md);
+        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-md);
+        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
 
         Path {
-            width: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-md);
-            height: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-md);
+            width: Style.metric(root.theme-target, "icon-size", 0, root.theme-parent, Theme.icon-md);
+            height: Style.metric(root.theme-target, "icon-size", 0, root.theme-parent, Theme.icon-md);
             viewbox-width: root.icon-viewbox;
             viewbox-height: root.icon-viewbox;
             commands: root.icon;
-            fill: Style.paint(root.theme-target, "icon-fill", 0, Theme.text-tertiary);
+            fill: Style.paint(root.theme-target, "icon-fill", 0, root.theme-parent, Theme.text-tertiary);
             accessible-role: none;
         }
 
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
+            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
 
             HorizontalLayout {
-                spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
+                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
 
                 Text {
                     text: root.title;
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-                    font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-medium);
-                    color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+                    font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-medium);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
                     overflow: elide;
                     horizontal-stretch: 1;
                     accessible-role: none;
@@ -57,15 +60,16 @@ export component SettingsSlider inherits Rectangle {
 
                 Text {
                     text: root.value-text;
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-                    font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-medium);
-                    color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
-                    horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.right);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+                    font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-medium);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+                    horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.right);
                     accessible-role: none;
                 }
             }
 
             PlayerSlider {
+                theme-parent: root.theme-context;
                 value: root.value;
                 label: root.title;
                 changed(value) => { root.changed(value); }

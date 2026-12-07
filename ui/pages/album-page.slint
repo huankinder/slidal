@@ -25,6 +25,7 @@ import { DetailHeader } from "../components/media/detail-header.slint";
 
 // @theme .album-page
 export component AlbumPage inherits PageSurface {
+    private property <int> scope-controls: Style.scope(root.theme-context, ".album-page > .controls", root.theme-state);
     theme-target: ".album-page";
     callback play-album;
     callback shuffle-album;
@@ -38,9 +39,11 @@ export component AlbumPage inherits PageSurface {
         : "";
 
     ScrollPage {
+        theme-parent: root.theme-context;
         bottom-inset: Layout.page-bottom-inset;
 
         DetailHeader {
+            theme-parent: root.theme-context;
             vertical-stretch: 0;
             cover: AlbumView.cover;
             eyebrow: root.type-label;
@@ -48,39 +51,40 @@ export component AlbumPage inherits PageSurface {
             title: AlbumView.version == "" ? AlbumView.title : AlbumView.title + " (" + AlbumView.version + ")";
 
             if AlbumView.artists.length > 0: ArtistLinks {
+                theme-parent: root.theme-context;
                 artists: AlbumView.artists;
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
 
                 open-artist(artist) => { Navigation.open-artist(artist.id); }
             }
 
             HorizontalLayout {
-                alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.start);
-                spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
+                alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
+                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
 
                 Text {
                     text: root.track-label;
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                    color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
-                    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+                    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
 
                 Text {
                     text: ":";
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                    color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
-                    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+                    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
 
                 Text {
                     text: Format.total-duration(AlbumView.duration-seconds);
-                    font-family: Style.family(root.theme-target, "font-family", 0, Theme.font-mono);
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                    color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
-                    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+                    font-family: Style.family(root.theme-target, "font-family", 0, root.theme-parent, Theme.font-mono);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+                    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
             }
@@ -93,11 +97,12 @@ export component AlbumPage inherits PageSurface {
 
         // @theme .album-page > .controls
         controls := HorizontalLayout {
-            padding: Style.metric(".album-page > .controls", "padding", 0, 0px);
-            alignment: Style.justify(".album-page > .controls", "justify-content", 0, LayoutAlignment.stretch);
-            spacing: Style.metric(".album-page > .controls", "gap", 0, Theme.spacing-xs);
+            padding: Style.metric(".album-page > .controls", "padding", 0, root.theme-context, 0px);
+            alignment: Style.justify(".album-page > .controls", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
+            spacing: Style.metric(".album-page > .controls", "gap", 0, root.theme-context, Theme.spacing-xs);
 
             ActionButton {
+                theme-parent: root.scope-controls;
                 label: @tr("Play");
                 icon-commands: Icons.play;
                 icon-viewbox: 640;
@@ -109,6 +114,7 @@ export component AlbumPage inherits PageSurface {
 
             // @theme .album-page > .controls > .album-shuffle
             album-shuffle := ActionButton {
+                theme-parent: root.scope-controls;
                 theme-target: ".album-page > .controls > .album-shuffle";
                 label: @tr("Shuffle");
                 icon-commands: Icons.shuffle;
@@ -119,6 +125,7 @@ export component AlbumPage inherits PageSurface {
             }
 
             ActionButton {
+                theme-parent: root.scope-controls;
                 label: AlbumView.is-favorite ? @tr("Remove from favorites") : @tr("Add to favorites");
                 icon-commands: AlbumView.is-favorite ? Icons.heart-filled : Icons.heart-outline;
                 icon-viewbox: 640;
@@ -134,6 +141,7 @@ export component AlbumPage inherits PageSurface {
             }
 
             ActionButton {
+                theme-parent: root.scope-controls;
                 label: @tr("Credits");
                 icon-commands: Icons.circle-info;
                 icon-viewbox: 640;
@@ -143,6 +151,7 @@ export component AlbumPage inherits PageSurface {
             }
 
             CopyLinkButton {
+                theme-parent: root.scope-controls;
                 copy-label: @tr("Copy album link");
                 share-url: AlbumView.share-url;
             }
@@ -154,6 +163,7 @@ export component AlbumPage inherits PageSurface {
         }
 
         if AlbumView.loading || AlbumView.error != "": LoadState {
+            theme-parent: root.theme-context;
             vertical-stretch: 1;
             height: 96px;
             loading: AlbumView.loading;
@@ -162,6 +172,7 @@ export component AlbumPage inherits PageSurface {
         }
 
         if !AlbumView.loading && AlbumView.error == "": SongListView {
+            theme-parent: root.theme-context;
             embedded: true;
             songs: AlbumView.songs;
             current-track-id: Player.current-track.id;
@@ -190,39 +201,39 @@ export component AlbumPage inherits PageSurface {
 
         // @theme .album-page > .metadata-footer
         if AlbumView.release-date != "" || AlbumView.copyright != "" || AlbumView.label != "": metadata-footer := VerticalLayout {
-            padding: Style.metric(".album-page > .metadata-footer", "padding", 0, 0px);
-            alignment: Style.justify(".album-page > .metadata-footer", "justify-content", 0, LayoutAlignment.stretch);
-            padding-top: Style.metric(".album-page > .metadata-footer", "padding-top", 0, Theme.spacing-lg);
-            spacing: Style.metric(".album-page > .metadata-footer", "gap", 0, Theme.spacing-xs);
-            height: Style.metric(".album-page > .metadata-footer", "height", 0, self.preferred-height);
+            padding: Style.metric(".album-page > .metadata-footer", "padding", 0, root.theme-context, 0px);
+            alignment: Style.justify(".album-page > .metadata-footer", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
+            padding-top: Style.metric(".album-page > .metadata-footer", "padding-top", 0, root.theme-context, Theme.spacing-lg);
+            spacing: Style.metric(".album-page > .metadata-footer", "gap", 0, root.theme-context, Theme.spacing-xs);
+            height: Style.metric(".album-page > .metadata-footer", "height", 0, root.theme-context, self.preferred-height);
 
             if AlbumView.release-date != "": Text {
                 text: AlbumView.release-date;
-                font-size: Style.size(".album-page > .metadata-footer", "font-size", 0, Theme.caption-size);
-                color: Style.ink(".album-page > .metadata-footer", "color", 0, Theme.text-tertiary);
+                font-size: Style.size(".album-page > .metadata-footer", "font-size", 0, root.theme-context, Theme.caption-size);
+                color: Style.ink(".album-page > .metadata-footer", "color", 0, root.theme-context, Theme.text-tertiary);
                 accessible-role: none;
             }
 
             Text {
                 text: (@tr("{n} track" | "{n} tracks" % AlbumView.track-count)) + " · " + Format.total-duration(AlbumView.duration-seconds);
-                font-size: Style.size(".album-page > .metadata-footer", "font-size", 0, Theme.caption-size);
-                color: Style.ink(".album-page > .metadata-footer", "color", 0, Theme.text-tertiary);
+                font-size: Style.size(".album-page > .metadata-footer", "font-size", 0, root.theme-context, Theme.caption-size);
+                color: Style.ink(".album-page > .metadata-footer", "color", 0, root.theme-context, Theme.text-tertiary);
                 accessible-role: none;
             }
 
             if AlbumView.copyright != "": Text {
                 text: AlbumView.copyright;
-                font-size: Style.size(".album-page > .metadata-footer", "font-size", 0, Theme.caption-size);
-                color: Style.ink(".album-page > .metadata-footer", "color", 0, Theme.text-tertiary);
+                font-size: Style.size(".album-page > .metadata-footer", "font-size", 0, root.theme-context, Theme.caption-size);
+                color: Style.ink(".album-page > .metadata-footer", "color", 0, root.theme-context, Theme.text-tertiary);
                 wrap: word-wrap;
                 accessible-role: none;
             }
 
             if AlbumView.label != "": Text {
                 text: AlbumView.label;
-                font-size: Style.size(".album-page > .metadata-footer", "font-size", 0, Theme.caption-size);
-                font-weight: Style.weight(".album-page > .metadata-footer", "font-weight", 0, Theme.font-weight-semibold);
-                color: Style.ink(".album-page > .metadata-footer", "color", 0, Theme.text-secondary);
+                font-size: Style.size(".album-page > .metadata-footer", "font-size", 0, root.theme-context, Theme.caption-size);
+                font-weight: Style.weight(".album-page > .metadata-footer", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
+                color: Style.ink(".album-page > .metadata-footer", "color", 0, root.theme-context, Theme.text-secondary);
                 accessible-role: none;
             }
         }
@@ -231,9 +242,10 @@ export component AlbumPage inherits PageSurface {
             vertical-stretch: 0;
 
             if shelf.items.length > 0: VerticalLayout {
-                padding-top: Style.metric(root.theme-target, "padding-top", 0, Theme.spacing-lg);
+                padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-lg);
 
                 CardShelf {
+                    theme-parent: root.theme-context;
                     title: shelf.title;
                     items: shelf.items;
                     activated(index) => {
@@ -245,9 +257,10 @@ export component AlbumPage inherits PageSurface {
 
         if AlbumView.shelves-loading: VerticalLayout {
             vertical-stretch: 0;
-            padding-top: Style.metric(root.theme-target, "padding-top", 0, Theme.spacing-lg);
+            padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-lg);
 
-            CardShelf { is-loading: true; }
+            CardShelf {
+                theme-parent: root.theme-context; is-loading: true; }
         }
     }
 }

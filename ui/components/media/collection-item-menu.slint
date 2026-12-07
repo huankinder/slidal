@@ -10,6 +10,10 @@ import { PopupPanel } from "../primitives/popup-panel.slint";
 
 // @theme .collection-item-menu
 export component CollectionItemMenu inherits PopupWindow {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
+    private property <int> scope-menu-layout: Style.scope(root.theme-context, ".collection-item-menu > .menu-layout", root.theme-state);
     in property <string> theme-target: ".collection-item-menu";
     in property <MediaCardRef> target;
     in property <bool> target-valid: true;
@@ -23,23 +27,25 @@ export component CollectionItemMenu inherits PopupWindow {
     callback delete-folder(string);
 
     close-policy: PopupClosePolicy.close-on-click-outside;
-    width: Style.metric(root.theme-target, "width", 0, Theme.menu-width);
-    height: Style.metric(root.theme-target, "height", 0, menu-layout.preferred-height);
+    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.menu-width);
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, menu-layout.preferred-height);
 
     PopupPanel {
+        theme-parent: root.theme-context;
         width: 100%;
         height: 100%;
 
         // @theme .collection-item-menu > .menu-layout
         menu-layout := VerticalLayout {
-            alignment: Style.justify(".collection-item-menu > .menu-layout", "justify-content", 0, LayoutAlignment.stretch);
-            padding: Style.metric(".collection-item-menu > .menu-layout", "padding", 0, Theme.spacing-sm);
-            spacing: Style.metric(".collection-item-menu > .menu-layout", "gap", 0, Theme.spacing-xs);
+            alignment: Style.justify(".collection-item-menu > .menu-layout", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
+            padding: Style.metric(".collection-item-menu > .menu-layout", "padding", 0, root.theme-context, Theme.spacing-sm);
+            spacing: Style.metric(".collection-item-menu > .menu-layout", "gap", 0, root.theme-context, Theme.spacing-xs);
 
             if root.target-valid && root.target.kind == MediaKind.playlist : VerticalLayout {
-                spacing: Style.metric(".collection-item-menu > .menu-layout", "gap", 0, Theme.spacing-xs);
+                spacing: Style.metric(".collection-item-menu > .menu-layout", "gap", 0, root.theme-context, Theme.spacing-xs);
 
                 MenuItem {
+                    theme-parent: root.scope-menu-layout;
                     text: @tr("Play");
                     icon-commands: Icons.play;
                     icon-viewbox: 640;
@@ -49,6 +55,7 @@ export component CollectionItemMenu inherits PopupWindow {
                 }
 
                 MenuItem {
+                    theme-parent: root.scope-menu-layout;
                     text: @tr("Shuffle");
                     icon-commands: Icons.shuffle;
                     icon-viewbox: 640;
@@ -58,6 +65,7 @@ export component CollectionItemMenu inherits PopupWindow {
                 }
 
                 MenuItem {
+                    theme-parent: root.scope-menu-layout;
                     text: @tr("Add to queue");
                     icon-commands: Icons.queue;
                     icon-viewbox: 640;
@@ -67,6 +75,7 @@ export component CollectionItemMenu inherits PopupWindow {
                 }
 
                 MenuItem {
+                    theme-parent: root.scope-menu-layout;
                     text: @tr("Copy link");
                     icon-commands: Icons.share;
                     icon-viewbox: 640;
@@ -78,6 +87,7 @@ export component CollectionItemMenu inherits PopupWindow {
                 }
 
                 MenuItem {
+                    theme-parent: root.scope-menu-layout;
                     text: @tr("Add to playlist...");
                     icon-commands: Icons.plus;
                     icon-viewbox: 640;
@@ -89,6 +99,7 @@ export component CollectionItemMenu inherits PopupWindow {
                 }
 
                 MenuItem {
+                    theme-parent: root.scope-menu-layout;
                     text: @tr("Move to folder...");
                     icon-commands: Icons.folder;
                     icon-viewbox: 640;
@@ -101,6 +112,7 @@ export component CollectionItemMenu inherits PopupWindow {
                 }
 
                 if root.owns-playlist : MenuItem {
+                    theme-parent: root.scope-menu-layout;
                     text: @tr("Edit...");
                     icon-commands: Icons.edit;
                     icon-viewbox: 640;
@@ -110,6 +122,7 @@ export component CollectionItemMenu inherits PopupWindow {
                 }
 
                 if root.owns-playlist : MenuItem {
+                    theme-parent: root.scope-menu-layout;
                     text: @tr("Delete");
                     icon-commands: Icons.cancel;
                     icon-viewbox: 640;
@@ -123,9 +136,10 @@ export component CollectionItemMenu inherits PopupWindow {
             }
 
             if root.target-valid && root.target.kind == MediaKind.folder : VerticalLayout {
-                spacing: Style.metric(".collection-item-menu > .menu-layout", "gap", 0, Theme.spacing-xs);
+                spacing: Style.metric(".collection-item-menu > .menu-layout", "gap", 0, root.theme-context, Theme.spacing-xs);
 
                 MenuItem {
+                    theme-parent: root.scope-menu-layout;
                     text: @tr("Rename...");
                     icon-commands: Icons.edit;
                     icon-viewbox: 640;
@@ -137,6 +151,7 @@ export component CollectionItemMenu inherits PopupWindow {
                 }
 
                 MenuItem {
+                    theme-parent: root.scope-menu-layout;
                     text: @tr("Delete");
                     icon-commands: Icons.cancel;
                     icon-viewbox: 640;

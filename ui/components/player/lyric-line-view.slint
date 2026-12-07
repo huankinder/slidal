@@ -1,11 +1,14 @@
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 
-// @theme .lyric-line-view
+// @theme .lyric-line-view | states=hover,pressed
 export component LyricLineView inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state: (touch.has-hover ? ThemeStates.hover : 0) + (touch.pressed ? ThemeStates.pressed : 0);
     in property <string> theme-target: ".lyric-line-view";
-    background: Style.paint(root.theme-target, "background", 0, transparent);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, transparent);
     in property <int> time-ms;
     in property <string> lyric-text;
     in property <bool> is-gap;
@@ -40,30 +43,30 @@ export component LyricLineView inherits Rectangle {
     }
 
     if root.is-gap: Path {
-        width: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-sm);
-        height: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-sm);
+        width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+        height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
         x: root.right-to-left ? parent.width - self.width - Theme.spacing-lg : Theme.spacing-lg;
         y: (parent.height - self.height) / 2;
         viewbox-width: 640;
         viewbox-height: 640;
         commands: Icons.more-horizontal;
-        fill: Style.paint(root.theme-target, "icon-fill", 0, Theme.text-tertiary);
+        fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, Theme.text-tertiary);
     }
 
     // @theme .lyric-line-view > .lyric-label
     lyric-label := Text {
         x: Theme.spacing-lg;
-        width: Style.metric(".lyric-line-view > .lyric-label", "width", 0, parent.width - 2 * Theme.spacing-lg);
+        width: Style.metric(".lyric-line-view > .lyric-label", "width", root.theme-state, root.theme-context, parent.width - 2 * Theme.spacing-lg);
         height: 100%;
         visible: !root.is-gap;
         text: root.lyric-text;
-        font-size: Style.size(".lyric-line-view > .lyric-label", "font-size", 0, Theme.section-size);
-        color: Style.ink(".lyric-line-view > .lyric-label", "color", 0, root.is-active || touch.has-hover ? Theme.text-primary
+        font-size: Style.size(".lyric-line-view > .lyric-label", "font-size", root.theme-state, root.theme-context, Theme.section-size);
+        color: Style.ink(".lyric-line-view > .lyric-label", "color", root.theme-state, root.theme-context, root.is-active || touch.has-hover ? Theme.text-primary
             : root.is-past ? Theme.text-secondary
             : Theme.text-tertiary);
         wrap: word-wrap;
         overflow: elide;
-        horizontal-alignment: Style.text-align(".lyric-line-view > .lyric-label", "text-align", 0, root.right-to-left ? TextHorizontalAlignment.right : TextHorizontalAlignment.left);
-        vertical-alignment: Style.vertical-align(".lyric-line-view > .lyric-label", "vertical-alignment", 0, TextVerticalAlignment.center);
+        horizontal-alignment: Style.text-align(".lyric-line-view > .lyric-label", "text-align", root.theme-state, root.theme-context, root.right-to-left ? TextHorizontalAlignment.right : TextHorizontalAlignment.left);
+        vertical-alignment: Style.vertical-align(".lyric-line-view > .lyric-label", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
     }
 }

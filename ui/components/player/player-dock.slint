@@ -17,8 +17,15 @@ import { Library, Navigation, Player, Lyrics } from "../../states/index.slint";
 
 // @theme .player-dock
 export component PlayerDock inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
+    private property <int> scope-info-row: Style.scope(root.theme-context, ".player-dock > .info-row", root.theme-state);
+    private property <int> scope-playback-menu: Style.scope(root.theme-context, ".player-dock > .playback-menu", root.theme-state);
+    private property <int> scope-actions: Style.scope(root.scope-playback-menu, ".player-dock > .playback-menu > .actions", root.theme-state);
+    private property <int> scope-volume-popup: Style.scope(root.theme-context, ".player-dock > .volume-popup", root.theme-state);
     in property <string> theme-target: ".player-dock";
-    private property <ResolvedAppearance> dock-style: Appearance.resolve(".player-dock", false, false);
+    private property <ResolvedAppearance> dock-style: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent);
     in property <length> available-width: 0px;
     callback equalizer-requested();
     callback audio-output-requested();
@@ -45,8 +52,8 @@ export component PlayerDock inherits Rectangle {
     private property <length> actions-anchor-y;
 
     private property <length> dock-width: Math.max(496px, Math.min(816px, root.available-width - 2 * Theme.spacing-lg));
-    width: Style.metric(root.theme-target, "width", 0, root.dock-width);
-    height: Style.metric(root.theme-target, "height", 0, 64px);
+    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, root.dock-width);
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, 64px);
     // @css background
     background: root.dock-style.filled ? root.dock-style.fill : Theme.panel-bg.with-alpha(Theme.opacity-panel);
     // @css backdrop-filter
@@ -61,33 +68,34 @@ export component PlayerDock inherits Rectangle {
         width: 100%; height: 100%;
         // @css background-image
         source: root.dock-style.texture;
-        image-fit: Style.fit(root.theme-target, "object-fit", 0, ImageFit.cover);
+        image-fit: Style.fit(root.theme-target, "object-fit", 0, root.theme-parent, ImageFit.cover);
     }
-    border-width: Style.metric(root.theme-target, "border-width", 0, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", 0, Theme.border);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, Theme.radius-xl);
+    border-width: Style.metric(root.theme-target, "border-width", 0, root.theme-parent, 1px);
+    border-color: Style.ink(root.theme-target, "border-color", 0, root.theme-parent, Theme.border);
+    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-xl);
     clip: true;
-    drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, Theme.shadow-color);
-    drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, Theme.elevation-lg-blur);
+    drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, root.theme-parent, Theme.shadow-color);
+    drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, Theme.elevation-lg-blur);
     drop-shadow-offset-y: Theme.elevation-lg-offset-y;
 
     TouchArea { }
 
     HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-sm);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-sm);
-        padding-top: Style.metric(root.theme-target, "padding-top", 0, Theme.spacing-sm);
-        padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, CrossAxisAlignment.center);
+        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
+        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-sm);
+        padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-sm);
+        padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-sm);
+        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
 
         HorizontalLayout {
             horizontal-stretch: 0;
-            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
-            cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, CrossAxisAlignment.center);
+            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+            cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
 
             // @theme .player-dock > .shuffle-button
             if root.show-playback-modes: shuffle-button := IconButton {
+                theme-parent: root.theme-context;
                 theme-target: ".player-dock > .shuffle-button";
                 compact: true;
                 icon-commands: Icons.shuffle;
@@ -99,6 +107,7 @@ export component PlayerDock inherits Rectangle {
 
             // @theme .player-dock > .previous-button
             previous-button := IconButton {
+                theme-parent: root.theme-context;
                 theme-target: ".player-dock > .previous-button";
                 compact: true;
                 icon-commands: Icons.previous;
@@ -109,6 +118,7 @@ export component PlayerDock inherits Rectangle {
 
             // @theme .player-dock > .play-button
             play-button := IconButton {
+                theme-parent: root.theme-context;
                 theme-target: ".player-dock > .play-button";
                 compact: true;
                 icon-commands: Player.is-playing ? Icons.pause : Icons.play;
@@ -120,6 +130,7 @@ export component PlayerDock inherits Rectangle {
 
             // @theme .player-dock > .next-button
             next-button := IconButton {
+                theme-parent: root.theme-context;
                 theme-target: ".player-dock > .next-button";
                 compact: true;
                 icon-commands: Icons.next;
@@ -130,6 +141,7 @@ export component PlayerDock inherits Rectangle {
 
             // @theme .player-dock > .repeat-button
             if root.show-playback-modes: repeat-button := IconButton {
+                theme-parent: root.theme-context;
                 theme-target: ".player-dock > .repeat-button";
                 compact: true;
                 icon-commands: Icons.repeat;
@@ -143,11 +155,11 @@ export component PlayerDock inherits Rectangle {
 
         VerticalLayout {
             horizontal-stretch: 1;
-            alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.center);
+            alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.center);
 
             // @theme .player-dock > .info-row
             info-row := Rectangle {
-                background: Style.paint(".player-dock > .info-row", "background", 0, transparent);
+                background: Style.paint(".player-dock > .info-row", "background", 0, root.theme-context, transparent);
                 info-touch := TouchArea {
                     pointer-event(event) => {
                         if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right && Player.has-track) {
@@ -161,13 +173,14 @@ export component PlayerDock inherits Rectangle {
                 }
 
                 HorizontalLayout {
-                    spacing: Style.metric(".player-dock > .info-row", "gap", 0, Theme.spacing-sm);
-                    cross-axis-alignment: Style.align(".player-dock > .info-row", "align-items", 0, CrossAxisAlignment.center);
+                    spacing: Style.metric(".player-dock > .info-row", "gap", 0, root.theme-context, Theme.spacing-sm);
+                    cross-axis-alignment: Style.align(".player-dock > .info-row", "align-items", 0, root.theme-context, CrossAxisAlignment.center);
 
                     // @theme .player-dock > .info-row > .song-info
                     song-info := SongInfo {
+                        theme-parent: root.scope-info-row;
                         theme-target: ".player-dock > .info-row > .song-info";
-                        cover-size: Style.metric(".player-dock > .info-row > .song-info", "cover-size", 0, Theme.cover-sm);
+                        cover-size: Style.metric(".player-dock > .info-row > .song-info", "cover-size", 0, root.scope-info-row, Theme.cover-sm);
                         cover: Player.cover;
                         track: Player.current-track;
                         video-shortcut: Player.is-video && Navigation.page != NavPage.video;
@@ -179,15 +192,15 @@ export component PlayerDock inherits Rectangle {
 
                     VerticalLayout {
                         horizontal-stretch: 0;
-                        alignment: Style.justify(".player-dock > .info-row", "justify-content", 0, LayoutAlignment.center);
+                        alignment: Style.justify(".player-dock > .info-row", "justify-content", 0, root.theme-context, LayoutAlignment.center);
 
                         Text {
                             text: Format.track-duration(Math.round(Player.progress * Player.duration)) + " / " + Format.track-duration(Player.duration);
                             min-width: 96px;
-                            font-family: Style.family(".player-dock > .info-row", "font-family", 0, Theme.font-mono);
-                            font-size: Style.size(".player-dock > .info-row", "font-size", 0, Theme.caption-size);
-                            color: Style.ink(".player-dock > .info-row", "color", 0, Theme.text-secondary);
-                            horizontal-alignment: Style.text-align(".player-dock > .info-row", "text-align", 0, TextHorizontalAlignment.right);
+                            font-family: Style.family(".player-dock > .info-row", "font-family", 0, root.theme-context, Theme.font-mono);
+                            font-size: Style.size(".player-dock > .info-row", "font-size", 0, root.theme-context, Theme.caption-size);
+                            color: Style.ink(".player-dock > .info-row", "color", 0, root.theme-context, Theme.text-secondary);
+                            horizontal-alignment: Style.text-align(".player-dock > .info-row", "text-align", 0, root.theme-context, TextHorizontalAlignment.right);
                             overflow: elide;
                             accessible-role: none;
                         }
@@ -195,10 +208,10 @@ export component PlayerDock inherits Rectangle {
                         if Player.quality-label != "": Text {
                             text: Player.quality-label;
                             min-width: 96px;
-                            font-family: Style.family(".player-dock > .info-row", "font-family", 0, Theme.font-mono);
-                            font-size: Style.size(".player-dock > .info-row", "font-size", 0, Theme.badge-size);
-                            color: Style.ink(".player-dock > .info-row", "color", 0, Theme.text-tertiary);
-                            horizontal-alignment: Style.text-align(".player-dock > .info-row", "text-align", 0, TextHorizontalAlignment.right);
+                            font-family: Style.family(".player-dock > .info-row", "font-family", 0, root.theme-context, Theme.font-mono);
+                            font-size: Style.size(".player-dock > .info-row", "font-size", 0, root.theme-context, Theme.badge-size);
+                            color: Style.ink(".player-dock > .info-row", "color", 0, root.theme-context, Theme.text-tertiary);
+                            horizontal-alignment: Style.text-align(".player-dock > .info-row", "text-align", 0, root.theme-context, TextHorizontalAlignment.right);
                             overflow: elide;
                             accessible-role: none;
                         }
@@ -206,6 +219,7 @@ export component PlayerDock inherits Rectangle {
 
                     // @theme .player-dock > .info-row > .favorite-button
                     if Player.has-track: favorite-button := IconButton {
+                        theme-parent: root.scope-info-row;
                         theme-target: ".player-dock > .info-row > .favorite-button";
                         compact: true;
                         icon-commands: Player.is-favorite ? Icons.heart-filled : Icons.heart-outline;
@@ -225,10 +239,11 @@ export component PlayerDock inherits Rectangle {
 
             // @theme .player-dock > .progress-slider
             progress-slider := PlayerSlider {
+                theme-parent: root.theme-context;
                 theme-target: ".player-dock > .progress-slider";
                 label: @tr("Playback position");
                 value: root.seeking-drag ? root.drag-value : Player.progress;
-                height: Style.metric(".player-dock > .progress-slider", "height", 0, 16px);
+                height: Style.metric(".player-dock > .progress-slider", "height", 0, root.theme-context, 16px);
                 changed(v) => {
                     root.seeking-drag = true;
                     root.drag-value = v;
@@ -242,11 +257,12 @@ export component PlayerDock inherits Rectangle {
 
         HorizontalLayout {
             horizontal-stretch: 0;
-            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
-            cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, CrossAxisAlignment.center);
+            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+            cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
 
             // @theme .player-dock > .queue-panel
             queue-panel := QueuePanel {
+                theme-parent: root.theme-context;
                 theme-target: ".player-dock > .queue-panel";
                 open-artist(artist) => { root.open-artist(artist); }
                 open-album(id) => { root.open-album(id); }
@@ -256,6 +272,7 @@ export component PlayerDock inherits Rectangle {
 
             // @theme .player-dock > .lyrics-button
             if root.show-lyrics && !Player.is-video: lyrics-button := IconButton {
+                theme-parent: root.theme-context;
                 theme-target: ".player-dock > .lyrics-button";
                 compact: true;
                 icon-commands: Icons.lyrics;
@@ -267,6 +284,7 @@ export component PlayerDock inherits Rectangle {
 
             // @theme .player-dock > .more-button
             more-button := IconButton {
+                theme-parent: root.theme-context;
                 theme-target: ".player-dock > .more-button";
                 compact: true;
                 icon-commands: Icons.more-horizontal;
@@ -281,6 +299,7 @@ export component PlayerDock inherits Rectangle {
 
             // @theme .player-dock > .volume-button
             volume-button := IconButton {
+                theme-parent: root.theme-context;
                 theme-target: ".player-dock > .volume-button";
                 compact: true;
                 icon-commands: Player.is-muted ? Icons.volume-muted : Icons.volume;
@@ -303,6 +322,7 @@ export component PlayerDock inherits Rectangle {
 
     // @theme .player-dock > .dock-menu
     dock-menu := TrackContextMenu {
+        theme-parent: root.theme-context;
         theme-target: ".player-dock > .dock-menu";
         anchor-x: root.menu-x;
         anchor-y: root.menu-y;
@@ -321,22 +341,24 @@ export component PlayerDock inherits Rectangle {
     playback-menu := PopupWindow {
         x: Math.max(0px, root.actions-anchor-x - self.width);
         y: root.actions-anchor-y - self.height - Theme.spacing-xs;
-        width: Style.metric(".player-dock > .playback-menu", "width", 0, Math.min(root.width, actions.preferred-width));
-        height: Style.metric(".player-dock > .playback-menu", "height", 0, actions.preferred-height);
+        width: Style.metric(".player-dock > .playback-menu", "width", 0, root.theme-context, Math.min(root.width, actions.preferred-width));
+        height: Style.metric(".player-dock > .playback-menu", "height", 0, root.theme-context, actions.preferred-height);
         close-policy: PopupClosePolicy.close-on-click-outside;
         forward-focus: audio-output-item;
 
         PopupPanel {
+            theme-parent: root.scope-playback-menu;
             width: 100%;
             height: 100%;
 
             // @theme .player-dock > .playback-menu > .actions
             actions := VerticalLayout {
-                alignment: Style.justify(".player-dock > .playback-menu > .actions", "justify-content", 0, LayoutAlignment.stretch);
-                padding: Style.metric(".player-dock > .playback-menu > .actions", "padding", 0, Theme.spacing-sm);
-                spacing: Style.metric(".player-dock > .playback-menu > .actions", "gap", 0, Theme.spacing-xs);
+                alignment: Style.justify(".player-dock > .playback-menu > .actions", "justify-content", 0, root.scope-playback-menu, LayoutAlignment.stretch);
+                padding: Style.metric(".player-dock > .playback-menu > .actions", "padding", 0, root.scope-playback-menu, Theme.spacing-sm);
+                spacing: Style.metric(".player-dock > .playback-menu > .actions", "gap", 0, root.scope-playback-menu, Theme.spacing-xs);
 
                 if !root.show-playback-modes: MenuItem {
+                    theme-parent: root.scope-actions;
                     fit-content: true;
                     icon-commands: Icons.shuffle;
                     icon-viewbox: 640;
@@ -344,6 +366,7 @@ export component PlayerDock inherits Rectangle {
                     clicked => { Player.toggle-shuffle(); playback-menu.close(); }
                 }
                 if !root.show-playback-modes: MenuItem {
+                    theme-parent: root.scope-actions;
                     fit-content: true;
                     icon-commands: Icons.repeat;
                     icon-viewbox: 640;
@@ -351,6 +374,7 @@ export component PlayerDock inherits Rectangle {
                     clicked => { Player.cycle-repeat(); playback-menu.close(); }
                 }
                 if !root.show-lyrics && !Player.is-video: MenuItem {
+                    theme-parent: root.scope-actions;
                     fit-content: true;
                     icon-commands: Icons.lyrics;
                     icon-viewbox: 640;
@@ -359,6 +383,7 @@ export component PlayerDock inherits Rectangle {
                 }
                 // @theme .player-dock > .playback-menu > .actions > .audio-output-item
                 audio-output-item := MenuItem {
+                    theme-parent: root.scope-actions;
                     theme-target: ".player-dock > .playback-menu > .actions > .audio-output-item";
                     fit-content: true;
                     text: @tr("Audio output");
@@ -367,6 +392,7 @@ export component PlayerDock inherits Rectangle {
                     clicked => { playback-menu.close(); root.audio-output-requested(); }
                 }
                 MenuItem {
+                    theme-parent: root.scope-actions;
                     fit-content: true;
                     text: @tr("Equalizer");
                     icon-commands: Icons.sliders;
@@ -374,6 +400,7 @@ export component PlayerDock inherits Rectangle {
                     clicked => { root.equalizer-requested(); playback-menu.close(); }
                 }
                 if Player.has-track: MenuItem {
+                    theme-parent: root.scope-actions;
                     fit-content: true;
                     text: @tr("Copy link to track");
                     icon-commands: Icons.share;
@@ -390,15 +417,17 @@ export component PlayerDock inherits Rectangle {
     volume-popup := PopupWindow {
         x: Math.max(0px, root.volume-anchor-x - volume-view.preferred-width);
         y: root.volume-anchor-y - volume-view.preferred-height - Theme.spacing-xs;
-        width: Style.metric(".player-dock > .volume-popup", "width", 0, volume-view.preferred-width);
-        height: Style.metric(".player-dock > .volume-popup", "height", 0, volume-view.preferred-height);
+        width: Style.metric(".player-dock > .volume-popup", "width", 0, root.theme-context, volume-view.preferred-width);
+        height: Style.metric(".player-dock > .volume-popup", "height", 0, root.theme-context, volume-view.preferred-height);
         close-policy: PopupClosePolicy.close-on-click-outside;
 
         // @theme .player-dock > .volume-popup > .volume-view
         volume-view := VolumePopupView {
+            theme-parent: root.scope-volume-popup;
             theme-target: ".player-dock > .volume-popup > .volume-view"; }
     }
     if ThemeInspector.opened: InspectPart {
+        active-state: root.theme-state;
         width: 100%; height: 100%; selector: ".player-dock";
         detail: root.dock-style.origin == "" ? "Built-in dock appearance" : root.dock-style.origin;
     }

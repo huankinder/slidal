@@ -3,13 +3,17 @@ import { ScrollArea } from "../primitives/list-view.slint";
 
 // @theme .dialog-body
 export component DialogBody inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
     in property <string> theme-target: ".dialog-body";
-    background: Style.paint(root.theme-target, "background", 0, transparent);
-    min-height: Style.metric(root.theme-target, "min-height", 0, 0px);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    min-height: Style.metric(root.theme-target, "min-height", 0, root.theme-parent, 0px);
     preferred-height: content.preferred-height;
     vertical-stretch: 1;
 
     ScrollArea {
+        theme-parent: root.theme-context;
         width: 100%;
         height: 100%;
         content-width: self.width;
@@ -17,11 +21,11 @@ export component DialogBody inherits Rectangle {
 
         // @theme .dialog-body > .content
         content := VerticalLayout {
-            spacing: Style.metric(".dialog-body > .content", "gap", 0, 0px);
-            padding: Style.metric(".dialog-body > .content", "padding", 0, 0px);
-            alignment: Style.justify(".dialog-body > .content", "justify-content", 0, LayoutAlignment.stretch);
-            width: Style.metric(".dialog-body > .content", "width", 0, parent.width);
-            height: Style.metric(".dialog-body > .content", "height", 0, self.preferred-height);
+            spacing: Style.metric(".dialog-body > .content", "gap", 0, root.theme-context, 0px);
+            padding: Style.metric(".dialog-body > .content", "padding", 0, root.theme-context, 0px);
+            alignment: Style.justify(".dialog-body > .content", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
+            width: Style.metric(".dialog-body > .content", "width", 0, root.theme-context, parent.width);
+            height: Style.metric(".dialog-body > .content", "height", 0, root.theme-context, self.preferred-height);
 
             @children
         }

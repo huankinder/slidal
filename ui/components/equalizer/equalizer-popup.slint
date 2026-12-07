@@ -5,15 +5,19 @@ import { EqualizerEditor } from "equalizer-editor.slint";
 
 // @theme .equalizer-popup
 export component EqualizerPopup inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
+    private property <int> scope-popup: Style.scope(root.theme-context, ".equalizer-popup > .popup", root.theme-state);
     in property <string> theme-target: ".equalizer-popup";
-    background: Style.paint(root.theme-target, "background", 0, transparent);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <length> dock-center-x;
     in property <length> dock-top-y;
     out property <bool> is-open: popup.is-open;
 
     x: 0px;
     y: 0px;
-    height: Style.metric(root.theme-target, "height", 0, 0px);
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, 0px);
 
     public function show() {
         popup.show();
@@ -29,13 +33,14 @@ export component EqualizerPopup inherits Rectangle {
 
     // @theme .equalizer-popup > .popup
     popup := PopupWindow {
-        width: Style.metric(".equalizer-popup > .popup", "width", 0, min(Theme.equalizer-popup-width, root.width - 2 * Theme.spacing-sm));
-        height: Style.metric(".equalizer-popup > .popup", "height", 0, clamp(root.dock-top-y - 2 * Theme.spacing-sm, 0px, Theme.equalizer-popup-height));
+        width: Style.metric(".equalizer-popup > .popup", "width", 0, root.theme-context, min(Theme.equalizer-popup-width, root.width - 2 * Theme.spacing-sm));
+        height: Style.metric(".equalizer-popup > .popup", "height", 0, root.theme-context, clamp(root.dock-top-y - 2 * Theme.spacing-sm, 0px, Theme.equalizer-popup-height));
         x: clamp(root.dock-center-x - self.width / 2,
             Theme.spacing-sm, root.width - self.width - Theme.spacing-sm);
         y: max(Theme.spacing-sm, root.dock-top-y - self.height - Theme.spacing-sm);
         close-policy: PopupClosePolicy.close-on-click-outside;
 
-        EqualizerEditor { }
+        EqualizerEditor {
+            theme-parent: root.scope-popup; }
     }
 }

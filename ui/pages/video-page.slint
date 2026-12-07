@@ -8,6 +8,7 @@ import { IconButton } from "../components/primitives/icon-button.slint";
 
 // @theme .video-page
 export component VideoPage inherits PageSurface {
+    private property <int> scope-chrome-bar: Style.scope(root.theme-context, ".video-page > .chrome-bar", root.theme-state);
     theme-target: ".video-page";
     private property <bool> is-active: Navigation.page == root.page;
     private property <NavPage> nav-page: Navigation.page;
@@ -75,28 +76,28 @@ export component VideoPage inherits PageSurface {
             width: 100%;
             height: 100%;
             source: Player.video-frame.width > 0 ? Player.video-frame : Player.cover;
-            image-fit: Style.fit(root.theme-target, "object-fit", 0, ImageFit.contain);
+            image-fit: Style.fit(root.theme-target, "object-fit", 0, root.theme-parent, ImageFit.contain);
         }
 
         if Player.video-error != "": Text {
             width: 100%;
             height: 100%;
             text: Player.video-error;
-            font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-            color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
-            horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+            horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
             wrap: word-wrap;
         }
 
         // @theme .video-page > .chrome-bar
         chrome-bar := Rectangle {
-            background: Style.paint(".video-page > .chrome-bar", "background", 0, transparent);
+            background: Style.paint(".video-page > .chrome-bar", "background", 0, root.theme-context, transparent);
             x: 0;
             y: 0;
             width: 100%;
-            height: Style.metric(".video-page > .chrome-bar", "height", 0, 48px);
-            opacity: Style.opacity(".video-page > .chrome-bar", "opacity", 0, root.is-active && !Player.video-chrome-hidden ? 1.0 : 0.0);
+            height: Style.metric(".video-page > .chrome-bar", "height", 0, root.theme-context, 48px);
+            opacity: Style.opacity(".video-page > .chrome-bar", "opacity", 0, root.theme-context, root.is-active && !Player.video-chrome-hidden ? 1.0 : 0.0);
             animate opacity {
                 duration: Theme.duration-fast;
             }
@@ -106,13 +107,14 @@ export component VideoPage inherits PageSurface {
             }
 
             HorizontalLayout {
-                padding-left: Style.metric(".video-page > .chrome-bar", "padding-left", 0, Theme.spacing-md);
-                padding-right: Style.metric(".video-page > .chrome-bar", "padding-right", 0, Theme.spacing-md);
-                spacing: Style.metric(".video-page > .chrome-bar", "gap", 0, Theme.spacing-md);
-                cross-axis-alignment: Style.align(".video-page > .chrome-bar", "align-items", 0, CrossAxisAlignment.center);
+                padding-left: Style.metric(".video-page > .chrome-bar", "padding-left", 0, root.theme-context, Theme.spacing-md);
+                padding-right: Style.metric(".video-page > .chrome-bar", "padding-right", 0, root.theme-context, Theme.spacing-md);
+                spacing: Style.metric(".video-page > .chrome-bar", "gap", 0, root.theme-context, Theme.spacing-md);
+                cross-axis-alignment: Style.align(".video-page > .chrome-bar", "align-items", 0, root.theme-context, CrossAxisAlignment.center);
 
                 // @theme .video-page > .chrome-bar > .back-button
                 back-button := IconButton {
+                    theme-parent: root.scope-chrome-bar;
                     theme-target: ".video-page > .chrome-bar > .back-button";
                     compact: true;
                     flat: true;
@@ -125,12 +127,12 @@ export component VideoPage inherits PageSurface {
 
                 Text {
                     text: Player.current-track.title;
-                    font-size: Style.size(".video-page > .chrome-bar", "font-size", 0, Theme.body-size);
-                    font-weight: Style.weight(".video-page > .chrome-bar", "font-weight", 0, Theme.font-weight-semibold);
-                    color: Style.ink(".video-page > .chrome-bar", "color", 0, Theme.text-primary);
+                    font-size: Style.size(".video-page > .chrome-bar", "font-size", 0, root.theme-context, Theme.body-size);
+                    font-weight: Style.weight(".video-page > .chrome-bar", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
+                    color: Style.ink(".video-page > .chrome-bar", "color", 0, root.theme-context, Theme.text-primary);
                     overflow: elide;
                     horizontal-stretch: 1;
-                    vertical-alignment: Style.vertical-align(".video-page > .chrome-bar", "vertical-alignment", 0, TextVerticalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".video-page > .chrome-bar", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
             }

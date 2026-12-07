@@ -25,6 +25,7 @@ import { DetailHeader } from "../components/media/detail-header.slint";
 
 // @theme .artist-page
 export component ArtistPage inherits PageSurface {
+    private property <int> scope-controls: Style.scope(root.theme-context, ".artist-page > .controls", root.theme-state);
     theme-target: ".artist-page";
     callback play-artist;
     callback shuffle-artist;
@@ -48,9 +49,11 @@ export component ArtistPage inherits PageSurface {
     }
 
     ScrollPage {
+        theme-parent: root.theme-context;
         bottom-inset: Layout.page-bottom-inset;
 
         DetailHeader {
+            theme-parent: root.theme-context;
             vertical-stretch: 0;
             cover: ArtistView.portrait;
             round: true;
@@ -60,26 +63,27 @@ export component ArtistPage inherits PageSurface {
 
             if ArtistView.fan-count > 0: Text {
                 text: root.format-fan-count(ArtistView.fan-count);
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
                 accessible-role: none;
             }
 
             if ArtistView.biography-short != "": Text {
                 text: ArtistView.biography-short;
                 max-lines: 4;
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
                 wrap: word-wrap;
                 overflow: elide;
             }
 
             if ArtistView.biography-expandable: HorizontalLayout {
-                alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.start);
+                alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
 
                 LinkText {
+                    theme-parent: root.theme-context;
                     text: @tr("Read more...");
-                    font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
+                    font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
                     clicked => { ArtistView.bio-dialog-visible = true; }
                 }
             }
@@ -92,11 +96,12 @@ export component ArtistPage inherits PageSurface {
 
         // @theme .artist-page > .controls
         controls := HorizontalLayout {
-            padding: Style.metric(".artist-page > .controls", "padding", 0, 0px);
-            alignment: Style.justify(".artist-page > .controls", "justify-content", 0, LayoutAlignment.stretch);
-            spacing: Style.metric(".artist-page > .controls", "gap", 0, Theme.spacing-xs);
+            padding: Style.metric(".artist-page > .controls", "padding", 0, root.theme-context, 0px);
+            alignment: Style.justify(".artist-page > .controls", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
+            spacing: Style.metric(".artist-page > .controls", "gap", 0, root.theme-context, Theme.spacing-xs);
 
             ActionButton {
+                theme-parent: root.scope-controls;
                 label: @tr("Play");
                 icon-commands: Icons.play;
                 icon-viewbox: 640;
@@ -108,6 +113,7 @@ export component ArtistPage inherits PageSurface {
 
             // @theme .artist-page > .controls > .artist-shuffle
             artist-shuffle := ActionButton {
+                theme-parent: root.scope-controls;
                 theme-target: ".artist-page > .controls > .artist-shuffle";
                 label: @tr("Shuffle");
                 icon-commands: Icons.shuffle;
@@ -118,6 +124,7 @@ export component ArtistPage inherits PageSurface {
             }
 
             if ArtistView.has-radio: ActionButton {
+                theme-parent: root.scope-controls;
                 label: @tr("Radio");
                 icon-commands: Icons.mixes-radio;
                 icon-viewbox: 640;
@@ -127,6 +134,7 @@ export component ArtistPage inherits PageSurface {
             }
 
             ActionButton {
+                theme-parent: root.scope-controls;
                 label: ArtistView.is-following ? @tr("Following") : @tr("Follow");
                 icon-commands: Icons.account;
                 icon-viewbox: 640;
@@ -142,6 +150,7 @@ export component ArtistPage inherits PageSurface {
             }
 
             CopyLinkButton {
+                theme-parent: root.scope-controls;
                 copy-label: @tr("Copy artist link");
                 share-url: ArtistView.share-url;
             }
@@ -153,6 +162,7 @@ export component ArtistPage inherits PageSurface {
         }
 
         if ArtistView.loading || ArtistView.error != "": LoadState {
+            theme-parent: root.theme-context;
             vertical-stretch: 1;
             height: 96px;
             loading: ArtistView.loading;
@@ -161,12 +171,14 @@ export component ArtistPage inherits PageSurface {
         }
 
         if !ArtistView.loading && ArtistView.error == "" && ArtistView.top-tracks.length > 0: SectionHeader {
+            theme-parent: root.theme-context;
             title: @tr("Top tracks");
             action-label: @tr("View all");
             action => { Navigation.open-artist-top-tracks(); }
         }
 
         if !ArtistView.loading && ArtistView.error == "" && ArtistView.top-tracks.length > 0: SongListView {
+            theme-parent: root.theme-context;
             embedded: true;
             songs: ArtistView.top-tracks;
             current-track-id: Player.current-track.id;
@@ -192,9 +204,10 @@ export component ArtistPage inherits PageSurface {
 
         for shelf[i] in ArtistView.discography: VerticalLayout {
             vertical-stretch: 0;
-            padding-top: Style.metric(root.theme-target, "padding-top", 0, Theme.spacing-lg);
+            padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-lg);
 
             CardShelf {
+                theme-parent: root.theme-context;
                 title: shelf.title;
                 items: shelf.items;
                 activated(index) => {

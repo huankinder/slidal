@@ -5,8 +5,11 @@ import { Icons } from "../../icons.slint";
 
 // @theme .login-overlay
 export component LoginOverlay inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
     in property <string> theme-target: ".login-overlay";
-    background: Style.paint(root.theme-target, "background", 0, transparent);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <bool> login-busy: false;
     in property <bool> is-logged-in: false;
     in-out property <bool> login-result-visible: false;
@@ -27,8 +30,8 @@ export component LoginOverlay inherits Rectangle {
     modal := PopupWindow {
         x: 0px;
         y: 0px;
-        width: Style.metric(".login-overlay > .modal", "width", 0, root.width);
-        height: Style.metric(".login-overlay > .modal", "height", 0, root.height);
+        width: Style.metric(".login-overlay > .modal", "width", 0, root.theme-context, root.width);
+        height: Style.metric(".login-overlay > .modal", "height", 0, root.theme-context, root.height);
         close-policy: PopupClosePolicy.no-auto-close;
         forward-focus: login-keys;
 
@@ -45,18 +48,18 @@ export component LoginOverlay inherits Rectangle {
         VerticalLayout {
             width: root.width;
             height: root.height;
-            alignment: Style.justify(".login-overlay > .modal", "justify-content", 0, LayoutAlignment.center);
-            spacing: Style.metric(".login-overlay > .modal", "gap", 0, Theme.spacing-md);
+            alignment: Style.justify(".login-overlay > .modal", "justify-content", 0, root.theme-context, LayoutAlignment.center);
+            spacing: Style.metric(".login-overlay > .modal", "gap", 0, root.theme-context, Theme.spacing-md);
 
             if root.login-busy : Text {
                 text: @tr("Signing in...");
-                font-size: Style.size(".login-overlay > .modal", "font-size", 0, Theme.body-size);
-                color: Style.ink(".login-overlay > .modal", "color", 0, Theme.text-secondary);
-                horizontal-alignment: Style.text-align(".login-overlay > .modal", "text-align", 0, TextHorizontalAlignment.center);
+                font-size: Style.size(".login-overlay > .modal", "font-size", 0, root.theme-context, Theme.body-size);
+                color: Style.ink(".login-overlay > .modal", "color", 0, root.theme-context, Theme.text-secondary);
+                horizontal-alignment: Style.text-align(".login-overlay > .modal", "text-align", 0, root.theme-context, TextHorizontalAlignment.center);
             }
 
             if root.login-busy : HorizontalLayout {
-                alignment: Style.justify(".login-overlay > .modal", "justify-content", 0, LayoutAlignment.center);
+                alignment: Style.justify(".login-overlay > .modal", "justify-content", 0, root.theme-context, LayoutAlignment.center);
 
                 Rectangle {
                     width: 176px;
@@ -76,7 +79,7 @@ export component LoginOverlay inherits Rectangle {
             }
 
             if !root.login-busy && root.login-result-visible : HorizontalLayout {
-                alignment: Style.justify(".login-overlay > .modal", "justify-content", 0, LayoutAlignment.center);
+                alignment: Style.justify(".login-overlay > .modal", "justify-content", 0, root.theme-context, LayoutAlignment.center);
 
                 Rectangle {
                     width: Theme.cover-xl;
@@ -90,16 +93,16 @@ export component LoginOverlay inherits Rectangle {
                         viewbox-width: 640;
                         viewbox-height: 640;
                         commands: root.is-logged-in ? Icons.check : Icons.cancel;
-                        fill: Style.paint(".login-overlay > .modal", "icon-fill", 0, Theme.on-accent);
+                        fill: Style.paint(".login-overlay > .modal", "icon-fill", 0, root.theme-context, Theme.on-accent);
                     }
                 }
             }
 
             if !root.login-busy && root.login-result-visible : Text {
                 text: root.is-logged-in ? @tr("Signed in") : @tr("Couldn't sign in");
-                font-size: Style.size(".login-overlay > .modal", "font-size", 0, Theme.body-size);
-                color: Style.ink(".login-overlay > .modal", "color", 0, root.is-logged-in ? Theme.text-primary : Theme.danger);
-                horizontal-alignment: Style.text-align(".login-overlay > .modal", "text-align", 0, TextHorizontalAlignment.center);
+                font-size: Style.size(".login-overlay > .modal", "font-size", 0, root.theme-context, Theme.body-size);
+                color: Style.ink(".login-overlay > .modal", "color", 0, root.theme-context, root.is-logged-in ? Theme.text-primary : Theme.danger);
+                horizontal-alignment: Style.text-align(".login-overlay > .modal", "text-align", 0, root.theme-context, TextHorizontalAlignment.center);
             }
         }
 

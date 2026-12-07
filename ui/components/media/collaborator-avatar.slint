@@ -4,28 +4,32 @@ import { Theme } from "../../theme.slint";
 
 // @theme .collaborator-avatar
 export component CollaboratorAvatar inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
     in property <string> theme-target: ".collaborator-avatar";
     in property <string> initials: "";
-    in property <length> avatar-size: Style.metric(root.theme-target, "avatar-size", 0, Theme.cover-sm);
+    in property <length> avatar-size: Style.metric(root.theme-target, "avatar-size", 0, root.theme-parent, Theme.cover-sm);
 
-    width: Style.metric(root.theme-target, "width", 0, root.avatar-size);
-    height: Style.metric(root.theme-target, "height", 0, root.avatar-size);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.avatar-size / 2);
-    background: Style.paint(root.theme-target, "background", 0, Theme.selected-bg);
-    border-width: Style.metric(root.theme-target, "border-width", 0, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", 0, Theme.border);
+    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, root.avatar-size);
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, root.avatar-size);
+    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, root.avatar-size / 2);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.selected-bg);
+    border-width: Style.metric(root.theme-target, "border-width", 0, root.theme-parent, 1px);
+    border-color: Style.ink(root.theme-target, "border-color", 0, root.theme-parent, Theme.border);
 
     Text {
         text: root.initials;
-        font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
-        font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
-        color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
-        horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
-        vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+        font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
+        font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+        color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+        horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
+        vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
         accessible-role: none;
     }
     if ThemeInspector.opened: InspectPart {
+        active-state: root.theme-state;
         selector: root.theme-target; identity: root.initials;
-        detail: Appearance.resolve(root.theme-target, false, false).origin;
+        detail: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent).origin;
     }
 }

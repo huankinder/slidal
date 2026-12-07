@@ -4,13 +4,16 @@ import { Theme } from "../../theme.slint";
 
 // @theme .popup-panel
 export component PopupPanel inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
     in property <string> theme-target: ".popup-panel";
-    background: Style.paint(root.theme-target, "background", 0, Theme.panel-bg);
-    border-width: Style.metric(root.theme-target, "border-width", 0, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", 0, Theme.border);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, Theme.radius-l);
-    drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, Theme.shadow-color);
-    drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, Theme.elevation-md-blur);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.panel-bg);
+    border-width: Style.metric(root.theme-target, "border-width", 0, root.theme-parent, 1px);
+    border-color: Style.ink(root.theme-target, "border-color", 0, root.theme-parent, Theme.border);
+    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-l);
+    drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, root.theme-parent, Theme.shadow-color);
+    drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, Theme.elevation-md-blur);
     drop-shadow-offset-y: Theme.elevation-md-offset-y;
 
     ShortcutScope { @children }

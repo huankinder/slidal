@@ -1,7 +1,7 @@
 import { Style } from "../../style.slint";
 import { InspectorPart } from "../../inspection.slint";
 import { SettingsView } from "../../states/settings-view.slint";
-import { SongColumns, TrackColumnSlot } from "song-columns.slint";
+import { SongColumns, TrackColumnSlot, TrackColumn, TrackMetrics } from "song-columns.slint";
 import { Theme } from "../../theme.slint";
 import { ArtistRef, Song } from "../../models/index.slint";
 import { SongSort } from "../../enums/index.slint";
@@ -16,12 +16,67 @@ export global SongFilter {
 
 // @theme .song-list-view
 export component SongListView inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
+    private property <int> scope-content-layout: Style.scope(root.theme-context, ".song-list-view > .content-layout", root.theme-state);
+    private property <int> scope-body: Style.scope(root.scope-content-layout, ".song-list-view > .content-layout > .body", root.theme-state);
+    private property <int> scope-song-list: Style.scope(root.scope-body, ".song-list-view > .content-layout > .body > .song-list", root.theme-state);
     in property <string> theme-target: ".song-list-view";
-    background: Style.paint(root.theme-target, "background", 0, transparent);
-    private property <[TrackColumnSlot]> columns: SongColumns.columns(root.show-covers && root.cover-layout,
-        root.artists-visible, root.album-visible, root.date-added-visible, root.track-analysis-visible, root.key-width);
-    private property <length> inner-padding: Style.metric(root.theme-target, "padding", 0, 0px);
-    private property <length> header-gap: Style.metric(root.theme-target, "header-gap", 0, 0px);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    private property <int> scope-track-metrics: Style.scope(root.theme-context, ".track-row", 0);
+    private property <length> column-padding-left: Style.metric(".track-row", "padding-left", 0, root.theme-context, Theme.spacing-sm);
+    private property <length> column-padding-right: Style.metric(".track-row", "padding-right", 0, root.theme-context, Theme.spacing-xs);
+    private property <length> column-spacing: Style.metric(".track-row", "gap", 0, root.theme-context, Theme.spacing-md);
+    private property <length> column-row-height: Style.metric(".track-row", "height", 0, root.theme-context, Theme.control-lg);
+    private property <length> column-header-height: Style.metric(".track-header", "height", 0, root.theme-context, Theme.control-md);
+    private property <length> column-disc-header-height: Style.metric(".song-list-row", "disc-height", 0, root.theme-context, Theme.control-md);
+    private property <length> column-number: Style.metric(".track-row > .number", "width", 0, root.scope-track-metrics, Theme.control-lg);
+    private property <length> column-cover: Style.metric(".track-row > .cover", "width", 0, root.scope-track-metrics, Theme.cover-sm);
+    private property <length> column-duration: Style.metric(".track-row > .duration", "width", 0, root.scope-track-metrics, 56px);
+    private property <length> column-bpm: Style.metric(".track-row > .bpm", "width", 0, root.scope-track-metrics, Theme.control-lg);
+    private property <length> column-key: Style.metric(".track-row > .musical-key", "width", 0, root.scope-track-metrics, Theme.control-lg);
+    private property <length> column-date-added: Style.metric(".track-row > .date-added", "width", 0, root.scope-track-metrics, 88px);
+    private property <length> column-favorite: Style.metric(".track-row > .favorite", "column-width", 0, root.scope-track-metrics, Theme.control-md);
+    private property <length> column-more: Style.metric(".track-row > .more", "column-width", 0, root.scope-track-metrics, Theme.control-md);
+    private property <int> column-title-stretch: Style.stretch(".track-row > .title", "column-stretch", 0, root.scope-track-metrics, 4);
+    private property <int> column-artist-stretch: Style.stretch(".track-row > .artists", "column-stretch", 0, root.scope-track-metrics, 3);
+    private property <int> column-album-stretch: Style.stretch(".track-row > .album", "column-stretch", 0, root.scope-track-metrics, 3);
+    private property <int> column-number-order: Style.order(".track-row > .number", "order", 0, root.scope-track-metrics, 0);
+    private property <int> column-cover-order: Style.order(".track-row > .cover", "order", 0, root.scope-track-metrics, 0);
+    private property <int> column-title-order: Style.order(".track-row > .title", "order", 0, root.scope-track-metrics, 0);
+    private property <int> column-artists-order: Style.order(".track-row > .artists", "order", 0, root.scope-track-metrics, 0);
+    private property <int> column-album-order: Style.order(".track-row > .album", "order", 0, root.scope-track-metrics, 0);
+    private property <int> column-date-added-order: Style.order(".track-row > .date-added", "order", 0, root.scope-track-metrics, 0);
+    private property <int> column-duration-order: Style.order(".track-row > .duration", "order", 0, root.scope-track-metrics, 0);
+    private property <int> column-bpm-order: Style.order(".track-row > .bpm", "order", 0, root.scope-track-metrics, 0);
+    private property <int> column-musical-key-order: Style.order(".track-row > .musical-key", "order", 0, root.scope-track-metrics, 0);
+    private property <int> column-favorite-order: Style.order(".track-row > .favorite", "order", 0, root.scope-track-metrics, 0);
+    private property <int> column-more-order: Style.order(".track-row > .more", "order", 0, root.scope-track-metrics, 0);
+    private property <TrackMetrics> metrics: {
+        padding-left: root.column-padding-left,
+        padding-right: root.column-padding-right,
+        spacing: root.column-spacing,
+        row-height: root.column-row-height,
+        disc-header-height: root.column-disc-header-height,
+        header-height: root.column-header-height,
+        cover: root.column-cover,
+    };
+    private property <[TrackColumnSlot]> columns: SongColumns.arrange([
+            { id: TrackColumn.number, fixed-width: root.column-number, stretch: 0, order: root.column-number-order, shown: true },
+            { id: TrackColumn.cover, fixed-width: root.column-cover, stretch: 0, order: root.column-cover-order, shown: root.show-covers && root.cover-layout },
+            { id: TrackColumn.title, fixed-width: -1px, stretch: root.column-title-stretch, order: root.column-title-order, shown: true },
+            { id: TrackColumn.artists, fixed-width: -1px, stretch: root.column-artist-stretch, order: root.column-artists-order, shown: root.artists-visible },
+            { id: TrackColumn.album, fixed-width: -1px, stretch: root.column-album-stretch, order: root.column-album-order, shown: root.album-visible },
+            { id: TrackColumn.date-added, fixed-width: root.column-date-added, stretch: 0, order: root.column-date-added-order, shown: root.date-added-visible },
+            { id: TrackColumn.duration, fixed-width: root.column-duration, stretch: 0, order: root.column-duration-order, shown: true },
+            { id: TrackColumn.bpm, fixed-width: root.column-bpm, stretch: 0, order: root.column-bpm-order, shown: root.track-analysis-visible },
+            { id: TrackColumn.musical-key, fixed-width: root.key-width, stretch: 0, order: root.column-musical-key-order, shown: root.track-analysis-visible },
+            { id: TrackColumn.favorite, fixed-width: root.column-favorite, stretch: 0, order: root.column-favorite-order, shown: true },
+            { id: TrackColumn.more, fixed-width: root.column-more, stretch: 0, order: root.column-more-order, shown: true },
+        ]);
+    private property <length> inner-padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
+    private property <length> header-gap: Style.metric(root.theme-target, "header-gap", 0, root.theme-parent, 0px);
     in property <[Song]> songs;
     in property <string> query: "";
     in property <int> current-track-id: -1;
@@ -42,15 +97,15 @@ export component SongListView inherits Rectangle {
     in property <bool> sort-ascending: true;
 
     private property <[InspectorPart]> hidden-parts: [
-        { selector: ".track-row > .cover", reason: !root.show-covers ? @tr("disabled in this view") : root.cover-layout ? "" : @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .cover", "visibility") },
+        { selector: ".track-row > .cover", reason: !root.show-covers ? @tr("disabled in this view") : root.cover-layout ? "" : @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .cover", "visibility", root.scope-track-metrics) },
         { selector: ".track-row > .album", reason: root.album-visible ? ""
-            : !root.show-album ? @tr("disabled in this view") : Style.source(".track-row > .album", "visibility") != "" ? @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .album", "visibility") : root.compact ? @tr("compact layout") : @tr("list width below 608px") },
+            : !root.show-album ? @tr("disabled in this view") : Style.source(".track-row > .album", "visibility", root.scope-track-metrics) != "" ? @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .album", "visibility", root.scope-track-metrics) : root.compact ? @tr("compact layout") : @tr("list width below 608px") },
         { selector: ".track-row > .artists", reason: root.artists-visible ? ""
-            : !root.show-artists ? @tr("disabled in this view") : Style.source(".track-row > .artists", "visibility") != "" ? @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .artists", "visibility") : @tr("list width below 608px") },
+            : !root.show-artists ? @tr("disabled in this view") : Style.source(".track-row > .artists", "visibility", root.scope-track-metrics) != "" ? @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .artists", "visibility", root.scope-track-metrics) : @tr("list width below 608px") },
         { selector: ".track-row > .analysis", reason: root.track-analysis-visible ? ""
-            : !SettingsView.show-track-analysis ? @tr("track analysis disabled") : Style.source(".track-row > .analysis", "visibility") != "" ? @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .analysis", "visibility") : @tr("columns exceed list width") },
+            : !SettingsView.show-track-analysis ? @tr("track analysis disabled") : Style.source(".track-row > .analysis", "visibility", root.scope-track-metrics) != "" ? @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .analysis", "visibility", root.scope-track-metrics) : @tr("columns exceed list width") },
         { selector: ".track-row > .date-added", reason: root.date-added-visible ? ""
-            : !root.show-date-added ? @tr("disabled in this view") : Style.source(".track-row > .date-added", "visibility") != "" ? @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .date-added", "visibility") : @tr("list width below 720px") },
+            : !root.show-date-added ? @tr("disabled in this view") : Style.source(".track-row > .date-added", "visibility", root.scope-track-metrics) != "" ? @tr("Hidden by stylesheet") + " · " + Style.source(".track-row > .date-added", "visibility", root.scope-track-metrics) : @tr("list width below 720px") },
     ];
     private property <string> selected-key;
     pure function row-key(song: Song, index: int) -> string {
@@ -64,15 +119,15 @@ export component SongListView inherits Rectangle {
     callback sort-changed(SongSort, bool);
 
     private property <length> wide-columns-threshold: 720px;
-    private property <bool> album-layout: Style.shown(".track-row > .album", "visibility", 0, !root.compact && self.width >= 608px);
+    private property <bool> album-layout: Style.shown(".track-row > .album", "visibility", 0, root.scope-track-metrics, !root.compact && self.width >= 608px);
     private property <bool> album-visible: root.show-album && root.album-layout;
-    private property <bool> artists-layout: Style.shown(".track-row > .artists", "visibility", 0, self.width >= 608px);
+    private property <bool> artists-layout: Style.shown(".track-row > .artists", "visibility", 0, root.scope-track-metrics, self.width >= 608px);
     private property <bool> artists-visible: root.show-artists && root.artists-layout;
-    private property <bool> date-added-layout: Style.shown(".track-row > .date-added", "visibility", 0, self.width >= root.wide-columns-threshold);
+    private property <bool> date-added-layout: Style.shown(".track-row > .date-added", "visibility", 0, root.scope-track-metrics, self.width >= root.wide-columns-threshold);
     private property <bool> date-added-visible: root.show-date-added && root.date-added-layout;
-    private property <length> key-width: max(SongColumns.key, key-text.preferred-width);
-    private property <bool> analysis-layout: Style.shown(".track-row > .analysis", "visibility", 0, self.width >= root.wide-columns-threshold + SongColumns.bpm + root.key-width + 2 * SongColumns.spacing);
-    private property <bool> cover-layout: Style.shown(".track-row > .cover", "visibility", 0, true);
+    private property <length> key-width: max(root.column-key, key-text.preferred-width);
+    private property <bool> analysis-layout: Style.shown(".track-row > .analysis", "visibility", 0, root.scope-track-metrics, self.width >= root.wide-columns-threshold + root.column-bpm + root.key-width + 2 * root.column-spacing);
+    private property <bool> cover-layout: Style.shown(".track-row > .cover", "visibility", 0, root.scope-track-metrics, true);
     // @theme-group .track-row > .analysis
     private property <bool> track-analysis-visible: SettingsView.show-track-analysis && root.analysis-layout;
 
@@ -95,21 +150,23 @@ export component SongListView inherits Rectangle {
     key-text := Text {
         visible: false;
         text: @tr("Key");
-        font-size: Style.size(".song-list-view > .key-text", "font-size", 0, Theme.caption-size);
-        font-weight: Style.weight(".song-list-view > .key-text", "font-weight", 0, Theme.font-weight-semibold);
+        font-size: Style.size(".song-list-view > .key-text", "font-size", 0, root.theme-context, Theme.caption-size);
+        font-weight: Style.weight(".song-list-view > .key-text", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
     }
 
     // @theme .song-list-view > .content-layout
     content-layout := VerticalLayout {
-        spacing: Style.metric(".song-list-view > .content-layout", "gap", 0, 0px);
-        padding: Style.metric(".song-list-view > .content-layout", "padding", 0, root.inner-padding);
-        alignment: Style.justify(".song-list-view > .content-layout", "justify-content", 0, LayoutAlignment.stretch);
+        spacing: Style.metric(".song-list-view > .content-layout", "gap", 0, root.theme-context, 0px);
+        padding: Style.metric(".song-list-view > .content-layout", "padding", 0, root.theme-context, root.inner-padding);
+        alignment: Style.justify(".song-list-view > .content-layout", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
         width: 100%;
         height: 100%;
 
         if !root.embedded: VerticalLayout {
             SongTableHeader {
+                theme-parent: root.scope-content-layout;
                 columns: root.columns;
+                metrics: root.metrics;
                 hidden-parts: root.hidden-parts;
                 key-label: key-text.text;
                 sortable: root.sortable;
@@ -121,7 +178,7 @@ export component SongListView inherits Rectangle {
 
             // @theme .song-list-view > .content-layout > .body
             body := Rectangle {
-                background: Style.paint(".song-list-view > .content-layout > .body", "background", 0, transparent);
+                background: Style.paint(".song-list-view > .content-layout > .body", "background", 0, root.scope-content-layout, transparent);
                 vertical-stretch: 1;
                 clip: true;
 
@@ -132,12 +189,15 @@ export component SongListView inherits Rectangle {
 
                 // @theme .song-list-view > .content-layout > .body > .song-list
                 song-list := ListView {
+                    theme-parent: root.scope-body;
                     theme-target: ".song-list-view > .content-layout > .body > .song-list";
                     width: 100%;
                     height: 100%;
 
                     for song[i] in root.visible-songs: SongListRow {
+                        theme-parent: root.scope-song-list;
                         columns: root.columns;
+                        metrics: root.metrics;
                         song: song;
                         source-index: root.source-index(i);
                         row-key: root.row-key(song, self.source-index);
@@ -145,7 +205,7 @@ export component SongListView inherits Rectangle {
                         hidden-parts: root.hidden-parts;
                         number: root.row-number(song, self.source-index);
                         alternate: Math.mod(i, 2) == 1;
-                        is-current: song.track.id == root.current-track-id;
+                        is-current: root.current-track-id > 0 && song.track.id == root.current-track-id;
                         is-playing: root.is-playing;
                         shows-track-analysis: root.track-analysis-visible;
                         shows-disc-header: root.show-disc-headers;
@@ -166,17 +226,19 @@ export component SongListView inherits Rectangle {
                     width: 100%;
                     height: 96px;
                     text: root.songs.length == 0 ? root.empty-text : @tr("No tracks match your search");
-                    font-size: Style.size(".song-list-view > .content-layout > .body", "font-size", 0, Theme.body-size);
-                    color: Style.ink(".song-list-view > .content-layout > .body", "color", 0, Theme.text-tertiary);
-                    horizontal-alignment: Style.text-align(".song-list-view > .content-layout > .body", "text-align", 0, TextHorizontalAlignment.center);
-                    vertical-alignment: Style.vertical-align(".song-list-view > .content-layout > .body", "vertical-alignment", 0, TextVerticalAlignment.center);
+                    font-size: Style.size(".song-list-view > .content-layout > .body", "font-size", 0, root.scope-content-layout, Theme.body-size);
+                    color: Style.ink(".song-list-view > .content-layout > .body", "color", 0, root.scope-content-layout, Theme.text-tertiary);
+                    horizontal-alignment: Style.text-align(".song-list-view > .content-layout > .body", "text-align", 0, root.scope-content-layout, TextHorizontalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".song-list-view > .content-layout > .body", "vertical-alignment", 0, root.scope-content-layout, TextVerticalAlignment.center);
                 }
             }
         }
 
         if root.embedded: VerticalLayout {
             SongTableHeader {
+                theme-parent: root.scope-content-layout;
                 columns: root.columns;
+                metrics: root.metrics;
                 hidden-parts: root.hidden-parts;
                 key-label: key-text.text;
                 sortable: root.sortable;
@@ -189,14 +251,16 @@ export component SongListView inherits Rectangle {
             if root.visible-songs.length == 0: Text {
                 height: 96px;
                 text: root.songs.length == 0 ? root.empty-text : @tr("No tracks match your search");
-                font-size: Style.size(".song-list-view > .content-layout", "font-size", 0, Theme.body-size);
-                color: Style.ink(".song-list-view > .content-layout", "color", 0, Theme.text-tertiary);
-                horizontal-alignment: Style.text-align(".song-list-view > .content-layout", "text-align", 0, TextHorizontalAlignment.center);
-                vertical-alignment: Style.vertical-align(".song-list-view > .content-layout", "vertical-alignment", 0, TextVerticalAlignment.center);
+                font-size: Style.size(".song-list-view > .content-layout", "font-size", 0, root.theme-context, Theme.body-size);
+                color: Style.ink(".song-list-view > .content-layout", "color", 0, root.theme-context, Theme.text-tertiary);
+                horizontal-alignment: Style.text-align(".song-list-view > .content-layout", "text-align", 0, root.theme-context, TextHorizontalAlignment.center);
+                vertical-alignment: Style.vertical-align(".song-list-view > .content-layout", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
             }
 
             for song[i] in root.visible-songs: SongListRow {
+                theme-parent: root.scope-content-layout;
                 columns: root.columns;
+                metrics: root.metrics;
                 song: song;
                 source-index: root.source-index(i);
                 row-key: root.row-key(song, self.source-index);
@@ -204,7 +268,7 @@ export component SongListView inherits Rectangle {
                 hidden-parts: root.hidden-parts;
                 number: root.row-number(song, self.source-index);
                 alternate: Math.mod(i, 2) == 1;
-                is-current: song.track.id == root.current-track-id;
+                is-current: root.current-track-id > 0 && song.track.id == root.current-track-id;
                 is-playing: root.is-playing;
                 shows-track-analysis: root.track-analysis-visible;
                 shows-disc-header: root.show-disc-headers;

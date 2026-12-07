@@ -183,24 +183,31 @@ export { SongFilter } from "components/song-list/song-list-view.slint";
 
 // @theme .app-window
 export component AppWindow inherits InspectorWindow {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
+    private property <int> scope-title-bar-host: Style.scope(root.theme-context, ".app-window > .title-bar-host", root.theme-state);
+    private property <int> scope-shell-row: Style.scope(root.theme-context, ".app-window > .shell-row", root.theme-state);
+    private property <int> scope-pages-host: Style.scope(root.scope-shell-row, ".app-window > .shell-row > .pages-host", root.theme-state);
+    private property <int> scope-lyrics-panel: Style.scope(root.scope-shell-row, ".app-window > .shell-row > .lyrics-panel", root.theme-state);
     in property <string> theme-target: ".app-window";
     no-frame: true;
     title: "Slidal";
     icon: @image-url("../resources/slidal.png");
-    background: Style.paint(root.theme-target, "background", 0, transparent);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <string> build-version;
     in property <bool> release-build;
 
     in property <bool> rounded-corners: false;
 
-    default-font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
+    default-font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
     default-font-family: Theme.font-primary;
     default-font-weight: Theme.font-weight-body;
 
     preferred-width: 800px;
     preferred-height: 800px;
-    min-width: Style.metric(root.theme-target, "min-width", 0, 760px);
-    min-height: Style.metric(root.theme-target, "min-height", 0, 300px);
+    min-width: Style.metric(root.theme-target, "min-width", 0, root.theme-parent, 760px);
+    min-height: Style.metric(root.theme-target, "min-height", 0, root.theme-parent, 300px);
 
     private property <[SortOption]> album-sort-options: [
         { field: CollectionSort.date-added, label: @tr("Date added") },
@@ -334,11 +341,12 @@ export component AppWindow inherits InspectorWindow {
         VerticalLayout {
             // @theme .app-window > .title-bar-host
             title-bar-host := Rectangle {
-                background: Style.paint(".app-window > .title-bar-host", "background", 0, transparent);
-                height: Style.metric(".app-window > .title-bar-host", "height", 0, Theme.control-xl);
+                background: Style.paint(".app-window > .title-bar-host", "background", 0, root.theme-context, transparent);
+                height: Style.metric(".app-window > .title-bar-host", "height", 0, root.theme-context, Theme.control-xl);
 
                 // @theme .app-window > .title-bar-host > .title-bar
                 title-bar := TitleBar {
+                    theme-parent: root.scope-title-bar-host;
                     theme-target: ".app-window > .title-bar-host > .title-bar";
                     width: 100%;
                     height: 100%;
@@ -366,11 +374,12 @@ export component AppWindow inherits InspectorWindow {
 
             // @theme .app-window > .shell-row
             shell-row := Rectangle {
-                background: Style.paint(".app-window > .shell-row", "background", 0, transparent);
+                background: Style.paint(".app-window > .shell-row", "background", 0, root.theme-context, transparent);
                 vertical-stretch: 1;
 
                 // @theme .app-window > .shell-row > .sidebar
                 sidebar := Sidebar {
+                    theme-parent: root.scope-shell-row;
                     theme-target: ".app-window > .shell-row > .sidebar";
                     x: 0;
                     y: 0;
@@ -410,10 +419,10 @@ export component AppWindow inherits InspectorWindow {
                     x: sidebar.width;
                     y: 0;
                     height: 100%;
-                    width: Style.metric(".app-window > .shell-row > .pages-host", "width", 0, shell-row.width - sidebar.width);
+                    width: Style.metric(".app-window > .shell-row > .pages-host", "width", 0, root.scope-shell-row, shell-row.width - sidebar.width);
                     visible: !root.lyrics-shown || lyrics-panel.x > sidebar.width;
-                    background: Style.paint(".app-window > .shell-row > .pages-host", "background", 0, Theme.page-bg);
-                    border-top-left-radius: Style.metric(".app-window > .shell-row > .pages-host", "border-top-left-radius", 0, Theme.radius-xl);
+                    background: Style.paint(".app-window > .shell-row > .pages-host", "background", 0, root.scope-shell-row, Theme.page-bg);
+                    border-top-left-radius: Style.metric(".app-window > .shell-row > .pages-host", "border-top-left-radius", 0, root.scope-shell-row, Theme.radius-xl);
                     clip: true;
                     accessible-role: main;
 
@@ -431,12 +440,14 @@ export component AppWindow inherits InspectorWindow {
 
                     // @theme .app-window > .shell-row > .pages-host > .music-page
                     music-page := MusicPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .music-page";
                         tab-selected(tab) => { root.music-tab-selected(tab); }
                     }
 
                     // @theme .app-window > .shell-row > .pages-host > .playlist-page
                     playlist-page := PlaylistPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .playlist-page";
                         page: NavPage.playlist;
 
@@ -453,6 +464,7 @@ export component AppWindow inherits InspectorWindow {
 
                     // @theme .app-window > .shell-row > .pages-host > .album-page
                     album-page := AlbumPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .album-page";
                         page: NavPage.album;
 
@@ -462,6 +474,7 @@ export component AppWindow inherits InspectorWindow {
 
                     // @theme .app-window > .shell-row > .pages-host > .artist-page
                     artist-page := ArtistPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .artist-page";
                         page: NavPage.artist;
 
@@ -472,14 +485,17 @@ export component AppWindow inherits InspectorWindow {
 
                     // @theme .app-window > .shell-row > .pages-host > .artist-top-tracks-page
                     artist-top-tracks-page := ArtistTopTracksPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .artist-top-tracks-page";
                         page: NavPage.artist-top-tracks;
                     }
 
-                    ActivityPage { page: NavPage.feed; }
+                    ActivityPage {
+                        theme-parent: root.scope-pages-host; page: NavPage.feed; }
 
                     // @theme .app-window > .shell-row > .pages-host > .radio-page
                     radio-page := RadioPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .radio-page";
                         page: NavPage.radio;
 
@@ -488,12 +504,14 @@ export component AppWindow inherits InspectorWindow {
 
                     // @theme .app-window > .shell-row > .pages-host > .credits-page
                     credits-page := CreditsPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .credits-page";
                         page: NavPage.credits;
                     }
 
                     // @theme .app-window > .shell-row > .pages-host > .search-page
                     search-page := SearchResultsPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .search-page";
                         page: NavPage.search;
 
@@ -505,12 +523,14 @@ export component AppWindow inherits InspectorWindow {
 
                     // @theme .app-window > .shell-row > .pages-host > .library-tracks-page
                     library-tracks-page := LibraryTracksPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .library-tracks-page";
                         page: NavPage.library-tracks;
                     }
 
                     // @theme .app-window > .shell-row > .pages-host > .library-albums-page
                     library-albums-page := LibraryCollectionPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .library-albums-page";
                         page: NavPage.library-albums;
                         page-title: @tr("Albums");
@@ -531,6 +551,7 @@ export component AppWindow inherits InspectorWindow {
 
                     // @theme .app-window > .shell-row > .pages-host > .library-profiles-page
                     library-profiles-page := LibraryCollectionPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .library-profiles-page";
                         page: NavPage.library-profiles;
                         page-title: @tr("Profiles");
@@ -551,6 +572,7 @@ export component AppWindow inherits InspectorWindow {
 
                     // @theme .app-window > .shell-row > .pages-host > .library-videos-page
                     library-videos-page := LibraryCollectionPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .library-videos-page";
                         page: NavPage.library-videos;
                         page-title: @tr("Videos");
@@ -571,6 +593,7 @@ export component AppWindow inherits InspectorWindow {
 
                     // @theme .app-window > .shell-row > .pages-host > .library-playlists-page
                     library-playlists-page := LibraryCollectionPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .library-playlists-page";
                         page: NavPage.library-playlists;
                         page-title: @tr("Playlists");
@@ -604,6 +627,7 @@ export component AppWindow inherits InspectorWindow {
 
                     // @theme .app-window > .shell-row > .pages-host > .library-mixes-page
                     library-mixes-page := LibraryCollectionPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .library-mixes-page";
                         page: NavPage.library-mixes;
                         page-title: @tr("Mixes & Radio");
@@ -624,6 +648,7 @@ export component AppWindow inherits InspectorWindow {
 
                     // @theme .app-window > .shell-row > .pages-host > .folder-page
                     folder-page := LibraryCollectionPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .folder-page";
                         page: NavPage.folder;
                         page-title: LibraryFolderView.title;
@@ -657,6 +682,7 @@ export component AppWindow inherits InspectorWindow {
 
                     // @theme .app-window > .shell-row > .pages-host > .settings-page
                     settings-page := SettingsPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .settings-page";
                         equalizer-requested => { equalizer-popup.show(); }
                         audio-output-requested => {
@@ -669,6 +695,7 @@ export component AppWindow inherits InspectorWindow {
 
                     // @theme .app-window > .shell-row > .pages-host > .video-page
                     video-page := VideoPage {
+                        theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .video-page";
                         page: NavPage.video;
                     }
@@ -679,18 +706,18 @@ export component AppWindow inherits InspectorWindow {
                     y: 0;
                     height: 100%;
                     x: lyrics-panel.x;
-                    width: Style.metric(".app-window > .shell-row > .lyrics-panel-backing", "width", 0, lyrics-panel.width);
-                    background: Style.paint(".app-window > .shell-row > .lyrics-panel-backing", "background", 0, Theme.page-bg);
+                    width: Style.metric(".app-window > .shell-row > .lyrics-panel-backing", "width", 0, root.scope-shell-row, lyrics-panel.width);
+                    background: Style.paint(".app-window > .shell-row > .lyrics-panel-backing", "background", 0, root.scope-shell-row, Theme.page-bg);
                     visible: root.lyrics-shown && LyricsMode.docked;
                 }
 
                 // @theme .app-window > .shell-row > .lyrics-panel
                 lyrics-panel := Rectangle {
-                    background: Style.paint(".app-window > .shell-row > .lyrics-panel", "background", 0, transparent);
+                    background: Style.paint(".app-window > .shell-row > .lyrics-panel", "background", 0, root.scope-shell-row, transparent);
                     y: 0;
                     height: 100%;
                     x: shell-row.width;
-                    width: Style.metric(".app-window > .shell-row > .lyrics-panel", "width", 0, 0px);
+                    width: Style.metric(".app-window > .shell-row > .lyrics-panel", "width", 0, root.scope-shell-row, 0px);
 
                     states [
                         docked-open when root.lyrics-shown && LyricsMode.docked: {
@@ -726,6 +753,7 @@ export component AppWindow inherits InspectorWindow {
                     ]
 
                     if lyrics-panel.width > 0px: LyricsPanel {
+                        theme-parent: root.scope-lyrics-panel;
                         width: 100%;
                         height: 100%;
                         docked: LyricsMode.docked;
@@ -736,12 +764,13 @@ export component AppWindow inherits InspectorWindow {
 
                 // @theme .app-window > .shell-row > .dock
                 dock := PlayerDock {
+                    theme-parent: root.scope-shell-row;
                     theme-target: ".app-window > .shell-row > .dock";
                     x: pages-host.x + (pages-host.width - self.width) / 2;
                     y: root.video-mode && Player.video-chrome-hidden
                         ? shell-row.height + 40px
                         : shell-row.height - self.height - root.dock-margin;
-                    opacity: Style.opacity(".app-window > .shell-row > .dock", "opacity", 0, root.video-mode && Player.video-chrome-hidden ? 0.0 : 1.0);
+                    opacity: Style.opacity(".app-window > .shell-row > .dock", "opacity", 0, root.scope-shell-row, root.video-mode && Player.video-chrome-hidden ? 0.0 : 1.0);
                     animate y {
                         duration: Theme.duration-normal;
                         enabled: root.video-mode && !root.live-resize;
@@ -774,6 +803,7 @@ export component AppWindow inherits InspectorWindow {
 
         // @theme .app-window > .search-host
         search-host := SearchHost {
+            theme-parent: root.theme-context;
             theme-target: ".app-window > .search-host";
             search-requested(query) => { root.search-requested(query); }
             search-cleared => { root.search-cleared(); }
@@ -798,6 +828,7 @@ export component AppWindow inherits InspectorWindow {
 
         // @theme .app-window > .library-menu
         library-menu := LibraryMenu {
+            theme-parent: root.theme-context;
             theme-target: ".app-window > .library-menu";
             anchor-x: sidebar.library-anchor-x + sidebar.library-anchor-width + Theme.spacing-xs;
             anchor-y: sidebar.library-anchor-y;
@@ -808,6 +839,7 @@ export component AppWindow inherits InspectorWindow {
 
         // @theme .app-window > .create-menu
         create-menu := CreateMenu {
+            theme-parent: root.theme-context;
             theme-target: ".app-window > .create-menu";
             anchor-x: sidebar.rail-edge-x + Theme.spacing-xs;
             anchor-y: sidebar.create-anchor-y;
@@ -819,20 +851,23 @@ export component AppWindow inherits InspectorWindow {
 
     // @theme .app-window > .equalizer-popup
     equalizer-popup := EqualizerPopup {
+        theme-parent: root.theme-context;
         theme-target: ".app-window > .equalizer-popup";
-        width: Style.metric(".app-window > .equalizer-popup", "width", 0, root.width);
+        width: Style.metric(".app-window > .equalizer-popup", "width", 0, root.theme-context, root.width);
         dock-center-x: dock.absolute-position.x + dock.width / 2;
         dock-top-y: dock.absolute-position.y;
     }
 
     // @theme .app-window > .rail-tooltip
     rail-tooltip := RailTooltip {
+        theme-parent: root.theme-context;
         theme-target: ".app-window > .rail-tooltip";
         anchor-x: sidebar.rail-edge-x + Theme.spacing-xs;
         max-y: parent.height - Theme.spacing-sm;
     }
 
     if !(root.video-mode && Player.video-chrome-hidden): NotificationBar {
+        theme-parent: root.theme-context;
         available-width: dock.width;
         open-audio-output => {
             root.audio-output-from-settings = false;
@@ -844,18 +879,22 @@ export component AppWindow inherits InspectorWindow {
 
     // @theme .app-window > .playlist-editor-dialog
     playlist-editor-dialog := PlaylistEditorDialog {
+        theme-parent: root.theme-context;
         theme-target: ".app-window > .playlist-editor-dialog"; }
 
     // @theme .app-window > .folder-editor-dialog
     folder-editor-dialog := FolderEditorDialog {
+        theme-parent: root.theme-context;
         theme-target: ".app-window > .folder-editor-dialog"; }
 
     // @theme .app-window > .playlist-picker-dialog
     playlist-picker-dialog := PlaylistPickerDialog {
+        theme-parent: root.theme-context;
         theme-target: ".app-window > .playlist-picker-dialog"; }
 
     // @theme .app-window > .folder-picker-dialog
     folder-picker-dialog := FolderPickerDialog {
+        theme-parent: root.theme-context;
         theme-target: ".app-window > .folder-picker-dialog";
         choose(folder-id) => {
             FolderPicker.visible = false;
@@ -869,22 +908,27 @@ export component AppWindow inherits InspectorWindow {
 
     // @theme .app-window > .collaborators-dialog
     collaborators-dialog := CollaboratorsDialogView {
+        theme-parent: root.theme-context;
         theme-target: ".app-window > .collaborators-dialog"; }
 
     // @theme .app-window > .invite-dialog
     invite-dialog := InviteDialogView {
+        theme-parent: root.theme-context;
         theme-target: ".app-window > .invite-dialog"; }
 
     // @theme .app-window > .join-playlist-dialog
     join-playlist-dialog := JoinPlaylistDialogView {
+        theme-parent: root.theme-context;
         theme-target: ".app-window > .join-playlist-dialog"; }
 
     // @theme .app-window > .confirm-dialog-view
     confirm-dialog-view := ConfirmDialogView {
+        theme-parent: root.theme-context;
         theme-target: ".app-window > .confirm-dialog-view"; }
 
     // @theme .app-window > .audio-output-dialog
     audio-output-dialog := AudioOutputDialog {
+        theme-parent: root.theme-context;
         theme-target: ".app-window > .audio-output-dialog";
         dismissed => {
             self.open = false;
@@ -898,6 +942,7 @@ export component AppWindow inherits InspectorWindow {
 
     // @theme .app-window > .about-dialog
     about-dialog := AboutDialog {
+        theme-parent: root.theme-context;
         theme-target: ".app-window > .about-dialog";
         build-version: root.build-version;
         release-build: root.release-build;
@@ -906,12 +951,14 @@ export component AppWindow inherits InspectorWindow {
 
     // @theme .app-window > .artist-bio-dialog
     artist-bio-dialog := ArtistBioDialogView {
+        theme-parent: root.theme-context;
         theme-target: ".app-window > .artist-bio-dialog";
         bio-link(url) => { root.open-bio-link(url); }
     }
 
     // @theme .app-window > .login-overlay
     login-overlay := LoginOverlay {
+        theme-parent: root.theme-context;
         theme-target: ".app-window > .login-overlay";
         login-busy: root.login-busy;
         is-logged-in: root.is-logged-in;

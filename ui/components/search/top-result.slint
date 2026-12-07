@@ -13,9 +13,9 @@ export component TopResult inherits Clickable {
 
     clicked => { root.activated(); }
 
-    height: Style.metric(root.theme-target, "height", root.theme-state, Theme.cover-lg + 2 * Theme.spacing-md);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, Theme.radius-m);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.has-hover ? Theme.hover-bg : transparent);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.cover-lg + 2 * Theme.spacing-md);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.has-hover ? Theme.hover-bg : transparent);
     animate background { duration: Theme.duration-fast; }
 
     accessible-role: button;
@@ -23,45 +23,46 @@ export component TopResult inherits Clickable {
     accessible-action-default => { root.activated(); }
 
     HorizontalLayout {
-        padding: Style.metric(root.theme-target, "padding", root.theme-state, Theme.spacing-md);
-        spacing: Style.metric(root.theme-target, "gap", root.theme-state, Theme.spacing-md);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, CrossAxisAlignment.center);
+        padding: Style.metric(root.theme-target, "padding", root.theme-state, root.theme-parent, Theme.spacing-md);
+        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-md);
+        cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
 
         CoverArt {
+            theme-parent: root.theme-context;
             width: Theme.cover-lg;
             height: Theme.cover-lg;
             kind: root.result.kind;
-            radius: Style.metric(root.theme-target, "border-radius", root.theme-state, Theme.radius-l);
-            icon-size: Style.metric(root.theme-target, "icon-size", root.theme-state, Theme.icon-lg);
+            radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-l);
+            icon-size: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-lg);
             highlighted: root.has-hover;
             cover: root.result.cover;
         }
 
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: Style.metric(root.theme-target, "gap", root.theme-state, Theme.spacing-xs);
-            alignment: Style.justify(root.theme-target, "justify-content", root.theme-state, LayoutAlignment.center);
+            spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
+            alignment: Style.justify(root.theme-target, "justify-content", root.theme-state, root.theme-parent, LayoutAlignment.center);
 
             Text {
                 text: @tr("Top result");
-                font-size: Style.size(root.theme-target, "font-size", root.theme-state, Theme.caption-size);
-                color: Style.ink(root.theme-target, "color", root.theme-state, Theme.text-tertiary);
+                font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);
+                color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary);
                 accessible-role: none;
             }
 
             Text {
                 text: root.result.title;
-                font-size: Style.size(root.theme-target, "font-size", root.theme-state, Theme.section-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, Theme.font-weight-bold);
-                color: Style.ink(root.theme-target, "color", root.theme-state, Theme.text-primary);
+                font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.section-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-bold);
+                color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-primary);
                 overflow: elide;
                 accessible-role: none;
             }
 
             Text {
                 text: root.result.subtitle;
-                font-size: Style.size(root.theme-target, "font-size", root.theme-state, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", root.theme-state, Theme.text-secondary);
+                font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
+                color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-secondary);
                 overflow: elide;
                 accessible-role: none;
             }

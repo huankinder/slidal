@@ -3,20 +3,24 @@ import { Appearance, InspectorPart, InspectPart, ThemeInspector } from "../../in
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { SongSort } from "../../enums/index.slint";
-import { SongColumns, TrackColumn, TrackColumnSlot } from "song-columns.slint";
+import { TrackMetrics, TrackColumn, TrackColumnSlot } from "song-columns.slint";
 import { SongHeaderCell } from "song-header-cell.slint";
 
 // @theme .track-header
 export component SongTableHeader inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
     in property <[TrackColumnSlot]> columns;
+    in property <TrackMetrics> metrics;
     in property <string> theme-target: ".track-header";
-    background: Style.paint(root.theme-target, "background", 0, transparent);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <[InspectorPart]> hidden-parts;
     in property <string> key-label;
-    private property <length> heading-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
-    private property <int> heading-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
-    private property <color> heading-ink: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
-    private property <color> active-ink: Style.ink(root.theme-target, "active-color", 0, Theme.text-primary);
+    private property <length> heading-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
+    private property <int> heading-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+    private property <color> heading-ink: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+    private property <color> active-ink: Style.ink(root.theme-target, "active-color", 0, root.theme-parent, Theme.text-primary);
     in property <bool> sortable: false;
     in property <SongSort> sort-column: SongSort.none;
     in property <bool> sort-ascending: true;
@@ -36,17 +40,18 @@ export component SongTableHeader inherits Rectangle {
         }
     }
 
-    height: SongColumns.header-height;
+    height: root.metrics.header-height;
 
     if ThemeInspector.opened: InspectPart {
+        active-state: root.theme-state;
         width: 100%; height: 100%; selector: ".track-header";
-        detail: Appearance.details(".track-header", 0); hidden-parts: root.hidden-parts;
+        detail: Appearance.details(".track-header", root.theme-state, root.theme-parent); hidden-parts: root.hidden-parts;
     }
 
     HorizontalLayout {
-        padding-left: SongColumns.padding-left;
-        padding-right: SongColumns.padding-right;
-        spacing: SongColumns.spacing;
+        padding-left: root.metrics.padding-left;
+        padding-right: root.metrics.padding-right;
+        spacing: root.metrics.spacing;
 
         for slot in root.columns: Rectangle {
             min-width: max(0px, slot.fixed-width);
@@ -55,6 +60,7 @@ export component SongTableHeader inherits Rectangle {
             horizontal-stretch: slot.stretch;
             // @theme .track-header > .number
             if slot.id == TrackColumn.number: SongHeaderCell {
+                theme-parent: root.theme-context;
                 theme-target: ".track-header > .number";
                 heading-size: root.heading-size; heading-weight: root.heading-weight;
                 heading-ink: root.heading-ink; active-ink: root.active-ink;
@@ -73,6 +79,7 @@ export component SongTableHeader inherits Rectangle {
 
             // @theme .track-header > .title
             if slot.id == TrackColumn.title: SongHeaderCell {
+                theme-parent: root.theme-context;
                 theme-target: ".track-header > .title";
                 heading-size: root.heading-size; heading-weight: root.heading-weight;
                 heading-ink: root.heading-ink; active-ink: root.active-ink;
@@ -87,6 +94,7 @@ export component SongTableHeader inherits Rectangle {
 
             // @theme .track-header > .artists
             if slot.id == TrackColumn.artists: SongHeaderCell {
+                theme-parent: root.theme-context;
                 theme-target: ".track-header > .artists";
                 heading-size: root.heading-size; heading-weight: root.heading-weight;
                 heading-ink: root.heading-ink; active-ink: root.active-ink;
@@ -101,6 +109,7 @@ export component SongTableHeader inherits Rectangle {
 
             // @theme .track-header > .album
             if slot.id == TrackColumn.album: SongHeaderCell {
+                theme-parent: root.theme-context;
                 theme-target: ".track-header > .album";
                 heading-size: root.heading-size; heading-weight: root.heading-weight;
                 heading-ink: root.heading-ink; active-ink: root.active-ink;
@@ -115,6 +124,7 @@ export component SongTableHeader inherits Rectangle {
 
             // @theme .track-header > .date-added
             if slot.id == TrackColumn.date-added: SongHeaderCell {
+                theme-parent: root.theme-context;
                 theme-target: ".track-header > .date-added";
                 heading-size: root.heading-size; heading-weight: root.heading-weight;
                 heading-ink: root.heading-ink; active-ink: root.active-ink;
@@ -129,6 +139,7 @@ export component SongTableHeader inherits Rectangle {
 
             // @theme .track-header > .duration
             if slot.id == TrackColumn.duration: SongHeaderCell {
+                theme-parent: root.theme-context;
                 theme-target: ".track-header > .duration";
                 heading-size: root.heading-size; heading-weight: root.heading-weight;
                 heading-ink: root.heading-ink; active-ink: root.active-ink;
@@ -147,22 +158,22 @@ export component SongTableHeader inherits Rectangle {
             if slot.id == TrackColumn.bpm: Text {
                 width: 100%; height: 100%;
                 text: @tr("BPM");
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
-                color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
-                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
+                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
                 overflow: elide;
             }
 
             if slot.id == TrackColumn.musical-key: Text {
                 width: 100%; height: 100%;
                 text: root.key-label;
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
-                color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
-                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
+                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
                 overflow: elide;
             }
 

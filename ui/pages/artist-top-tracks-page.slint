@@ -20,28 +20,29 @@ export component ArtistTopTracksPage inherits PageSurface {
     private property <bool> loaded: !ArtistTopTracksView.loading && ArtistTopTracksView.error == "";
 
     VerticalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-xl);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-xl);
-        padding-top: Style.metric(root.theme-target, "padding-top", 0, Theme.spacing-xl);
+        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-xl);
+        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-xl);
+        padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-xl);
 
         HorizontalLayout {
-            alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.start);
-            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
+            alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
+            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
             vertical-stretch: 0;
 
             Text {
                 text: @tr("Top tracks for");
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.title-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-bold);
-                color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
             }
 
             LinkText {
+                theme-parent: root.theme-context;
                 text: ArtistTopTracksView.artist-name;
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.title-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-bold);
-                text-color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
+                text-color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
                 clicked => { Navigation.back(); }
             }
         }
@@ -52,6 +53,7 @@ export component ArtistTopTracksPage inherits PageSurface {
         }
 
         if ArtistTopTracksView.loading || ArtistTopTracksView.error != "": LoadState {
+            theme-parent: root.theme-context;
             vertical-stretch: 1;
             loading: ArtistTopTracksView.loading;
             loading-text: @tr("Loading tracks...");
@@ -59,6 +61,7 @@ export component ArtistTopTracksPage inherits PageSurface {
         }
 
         if root.loaded: SongListView {
+            theme-parent: root.theme-context;
             vertical-stretch: 1;
             songs: ArtistTopTracksView.songs;
             current-track-id: Player.current-track.id;

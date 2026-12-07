@@ -24,20 +24,20 @@ export component LibraryTracksPage inherits PageSurface {
     private property <bool> compact: root.width < Theme.compact-width-threshold;
 
     VerticalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-xl);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-xl);
-        padding-top: Style.metric(root.theme-target, "padding-top", 0, Theme.spacing-xl);
+        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-xl);
+        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-xl);
+        padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-xl);
 
         HorizontalLayout {
-            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-md);
+            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
 
             Text {
                 text: @tr("Tracks");
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.title-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-bold);
-                color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
                 overflow: elide;
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
             }
 
             Rectangle {
@@ -45,6 +45,7 @@ export component LibraryTracksPage inherits PageSurface {
             }
 
             SearchBar {
+                theme-parent: root.theme-context;
                 width: 224px;
                 horizontal-stretch: 0;
                 placeholder-text: @tr("Search in tracks...");
@@ -57,9 +58,10 @@ export component LibraryTracksPage inherits PageSurface {
         }
 
         HorizontalLayout {
-            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
+            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
 
             ActionButton {
+                theme-parent: root.theme-context;
                 label: @tr("Play");
                 icon-commands: Icons.play;
                 icon-viewbox: 640;
@@ -69,6 +71,7 @@ export component LibraryTracksPage inherits PageSurface {
             }
 
             ActionButton {
+                theme-parent: root.theme-context;
                 label: @tr("Shuffle");
                 icon-commands: Icons.shuffle;
                 icon-viewbox: 640;
@@ -86,6 +89,7 @@ export component LibraryTracksPage inherits PageSurface {
         }
 
         if LibraryTracksView.loading || LibraryTracksView.error != "": LoadState {
+            theme-parent: root.theme-context;
             height: 96px;
             loading: LibraryTracksView.loading;
             loading-text: @tr("Loading tracks...");
@@ -93,6 +97,7 @@ export component LibraryTracksPage inherits PageSurface {
         }
 
         if root.loaded: SongListView {
+            theme-parent: root.theme-context;
             vertical-stretch: 1;
             songs: LibraryTracksView.songs;
             query: root.filter-text;

@@ -2,17 +2,21 @@ import { Style } from "../../style.slint";
 import { InspectorPart } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { ArtistRef, Song } from "../../models/index.slint";
-import { SongColumns, TrackColumnSlot } from "song-columns.slint";
+import { TrackMetrics, TrackColumnSlot } from "song-columns.slint";
 import { SongRow } from "song-row.slint";
 
 // @theme .song-list-row
 export component SongListRow inherits VerticalLayout {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
     in property <string> theme-target: ".song-list-row";
-    spacing: Style.metric(root.theme-target, "gap", 0, 0px);
-    padding: Style.metric(root.theme-target, "padding", 0, 0px);
-    alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.stretch);
+    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, 0px);
+    padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
+    alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.stretch);
     in property <Song> song;
     in property <[TrackColumnSlot]> columns;
+    in property <TrackMetrics> metrics;
     in property <bool> selected;
     in property <string> row-key;
     in property <[InspectorPart]> hidden-parts;
@@ -33,27 +37,29 @@ export component SongListRow inherits VerticalLayout {
     callback open-album;
     callback remove(string);
 
-    height: SongColumns.row-height
-        + (root.shows-disc-header && root.song.track.disc-start ? SongColumns.disc-header-height : 0px)
+    height: root.metrics.row-height
+        + (root.shows-disc-header && root.song.track.disc-start ? root.metrics.disc-header-height : 0px)
         + root.bottom-inset;
 
     if root.shows-disc-header && root.song.track.disc-start: HorizontalLayout {
-        height: SongColumns.disc-header-height;
-        padding-left: SongColumns.padding-left;
-        alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.start);
+        height: root.metrics.disc-header-height;
+        padding-left: root.metrics.padding-left;
+        alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
 
         Text {
             text: @tr("Disc {0}", root.song.track.disc-number);
-            font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-            font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
-            color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
             accessible-role: none;
         }
     }
 
     SongRow {
+        theme-parent: root.theme-context;
         columns: root.columns;
+        metrics: root.metrics;
         song: root.song;
         selected: root.selected;
         row-key: root.row-key;

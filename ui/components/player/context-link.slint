@@ -6,41 +6,47 @@ import { LinkText } from "../primitives/link-text.slint";
 
 // @theme .context-link
 export component ContextLink inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
     in property <string> theme-target: ".context-link";
-    background: Style.paint(root.theme-target, "background", 0, transparent);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     callback open-card(MediaKind, string);
 
     private property <bool> link-album: Player.queue-context.kind == PlaybackContext.album;
     private property <bool> link-artist: Player.queue-context.kind == PlaybackContext.artist;
     private property <bool> link-playlist: Player.queue-context.kind == PlaybackContext.playlist;
 
-    height: Style.metric(root.theme-target, "height", 0, Theme.control-sm);
-    min-width: Style.metric(root.theme-target, "min-width", 0, 0);
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-sm);
+    min-width: Style.metric(root.theme-target, "min-width", 0, root.theme-parent, 0);
 
     HorizontalLayout {
-        alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.start);
+        alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
 
         if root.link-album : LinkText {
+            theme-parent: root.theme-context;
             text: Player.queue-context.title;
             clicked => { root.open-card(MediaKind.album, Player.queue-context.id); }
         }
 
         if root.link-playlist : LinkText {
+            theme-parent: root.theme-context;
             text: Player.queue-context.title;
             clicked => { root.open-card(MediaKind.playlist, Player.queue-context.id); }
         }
 
         if root.link-artist : LinkText {
+            theme-parent: root.theme-context;
             text: Player.queue-context.title;
             clicked => { root.open-card(MediaKind.artist, Player.queue-context.id); }
         }
 
         if !root.link-album && !root.link-playlist && !root.link-artist : Text {
             text: Player.queue-context.title;
-            font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-            color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
+            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
             overflow: elide;
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
         }
     }
 }

@@ -1,4 +1,4 @@
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { ArtistRef, Song } from "../../models/index.slint";
@@ -7,8 +7,12 @@ import { IconButton } from "../primitives/icon-button.slint";
 import { SongInfo } from "../media/song-info.slint";
 import { TrackContextMenu } from "../song-list/track-context-menu.slint";
 
-// @theme .queue-row
+// @theme .queue-row | states=hover,pressed
 export component QueueRow inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state: (row-touch.has-hover ? ThemeStates.hover : 0) + (row-touch.pressed ? ThemeStates.pressed : 0);
+    private property <int> scope-actions: Style.scope(root.theme-context, ".queue-row > .actions", root.theme-state);
     in property <string> theme-target: ".queue-row";
     in property <Song> song;
     in property <int> row-index: -1;
@@ -23,9 +27,9 @@ export component QueueRow inherits Rectangle {
     callback open-artist(ArtistRef);
     callback open-album(int);
 
-    height: Style.metric(root.theme-target, "height", 0, Theme.control-xl);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, Theme.radius-s);
-    background: Style.paint(root.theme-target, "background", 0, row-touch.has-hover ? Theme.hover-bg : transparent);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, row-touch.has-hover ? Theme.hover-bg : transparent);
     animate background { duration: Theme.duration-fast; }
 
     accessible-role: button;
@@ -49,13 +53,14 @@ export component QueueRow inherits Rectangle {
         }
 
         HorizontalLayout {
-            padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-xs);
-            padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-sm);
-            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
-            cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, CrossAxisAlignment.center);
+            padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-xs);
+            padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
+            spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
+            cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
 
             SongInfo {
-                cover-size: Style.metric(root.theme-target, "cover-size", 0, Theme.cover-md);
+                theme-parent: root.theme-context;
+                cover-size: Style.metric(root.theme-target, "cover-size", root.theme-state, root.theme-parent, Theme.cover-md);
                 cover: root.song.cover;
                 bordered: false;
                 dim: root.dim;
@@ -66,21 +71,22 @@ export component QueueRow inherits Rectangle {
 
             // @theme .queue-row > .actions
             actions := Rectangle {
-                background: Style.paint(".queue-row > .actions", "background", 0, transparent);
+                background: Style.paint(".queue-row > .actions", "background", root.theme-state, root.theme-context, transparent);
                 horizontal-stretch: 0;
                 visible: row-touch.has-hover;
 
                 actions-touch := TouchArea {
                     HorizontalLayout {
-                        spacing: Style.metric(".queue-row > .actions", "gap", 0, Theme.spacing-xs);
+                        spacing: Style.metric(".queue-row > .actions", "gap", root.theme-state, root.theme-context, Theme.spacing-xs);
 
                         IconButton {
+                            theme-parent: root.scope-actions;
                             compact: true;
                             flat: true;
                             icon-commands: Icons.cancel;
                             icon-viewbox: 640;
                             label: root.is-history ? @tr("Remove from history") : @tr("Remove from queue");
-                            idle-color: Style.ink(".queue-row > .actions", "idle-color", 0, Theme.text-tertiary);
+                            idle-color: Style.ink(".queue-row > .actions", "idle-color", root.theme-state, root.theme-context, Theme.text-tertiary);
                             clicked => {
                                 if (root.is-history) {
                                     Player.history-remove(root.row-index);
@@ -91,12 +97,13 @@ export component QueueRow inherits Rectangle {
                         }
 
                         IconButton {
+                            theme-parent: root.scope-actions;
                             compact: true;
                             flat: true;
                             icon-commands: Icons.more-horizontal;
                             icon-viewbox: 640;
                             label: @tr("Track actions");
-                            idle-color: Style.ink(".queue-row > .actions", "idle-color", 0, Theme.text-tertiary);
+                            idle-color: Style.ink(".queue-row > .actions", "idle-color", root.theme-state, root.theme-context, Theme.text-tertiary);
                             clicked => {
                                 root.menu-x = root.width - root.menu-width;
                                 root.menu-y = root.height + Theme.spacing-xs;
@@ -111,6 +118,7 @@ export component QueueRow inherits Rectangle {
 
     // @theme .queue-row > .row-menu
     row-menu := TrackContextMenu {
+        theme-parent: root.theme-context;
         theme-target: ".queue-row > .row-menu";
         anchor-x: root.menu-x;
         anchor-y: root.menu-y;

@@ -1,12 +1,15 @@
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { DialArc } from "dial-arc.slint";
 
-// @theme .eq-knob
+// @theme .eq-knob | states=hover,focus,pressed
 export component EqKnob inherits VerticalLayout {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state: (dial.has-focus || input.has-focus ? ThemeStates.focus : 0) + (dial-touch.has-hover ? ThemeStates.hover : 0) + (dial-touch.pressed ? ThemeStates.pressed : 0);
     in property <string> theme-target: ".eq-knob";
-    padding: Style.metric(root.theme-target, "padding", 0, 0px);
-    alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.stretch);
+    padding: Style.metric(root.theme-target, "padding", root.theme-state, root.theme-parent, 0px);
+    alignment: Style.justify(root.theme-target, "justify-content", root.theme-state, root.theme-parent, LayoutAlignment.stretch);
     in property <string> label;
     in property <color> accent;
     in property <float> value;
@@ -28,14 +31,14 @@ export component EqKnob inherits VerticalLayout {
             : root.minimum + t * (root.maximum - root.minimum));
     }
 
-    width: Style.metric(root.theme-target, "width", 0, Theme.equalizer-knob-width);
-    spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
+    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, Theme.equalizer-knob-width);
+    spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
 
     Text {
         text: root.label;
-        color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
-        font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
-        horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
+        color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-secondary);
+        font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);
+        horizontal-alignment: Style.text-align(root.theme-target, "text-align", root.theme-state, root.theme-parent, TextHorizontalAlignment.center);
     }
 
     Rectangle {
@@ -64,12 +67,14 @@ export component EqKnob inherits VerticalLayout {
             }
 
             DialArc {
+                theme-parent: root.theme-context;
                 start: -135deg;
                 end: 135deg;
                 stroke: Theme.border;
             }
 
             DialArc {
+                theme-parent: root.theme-context;
                 start: root.bipolar ? 0deg : -135deg;
                 end: root.angle;
                 stroke: root.accent;
@@ -123,11 +128,11 @@ export component EqKnob inherits VerticalLayout {
         // @theme .eq-knob > .input
         input := TextInput {
             text: root.value;
-            horizontal-alignment: Style.text-align(".eq-knob > .input", "text-align", 0, TextHorizontalAlignment.center);
-            vertical-alignment: Style.vertical-align(".eq-knob > .input", "vertical-alignment", 0, TextVerticalAlignment.center);
-            font-family: Style.family(".eq-knob > .input", "font-family", 0, Theme.font-mono);
-            font-size: Style.size(".eq-knob > .input", "font-size", 0, Theme.caption-size);
-            color: Style.ink(".eq-knob > .input", "color", 0, Theme.text-primary);
+            horizontal-alignment: Style.text-align(".eq-knob > .input", "text-align", root.theme-state, root.theme-context, TextHorizontalAlignment.center);
+            vertical-alignment: Style.vertical-align(".eq-knob > .input", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
+            font-family: Style.family(".eq-knob > .input", "font-family", root.theme-state, root.theme-context, Theme.font-mono);
+            font-size: Style.size(".eq-knob > .input", "font-size", root.theme-state, root.theme-context, Theme.caption-size);
+            color: Style.ink(".eq-knob > .input", "color", root.theme-state, root.theme-context, Theme.text-primary);
             accessible-label: root.label;
             changed has-focus => { if !self.has-focus { self.text = root.value; } }
             accepted => {

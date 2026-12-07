@@ -9,6 +9,10 @@ import { IconButton } from "../primitives/icon-button.slint";
 
 // @theme .notification-bar
 export component NotificationBar inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
+    private property <int> scope-content: Style.scope(root.theme-context, ".notification-bar > .content", root.theme-state);
     in property <string> theme-target: ".notification-bar";
     in property <length> available-width;
     out property <length> slide-offset;
@@ -21,14 +25,14 @@ export component NotificationBar inherits Rectangle {
         : root.severity == NotificationSeverity.error ? @tr("Error")
         : @tr("Information");
 
-    width: Style.metric(root.theme-target, "width", 0, Math.min(content.preferred-width, root.available-width));
-    height: Style.metric(root.theme-target, "height", 0, Math.max(Theme.control-xl, content.preferred-height));
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, Theme.radius-xl);
-    background: Style.paint(root.theme-target, "background", 0, Theme.panel-bg);
-    border-width: Style.metric(root.theme-target, "border-width", 0, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", 0, Theme.border);
-    drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, Theme.shadow-color);
-    drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, Theme.elevation-md-blur);
+    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Math.min(content.preferred-width, root.available-width));
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Math.max(Theme.control-xl, content.preferred-height));
+    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-xl);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.panel-bg);
+    border-width: Style.metric(root.theme-target, "border-width", 0, root.theme-parent, 1px);
+    border-color: Style.ink(root.theme-target, "border-color", 0, root.theme-parent, Theme.border);
+    drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, root.theme-parent, Theme.shadow-color);
+    drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, Theme.elevation-md-blur);
     drop-shadow-offset-y: Theme.elevation-md-offset-y;
 
     visible: Notifier.visible || root.opacity > 0;
@@ -50,25 +54,25 @@ export component NotificationBar inherits Rectangle {
 
     // @theme .notification-bar > .content
     content := HorizontalLayout {
-        padding: Style.metric(".notification-bar > .content", "padding", 0, 0px);
-        alignment: Style.justify(".notification-bar > .content", "justify-content", 0, LayoutAlignment.stretch);
-        padding-left: Style.metric(".notification-bar > .content", "padding-left", 0, Theme.spacing-md);
-        padding-right: Style.metric(".notification-bar > .content", "padding-right", 0, Theme.spacing-sm);
-        padding-top: Style.metric(".notification-bar > .content", "padding-top", 0, Theme.spacing-sm);
-        padding-bottom: Style.metric(".notification-bar > .content", "padding-bottom", 0, Theme.spacing-sm);
-        spacing: Style.metric(".notification-bar > .content", "gap", 0, Theme.spacing-sm);
-        cross-axis-alignment: Style.align(".notification-bar > .content", "align-items", 0, CrossAxisAlignment.center);
+        padding: Style.metric(".notification-bar > .content", "padding", 0, root.theme-context, 0px);
+        alignment: Style.justify(".notification-bar > .content", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
+        padding-left: Style.metric(".notification-bar > .content", "padding-left", 0, root.theme-context, Theme.spacing-md);
+        padding-right: Style.metric(".notification-bar > .content", "padding-right", 0, root.theme-context, Theme.spacing-sm);
+        padding-top: Style.metric(".notification-bar > .content", "padding-top", 0, root.theme-context, Theme.spacing-sm);
+        padding-bottom: Style.metric(".notification-bar > .content", "padding-bottom", 0, root.theme-context, Theme.spacing-sm);
+        spacing: Style.metric(".notification-bar > .content", "gap", 0, root.theme-context, Theme.spacing-sm);
+        cross-axis-alignment: Style.align(".notification-bar > .content", "align-items", 0, root.theme-context, CrossAxisAlignment.center);
 
         Path {
-            width: Style.metric(".notification-bar > .content", "icon-size", 0, Theme.icon-sm);
-            height: Style.metric(".notification-bar > .content", "icon-size", 0, Theme.icon-sm);
+            width: Style.metric(".notification-bar > .content", "icon-size", 0, root.theme-context, Theme.icon-sm);
+            height: Style.metric(".notification-bar > .content", "icon-size", 0, root.theme-context, Theme.icon-sm);
             viewbox-width: 640;
             viewbox-height: 640;
             commands: root.severity == NotificationSeverity.success ? Icons.check
                 : root.severity == NotificationSeverity.warning ? Icons.warning
                 : root.severity == NotificationSeverity.error ? Icons.cancel
                 : Icons.circle-info;
-            fill: Style.paint(".notification-bar > .content", "icon-fill", 0, root.severity == NotificationSeverity.success ? Theme.success
+            fill: Style.paint(".notification-bar > .content", "icon-fill", 0, root.theme-context, root.severity == NotificationSeverity.success ? Theme.success
                 : root.severity == NotificationSeverity.warning ? Theme.warning
                 : root.severity == NotificationSeverity.error ? Theme.danger-bright
                 : Theme.text-secondary);
@@ -76,8 +80,8 @@ export component NotificationBar inherits Rectangle {
 
         Text {
             text: root.show-audio-actions ? AudioOutputView.playback-error : Notifier.message;
-            font-size: Style.size(".notification-bar > .content", "font-size", 0, Theme.small-size);
-            color: Style.ink(".notification-bar > .content", "color", 0, Theme.text-primary);
+            font-size: Style.size(".notification-bar > .content", "font-size", 0, root.theme-context, Theme.small-size);
+            color: Style.ink(".notification-bar > .content", "color", 0, root.theme-context, Theme.text-primary);
             horizontal-stretch: 1;
             min-width: 0px;
             wrap: word-wrap;
@@ -86,6 +90,7 @@ export component NotificationBar inherits Rectangle {
         }
 
         if root.show-audio-actions && AudioOutputView.bit-perfect : ActionButton {
+            theme-parent: root.scope-content;
             label: @tr("Play with audio processing");
             icon-commands: Icons.play;
             icon-viewbox: 640;
@@ -95,6 +100,7 @@ export component NotificationBar inherits Rectangle {
         }
 
         if root.show-audio-actions : ActionButton {
+            theme-parent: root.scope-content;
             label: @tr("Audio output");
             icon-commands: Icons.volume;
             icon-viewbox: 640;
@@ -103,6 +109,7 @@ export component NotificationBar inherits Rectangle {
         }
 
         IconButton {
+            theme-parent: root.scope-content;
             icon-commands: Icons.cancel;
             icon-viewbox: 640;
             label: @tr("Dismiss notification");

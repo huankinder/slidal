@@ -145,13 +145,36 @@ class Parser
     size_t cursor_ = 0;
 };
 
-bool matches(const Declaration &d, Target target, unsigned states, float width)
+std::map<Target, int> ancestry(Target target)
 {
-    return d.target == target && (states & d.states) == d.states && width <= d.max_width;
+    std::map<Target, int> order;
+    int depth = 0;
+    for (auto part = find_target(target); part; part = part->base.empty() ? nullptr : find_target(part->base))
+        order.emplace(part->selector, depth--);
+    return order;
 }
-auto priority(const Declaration &d)
+
+template <typename Lookup>
+Value substitute(const Declaration &declaration, Lookup lookup)
 {
-    return std::pair{d.layer, std::popcount(d.states)};
+    Value value{declaration.value, &declaration, {}};
+    while (value.text.starts_with("var(") && value.text.ends_with(')')) {
+        auto args = std::string_view(value.text).substr(4, value.text.size() - 5);
+        auto comma = args.find(',');
+        auto name = trim(args.substr(0, comma));
+        if (!name.starts_with("--") || name.size() == 2)
+            throw std::runtime_error(declaration.location() + " invalid variable name " + name);
+        if (const Value *variable = lookup(name)) {
+            value.variables.push_back(variable->source);
+            value.variables.insert(value.variables.end(), variable->variables.begin(), variable->variables.end());
+            value.text = variable->text;
+            break;
+        }
+        if (comma == args.npos)
+            throw std::runtime_error(declaration.location() + " undefined variable " + name);
+        value.text = trim(args.substr(comma + 1));
+    }
+    return value;
 }
 } // namespace
 
@@ -172,41 +195,61 @@ std::vector<float> Stylesheet::breakpoints() const
     widths.insert(std::numeric_limits<float>::infinity());
     return {widths.begin(), widths.end()};
 }
-std::string Stylesheet::expand(const Declaration &d, unsigned states, float width) const
+unsigned Stylesheet::relevant_states(Target target) const
 {
-    std::set<std::string> seen;
-    auto text = d.value;
-    while (text.starts_with("var(") && text.ends_with(')')) {
-        auto args = std::string_view(text).substr(4, text.size() - 5);
-        auto comma = args.find(',');
-        auto name = trim(args.substr(0, comma));
-        if (!seen.insert(name).second)
-            throw std::runtime_error(d.location() + " variable cycle at " + name);
-        const Declaration *winner = nullptr;
-        for (const auto &r : rules_)
-            if (matches(r, root_selector, states, width) && r.property == name && (!winner || priority(*winner) <= priority(r)))
-                winner = &r;
-        if (winner)
-            text = winner->value;
-        else if (comma != args.npos)
-            text = trim(args.substr(comma + 1));
-        else
-            throw std::runtime_error(d.location() + " undefined variable " + name);
-    }
-    return text;
+    const auto parts = ancestry(target);
+    unsigned mask = 0;
+    for (const auto &d : rules_)
+        if (parts.contains(d.target))
+            mask |= d.states;
+    return mask;
 }
-Properties Stylesheet::resolve(Target target, unsigned states, float width) const
+
+Properties Stylesheet::variables(Target target, unsigned states, float width, const Properties &inherited) const
+{
+    const auto parts = ancestry(target);
+    auto rank = [&](const Declaration &d) { return std::tuple{d.layer, parts.at(d.target), std::popcount(d.states)}; };
+    std::map<std::string, const Declaration *> local;
+    for (const auto &d : rules_) {
+        if (d.kind != Property::Variable || !parts.contains(d.target) || (d.states & states) != d.states || width > d.max_width)
+            continue;
+        auto &winner = local[d.property];
+        if (!winner || rank(*winner) <= rank(d))
+            winner = &d;
+    }
+    auto result = inherited;
+    for (const auto &[name, _] : local)
+        result.erase(name);
+    std::set<std::string> resolving;
+    std::function<const Value *(const std::string &)> lookup = [&](const std::string &name) -> const Value * {
+        if (const auto it = result.find(name); it != result.end())
+            return &it->second;
+        const auto it = local.find(name);
+        if (it == local.end())
+            return nullptr;
+        if (!resolving.insert(name).second)
+            throw std::runtime_error(it->second->location() + " variable cycle at " + name);
+        auto value = substitute(*it->second, lookup);
+        resolving.erase(name);
+        return &result.emplace(name, std::move(value)).first->second;
+    };
+    for (const auto &[name, _] : local)
+        lookup(name);
+    for (const auto &d : rules_)
+        if (d.kind == Property::Variable && parts.contains(d.target) && (d.states & states) == d.states &&
+            width <= d.max_width && local.at(d.property) != &d)
+            substitute(d, lookup);
+    return result;
+}
+
+Properties Stylesheet::resolve_in(Target target, unsigned states, float width, const Properties &variables,
+                                  const std::function<void(const Value &)> &validate) const
 {
     Properties result;
-    std::map<Target, int> proximity;
-    int depth = 0;
-    for (auto part = find_target(target); part; part = part->base.empty() ? nullptr : find_target(part->base))
-        proximity.emplace(part->selector, depth--);
-    auto rank = [&](const Declaration &d) {
-        return std::tuple{d.layer, proximity.at(d.target), std::popcount(d.states)};
-    };
+    const auto proximity = ancestry(target);
+    auto rank = [&](const Declaration &d) { return std::tuple{d.layer, proximity.at(d.target), std::popcount(d.states)}; };
     for (const auto &r : rules_) {
-        if (!proximity.contains(r.target) || (states & r.states) != r.states || width > r.max_width)
+        if (r.kind == Property::Variable || !proximity.contains(r.target) || (states & r.states) != r.states || width > r.max_width)
             continue;
         if (r.target != target) {
             const auto *prop = find_target(r.target)->property(r.property);
@@ -214,10 +257,22 @@ Properties Stylesheet::resolve(Target target, unsigned states, float width) cons
             if (!prop->contextual || !local || local->kind != prop->kind)
                 continue;
         }
-        auto &v = result[r.property];
-        if (!v.source || rank(*v.source) <= rank(r))
-            v = {expand(r, states, width), &r};
+        auto value = substitute(r, [&](const std::string &name) -> const Value * {
+            const auto it = variables.find(name);
+            return it == variables.end() ? nullptr : &it->second;
+        });
+        if (validate)
+            validate(value);
+        auto &winner = result[r.property];
+        if (!winner.source || rank(*winner.source) <= rank(r))
+            winner = std::move(value);
     }
     return result;
+}
+
+Properties Stylesheet::resolve(Target target, unsigned states, float width) const
+{
+    const auto global = variables(root_selector, 0, width, {});
+    return resolve_in(target, states, width, variables(target, states, width, global));
 }
 } // namespace slidal::theme

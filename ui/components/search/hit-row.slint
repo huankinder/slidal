@@ -1,11 +1,14 @@
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MediaKind } from "../../enums/index.slint";
 import { MediaInfo } from "../media/media-info.slint";
 
-// @theme .hit-row
+// @theme .hit-row | states=hover,pressed
 export component HitRow inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state: (touch.has-hover ? ThemeStates.hover : 0) + (touch.pressed ? ThemeStates.pressed : 0);
     in property <string> theme-target: ".hit-row";
     in property <string> title;
     in property <string> subtitle;
@@ -17,9 +20,9 @@ export component HitRow inherits Rectangle {
     callback activated;
     callback delete-activated;
 
-    height: Style.metric(root.theme-target, "height", 0, Theme.control-lg);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, Theme.radius-s);
-    background: Style.paint(root.theme-target, "background", 0, root.is-active
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-lg);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.is-active
         ? Theme.selected-bg
         : touch.has-hover ? Theme.hover-bg : transparent);
 
@@ -32,13 +35,14 @@ export component HitRow inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-sm);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, CrossAxisAlignment.center);
+        padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
 
         MediaInfo {
-            cover-size: Style.metric(root.theme-target, "cover-size", 0, Theme.cover-sm);
+            theme-parent: root.theme-context;
+            cover-size: Style.metric(root.theme-target, "cover-size", root.theme-state, root.theme-parent, Theme.cover-sm);
             cover: root.cover;
             kind: root.kind;
             title: root.title;
@@ -60,14 +64,14 @@ export component HitRow inherits Rectangle {
             }
 
             Path {
-                width: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-sm);
-                height: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-sm);
+                width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+                height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
                 viewbox-width: 640;
                 viewbox-height: 640;
                 commands: Icons.cancel;
-                fill: Style.paint(root.theme-target, "icon-fill", 0, delete-touch.has-hover ? Theme.text-primary : Theme.text-tertiary);
+                fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, delete-touch.has-hover ? Theme.text-primary : Theme.text-tertiary);
                 accessible-role: none;
             }
         }

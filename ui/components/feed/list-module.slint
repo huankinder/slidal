@@ -6,8 +6,12 @@ import { ModuleRow } from "module-row.slint";
 
 // @theme .list-module
 export component ListModule inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
+    private property <int> scope-module-layout: Style.scope(root.theme-context, ".list-module > .module-layout", root.theme-state);
     in property <string> theme-target: ".list-module";
-    background: Style.paint(root.theme-target, "background", 0, transparent);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <string> title;
     in property <[HomeRowRef]> entries: [];
     in property <int> current-track-id: 0;
@@ -17,20 +21,20 @@ export component ListModule inherits Rectangle {
     callback open-album(int);
 
     width: 100%;
-    height: Style.metric(root.theme-target, "height", 0, module-layout.preferred-height);
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, module-layout.preferred-height);
 
     // @theme .list-module > .module-layout
     module-layout := VerticalLayout {
-        padding: Style.metric(".list-module > .module-layout", "padding", 0, 0px);
+        padding: Style.metric(".list-module > .module-layout", "padding", 0, root.theme-context, 0px);
         width: 100%;
-        spacing: Style.metric(".list-module > .module-layout", "gap", 0, Theme.spacing-sm);
-        alignment: Style.justify(".list-module > .module-layout", "justify-content", 0, LayoutAlignment.start);
+        spacing: Style.metric(".list-module > .module-layout", "gap", 0, root.theme-context, Theme.spacing-sm);
+        alignment: Style.justify(".list-module > .module-layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
 
         if root.title != "": Text {
             text: root.title;
-            font-size: Style.size(".list-module > .module-layout", "font-size", 0, Theme.section-size);
-            font-weight: Style.weight(".list-module > .module-layout", "font-weight", 0, Theme.font-weight-semibold);
-            color: Style.ink(".list-module > .module-layout", "color", 0, Theme.text-primary);
+            font-size: Style.size(".list-module > .module-layout", "font-size", 0, root.theme-context, Theme.section-size);
+            font-weight: Style.weight(".list-module > .module-layout", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
+            color: Style.ink(".list-module > .module-layout", "color", 0, root.theme-context, Theme.text-primary);
             overflow: elide;
             accessible-role: none;
         }
@@ -40,6 +44,7 @@ export component ListModule inherits Rectangle {
         }
 
         for entry[i] in root.entries: ModuleRow {
+            theme-parent: root.scope-module-layout;
             item: entry;
             is-current: entry.kind == MediaKind.track && root.current-track-id == entry.song.track.id;
             activated => { root.activated(i); }

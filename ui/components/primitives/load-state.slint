@@ -3,6 +3,9 @@ import { Theme } from "../../theme.slint";
 
 // @theme .load-state
 export component LoadState inherits Text {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
     in property <string> theme-target: ".load-state";
     in property <bool> loading: false;
     in property <string> error: "";
@@ -10,10 +13,10 @@ export component LoadState inherits Text {
     in property <string> empty-text: "";
 
     text: root.loading ? root.loading-text : (root.error != "" ? root.error : root.empty-text);
-    color: Style.ink(root.theme-target, "color", 0, root.error != "" ? Theme.danger : Theme.text-tertiary);
-    font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-    horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
-    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
+    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, root.error != "" ? Theme.danger : Theme.text-tertiary);
+    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+    horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
+    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
     wrap: word-wrap;
     accessible-role: none;
 }

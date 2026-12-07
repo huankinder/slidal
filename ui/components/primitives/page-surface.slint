@@ -5,8 +5,11 @@ import { Theme } from "../../theme.slint";
 
 // @theme .page-surface
 export component PageSurface inherits Rectangle {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
     in property <string> theme-target: ".page-surface";
-    background: Style.paint(root.theme-target, "background", 0, transparent);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <NavPage> page;
 
     private property <bool> active: Navigation.page == root.page;

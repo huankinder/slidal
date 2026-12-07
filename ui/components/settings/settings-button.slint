@@ -10,6 +10,7 @@ export component SettingsButton inherits SettingsControlRow {
     callback chosen();
 
     ActionButton {
+        theme-parent: root.theme-context;
         label: root.button-label;
         is-disabled: root.is-disabled;
         accessible-label: root.button-label + " " + root.title + ". " + root.description;

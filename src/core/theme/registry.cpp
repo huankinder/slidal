@@ -10,6 +10,25 @@ std::span<const TargetSpec> registry()
 {
     return generated::entries;
 }
+std::span<const StateSpec> state_registry()
+{
+    return generated::states;
+}
+unsigned state_bit(std::string_view name)
+{
+    for (const auto &state : state_registry())
+        if (state.name == name)
+            return state.bit;
+    return 0;
+}
+std::string state_names(unsigned bits)
+{
+    std::string names;
+    for (const auto &state : state_registry())
+        if (bits & state.bit)
+            names += ":" + std::string(state.name);
+    return names;
+}
 
 const TargetSpec *find_target(std::string_view canonical)
 {
@@ -22,7 +41,9 @@ const TargetSpec *find_target(std::string_view canonical)
 const PropertySpec *TargetSpec::property(std::string_view name) const
 {
     for (const auto &spec : properties)
-        if (spec.name == name || (spec.kind == Property::Variable && name.starts_with("--") && name.size() > 2))
+        if (spec.kind == Property::Variable ? (name.starts_with("--") && name.size() > 2 &&
+                                               name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-", 2) == name.npos)
+                                            : spec.name == name)
             return &spec;
     return nullptr;
 }
@@ -54,12 +75,8 @@ Selector parse_selector(std::string_view text)
                     throw invalid("expected states on the owning role before ");
                 text.remove_prefix(1);
                 auto state = text.substr(0, text.find_first_not_of("abcdefghijklmnopqrstuvwxyz-"));
-                unsigned flag;
-                if (state == "hover")
-                    flag = hovered;
-                else if (state == "selected")
-                    flag = selected;
-                else
+                const auto flag = state_bit(state);
+                if (!flag)
                     throw invalid("unknown state ");
                 if (states & flag)
                     throw invalid("duplicate state ");

@@ -24,27 +24,29 @@ export component AboutDialog inherits DialogShell {
     }
 
     DialogBody {
+        theme-parent: root.theme-context;
         VerticalLayout {
-            padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-lg);
-            padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-lg);
-            padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, Theme.spacing-lg);
-            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
+            padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-lg);
+            padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-lg);
+            padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-lg);
+            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
 
             Text {
                 text: @tr("Copyright (C) 2026 Slidal contributors");
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
-                color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
                 wrap: word-wrap;
             }
 
             Text {
                 text: @tr("You may redistribute Slidal under the GNU General Public License, version 3 or later. Slidal comes with no warranty.");
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
                 wrap: word-wrap;
             }
 
             SettingsAction {
+                theme-parent: root.theme-context;
                 title: @tr("Source code");
                 description: @tr("GitHub repository");
                 icon: Icons.explore;
@@ -53,6 +55,7 @@ export component AboutDialog inherits DialogShell {
             }
 
             SettingsAction {
+                theme-parent: root.theme-context;
                 title: @tr("Slidal license");
                 description: @tr("GNU GPL v3 or later");
                 icon: Icons.lyrics;
@@ -61,6 +64,7 @@ export component AboutDialog inherits DialogShell {
             }
 
             SettingsAction {
+                theme-parent: root.theme-context;
                 title: @tr("Third-party licenses and acknowledgements");
                 description: @tr("Credits and licenses on GitHub");
                 icon: Icons.lyrics;
@@ -70,8 +74,8 @@ export component AboutDialog inherits DialogShell {
 
             if root.link-error != "" : Text {
                 text: root.link-error;
-                font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", 0, Theme.danger);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.danger);
                 wrap: word-wrap;
             }
         }

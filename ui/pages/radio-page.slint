@@ -24,6 +24,11 @@ import { DetailHeader } from "../components/media/detail-header.slint";
 
 // @theme .radio-page
 export component RadioPage inherits PageSurface {
+    private property <int> scope-page: Style.scope(root.theme-context, ".radio-page > .page", root.theme-state);
+    private property <int> scope-controls: Style.scope(root.scope-page, ".radio-page > .page > .controls", root.theme-state);
+    private property <int> scope-more-menu-wrap: Style.scope(root.scope-controls, ".radio-page > .page > .controls > .more-menu-wrap", root.theme-state);
+    private property <int> scope-more-popup: Style.scope(root.scope-more-menu-wrap, ".radio-page > .page > .controls > .more-menu-wrap > .more-popup", root.theme-state);
+    private property <int> scope-more-menu-layout: Style.scope(root.scope-more-popup, ".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", root.theme-state);
     theme-target: ".radio-page";
     callback retry;
 
@@ -33,18 +38,19 @@ export component RadioPage inherits PageSurface {
 
     // @theme .radio-page > .page
     page := VerticalLayout {
-        spacing: Style.metric(".radio-page > .page", "gap", 0, 0px);
-        padding: Style.metric(".radio-page > .page", "padding", 0, 0px);
-        alignment: Style.justify(".radio-page > .page", "justify-content", 0, LayoutAlignment.stretch);
+        spacing: Style.metric(".radio-page > .page", "gap", 0, root.theme-context, 0px);
+        padding: Style.metric(".radio-page > .page", "padding", 0, root.theme-context, 0px);
+        alignment: Style.justify(".radio-page > .page", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
         x: 0;
         y: 0;
         width: 100%;
         height: 100%;
-        padding-left: Style.metric(".radio-page > .page", "padding-left", 0, Theme.spacing-xl);
-        padding-right: Style.metric(".radio-page > .page", "padding-right", 0, Theme.spacing-xl);
-        padding-top: Style.metric(".radio-page > .page", "padding-top", 0, Theme.spacing-xl);
+        padding-left: Style.metric(".radio-page > .page", "padding-left", 0, root.theme-context, Theme.spacing-xl);
+        padding-right: Style.metric(".radio-page > .page", "padding-right", 0, root.theme-context, Theme.spacing-xl);
+        padding-top: Style.metric(".radio-page > .page", "padding-top", 0, root.theme-context, Theme.spacing-xl);
 
         DetailHeader {
+            theme-parent: root.scope-page;
             cover: RadioView.cover;
             icon: Icons.mixes-radio;
             icon-viewbox: 640;
@@ -52,39 +58,39 @@ export component RadioPage inherits PageSurface {
 
             if RadioView.subtitle != "": Text {
                 text: RadioView.subtitle;
-                font-size: Style.size(".radio-page > .page", "font-size", 0, Theme.small-size);
-                color: Style.ink(".radio-page > .page", "color", 0, Theme.text-secondary);
+                font-size: Style.size(".radio-page > .page", "font-size", 0, root.theme-context, Theme.small-size);
+                color: Style.ink(".radio-page > .page", "color", 0, root.theme-context, Theme.text-secondary);
                 wrap: word-wrap;
                 max-lines: 4;
                 overflow: elide;
             }
 
             HorizontalLayout {
-                alignment: Style.justify(".radio-page > .page", "justify-content", 0, LayoutAlignment.start);
-                spacing: Style.metric(".radio-page > .page", "gap", 0, Theme.spacing-xs);
+                alignment: Style.justify(".radio-page > .page", "justify-content", 0, root.theme-context, LayoutAlignment.start);
+                spacing: Style.metric(".radio-page > .page", "gap", 0, root.theme-context, Theme.spacing-xs);
 
                 if RadioView.songs.length > 0: Text {
                     text: root.track-count-text;
-                    font-size: Style.size(".radio-page > .page", "font-size", 0, Theme.small-size);
-                    color: Style.ink(".radio-page > .page", "color", 0, Theme.text-secondary);
-                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment", 0, TextVerticalAlignment.center);
+                    font-size: Style.size(".radio-page > .page", "font-size", 0, root.theme-context, Theme.small-size);
+                    color: Style.ink(".radio-page > .page", "color", 0, root.theme-context, Theme.text-secondary);
+                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
 
                 if RadioView.songs.length > 0 && RadioView.duration-seconds > 0: Text {
                     text: "·";
-                    font-size: Style.size(".radio-page > .page", "font-size", 0, Theme.small-size);
-                    color: Style.ink(".radio-page > .page", "color", 0, Theme.text-tertiary);
-                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment", 0, TextVerticalAlignment.center);
+                    font-size: Style.size(".radio-page > .page", "font-size", 0, root.theme-context, Theme.small-size);
+                    color: Style.ink(".radio-page > .page", "color", 0, root.theme-context, Theme.text-tertiary);
+                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
 
                 if RadioView.duration-seconds > 0: Text {
                     text: Format.total-duration(RadioView.duration-seconds);
-                    font-family: Style.family(".radio-page > .page", "font-family", 0, Theme.font-mono);
-                    font-size: Style.size(".radio-page > .page", "font-size", 0, Theme.small-size);
-                    color: Style.ink(".radio-page > .page", "color", 0, Theme.text-secondary);
-                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment", 0, TextVerticalAlignment.center);
+                    font-family: Style.family(".radio-page > .page", "font-family", 0, root.theme-context, Theme.font-mono);
+                    font-size: Style.size(".radio-page > .page", "font-size", 0, root.theme-context, Theme.small-size);
+                    color: Style.ink(".radio-page > .page", "color", 0, root.theme-context, Theme.text-secondary);
+                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
                     accessible-role: none;
                 }
             }
@@ -96,11 +102,12 @@ export component RadioPage inherits PageSurface {
 
         // @theme .radio-page > .page > .controls
         controls := HorizontalLayout {
-            padding: Style.metric(".radio-page > .page > .controls", "padding", 0, 0px);
-            alignment: Style.justify(".radio-page > .page > .controls", "justify-content", 0, LayoutAlignment.stretch);
-            spacing: Style.metric(".radio-page > .page > .controls", "gap", 0, Theme.spacing-xs);
+            padding: Style.metric(".radio-page > .page > .controls", "padding", 0, root.scope-page, 0px);
+            alignment: Style.justify(".radio-page > .page > .controls", "justify-content", 0, root.scope-page, LayoutAlignment.stretch);
+            spacing: Style.metric(".radio-page > .page > .controls", "gap", 0, root.scope-page, Theme.spacing-xs);
 
             ActionButton {
+                theme-parent: root.scope-controls;
                 label: @tr("Play");
                 icon-commands: Icons.play;
                 icon-viewbox: 640;
@@ -113,6 +120,7 @@ export component RadioPage inherits PageSurface {
             }
 
             ActionButton {
+                theme-parent: root.scope-controls;
                 label: @tr("Shuffle");
                 icon-commands: Icons.shuffle;
                 icon-viewbox: 640;
@@ -128,6 +136,7 @@ export component RadioPage inherits PageSurface {
             }
 
             if RadioView.mix-id != "": ActionButton {
+                theme-parent: root.scope-controls;
                 icon-only: true;
                 icon-commands: RadioView.is-favorite ? Icons.heart-filled : Icons.heart-outline;
                 icon-viewbox: 640;
@@ -139,18 +148,20 @@ export component RadioPage inherits PageSurface {
             }
 
             if RadioView.mix-id != "": CopyLinkButton {
+                theme-parent: root.scope-controls;
                 copy-label: @tr("Copy mix link");
                 share-url: "https://tidal.com/mix/" + RadioView.mix-id;
             }
 
             // @theme .radio-page > .page > .controls > .more-menu-wrap
             if RadioView.mix-id != "" && RadioView.songs.length > 0: more-menu-wrap := Rectangle {
-                background: Style.paint(".radio-page > .page > .controls > .more-menu-wrap", "background", 0, transparent);
-                width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap", "width", 0, Theme.control-md);
-                height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap", "height", 0, Theme.control-md);
+                background: Style.paint(".radio-page > .page > .controls > .more-menu-wrap", "background", 0, root.scope-controls, transparent);
+                width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap", "width", 0, root.scope-controls, Theme.control-md);
+                height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap", "height", 0, root.scope-controls, Theme.control-md);
 
                 // @theme .radio-page > .page > .controls > .more-menu-wrap > .more-menu
                 more-menu := ActionButton {
+                    theme-parent: root.scope-more-menu-wrap;
                     theme-target: ".radio-page > .page > .controls > .more-menu-wrap > .more-menu";
                     icon-only: true;
                     icon-commands: Icons.more-horizontal;
@@ -166,20 +177,22 @@ export component RadioPage inherits PageSurface {
                     close-policy: PopupClosePolicy.close-on-click-outside;
                     x: more-menu-wrap.width - self.width;
                     y: more-menu-wrap.height + Theme.spacing-xs;
-                    width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "width", 0, Theme.menu-width);
-                    height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "height", 0, more-menu-layout.preferred-height);
+                    width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "width", 0, root.scope-more-menu-wrap, Theme.menu-width);
+                    height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "height", 0, root.scope-more-menu-wrap, more-menu-layout.preferred-height);
 
                     PopupPanel {
+                        theme-parent: root.scope-more-popup;
                         width: 100%;
                         height: 100%;
 
                         // @theme .radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout
                         more-menu-layout := VerticalLayout {
-                            alignment: Style.justify(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "justify-content", 0, LayoutAlignment.stretch);
-                            padding: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "padding", 0, Theme.spacing-sm);
-                            spacing: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "gap", 0, Theme.spacing-xs);
+                            alignment: Style.justify(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "justify-content", 0, root.scope-more-popup, LayoutAlignment.stretch);
+                            padding: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "padding", 0, root.scope-more-popup, Theme.spacing-sm);
+                            spacing: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "gap", 0, root.scope-more-popup, Theme.spacing-xs);
 
                             MenuItem {
+                                theme-parent: root.scope-more-menu-layout;
                                 text: @tr("Add to playlist...");
                                 icon-commands: Icons.plus;
                                 icon-viewbox: 640;
@@ -200,19 +213,21 @@ export component RadioPage inherits PageSurface {
 
         if RadioView.loading || RadioView.error != "": VerticalLayout {
             vertical-stretch: 1;
-            alignment: Style.justify(".radio-page > .page", "justify-content", 0, LayoutAlignment.center);
-            spacing: Style.metric(".radio-page > .page", "gap", 0, Theme.spacing-md);
+            alignment: Style.justify(".radio-page > .page", "justify-content", 0, root.theme-context, LayoutAlignment.center);
+            spacing: Style.metric(".radio-page > .page", "gap", 0, root.theme-context, Theme.spacing-md);
 
             LoadState {
+                theme-parent: root.scope-page;
                 loading: RadioView.loading;
                 loading-text: @tr("Loading radio...");
                 error: RadioView.error;
             }
 
             if !RadioView.loading && RadioView.error != "": HorizontalLayout {
-                alignment: Style.justify(".radio-page > .page", "justify-content", 0, LayoutAlignment.center);
+                alignment: Style.justify(".radio-page > .page", "justify-content", 0, root.theme-context, LayoutAlignment.center);
 
                 ActionButton {
+                    theme-parent: root.scope-page;
                     label: @tr("Try again");
                     icon-commands: Icons.repeat;
                     icon-viewbox: 640;
@@ -222,6 +237,7 @@ export component RadioPage inherits PageSurface {
         }
 
         if !RadioView.loading && RadioView.error == "": SongListView {
+            theme-parent: root.scope-page;
             vertical-stretch: 1;
             songs: RadioView.songs;
             compact: root.compact-mode;

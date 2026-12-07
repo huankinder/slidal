@@ -21,23 +21,26 @@ export component ConfirmDialogView inherits DialogShell {
 
     VerticalLayout {
         DialogBody {
+            theme-parent: root.theme-context;
             VerticalLayout {
-                padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-lg);
-                padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-lg);
-                padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, Theme.spacing-md);
+                padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-lg);
+                padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-lg);
+                padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-md);
 
                 Text {
                     text: ConfirmDialog.message;
-                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
-                    color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
                     wrap: word-wrap;
                 }
             }
         }
 
         DialogFooter {
+            theme-parent: root.theme-context;
             // @theme .confirm-dialog-view > .cancel
             cancel := ActionButton {
+                theme-parent: root.theme-context;
                 theme-target: ".confirm-dialog-view > .cancel";
 
                 label: @tr("Cancel");
@@ -46,6 +49,7 @@ export component ConfirmDialogView inherits DialogShell {
             }
 
             if ConfirmDialog.skip-label != "" : ActionButton {
+                theme-parent: root.theme-context;
                 label: ConfirmDialog.skip-label;
                 clicked => {
                     ConfirmDialog.skip-confirmed();
@@ -54,6 +58,7 @@ export component ConfirmDialogView inherits DialogShell {
             }
 
             ActionButton {
+                theme-parent: root.theme-context;
                 label: ConfirmDialog.confirm-label;
                 danger: ConfirmDialog.destructive;
                 clicked => {

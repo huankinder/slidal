@@ -1,72 +1,86 @@
 // Typed stylesheet values. The last argument of each accessor is the native Slint fallback.
 export struct StyleValue { present: bool, number: float, ink: color, paint: brush, text: string, bitmap: image, origin: string }
 
+// Shared by the native parser, inspector and Slint signal producers.
+export global ThemeStates {
+    out property <int> selected: 1;
+    out property <int> hover: 2;
+    out property <int> current: 4;
+    out property <int> focus: 8;
+    out property <int> pressed: 16;
+    out property <int> disabled: 32;
+}
+
 export global Style {
     in property <bool> active;
     in-out property <int> revision;
     in-out property <length> window-width;
     private property <StyleValue> empty;
-    pure callback value(string, string, int, length, int) -> StyleValue;
-    pure function lookup(role: string, key: string, state: int) -> StyleValue {
-        return root.active ? root.value(role, key, state, root.window-width, root.revision) : root.empty;
+    pure callback value(string, string, int, int, length, int) -> StyleValue;
+    pure callback child-scope(int, string, int, length, int) -> int;
+    public pure function scope(parent: int, role: string, state: int) -> int {
+        return root.active ? root.child-scope(parent, role, state, root.window-width, root.revision) : 0;
     }
-    public pure function source(role: string, key: string) -> string {
-        return root.lookup(role, key, 0).origin;
+    pure function lookup(role: string, key: string, state: int, parent: int) -> StyleValue {
+        return root.active ? root.value(role, key, state, parent, root.window-width, root.revision) : root.empty;
     }
-    public pure function bitmap(role: string, key: string, state: int, fallback: image) -> image {
-        let v = root.lookup(role, key, state);
+    public pure function source(role: string, key: string, parent: int) -> string {
+        return root.lookup(role, key, 0, parent).origin;
+    }
+    public pure function bitmap(role: string, key: string, state: int, parent: int, fallback: image) -> image {
+        let v = root.lookup(role, key, state, parent);
         return v.present ? v.bitmap : fallback;
     }
-    public pure function order(role: string, key: string, state: int, fallback: int) -> int {
-        let v = root.lookup(role, key, state);
+    public pure function order(role: string, key: string, state: int, parent: int, fallback: int) -> int {
+        let v = root.lookup(role, key, state, parent);
         return v.present ? round(v.number) : fallback;
     }
-    public pure function metric(role: string, key: string, state: int, fallback: length) -> length {
-        let v = root.lookup(role, key, state);
+    public pure function metric(role: string, key: string, state: int, parent: int, fallback: length) -> length {
+        let v = root.lookup(role, key, state, parent);
         return v.present ? v.number * 1px : fallback;
     }
-    public pure function size(role: string, key: string, state: int, fallback: length) -> length {
-        let v = root.lookup(role, key, state);
+    public pure function size(role: string, key: string, state: int, parent: int, fallback: length) -> length {
+        let v = root.lookup(role, key, state, parent);
         return v.present ? v.number * 1px : fallback;
     }
-    public pure function ink(role: string, key: string, state: int, fallback: color) -> color {
-        let v = root.lookup(role, key, state);
+    public pure function ink(role: string, key: string, state: int, parent: int, fallback: color) -> color {
+        let v = root.lookup(role, key, state, parent);
         return v.present ? v.ink : fallback;
     }
-    public pure function paint(role: string, key: string, state: int, fallback: brush) -> brush {
-        let v = root.lookup(role, key, state);
+    public pure function paint(role: string, key: string, state: int, parent: int, fallback: brush) -> brush {
+        let v = root.lookup(role, key, state, parent);
         return v.present ? v.paint : fallback;
     }
-    public pure function opacity(role: string, key: string, state: int, fallback: float) -> float {
-        let v = root.lookup(role, key, state);
+    public pure function opacity(role: string, key: string, state: int, parent: int, fallback: float) -> float {
+        let v = root.lookup(role, key, state, parent);
         return v.present ? v.number : fallback;
     }
-    public pure function weight(role: string, key: string, state: int, fallback: int) -> int {
-        let v = root.lookup(role, key, state);
+    public pure function weight(role: string, key: string, state: int, parent: int, fallback: int) -> int {
+        let v = root.lookup(role, key, state, parent);
         return v.present ? round(v.number) : fallback;
     }
-    public pure function stretch(role: string, key: string, state: int, fallback: int) -> int {
-        let v = root.lookup(role, key, state);
+    public pure function stretch(role: string, key: string, state: int, parent: int, fallback: int) -> int {
+        let v = root.lookup(role, key, state, parent);
         return v.present ? round(v.number) : fallback;
     }
-    public pure function family(role: string, key: string, state: int, fallback: string) -> string {
-        let v = root.lookup(role, key, state);
+    public pure function family(role: string, key: string, state: int, parent: int, fallback: string) -> string {
+        let v = root.lookup(role, key, state, parent);
         return v.present ? v.text : fallback;
     }
-    public pure function shown(role: string, key: string, state: int, fallback: bool) -> bool {
-        let v = root.lookup(role, key, state);
+    public pure function shown(role: string, key: string, state: int, parent: int, fallback: bool) -> bool {
+        let v = root.lookup(role, key, state, parent);
         return v.present ? v.number > 0 : fallback;
     }
-    public pure function fit(role: string, key: string, state: int, fallback: ImageFit) -> ImageFit {
-        let v = root.lookup(role, key, state);
+    public pure function fit(role: string, key: string, state: int, parent: int, fallback: ImageFit) -> ImageFit {
+        let v = root.lookup(role, key, state, parent);
         return v.text == "fill" ? ImageFit.fill
             : v.text == "contain" ? ImageFit.contain
             : v.text == "cover" ? ImageFit.cover
             : v.text == "preserve" ? ImageFit.preserve
             : fallback;
     }
-    public pure function justify(role: string, key: string, state: int, fallback: LayoutAlignment) -> LayoutAlignment {
-        let v = root.lookup(role, key, state);
+    public pure function justify(role: string, key: string, state: int, parent: int, fallback: LayoutAlignment) -> LayoutAlignment {
+        let v = root.lookup(role, key, state, parent);
         return v.text == "stretch" ? LayoutAlignment.stretch
             : v.text == "center" ? LayoutAlignment.center
             : v.text == "start" ? LayoutAlignment.start
@@ -76,16 +90,16 @@ export global Style {
             : v.text == "space-evenly" ? LayoutAlignment.space-evenly
             : fallback;
     }
-    public pure function align(role: string, key: string, state: int, fallback: CrossAxisAlignment) -> CrossAxisAlignment {
-        let v = root.lookup(role, key, state);
+    public pure function align(role: string, key: string, state: int, parent: int, fallback: CrossAxisAlignment) -> CrossAxisAlignment {
+        let v = root.lookup(role, key, state, parent);
         return v.text == "stretch" ? CrossAxisAlignment.stretch
             : v.text == "center" ? CrossAxisAlignment.center
             : v.text == "start" ? CrossAxisAlignment.start
             : v.text == "end" ? CrossAxisAlignment.end
             : fallback;
     }
-    public pure function text-align(role: string, key: string, state: int, fallback: TextHorizontalAlignment) -> TextHorizontalAlignment {
-        let v = root.lookup(role, key, state);
+    public pure function text-align(role: string, key: string, state: int, parent: int, fallback: TextHorizontalAlignment) -> TextHorizontalAlignment {
+        let v = root.lookup(role, key, state, parent);
         return v.text == "start" ? TextHorizontalAlignment.start
             : v.text == "end" ? TextHorizontalAlignment.end
             : v.text == "left" ? TextHorizontalAlignment.left
@@ -93,8 +107,8 @@ export global Style {
             : v.text == "right" ? TextHorizontalAlignment.right
             : fallback;
     }
-    public pure function vertical-align(role: string, key: string, state: int, fallback: TextVerticalAlignment) -> TextVerticalAlignment {
-        let v = root.lookup(role, key, state);
+    public pure function vertical-align(role: string, key: string, state: int, parent: int, fallback: TextVerticalAlignment) -> TextVerticalAlignment {
+        let v = root.lookup(role, key, state, parent);
         return v.text == "top" ? TextVerticalAlignment.top
             : v.text == "center" ? TextVerticalAlignment.center
             : v.text == "bottom" ? TextVerticalAlignment.bottom

@@ -8,6 +8,10 @@ import { PopupPanel } from "../primitives/popup-panel.slint";
 
 // @theme .track-context-menu
 export component TrackContextMenu inherits PopupWindow {
+    in property <int> theme-parent;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state;
+    private property <int> scope-menu-layout: Style.scope(root.theme-context, ".track-context-menu > .menu-layout", root.theme-state);
     in property <string> theme-target: ".track-context-menu";
     close-policy: PopupClosePolicy.close-on-click-outside;
     in property <Song> song;
@@ -21,8 +25,8 @@ export component TrackContextMenu inherits PopupWindow {
     callback open-album(int);
     callback remove;
 
-    width: Style.metric(root.theme-target, "width", 0, Theme.menu-width);
-    height: Style.metric(root.theme-target, "height", 0, menu-layout.preferred-height);
+    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.menu-width);
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, menu-layout.preferred-height);
     forward-focus: add-to-playlist-item;
     x: root.anchor-x;
     y: root.open-up
@@ -30,17 +34,19 @@ export component TrackContextMenu inherits PopupWindow {
         : root.anchor-y;
 
     PopupPanel {
+        theme-parent: root.theme-context;
         width: 100%;
         height: 100%;
 
         // @theme .track-context-menu > .menu-layout
         menu-layout := VerticalLayout {
-            alignment: Style.justify(".track-context-menu > .menu-layout", "justify-content", 0, LayoutAlignment.stretch);
-            padding: Style.metric(".track-context-menu > .menu-layout", "padding", 0, Theme.spacing-sm);
-            spacing: Style.metric(".track-context-menu > .menu-layout", "gap", 0, Theme.spacing-xs);
+            alignment: Style.justify(".track-context-menu > .menu-layout", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
+            padding: Style.metric(".track-context-menu > .menu-layout", "padding", 0, root.theme-context, Theme.spacing-sm);
+            spacing: Style.metric(".track-context-menu > .menu-layout", "gap", 0, root.theme-context, Theme.spacing-xs);
 
             // @theme .track-context-menu > .menu-layout > .play-next-item
             play-next-item := MenuItem {
+                theme-parent: root.scope-menu-layout;
                 theme-target: ".track-context-menu > .menu-layout > .play-next-item";
                 text: @tr("Play next");
                 icon-commands: Icons.play;
@@ -52,6 +58,7 @@ export component TrackContextMenu inherits PopupWindow {
             }
 
             MenuItem {
+                theme-parent: root.scope-menu-layout;
                 text: @tr("Add to queue");
                 icon-commands: Icons.queue;
                 icon-viewbox: 640;
@@ -62,6 +69,7 @@ export component TrackContextMenu inherits PopupWindow {
             }
 
             if !root.song.track.is-video: MenuItem {
+                theme-parent: root.scope-menu-layout;
                 text: @tr("Track radio");
                 icon-commands: Icons.mixes-radio;
                 icon-viewbox: 640;
@@ -73,6 +81,7 @@ export component TrackContextMenu inherits PopupWindow {
 
             // @theme .track-context-menu > .menu-layout > .add-to-playlist-item
             add-to-playlist-item := MenuItem {
+                theme-parent: root.scope-menu-layout;
                 theme-target: ".track-context-menu > .menu-layout > .add-to-playlist-item";
                 text: @tr("Add to playlist");
                 icon-commands: Icons.plus;
@@ -84,6 +93,7 @@ export component TrackContextMenu inherits PopupWindow {
             }
 
             MenuItem {
+                theme-parent: root.scope-menu-layout;
                 text: @tr("Copy link");
                 icon-commands: Icons.share;
                 icon-viewbox: 640;
@@ -94,6 +104,7 @@ export component TrackContextMenu inherits PopupWindow {
             }
 
             if !root.song.track.is-video && root.song.track.id > 0: MenuItem {
+                theme-parent: root.scope-menu-layout;
                 text: @tr("View credits");
                 icon-commands: Icons.circle-info;
                 icon-viewbox: 640;
@@ -104,6 +115,7 @@ export component TrackContextMenu inherits PopupWindow {
             }
 
             if root.song.track.artists.length > 0: MenuItem {
+                theme-parent: root.scope-menu-layout;
                 text: @tr("Go to artist");
                 icon-commands: Icons.account;
                 icon-viewbox: 640;
@@ -114,6 +126,7 @@ export component TrackContextMenu inherits PopupWindow {
             }
 
             if root.song.track.album-id > 0: MenuItem {
+                theme-parent: root.scope-menu-layout;
                 text: @tr("Go to album");
                 icon-commands: Icons.albums;
                 icon-viewbox: 640;
@@ -124,6 +137,7 @@ export component TrackContextMenu inherits PopupWindow {
             }
 
             if root.removable: MenuItem {
+                theme-parent: root.scope-menu-layout;
                 text: root.remove-label;
                 danger: true;
                 icon-commands: Icons.cancel;

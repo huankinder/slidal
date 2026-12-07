@@ -17,11 +17,11 @@ export component MenuItem inherits Clickable {
 
     preferred-width: root.fit-content ? content.preferred-width : 0px;
 
-    height: Style.metric(root.theme-target, "height", root.theme-state, Theme.control-md);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, Theme.radius-s);
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.has-focus ? Theme.accent-dim : transparent);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.has-focus || root.has-hover ? Theme.hover-bg : transparent);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-md);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
+    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
+    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.has-focus ? Theme.accent-dim : transparent);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.has-focus || root.has-hover ? Theme.hover-bg : transparent);
     animate background { duration: Theme.duration-fast; }
 
     accessible-role: button;
@@ -30,49 +30,50 @@ export component MenuItem inherits Clickable {
 
     // @theme .menu-item > .content
     content := HorizontalLayout {
-        padding: Style.metric(".menu-item > .content", "padding", root.theme-state, 0px);
-        alignment: Style.justify(".menu-item > .content", "justify-content", root.theme-state, LayoutAlignment.stretch);
-        padding-left: Style.metric(".menu-item > .content", "padding-left", root.theme-state, Theme.spacing-sm);
-        padding-right: Style.metric(".menu-item > .content", "padding-right", root.theme-state, Theme.spacing-sm);
-        spacing: Style.metric(".menu-item > .content", "gap", root.theme-state, Theme.spacing-md);
+        padding: Style.metric(".menu-item > .content", "padding", root.theme-state, root.theme-context, 0px);
+        alignment: Style.justify(".menu-item > .content", "justify-content", root.theme-state, root.theme-context, LayoutAlignment.stretch);
+        padding-left: Style.metric(".menu-item > .content", "padding-left", root.theme-state, root.theme-context, Theme.spacing-sm);
+        padding-right: Style.metric(".menu-item > .content", "padding-right", root.theme-state, root.theme-context, Theme.spacing-sm);
+        spacing: Style.metric(".menu-item > .content", "gap", root.theme-state, root.theme-context, Theme.spacing-md);
 
         if root.icon-commands != "" : Path {
-            width: Style.metric(".menu-item > .content", "icon-size", root.theme-state, Theme.icon-sm);
-            height: Style.metric(".menu-item > .content", "icon-size", root.theme-state, Theme.icon-sm);
+            width: Style.metric(".menu-item > .content", "icon-size", root.theme-state, root.theme-context, Theme.icon-sm);
+            height: Style.metric(".menu-item > .content", "icon-size", root.theme-state, root.theme-context, Theme.icon-sm);
             y: (parent.height - self.height) / 2;
             viewbox-width: root.icon-viewbox;
             viewbox-height: root.icon-viewbox;
             commands: root.icon-commands;
-            fill: Style.paint(".menu-item > .content", "icon-fill", root.theme-state, root.danger
+            fill: Style.paint(".menu-item > .content", "icon-fill", root.theme-state, root.theme-context, root.danger
                 ? Theme.danger-bright
                 : (root.has-hover || root.has-focus ? Theme.text-primary : Theme.text-secondary));
         }
 
         Text {
             text: root.text;
-            font-size: Style.size(".menu-item > .content", "font-size", root.theme-state, Theme.body-size);
-            font-weight: Style.weight(".menu-item > .content", "font-weight", root.theme-state, Theme.font-weight-medium);
-            color: Style.ink(".menu-item > .content", "color", root.theme-state, root.danger ? Theme.danger-bright : Theme.text-primary);
+            font-size: Style.size(".menu-item > .content", "font-size", root.theme-state, root.theme-context, Theme.body-size);
+            font-weight: Style.weight(".menu-item > .content", "font-weight", root.theme-state, root.theme-context, Theme.font-weight-medium);
+            color: Style.ink(".menu-item > .content", "color", root.theme-state, root.theme-context, root.danger ? Theme.danger-bright : Theme.text-primary);
             overflow: elide;
-            vertical-alignment: Style.vertical-align(".menu-item > .content", "vertical-alignment", root.theme-state, TextVerticalAlignment.center);
+            vertical-alignment: Style.vertical-align(".menu-item > .content", "vertical-alignment", root.theme-state, root.theme-context, TextVerticalAlignment.center);
             horizontal-stretch: 1;
             accessible-role: none;
         }
 
         if root.trailing-icon-commands != "" : Path {
-            width: Style.metric(".menu-item > .content", "icon-size", root.theme-state, Theme.icon-sm);
-            height: Style.metric(".menu-item > .content", "icon-size", root.theme-state, Theme.icon-sm);
+            width: Style.metric(".menu-item > .content", "icon-size", root.theme-state, root.theme-context, Theme.icon-sm);
+            height: Style.metric(".menu-item > .content", "icon-size", root.theme-state, root.theme-context, Theme.icon-sm);
             y: (parent.height - self.height) / 2;
             viewbox-width: root.trailing-icon-viewbox;
             viewbox-height: root.trailing-icon-viewbox;
             commands: root.trailing-icon-commands;
-            fill: Style.paint(".menu-item > .content", "icon-fill", root.theme-state, root.danger
+            fill: Style.paint(".menu-item > .content", "icon-fill", root.theme-state, root.theme-context, root.danger
                 ? Theme.danger-bright
                 : (root.has-hover || root.has-focus ? Theme.text-primary : Theme.text-secondary));
         }
     }
     if ThemeInspector.opened: InspectPart {
+        active-state: root.theme-state;
         width: 100%; height: 100%; selector: root.theme-target; identity: root.text;
-        detail: Appearance.details(root.theme-target, root.theme-state);
+        detail: Appearance.details(root.theme-target, root.theme-state, root.theme-parent);
     }
 }

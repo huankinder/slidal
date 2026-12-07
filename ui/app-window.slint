@@ -328,18 +328,44 @@ export component AppWindow inherits InspectorWindow {
         root.update-lyrics-mode(true);
     }
 
-    Rectangle {
-        background: Theme.app-bg;
+    private property <length> frame-radius: (root.maximized || !root.rounded-corners) ? 0px : Theme.radius-l;
 
+    ThemeBackdrop {
+        layers: Style.layers(root.theme-target, "background-layers", 0, root.theme-parent);
+        motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent);
+        background: Theme.app-bg;
         border-width: 1px;
         border-color: Theme.border-subtle;
-        border-radius: (root.maximized || !root.rounded-corners) ? 0px : Theme.radius-l;
+        border-radius: root.frame-radius;
         clip: true;
 
-        ThemeBackdrop {
-            layers: Style.layers(root.theme-target, "background-layers", 0, root.theme-parent);
-            motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent);
+        // Rounded antialiased edges must blend directly over a custom window background.
+        private property <bool> cacheable: self.layers.length > 1
+            && (root.background == transparent || (root.frame-radius == 0px && Theme.app-bg.alpha == 255));
+        private property <float> device-scale: 1px / 1phx;
+        cache-rendering-hint: self.cacheable && !settle.running;
+        function wait-for-settle() {
+            settle.stop();
+            if self.cacheable {
+                settle.start();
+            }
         }
+        changed layers => { self.wait-for-settle(); }
+        changed width => { self.wait-for-settle(); }
+        changed height => { self.wait-for-settle(); }
+        changed device-scale => { self.wait-for-settle(); }
+        settle := Timer {
+            interval: max(100ms, parent.motion);
+            running: false;
+            triggered => { self.stop(); }
+        }
+    }
+
+    Rectangle {
+        border-width: 1px;
+        border-color: transparent;
+        border-radius: root.frame-radius;
+        clip: true;
 
         search-backdrop := TouchArea {
             visible: SearchView.visible;

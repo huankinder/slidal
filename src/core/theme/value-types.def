@@ -15,3 +15,5 @@ THEME_VALUE("justify", Justify, "stretch | center | start | end | space-between 
 THEME_VALUE("align", Align, "stretch | center | start | end")
 THEME_VALUE("text-align", TextAlign, "start | end | left | center | right")
 THEME_VALUE("vertical-align", VerticalAlign, "top | center | bottom")
+THEME_VALUE("layers", Layers, "radial-gradient layers or none")
+THEME_VALUE("time", Time, "nonnegative ms")

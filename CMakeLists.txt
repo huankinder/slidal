@@ -98,6 +98,7 @@ add_custom_command(OUTPUT "${SLIDAL_THEME_REGISTRY}"
         ${SLIDAL_THEME_SOURCES}
     VERBATIM)
 add_library(slidal_ui STATIC
+    src/core/theme/artwork.cpp
     src/controllers/appearance_controller.cpp
     src/core/theme/stylesheet.cpp
     src/core/theme/registry.cpp

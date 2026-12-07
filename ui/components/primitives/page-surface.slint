@@ -1,3 +1,4 @@
+import { ThemeBackdrop } from "theme-backdrop.slint";
 import { Style } from "../../style.slint";
 import { NavPage, NavTransition } from "../../enums/index.slint";
 import { Navigation } from "../../states/navigation.slint";
@@ -40,6 +41,11 @@ export component PageSurface inherits Rectangle {
             }
         }
     ]
+
+    ThemeBackdrop {
+        layers: Style.layers(root.theme-target, "background-layers", 0, root.theme-parent);
+        motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent);
+    }
 
     @children
 }

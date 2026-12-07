@@ -1,3 +1,4 @@
+import { ThemeBackdrop } from "components/primitives/theme-backdrop.slint";
 import { Appearance, InspectorWindow, ThemeInspector } from "inspection.slint";
 import { Style } from "style.slint";
 export { SongColumns, TrackColumnSlot, TrackColumn } from "components/song-list/song-columns.slint";
@@ -335,6 +336,11 @@ export component AppWindow inherits InspectorWindow {
         border-color: Theme.border-subtle;
         border-radius: (root.maximized || !root.rounded-corners) ? 0px : Theme.radius-l;
         clip: true;
+
+        ThemeBackdrop {
+            layers: Style.layers(root.theme-target, "background-layers", 0, root.theme-parent);
+            motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent);
+        }
 
         search-backdrop := TouchArea {
             visible: SearchView.visible;

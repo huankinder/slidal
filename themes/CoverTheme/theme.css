@@ -1,0 +1,23 @@
+/* Artwork palette and gradient arrangement inspired by Nick Oates' CoverTheme. */
+.app-window {
+    background-layers:
+        radial-gradient(ellipse at left top, artwork(dark-vibrant, 0.5), artwork(dark-vibrant, 0) 70%),
+        radial-gradient(ellipse at left center, artwork(vibrant, 0.5), artwork(vibrant, 0) 70%),
+        radial-gradient(ellipse at left bottom, artwork(light-muted, 0.5), artwork(light-muted, 0) 70%),
+        radial-gradient(ellipse at right top, artwork(light-vibrant, 0.5), artwork(light-vibrant, 0) 70%),
+        radial-gradient(ellipse at right center, artwork(muted, 0.5), artwork(muted, 0) 70%),
+        radial-gradient(ellipse at right bottom, artwork(dark-muted, 0.5), artwork(dark-muted, 0) 70%);
+    transition-duration: 250ms;
+}
+
+.app-window > .shell-row > .pages-host {
+    background: transparent;
+}
+
+.sidebar {
+    background: #2222264d;
+}
+
+.title-bar {
+    background: #2222264d;
+}

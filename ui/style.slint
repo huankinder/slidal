@@ -1,4 +1,16 @@
 // Typed stylesheet values. The last argument of each accessor is the native Slint fallback.
+export struct ThemeGradientStop {
+    ink: color,
+    offset: float,
+}
+
+export struct ThemeRadialLayer {
+    x: float,
+    y: float,
+    circle: bool,
+    stops: [ThemeGradientStop],
+}
+
 export struct StyleValue {
     present: bool,
     number: float,
@@ -6,6 +18,7 @@ export struct StyleValue {
     paint: brush,
     text: string,
     bitmap: image,
+    layers: [ThemeRadialLayer],
     origin: string
 }
 
@@ -24,6 +37,7 @@ export global Style {
     in-out property <int> revision;
     in-out property <length> window-width;
     private property <StyleValue> empty;
+    pure callback radial-brush(ThemeRadialLayer, length, length) -> brush;
     pure callback value(string, string, int, int, length, int) -> StyleValue;
     pure callback child-scope(int, string, int, length, int) -> int;
     public pure function scope(parent: int, role: string, state: int) -> int {
@@ -66,6 +80,14 @@ export global Style {
     public pure function paint(role: string, key: string, state: int, parent: int, fallback: brush) -> brush {
         let resolved = root.lookup(role, key, state, parent);
         return resolved.present ? resolved.paint : fallback;
+    }
+
+    public pure function layers(role: string, key: string, state: int, parent: int) -> [ThemeRadialLayer] {
+        return root.lookup(role, key, state, parent).layers;
+    }
+
+    public pure function time(role: string, key: string, state: int, parent: int) -> duration {
+        return root.lookup(role, key, state, parent).number * 1ms;
     }
 
     public pure function opacity(role: string, key: string, state: int, parent: int, fallback: float) -> float {

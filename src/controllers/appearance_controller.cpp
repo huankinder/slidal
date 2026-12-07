@@ -10,6 +10,7 @@
 #include <limits>
 #include <regex>
 #include <set>
+#include <sstream>
 #include <stdexcept>
 
 namespace slidal
@@ -146,6 +147,7 @@ EditorNumberFormat editor_number_format(theme::Property kind)
     case TextSize:
         return {"px", "Pixels, greater than zero (e.g. 14 or 14px)"};
     case Duration:
+    case Time:
         return {"ms", "Milliseconds, zero or greater (e.g. 150 or 150ms)"};
     case BackdropFilter:
         return {"px", "Blur radius in pixels (e.g. 8 or blur(8px))", true};
@@ -194,6 +196,8 @@ float number(std::string_view text, std::string_view unit)
 
 slint::Color color(std::string_view text)
 {
+    if (text == "transparent")
+        return {};
     if (!text.starts_with('#') || (text.size() != 7 && text.size() != 9))
         throw std::runtime_error("Expected #RRGGBB or #RRGGBBAA");
     uint32_t rgba{};
@@ -204,29 +208,34 @@ slint::Color color(std::string_view text)
     return slint::Color::from_argb_encoded(argb);
 }
 
-// Slint 1.19's C++ generator uses this same stop/brush constructor.
-slint::Brush brush(const std::string &text)
+std::vector<std::string> arguments(std::string_view text)
 {
-    if (!text.starts_with("linear-gradient("))
-        return color(text);
-    if (text.back() != ')')
-        throw std::runtime_error("Unclosed linear-gradient");
-    auto args = std::string_view(text).substr(16, text.size() - 17);
-    std::vector<std::string> parts;
-    for (;;) {
-        auto comma = args.find(',');
-        auto part = args.substr(0, comma);
-        auto begin = part.find_first_not_of(" \t\r\n");
-        if (begin == part.npos)
-            throw std::runtime_error("Empty gradient argument");
-        parts.emplace_back(part.substr(begin, part.find_last_not_of(" \t\r\n") - begin + 1));
-        if (comma == args.npos)
-            break;
-        args.remove_prefix(comma + 1);
+    std::vector<std::string> result;
+    size_t start = 0;
+    int depth = 0;
+    for (size_t i = 0; i <= text.size(); ++i) {
+        if (i == text.size() || (text[i] == ',' && depth == 0)) {
+            auto part = text.substr(start, i - start);
+            auto first = part.find_first_not_of(" \t\r\n");
+            if (first == part.npos)
+                throw std::runtime_error("Empty gradient argument");
+            result.emplace_back(part.substr(first, part.find_last_not_of(" \t\r\n") - first + 1));
+            start = i + 1;
+        } else if (text[i] == '(') {
+            ++depth;
+        } else if (text[i] == ')' && --depth < 0) {
+            throw std::runtime_error("Unexpected closing parenthesis");
+        }
     }
+    if (depth != 0)
+        throw std::runtime_error("Unclosed gradient argument");
+    return result;
+}
+
+std::vector<slint::private_api::GradientStop> gradient_stops(const std::vector<std::string> &parts)
+{
     if (parts.size() < 3)
-        throw std::runtime_error("Expected an angle and at least two color stops");
-    auto angle = number(parts.front(), "deg");
+        throw std::runtime_error("Expected at least two gradient stops");
     std::vector<slint::private_api::GradientStop> stops;
     std::vector<float> positions;
     for (size_t i = 1; i < parts.size(); ++i) {
@@ -254,7 +263,74 @@ slint::Brush brush(const std::string &text)
             stops[j].position = std::lerp(positions[previous], positions[i], float(j - previous) / float(i - previous));
         previous = i;
     }
-    return slint::private_api::LinearGradientBrush(angle, stops.data(), static_cast<int>(stops.size()));
+    return stops;
+}
+
+slint::Brush brush(const std::string &text)
+{
+    if (!text.starts_with("linear-gradient("))
+        return color(text);
+    if (text.back() != ')')
+        throw std::runtime_error("Unclosed linear gradient");
+    const auto parts = arguments(std::string_view(text).substr(16, text.size() - 17));
+    const auto stops = gradient_stops(parts);
+    return slint::private_api::LinearGradientBrush(number(parts.front(), "deg"), stops.data(), int(stops.size()));
+}
+
+float gradient_coordinate(std::string_view word, bool horizontal)
+{
+    if (word == "center")
+        return 0.5f;
+    if (word == (horizontal ? "left" : "top"))
+        return 0;
+    if (word == (horizontal ? "right" : "bottom"))
+        return 1;
+    return number(word, "%") / 100;
+}
+
+std::shared_ptr<slint::Model<ThemeRadialLayer>> radial_layers(const std::string &expression)
+{
+    std::vector<ThemeRadialLayer> layers;
+    if (expression != "none") {
+        for (const auto &item : arguments(expression)) {
+            if (!item.starts_with("radial-gradient(") || !item.ends_with(')'))
+                throw std::runtime_error("Expected radial-gradient(ellipse at left top, color, color)");
+            const auto parts = arguments(std::string_view(item).substr(16, item.size() - 17));
+            std::istringstream position(parts.front());
+            std::string shape, at, x, y, extra;
+            if (!(position >> shape >> at >> x >> y) || position >> extra || at != "at" ||
+                (shape != "ellipse" && shape != "circle"))
+                throw std::runtime_error("Expected ellipse or circle at a two-coordinate position");
+            if (x == "top" || x == "bottom" || y == "left" || y == "right")
+                std::swap(x, y);
+            ThemeRadialLayer layer{};
+            layer.x = gradient_coordinate(x, true);
+            layer.y = gradient_coordinate(y, false);
+            layer.circle = shape == "circle";
+            std::vector<ThemeGradientStop> stops;
+            for (const auto &stop : gradient_stops(parts))
+                stops.push_back({.ink = slint::Color::from_argb_uint8(stop.color.alpha, stop.color.red, stop.color.green, stop.color.blue),
+                                 .offset = stop.position});
+            layer.stops = std::make_shared<slint::VectorModel<ThemeGradientStop>>(std::move(stops));
+            layers.push_back(std::move(layer));
+        }
+    }
+    std::reverse(layers.begin(), layers.end());
+    return std::make_shared<slint::VectorModel<ThemeRadialLayer>>(std::move(layers));
+}
+
+slint::Brush radial_brush(const ThemeRadialLayer &layer, float width, float height)
+{
+    std::vector<slint::private_api::GradientStop> stops;
+    for (size_t i = 0; layer.stops && i < layer.stops->row_count(); ++i) {
+        if (auto stop = layer.stops->row_data(i))
+            stops.push_back({stop->ink, stop->offset});
+    }
+    if (stops.empty())
+        return {};
+    using namespace slint::cbindgen_private::types;
+    const auto shape = layer.circle ? RADIAL_GRADIENT_SHAPE_CIRCLE : RADIAL_GRADIENT_SHAPE_ELLIPSE;
+    return slint::private_api::RadialGradientBrush(stops.data(), int(stops.size()), layer.x * width, layer.y * height, shape);
 }
 
 std::string source_location(const theme::Declaration &decl)
@@ -297,6 +373,14 @@ StyleValue decode_binding(theme::Property kind, const std::string &text)
             (kind != Opacity && (result.number != std::trunc(result.number) || result.number > 2147483520.f)) ||
             (kind == Weight && (result.number < 1 || result.number > 1000)))
             throw std::runtime_error("Number is outside the supported range");
+        break;
+    case Layers:
+        result.layers = radial_layers(text);
+        break;
+    case Time:
+        result.number = number(text, "ms");
+        if (result.number < 0 || result.number >= float(std::numeric_limits<int64_t>::max()))
+            throw std::runtime_error("Invalid duration");
         break;
     case Paint:
         result.paint = brush(text);
@@ -355,9 +439,18 @@ template <typename Computed, typename ImageLoader>
 void apply_value(const theme::Value &value, Computed &computed, ImageLoader &load_image, const Path &preview_directory)
 {
     const auto &decl = *value.source;
-    const auto &text = value.text;
+    const bool uses_palette = value.text.find("artwork(") != std::string::npos &&
+        (decl.kind == theme::Property::Color || decl.kind == theme::Property::Ink ||
+         decl.kind == theme::Property::Background || decl.kind == theme::Property::Paint || decl.kind == theme::Property::Layers);
     auto &style = computed.appearance;
     try {
+        static const auto fallback = theme::artwork_palette({});
+        std::string resolved;
+        if (uses_palette) {
+            computed.artwork_values.push_back({decl.property, decl.kind, value.text});
+            resolved = theme::resolve_artwork_colors(value.text, fallback);
+        }
+        const auto &text = uses_palette ? resolved : value.text;
         if (decl.kind == theme::Property::Color) {
             style.foreground = color(text);
             style.colored = true;
@@ -504,21 +597,22 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
         discard_preview();
     });
     view.on_style([this](const slint::SharedString &selector, int state, int parent, float width, int) {
-        if (const auto *entry = styles(width).lookup(selector, parent, state))
-            return entry->style.appearance;
+        if (const auto *computed = computed_style(selector, parent, state, width))
+            return computed->appearance;
         ResolvedAppearance fallback{};
         fallback.origin = "Built-in appearance";
         return fallback;
     });
     auto &style = window_->global<Style>();
+    style.on_radial_brush(radial_brush);
     style.on_child_scope([this](int parent, const slint::SharedString &selector, int state, float width, int) {
         const auto *entry = styles(width).lookup(selector, parent, state);
         return entry ? entry->scope : parent;
     });
     style.on_value([this](const slint::SharedString &selector, const slint::SharedString &key, int state, int parent,
                           float width, int) {
-        if (const auto *entry = styles(width).lookup(selector, parent, state)) {
-            const auto &values = entry->style.values;
+        if (const auto *computed = computed_style(selector, parent, state, width)) {
+            const auto &values = computed->values;
             if (auto it = values.find(std::string_view(key)); it != values.end())
                 return it->second;
         }
@@ -555,6 +649,42 @@ const AppearanceController::Styles &AppearanceController::styles(float width) co
     const auto &active = preview_ ? preview_->styles : files_.styles;
     auto at = active.lower_bound(width);
     return at == active.end() ? defaults : at->second;
+}
+
+const AppearanceController::ComputedStyle *AppearanceController::computed_style(std::string_view role, int parent,
+                                                                                unsigned state, float width)
+{
+    const auto *entry = styles(width).lookup(role, parent, state);
+    if (!entry)
+        return nullptr;
+    auto &computed = entry->style;
+    if (computed.artwork_values.empty())
+        return &computed;
+
+    // Reading the bound cover here makes only artwork-dependent Slint bindings reactive to playback.
+    const auto cover = window_->global<Player>().get_cover();
+    if (cover != palette_cover_) {
+        palette_ = theme::artwork_palette(cover);
+        palette_cover_ = cover;
+        ++palette_generation_;
+    }
+    if (computed.palette_generation != palette_generation_) {
+        for (const auto &binding : computed.artwork_values) {
+            const auto text = theme::resolve_artwork_colors(binding.expression, palette_);
+            if (binding.kind == theme::Property::Color) {
+                computed.appearance.foreground = color(text);
+            } else if (binding.kind == theme::Property::Background) {
+                computed.appearance.fill = brush(text);
+            } else {
+                auto &slot = computed.values.at(binding.name);
+                auto updated = decode_binding(binding.kind, text);
+                updated.origin = slot.origin;
+                slot = std::move(updated);
+            }
+        }
+        computed.palette_generation = palette_generation_;
+    }
+    return &computed;
 }
 
 slint::Image AppearanceController::load_image(const Path &path, Images &images, Files &dependencies)

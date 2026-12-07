@@ -15,7 +15,11 @@ class AppearanceController
     AppearanceController(slint::ComponentHandle<AppWindow> window, std::filesystem::path directory);
 
   private:
-    using Styles = std::map<std::string_view, std::array<ResolvedAppearance, 4>>;
+    struct ComputedStyle {
+        ResolvedAppearance appearance{};
+        std::map<std::string, StyleValue, std::less<>> values;
+    };
+    using Styles = std::map<std::string_view, std::array<ComputedStyle, 4>>;
     using Path = std::filesystem::path;
     using Stamp = std::pair<std::filesystem::file_time_type, std::uintmax_t>;
     using Files = std::map<Path, Stamp>;

@@ -1,15 +1,18 @@
+import { Style } from "../../style.slint";
 import {Theme} from "../../theme.slint";
 
+// @theme .title-bar-button
 export component TitleBarButton inherits Rectangle {
+    in property <string> theme-target: ".title-bar-button";
     in property <string> icon-commands;
-    in property <color> icon-color: Theme.text-primary;
+    in property <color> icon-color: Style.ink(root.theme-target, "icon-color", 0, Theme.text-primary);
     in property <color> hover-background: Theme.title-bar-hover;
     in property <string> label;
     callback clicked;
 
-    width: Theme.control-xl;
-    height: Theme.control-xl;
-    background: touch.has-hover ? root.hover-background : transparent;
+    width: Style.metric(root.theme-target, "width", 0, Theme.control-xl);
+    height: Style.metric(root.theme-target, "height", 0, Theme.control-xl);
+    background: Style.paint(root.theme-target, "background", 0, touch.has-hover ? root.hover-background : transparent);
     animate background { duration: Theme.duration-fast; }
 
     accessible-role: button;
@@ -21,10 +24,10 @@ export component TitleBarButton inherits Rectangle {
     }
     Path {
         commands: root.icon-commands;
-        fill: root.icon-color;
+        fill: Style.paint(root.theme-target, "icon-fill", 0, root.icon-color);
         viewbox-width: 16;
         viewbox-height: 16;
-        width: Theme.icon-sm;
-        height: Theme.icon-sm;
+        width: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-sm);
+        height: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-sm);
     }
 }

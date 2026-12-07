@@ -1,13 +1,16 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 
+// @theme .peak-meter-channel
 export component PeakMeterChannel inherits Rectangle {
+    in property <string> theme-target: ".peak-meter-channel";
     in property <float> level;
     in property <float> peak;
     in property <bool> over;
 
-    width: Theme.spacing-sm;
-    background: Theme.border-subtle;
-    border-radius: Theme.radius-s;
+    width: Style.metric(root.theme-target, "width", 0, Theme.spacing-sm);
+    background: Style.paint(root.theme-target, "background", 0, Theme.border-subtle);
+    border-radius: Style.metric(root.theme-target, "border-radius", 0, Theme.radius-s);
     clip: true;
 
     Rectangle {

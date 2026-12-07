@@ -1,9 +1,12 @@
+import { Style } from "../../style.slint";
+// @theme .dial-arc
 export component DialArc inherits Path {
+    in property <string> theme-target: ".dial-arc";
     in property <angle> start;
     in property <angle> end;
     viewbox-width: 64;
     viewbox-height: 64;
-    stroke-width: 4px;
+    stroke-width: Style.metric(root.theme-target, "stroke-width", 0, 4px);
 
     MoveTo {
         x: 32 + 29 * sin(root.start);

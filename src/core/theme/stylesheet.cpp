@@ -116,6 +116,8 @@ class Parser
                 const auto *spec = matched.target.property(property);
                 if (!spec)
                     fail(offset, "unsupported property " + property + " on " + selector);
+                if (matched.states & ~spec->states)
+                    fail(offset, "unsupported state for " + property + " on " + selector);
                 auto end = text_.find_first_of(";{}", cursor_);
                 if (end == text_.npos || text_[end] == '{')
                     fail(cursor_, "invalid declaration");
@@ -124,6 +126,14 @@ class Parser
                     fail(cursor_, "expected a value");
                 auto [line, col] = position(offset);
                 rules_.push_back({matched.target.selector, matched.states, max_width, layer_, spec->kind, property, value, selector, file_, line, col});
+                if (property == "padding") {
+                    for (auto side : {"padding-left", "padding-right", "padding-top", "padding-bottom"}) {
+                        const auto *edge = matched.target.property(side);
+                        if (edge && !(matched.states & ~edge->states))
+                            rules_.push_back({matched.target.selector, matched.states, max_width, layer_, edge->kind,
+                                              side, value, selector, file_, line, col});
+                    }
+                }
                 cursor_ = end + (text_[end] == ';');
             }
         }
@@ -188,11 +198,24 @@ std::string Stylesheet::expand(const Declaration &d, unsigned states, float widt
 Properties Stylesheet::resolve(Target target, unsigned states, float width) const
 {
     Properties result;
+    std::map<Target, int> proximity;
+    int depth = 0;
+    for (auto part = find_target(target); part; part = part->base.empty() ? nullptr : find_target(part->base))
+        proximity.emplace(part->selector, depth--);
+    auto rank = [&](const Declaration &d) {
+        return std::tuple{d.layer, proximity.at(d.target), std::popcount(d.states)};
+    };
     for (const auto &r : rules_) {
-        if (!matches(r, target, states, width))
+        if (!proximity.contains(r.target) || (states & r.states) != r.states || width > r.max_width)
             continue;
+        if (r.target != target) {
+            const auto *prop = find_target(r.target)->property(r.property);
+            const auto *local = find_target(target)->property(r.property);
+            if (!prop->contextual || !local || local->kind != prop->kind)
+                continue;
+        }
         auto &v = result[r.property];
-        if (!v.source || priority(*v.source) <= priority(r))
+        if (!v.source || rank(*v.source) <= rank(r))
             v = {expand(r, states, width), &r};
     }
     return result;

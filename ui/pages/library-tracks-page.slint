@@ -1,3 +1,4 @@
+import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { ArtistRef } from "../models/index.slint";
@@ -15,26 +16,28 @@ import { SongListView } from "../components/song-list/song-list-view.slint";
 import { PageSurface } from "../components/primitives/page-surface.slint";
 import { LoadState } from "../components/primitives/load-state.slint";
 
+// @theme .library-tracks-page
 export component LibraryTracksPage inherits PageSurface {
+    theme-target: ".library-tracks-page";
     private property <string> filter-text: "";
     private property <bool> loaded: !LibraryTracksView.loading && LibraryTracksView.error == "";
     private property <bool> compact: root.width < Theme.compact-width-threshold;
 
     VerticalLayout {
-        padding-left: Theme.spacing-xl;
-        padding-right: Theme.spacing-xl;
-        padding-top: Theme.spacing-xl;
+        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-xl);
+        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-xl);
+        padding-top: Style.metric(root.theme-target, "padding-top", 0, Theme.spacing-xl);
 
         HorizontalLayout {
-            spacing: Theme.spacing-md;
+            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-md);
 
             Text {
                 text: @tr("Tracks");
-                font-size: Theme.title-size;
-                font-weight: Theme.font-weight-bold;
-                color: Theme.text-primary;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.title-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-bold);
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
                 overflow: elide;
-                vertical-alignment: center;
+                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
             }
 
             Rectangle {
@@ -54,7 +57,7 @@ export component LibraryTracksPage inherits PageSurface {
         }
 
         HorizontalLayout {
-            spacing: Theme.spacing-xs;
+            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
 
             ActionButton {
                 label: @tr("Play");

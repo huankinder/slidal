@@ -1,3 +1,4 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { DialogShell } from "./dialog-shell.slint";
 import { DialogBody } from "./dialog-body.slint";
@@ -6,7 +7,9 @@ import { JoinPlaylistDialog } from "../../states/index.slint";
 import { ActionButton } from "../primitives/action-button.slint";
 import { InputField } from "../primitives/input-field.slint";
 
+// @theme .join-playlist-dialog-view
 export component JoinPlaylistDialogView inherits DialogShell {
+    theme-target: ".join-playlist-dialog-view";
     open: JoinPlaylistDialog.visible;
     focus-target => { code-field.focus-input(); }
     busy: JoinPlaylistDialog.busy;
@@ -18,12 +21,14 @@ export component JoinPlaylistDialogView inherits DialogShell {
     VerticalLayout {
         DialogBody {
             VerticalLayout {
-                padding-left: Theme.spacing-lg;
-                padding-right: Theme.spacing-lg;
-                padding-bottom: Theme.spacing-md;
-                spacing: Theme.spacing-md;
+                padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-lg);
+                padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-lg);
+                padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, Theme.spacing-md);
+                spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-md);
 
+                // @theme .join-playlist-dialog-view > .code-field
                 code-field := InputField {
+                    theme-target: ".join-playlist-dialog-view > .code-field";
 
                     placeholder: @tr("Invite link");
                     text <=> JoinPlaylistDialog.code;
@@ -38,8 +43,8 @@ export component JoinPlaylistDialogView inherits DialogShell {
 
                 if JoinPlaylistDialog.error != "" : Text {
                     text: JoinPlaylistDialog.error;
-                    font-size: Theme.small-size;
-                    color: Theme.danger;
+                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+                    color: Style.ink(root.theme-target, "color", 0, Theme.danger);
                     wrap: word-wrap;
                 }
             }

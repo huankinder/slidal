@@ -1,3 +1,4 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { NotificationSeverity } from "../../enums/index.slint";
@@ -6,7 +7,9 @@ import { AudioOutputView } from "../../states/audio-output-view.slint";
 import { ActionButton } from "../primitives/action-button.slint";
 import { IconButton } from "../primitives/icon-button.slint";
 
+// @theme .notification-bar
 export component NotificationBar inherits Rectangle {
+    in property <string> theme-target: ".notification-bar";
     in property <length> available-width;
     out property <length> slide-offset;
     callback open-audio-output();
@@ -18,14 +21,14 @@ export component NotificationBar inherits Rectangle {
         : root.severity == NotificationSeverity.error ? @tr("Error")
         : @tr("Information");
 
-    width: Math.min(content.preferred-width, root.available-width);
-    height: Math.max(Theme.control-xl, content.preferred-height);
-    border-radius: Theme.radius-xl;
-    background: Theme.panel-bg;
-    border-width: 1px;
-    border-color: Theme.border;
-    drop-shadow-color: Theme.shadow-color;
-    drop-shadow-blur: Theme.elevation-md-blur;
+    width: Style.metric(root.theme-target, "width", 0, Math.min(content.preferred-width, root.available-width));
+    height: Style.metric(root.theme-target, "height", 0, Math.max(Theme.control-xl, content.preferred-height));
+    border-radius: Style.metric(root.theme-target, "border-radius", 0, Theme.radius-xl);
+    background: Style.paint(root.theme-target, "background", 0, Theme.panel-bg);
+    border-width: Style.metric(root.theme-target, "border-width", 0, 1px);
+    border-color: Style.ink(root.theme-target, "border-color", 0, Theme.border);
+    drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, Theme.shadow-color);
+    drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, Theme.elevation-md-blur);
     drop-shadow-offset-y: Theme.elevation-md-offset-y;
 
     visible: Notifier.visible || root.opacity > 0;
@@ -45,33 +48,36 @@ export component NotificationBar inherits Rectangle {
 
     TouchArea { enabled: Notifier.visible; }
 
+    // @theme .notification-bar > .content
     content := HorizontalLayout {
-        padding-left: Theme.spacing-md;
-        padding-right: Theme.spacing-sm;
-        padding-top: Theme.spacing-sm;
-        padding-bottom: Theme.spacing-sm;
-        spacing: Theme.spacing-sm;
-        cross-axis-alignment: center;
+        padding: Style.metric(".notification-bar > .content", "padding", 0, 0px);
+        alignment: Style.justify(".notification-bar > .content", "justify-content", 0, LayoutAlignment.stretch);
+        padding-left: Style.metric(".notification-bar > .content", "padding-left", 0, Theme.spacing-md);
+        padding-right: Style.metric(".notification-bar > .content", "padding-right", 0, Theme.spacing-sm);
+        padding-top: Style.metric(".notification-bar > .content", "padding-top", 0, Theme.spacing-sm);
+        padding-bottom: Style.metric(".notification-bar > .content", "padding-bottom", 0, Theme.spacing-sm);
+        spacing: Style.metric(".notification-bar > .content", "gap", 0, Theme.spacing-sm);
+        cross-axis-alignment: Style.align(".notification-bar > .content", "align-items", 0, CrossAxisAlignment.center);
 
         Path {
-            width: Theme.icon-sm;
-            height: Theme.icon-sm;
+            width: Style.metric(".notification-bar > .content", "icon-size", 0, Theme.icon-sm);
+            height: Style.metric(".notification-bar > .content", "icon-size", 0, Theme.icon-sm);
             viewbox-width: 640;
             viewbox-height: 640;
             commands: root.severity == NotificationSeverity.success ? Icons.check
                 : root.severity == NotificationSeverity.warning ? Icons.warning
                 : root.severity == NotificationSeverity.error ? Icons.cancel
                 : Icons.circle-info;
-            fill: root.severity == NotificationSeverity.success ? Theme.success
+            fill: Style.paint(".notification-bar > .content", "icon-fill", 0, root.severity == NotificationSeverity.success ? Theme.success
                 : root.severity == NotificationSeverity.warning ? Theme.warning
                 : root.severity == NotificationSeverity.error ? Theme.danger-bright
-                : Theme.text-secondary;
+                : Theme.text-secondary);
         }
 
         Text {
             text: root.show-audio-actions ? AudioOutputView.playback-error : Notifier.message;
-            font-size: Theme.small-size;
-            color: Theme.text-primary;
+            font-size: Style.size(".notification-bar > .content", "font-size", 0, Theme.small-size);
+            color: Style.ink(".notification-bar > .content", "color", 0, Theme.text-primary);
             horizontal-stretch: 1;
             min-width: 0px;
             wrap: word-wrap;

@@ -1,41 +1,44 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Checkbox } from "checkbox.slint";
 
+// @theme .checkbox-card
 export component CheckboxCard inherits Rectangle {
+    in property <string> theme-target: ".checkbox-card";
     in property <string> title;
     in property <string> description;
     in property <bool> checked;
     in property <bool> is-disabled;
     callback toggled(bool);
 
-    border-radius: Theme.radius-l;
-    border-width: 1px;
-    border-color: Theme.border;
-    background: Theme.card-bg;
+    border-radius: Style.metric(root.theme-target, "border-radius", 0, Theme.radius-l);
+    border-width: Style.metric(root.theme-target, "border-width", 0, 1px);
+    border-color: Style.ink(root.theme-target, "border-color", 0, Theme.border);
+    background: Style.paint(root.theme-target, "background", 0, Theme.card-bg);
 
     HorizontalLayout {
-        padding: Theme.spacing-md;
-        spacing: Theme.spacing-md;
-        cross-axis-alignment: center;
+        padding: Style.metric(root.theme-target, "padding", 0, Theme.spacing-md);
+        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-md);
+        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, CrossAxisAlignment.center);
 
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: Theme.spacing-sm;
+            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
 
             Text {
                 text: root.title;
-                font-size: Theme.body-size;
-                font-weight: Theme.font-weight-semibold;
-                color: Theme.text-primary;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
                 wrap: word-wrap;
                 accessible-role: none;
             }
 
             Text {
                 text: root.description;
-                font-size: Theme.small-size;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
                 line-height-factor: 1.35;
-                color: Theme.text-secondary;
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
                 wrap: word-wrap;
                 accessible-role: none;
             }

@@ -1,3 +1,4 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 
 import { ActionButton } from "../primitives/action-button.slint";
@@ -16,7 +17,9 @@ import {
     FilterShape,
 } from "../../states/equalizer-view.slint";
 
+// @theme .equalizer-editor
 export component EqualizerEditor inherits PopupPanel {
+    theme-target: ".equalizer-editor";
     private property <int> selected: 0;
     private property <bool> editor-open: true;
     private property <[FilterShape]> shapes: [
@@ -78,8 +81,8 @@ export component EqualizerEditor inherits PopupPanel {
     }
 
     VerticalLayout {
-        padding: Theme.spacing-sm;
-        spacing: Theme.spacing-xs;
+        padding: Style.metric(root.theme-target, "padding", 0, Theme.spacing-sm);
+        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
 
         Rectangle {
             background: Theme.page-bg;
@@ -88,11 +91,13 @@ export component EqualizerEditor inherits PopupPanel {
             border-color: Theme.border-subtle;
             vertical-stretch: 1;
 
+            // @theme .equalizer-editor > .plot
             plot := Rectangle {
+                background: Style.paint(".equalizer-editor > .plot", "background", 0, transparent);
                 x: Theme.equalizer-plot-inset-left;
                 y: Theme.spacing-lg;
-                width: parent.width - self.x - Theme.equalizer-plot-inset-right;
-                height: parent.height - self.y - Theme.spacing-xl;
+                width: Style.metric(".equalizer-editor > .plot", "width", 0, parent.width - self.x - Theme.equalizer-plot-inset-right);
+                height: Style.metric(".equalizer-editor > .plot", "height", 0, parent.height - self.y - Theme.spacing-xl);
                 for label[i] in ["+12", "+6", "0", "−6", "−12"]: Rectangle {
                     y: i * plot.height / 4;
                     height: 1px;
@@ -104,10 +109,10 @@ export component EqualizerEditor inherits PopupPanel {
                         y: -Theme.spacing-sm;
                         width: Theme.control-md;
                         text: label;
-                        horizontal-alignment: right;
-                        font-size: Theme.caption-size;
-                        font-family: Theme.font-mono;
-                        color: Theme.text-tertiary;
+                        horizontal-alignment: Style.text-align(".equalizer-editor > .plot", "text-align", 0, TextHorizontalAlignment.right);
+                        font-size: Style.size(".equalizer-editor > .plot", "font-size", 0, Theme.caption-size);
+                        font-family: Style.family(".equalizer-editor > .plot", "font-family", 0, Theme.font-mono);
+                        color: Style.ink(".equalizer-editor > .plot", "color", 0, Theme.text-tertiary);
                     }
                 }
                 for tick in [
@@ -132,10 +137,10 @@ export component EqualizerEditor inherits PopupPanel {
                         y: parent.height + Theme.spacing-sm;
                         width: Theme.control-xl;
                         text: tick.t;
-                        horizontal-alignment: center;
-                        font-size: Theme.caption-size;
-                        font-family: Theme.font-mono;
-                        color: Theme.text-tertiary;
+                        horizontal-alignment: Style.text-align(".equalizer-editor > .plot", "text-align", 0, TextHorizontalAlignment.center);
+                        font-size: Style.size(".equalizer-editor > .plot", "font-size", 0, Theme.caption-size);
+                        font-family: Style.family(".equalizer-editor > .plot", "font-family", 0, Theme.font-mono);
+                        color: Style.ink(".equalizer-editor > .plot", "color", 0, Theme.text-tertiary);
                     }
                 }
                 Rectangle {
@@ -146,18 +151,18 @@ export component EqualizerEditor inherits PopupPanel {
                     }
                     if EqualizerView.spectrum != "": Trace {
                         stroke: Theme.equalizer-spectrum-line;
-                        stroke-width: 1px;
+                        stroke-width: Style.metric(".equalizer-editor > .plot", "stroke-width", 0, 1px);
                         commands: EqualizerView.spectrum;
                     }
                     for band[i] in EqualizerView.bands: Trace {
                         visible: !band.bypassed;
                         commands: EqualizerView.curves[i];
                         stroke: root.band-color(i).with-alpha(i == root.selected ? Theme.opacity-dim : Theme.opacity-tint-hover);
-                        stroke-width: 2px;
+                        stroke-width: Style.metric(".equalizer-editor > .plot", "stroke-width", 0, 2px);
                     }
                     Trace {
                         stroke: Theme.equalizer-response;
-                        stroke-width: 4px;
+                        stroke-width: Style.metric(".equalizer-editor > .plot", "stroke-width", 0, 4px);
                         commands: EqualizerView.total-curve;
                     }
                 }
@@ -183,11 +188,11 @@ export component EqualizerEditor inherits PopupPanel {
 
                         Text {
                             text: i + 1;
-                            font-family: Theme.font-mono;
-                            font-size: Theme.caption-size;
-                            color: Theme.equalizer-band-label;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                            font-family: Style.family(".equalizer-editor > .plot", "font-family", 0, Theme.font-mono);
+                            font-size: Style.size(".equalizer-editor > .plot", "font-size", 0, Theme.caption-size);
+                            color: Style.ink(".equalizer-editor > .plot", "color", 0, Theme.equalizer-band-label);
+                            horizontal-alignment: Style.text-align(".equalizer-editor > .plot", "text-align", 0, TextHorizontalAlignment.center);
+                            vertical-alignment: Style.vertical-align(".equalizer-editor > .plot", "vertical-alignment", 0, TextVerticalAlignment.center);
                         }
                     }
 
@@ -241,9 +246,9 @@ export component EqualizerEditor inherits PopupPanel {
                     x: Theme.spacing-lg;
                     y: clamp(i * parent.height / 4 - self.height / 2, 0px, parent.height - self.height);
                     text: label;
-                    color: Theme.text-tertiary;
-                    font-size: Theme.caption-size;
-                    font-family: Theme.font-mono;
+                    color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
+                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
+                    font-family: Style.family(root.theme-target, "font-family", 0, Theme.font-mono);
                 }
 
                 PeakMeterChannel {
@@ -266,9 +271,9 @@ export component EqualizerEditor inherits PopupPanel {
                     x: 0px;
                     y: parent.height + Theme.spacing-sm;
                     text: @tr("dBFS");
-                    color: Theme.text-tertiary;
-                    font-size: Theme.caption-size;
-                    font-family: Theme.font-mono;
+                    color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
+                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
+                    font-family: Style.family(root.theme-target, "font-family", 0, Theme.font-mono);
                 }
             }
 
@@ -277,8 +282,8 @@ export component EqualizerEditor inherits PopupPanel {
                 y: Theme.spacing-xs;
                 text: EqualizerView.stream-rate == EqualizerView.device-rate ? @tr("{} Hz", EqualizerView.device-rate)
                     : @tr("Stream {0} Hz · Output {1} Hz", EqualizerView.stream-rate, EqualizerView.device-rate);
-                color: Theme.text-tertiary;
-                font-size: Theme.caption-size;
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
             }
             PopupPanel {
                 width: controls.preferred-width;
@@ -289,21 +294,23 @@ export component EqualizerEditor inherits PopupPanel {
                 // Consume clicks in the gaps so the graph doesn't create a band underneath.
                 TouchArea { }
 
+                // @theme .equalizer-editor > .controls
                 controls := VerticalLayout {
-                    padding: Theme.spacing-sm;
-                    spacing: Theme.spacing-xs;
+                    alignment: Style.justify(".equalizer-editor > .controls", "justify-content", 0, LayoutAlignment.stretch);
+                    padding: Style.metric(".equalizer-editor > .controls", "padding", 0, Theme.spacing-sm);
+                    spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, Theme.spacing-xs);
                     if root.editor-open && EqualizerView.bands.length > 0: HorizontalLayout {
-                        spacing: Theme.spacing-sm;
-                        cross-axis-alignment: center;
+                        spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, Theme.spacing-sm);
+                        cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, CrossAxisAlignment.center);
 
                         VerticalLayout {
                             width: Theme.equalizer-filter-width;
-                            spacing: Theme.spacing-xs;
-                            alignment: center;
+                            spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, Theme.spacing-xs);
+                            alignment: Style.justify(".equalizer-editor > .controls", "justify-content", 0, LayoutAlignment.center);
 
                             HorizontalLayout {
-                                spacing: Theme.spacing-xs;
-                                cross-axis-alignment: center;
+                                spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, Theme.spacing-xs);
+                                cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, CrossAxisAlignment.center);
 
                                 IconButton {
                                     compact: true;
@@ -316,9 +323,9 @@ export component EqualizerEditor inherits PopupPanel {
 
                                 Text {
                                     text: @tr("Band {0}", root.selected + 1);
-                                    horizontal-alignment: center;
-                                    color: root.selected-color;
-                                    font-weight: Theme.font-weight-bold;
+                                    horizontal-alignment: Style.text-align(".equalizer-editor > .controls", "text-align", 0, TextHorizontalAlignment.center);
+                                    color: Style.ink(".equalizer-editor > .controls", "color", 0, root.selected-color);
+                                    font-weight: Style.weight(".equalizer-editor > .controls", "font-weight", 0, Theme.font-weight-bold);
                                 }
 
                                 IconButton {
@@ -338,14 +345,15 @@ export component EqualizerEditor inherits PopupPanel {
                                 icon-viewbox: 640;
                                 clicked => { menu.show(); }
 
+                                // @theme .equalizer-editor > .controls > .menu
                                 menu := PopupWindow {
                                     y: -self.height - Theme.spacing-xs;
-                                    width: Theme.equalizer-filter-width;
-                                    height: root.shapes.length * Theme.control-md + 2 * Theme.spacing-xs;
+                                    width: Style.metric(".equalizer-editor > .controls > .menu", "width", 0, Theme.equalizer-filter-width);
+                                    height: Style.metric(".equalizer-editor > .controls > .menu", "height", 0, root.shapes.length * Theme.control-md + 2 * Theme.spacing-xs);
 
                                     PopupPanel {
                                         VerticalLayout {
-                                            padding: Theme.spacing-xs;
+                                            padding: Style.metric(".equalizer-editor > .controls > .menu", "padding", 0, Theme.spacing-xs);
                                             for shape in root.shapes: MenuItem {
                                                 text: root.shape-label(shape);
                                                 clicked => { EqualizerView.bands[root.selected].shape = shape; EqualizerView.edited(); menu.close(); }
@@ -357,8 +365,8 @@ export component EqualizerEditor inherits PopupPanel {
                         }
 
                         HorizontalLayout {
-                            spacing: Theme.spacing-sm;
-                            cross-axis-alignment: center;
+                            spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, Theme.spacing-sm);
+                            cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, CrossAxisAlignment.center);
 
                             EqKnob {
                                 label: @tr("Frequency (Hz)");
@@ -400,8 +408,8 @@ export component EqualizerEditor inherits PopupPanel {
                         }
 
                         VerticalLayout {
-                            spacing: Theme.spacing-xs;
-                            cross-axis-alignment: end;
+                            spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, Theme.spacing-xs);
+                            cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, CrossAxisAlignment.end);
 
                             IconButton {
                                 compact: true;
@@ -417,7 +425,7 @@ export component EqualizerEditor inherits PopupPanel {
                                 icon-commands: Icons.power;
                                 icon-viewbox: 640;
                                 is-active: !root.active-band.bypassed;
-                                active-color: root.selected-color;
+                                active-color: Style.ink(".equalizer-editor > .controls", "active-color", 0, root.selected-color);
                                 clicked => { EqualizerView.bands[root.selected].bypassed = !root.active-band.bypassed; EqualizerView.edited(); }
                             }
 
@@ -431,12 +439,12 @@ export component EqualizerEditor inherits PopupPanel {
                         }
                     }
                     HorizontalLayout {
-                        spacing: Theme.spacing-sm;
-                        cross-axis-alignment: center;
+                        spacing: Style.metric(".equalizer-editor > .controls", "gap", 0, Theme.spacing-sm);
+                        cross-axis-alignment: Style.align(".equalizer-editor > .controls", "align-items", 0, CrossAxisAlignment.center);
 
                         Text {
                             text: @tr("Preamp");
-                            color: Theme.text-secondary;
+                            color: Style.ink(".equalizer-editor > .controls", "color", 0, Theme.text-secondary);
                         }
 
                         PlayerSlider {
@@ -458,11 +466,11 @@ export component EqualizerEditor inherits PopupPanel {
 
                             Text {
                                 text: @tr("{} dB", EqualizerView.preamp);
-                                font-family: Theme.font-mono;
-                                font-size: Theme.caption-size;
-                                color: Theme.text-secondary;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
+                                font-family: Style.family(".equalizer-editor > .controls", "font-family", 0, Theme.font-mono);
+                                font-size: Style.size(".equalizer-editor > .controls", "font-size", 0, Theme.caption-size);
+                                color: Style.ink(".equalizer-editor > .controls", "color", 0, Theme.text-secondary);
+                                horizontal-alignment: Style.text-align(".equalizer-editor > .controls", "text-align", 0, TextHorizontalAlignment.center);
+                                vertical-alignment: Style.vertical-align(".equalizer-editor > .controls", "vertical-alignment", 0, TextVerticalAlignment.center);
                             }
                         }
 

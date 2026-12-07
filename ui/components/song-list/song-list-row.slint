@@ -1,11 +1,18 @@
+import { Style } from "../../style.slint";
 import { InspectorPart } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { ArtistRef, Song } from "../../models/index.slint";
-import { SongColumns } from "song-columns.slint";
+import { SongColumns, TrackColumnSlot } from "song-columns.slint";
 import { SongRow } from "song-row.slint";
 
+// @theme .song-list-row
 export component SongListRow inherits VerticalLayout {
+    in property <string> theme-target: ".song-list-row";
+    spacing: Style.metric(root.theme-target, "gap", 0, 0px);
+    padding: Style.metric(root.theme-target, "padding", 0, 0px);
+    alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.stretch);
     in property <Song> song;
+    in property <[TrackColumnSlot]> columns;
     in property <bool> selected;
     in property <string> row-key;
     in property <[InspectorPart]> hidden-parts;
@@ -14,12 +21,7 @@ export component SongListRow inherits VerticalLayout {
     in property <bool> is-current: false;
     in property <bool> is-playing: false;
     in property <bool> alternate: false;
-    in property <bool> shows-cover: true;
-    in property <bool> shows-album: true;
-    in property <bool> shows-artists: true;
     in property <bool> shows-track-analysis: false;
-    in property <length> key-width;
-    in property <bool> shows-date-added: false;
     in property <bool> shows-disc-header: false;
     in property <bool> removable: false;
     in property <string> remove-label: @tr("Remove");
@@ -38,19 +40,20 @@ export component SongListRow inherits VerticalLayout {
     if root.shows-disc-header && root.song.track.disc-start: HorizontalLayout {
         height: SongColumns.disc-header-height;
         padding-left: SongColumns.padding-left;
-        alignment: start;
+        alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.start);
 
         Text {
             text: @tr("Disc {0}", root.song.track.disc-number);
-            font-size: Theme.small-size;
-            font-weight: Theme.font-weight-semibold;
-            color: Theme.text-tertiary;
-            vertical-alignment: center;
+            font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+            font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
+            color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
             accessible-role: none;
         }
     }
 
     SongRow {
+        columns: root.columns;
         song: root.song;
         selected: root.selected;
         row-key: root.row-key;
@@ -59,12 +62,7 @@ export component SongListRow inherits VerticalLayout {
         alternate: root.alternate;
         is-current: root.is-current;
         is-playing: root.is-playing;
-        show-covers: root.shows-cover;
-        show-album: root.shows-album;
-        show-artists: root.shows-artists;
         show-track-analysis: root.shows-track-analysis;
-        key-width: root.key-width;
-        show-date-added: root.shows-date-added;
         removable: root.removable;
         remove-label: root.remove-label;
 

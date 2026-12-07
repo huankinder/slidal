@@ -1,13 +1,16 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { IconButton } from "../primitives/icon-button.slint";
 
+// @theme .dialog-shell
 export component DialogShell inherits Rectangle {
+    in property <string> theme-target: ".dialog-shell";
     in property <bool> open;
-    in property <length> panel-width: 440px;
+    in property <length> panel-width: Style.metric(root.theme-target, "panel-width", 0, 440px);
     out property <length> panel-actual-width: Math.min(root.panel-width, root.width - 2 * Theme.spacing-lg);
     in property <length> panel-height: 0px;
-    in property <length> panel-max-height: root.height;
+    in property <length> panel-max-height: Style.metric(root.theme-target, "panel-max-height", 0, root.height);
     in property <string> panel-label;
     in property <string> panel-subtitle;
     in property <bool> panel-header: true;
@@ -25,7 +28,7 @@ export component DialogShell inherits Rectangle {
         }
     }
 
-    background: Theme.scrim;
+    background: Style.paint(root.theme-target, "background", 0, Theme.scrim);
     visible: root.open || root.opacity > 0;
 
     states [
@@ -84,41 +87,46 @@ export component DialogShell inherits Rectangle {
             }
         }
 
+        // @theme .dialog-shell > .panel
         panel := Rectangle {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            width: root.panel-actual-width;
-            height: Math.min(root.panel-height > 0px ? root.panel-height : panel-body.preferred-height,
-                root.panel-max-height, root.height - 2 * Theme.spacing-lg);
-            border-radius: Theme.radius-xl;
+            width: Style.metric(".dialog-shell > .panel", "width", 0, root.panel-actual-width);
+            height: Style.metric(".dialog-shell > .panel", "height", 0, Math.min(root.panel-height > 0px ? root.panel-height : panel-body.preferred-height,
+                root.panel-max-height, root.height - 2 * Theme.spacing-lg));
+            border-radius: Style.metric(".dialog-shell > .panel", "border-radius", 0, Theme.radius-xl);
             clip: true;
-            background: Theme.panel-bg;
-            border-width: 1px;
-            border-color: Theme.border;
-            drop-shadow-color: Theme.shadow-color;
-            drop-shadow-blur: Theme.elevation-lg-blur;
+            background: Style.paint(".dialog-shell > .panel", "background", 0, Theme.panel-bg);
+            border-width: Style.metric(".dialog-shell > .panel", "border-width", 0, 1px);
+            border-color: Style.ink(".dialog-shell > .panel", "border-color", 0, Theme.border);
+            drop-shadow-color: Style.ink(".dialog-shell > .panel", "drop-shadow-color", 0, Theme.shadow-color);
+            drop-shadow-blur: Style.metric(".dialog-shell > .panel", "drop-shadow-blur", 0, Theme.elevation-lg-blur);
             drop-shadow-offset-y: Theme.elevation-lg-offset-y;
             accessible-role: groupbox;
             accessible-label: root.panel-label;
 
+            // @theme .dialog-shell > .panel > .panel-body
             panel-body := VerticalLayout {
+                spacing: Style.metric(".dialog-shell > .panel > .panel-body", "gap", 0, 0px);
+                padding: Style.metric(".dialog-shell > .panel > .panel-body", "padding", 0, 0px);
+                alignment: Style.justify(".dialog-shell > .panel > .panel-body", "justify-content", 0, LayoutAlignment.stretch);
                 if root.panel-header : VerticalLayout {
-                    padding-left: Theme.spacing-lg;
-                    padding-right: Theme.spacing-md;
-                    padding-top: Theme.spacing-lg;
-                    padding-bottom: Theme.spacing-md;
-                    spacing: Theme.spacing-xs;
+                    padding-left: Style.metric(".dialog-shell > .panel > .panel-body", "padding-left", 0, Theme.spacing-lg);
+                    padding-right: Style.metric(".dialog-shell > .panel > .panel-body", "padding-right", 0, Theme.spacing-md);
+                    padding-top: Style.metric(".dialog-shell > .panel > .panel-body", "padding-top", 0, Theme.spacing-lg);
+                    padding-bottom: Style.metric(".dialog-shell > .panel > .panel-body", "padding-bottom", 0, Theme.spacing-md);
+                    spacing: Style.metric(".dialog-shell > .panel > .panel-body", "gap", 0, Theme.spacing-xs);
 
                     HorizontalLayout {
-                        spacing: Theme.spacing-md;
+                        spacing: Style.metric(".dialog-shell > .panel > .panel-body", "gap", 0, Theme.spacing-md);
 
                         Text {
                             text: root.panel-label;
-                            font-size: Theme.section-size;
-                            font-weight: Theme.font-weight-semibold;
-                            color: Theme.text-primary;
+                            font-size: Style.size(".dialog-shell > .panel > .panel-body", "font-size", 0, Theme.section-size);
+                            font-weight: Style.weight(".dialog-shell > .panel > .panel-body", "font-weight", 0, Theme.font-weight-semibold);
+                            color: Style.ink(".dialog-shell > .panel > .panel-body", "color", 0, Theme.text-primary);
                             overflow: elide;
-                            vertical-alignment: center;
+                            vertical-alignment: Style.vertical-align(".dialog-shell > .panel > .panel-body", "vertical-alignment", 0, TextVerticalAlignment.center);
                             horizontal-stretch: 1;
                             accessible-role: none;
                         }
@@ -135,8 +143,8 @@ export component DialogShell inherits Rectangle {
 
                     if root.panel-subtitle != "" : Text {
                         text: root.panel-subtitle;
-                        font-size: Theme.small-size;
-                        color: Theme.text-secondary;
+                        font-size: Style.size(".dialog-shell > .panel > .panel-body", "font-size", 0, Theme.small-size);
+                        color: Style.ink(".dialog-shell > .panel > .panel-body", "color", 0, Theme.text-secondary);
                         overflow: elide;
                     }
                 }

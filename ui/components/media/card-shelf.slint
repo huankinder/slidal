@@ -1,16 +1,20 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { MediaCardRef } from "../../models/index.slint";
 import { MediaCard } from "media-card.slint";
 import { ScrollBar } from "../primitives/scroll-bar.slint";
 
+// @theme .card-shelf
 export component CardShelf inherits Rectangle {
+    in property <string> theme-target: ".card-shelf";
+    background: Style.paint(root.theme-target, "background", 0, transparent);
     in property <string> title;
     in property <[MediaCardRef]> items;
     in property <bool> is-loading: false;
     callback activated(int);
 
     private property <length> card-width: Theme.card-width + Theme.spacing-md * 2;
-    private property <length> cover-size: Theme.card-width;
+    private property <length> cover-size: Style.metric(root.theme-target, "cover-size", 0, Theme.card-width);
     private property <length> row-height: root.card-width + 56px;
     private property <length> bar-gap: Theme.spacing-md;
     private property <length> bar-height: 8px;
@@ -19,35 +23,39 @@ export component CardShelf inherits Rectangle {
     private property <[int]> skeleton-slots: [0, 1, 2, 3, 4];
 
     width: 100%;
-    height: shelf-layout.preferred-height;
+    height: Style.metric(root.theme-target, "height", 0, shelf-layout.preferred-height);
 
+    // @theme .card-shelf > .shelf-layout
     shelf-layout := VerticalLayout {
+        padding: Style.metric(".card-shelf > .shelf-layout", "padding", 0, 0px);
         width: 100%;
-        spacing: Theme.spacing-md;
-        alignment: start;
+        spacing: Style.metric(".card-shelf > .shelf-layout", "gap", 0, Theme.spacing-md);
+        alignment: Style.justify(".card-shelf > .shelf-layout", "justify-content", 0, LayoutAlignment.start);
 
         if root.title != "": Text {
             text: root.title;
-            font-size: Theme.section-size;
-            font-weight: Theme.font-weight-semibold;
-            color: Theme.text-primary;
+            font-size: Style.size(".card-shelf > .shelf-layout", "font-size", 0, Theme.section-size);
+            font-weight: Style.weight(".card-shelf > .shelf-layout", "font-weight", 0, Theme.font-weight-semibold);
+            color: Style.ink(".card-shelf > .shelf-layout", "color", 0, Theme.text-primary);
             overflow: elide;
             accessible-role: none;
         }
 
+        // @theme .card-shelf > .shelf-layout > .viewport
         viewport := Rectangle {
+            background: Style.paint(".card-shelf > .shelf-layout > .viewport", "background", 0, transparent);
             width: 100%;
-            height: root.row-height
+            height: Style.metric(".card-shelf > .shelf-layout > .viewport", "height", 0, root.row-height
                 + ((!root.is-loading && root.overflows)
                 ? (root.bar-gap + root.bar-height + root.bar-pad)
-                : 0px);
+                : 0px));
             clip: true;
 
             if root.is-loading: HorizontalLayout {
                 x: 0;
                 y: 0;
                 height: root.row-height;
-                spacing: Theme.spacing-md;
+                spacing: Style.metric(".card-shelf > .shelf-layout > .viewport", "gap", 0, Theme.spacing-md);
                 opacity: 0.5 + 0.5 * abs(sin(180deg * animation-tick() / 1400ms));
 
                 for slot in root.skeleton-slots: Rectangle {
@@ -86,17 +94,20 @@ export component CardShelf inherits Rectangle {
             }
 
             if !root.is-loading: Rectangle {
+                // @theme .card-shelf > .shelf-layout > .viewport > .cards-view
                 cards-view := Flickable {
                     x: 0;
                     y: 0;
                     width: 100%;
-                    height: root.row-height;
+                    height: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view", "height", 0, root.row-height);
                     content-width: cards.preferred-width;
                     content-height: self.height;
 
+                    // @theme .card-shelf > .shelf-layout > .viewport > .cards-view > .cards
                     cards := HorizontalLayout {
-                        spacing: Theme.spacing-md;
-                        alignment: start;
+                        padding: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "padding", 0, 0px);
+                        spacing: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "gap", 0, Theme.spacing-md);
+                        alignment: Style.justify(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "justify-content", 0, LayoutAlignment.start);
 
                         for item[i] in root.items: MediaCard {
                             title: item.title;

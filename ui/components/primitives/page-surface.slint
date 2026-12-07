@@ -1,8 +1,12 @@
+import { Style } from "../../style.slint";
 import { NavPage, NavTransition } from "../../enums/index.slint";
 import { Navigation } from "../../states/navigation.slint";
 import { Theme } from "../../theme.slint";
 
+// @theme .page-surface
 export component PageSurface inherits Rectangle {
+    in property <string> theme-target: ".page-surface";
+    background: Style.paint(root.theme-target, "background", 0, transparent);
     in property <NavPage> page;
 
     private property <bool> active: Navigation.page == root.page;

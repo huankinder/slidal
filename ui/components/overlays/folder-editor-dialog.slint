@@ -1,3 +1,4 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { DialogShell } from "./dialog-shell.slint";
 import { DialogBody } from "./dialog-body.slint";
@@ -6,7 +7,9 @@ import { ActionButton } from "../primitives/action-button.slint";
 import { InputField } from "../primitives/input-field.slint";
 import { FolderEditor } from "../../states/index.slint";
 
+// @theme .folder-editor-dialog
 export component FolderEditorDialog inherits DialogShell {
+    theme-target: ".folder-editor-dialog";
     open: FolderEditor.visible;
     focus-target => { name-field.focus-input(); }
     busy: FolderEditor.busy;
@@ -17,21 +20,23 @@ export component FolderEditorDialog inherits DialogShell {
     VerticalLayout {
         DialogBody {
             VerticalLayout {
-                padding-left: Theme.spacing-lg;
-                padding-right: Theme.spacing-lg;
-                spacing: Theme.spacing-md;
+                padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-lg);
+                padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-lg);
+                spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-md);
 
                 VerticalLayout {
-                    spacing: Theme.spacing-xs;
+                    spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
 
                     Text {
                         text: @tr("Name");
-                        font-size: Theme.caption-size;
-                        color: Theme.text-tertiary;
+                        font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
+                        color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
                         accessible-role: none;
                     }
 
+                    // @theme .folder-editor-dialog > .name-field
                     name-field := InputField {
+                        theme-target: ".folder-editor-dialog > .name-field";
 
                         placeholder: @tr("Folder name");
                         text <=> FolderEditor.name;
@@ -47,8 +52,8 @@ export component FolderEditorDialog inherits DialogShell {
 
                 if FolderEditor.error != "" : Text {
                     text: FolderEditor.error;
-                    font-size: Theme.caption-size;
-                    color: Theme.danger;
+                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
+                    color: Style.ink(root.theme-target, "color", 0, Theme.danger);
                     wrap: word-wrap;
                     accessible-role: none;
                 }

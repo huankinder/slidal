@@ -1,3 +1,4 @@
+import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { ArtistRef } from "../models/index.slint";
 import { MediaKind, PlaybackContext } from "../enums/index.slint";
@@ -17,7 +18,9 @@ import { LoadState } from "../components/primitives/load-state.slint";
 import { ScrollPage } from "../components/primitives/scroll-page.slint";
 import { TopResult } from "../components/search/top-result.slint";
 
+// @theme .search-results-page
 export component SearchResultsPage inherits PageSurface {
+    theme-target: ".search-results-page";
     callback search-again(string);
 
     private property <bool> loaded: !SearchResultsView.loading && SearchResultsView.error == "";
@@ -29,11 +32,11 @@ export component SearchResultsPage inherits PageSurface {
 
         Text {
             text: SearchResultsView.query;
-            font-size: Theme.title-size;
-            font-weight: Theme.font-weight-bold;
-            color: Theme.text-primary;
+            font-size: Style.size(root.theme-target, "font-size", 0, Theme.title-size);
+            font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-bold);
+            color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
             wrap: word-wrap;
-            max-height: 80px;
+            max-height: Style.metric(root.theme-target, "max-height", 0, 80px);
             overflow: elide;
         }
 
@@ -42,8 +45,8 @@ export component SearchResultsPage inherits PageSurface {
         }
         if SearchResultsView.did-you-mean != "": LinkText {
             text: @tr("Did you mean \"{0}\"?", SearchResultsView.did-you-mean);
-            font-size: Theme.small-size;
-            font-weight: Theme.font-weight-semibold;
+            font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+            font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
             clicked => { root.search-again(SearchResultsView.did-you-mean); }
         }
 
@@ -51,8 +54,10 @@ export component SearchResultsPage inherits PageSurface {
             height: Theme.spacing-lg;
         }
 
+        // @theme .search-results-page > .search-status
         if SearchResultsView.loading || SearchResultsView.error != "" || (root.loaded && !root.has-results): search-status := LoadState {
-            height: 96px;
+            theme-target: ".search-results-page > .search-status";
+            height: Style.metric(".search-results-page > .search-status", "height", 0, 96px);
             loading: SearchResultsView.loading;
             loading-text: @tr("Searching...");
             error: SearchResultsView.error;

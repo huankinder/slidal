@@ -1,3 +1,4 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MediaKind } from "../../enums/index.slint";
@@ -7,7 +8,9 @@ import { LinkClipboard } from "../primitives/copy-link-button.slint";
 import { MenuItem } from "../primitives/menu-item.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
 
+// @theme .collection-item-menu
 export component CollectionItemMenu inherits PopupWindow {
+    in property <string> theme-target: ".collection-item-menu";
     in property <MediaCardRef> target;
     in property <bool> target-valid: true;
     in property <string> parent-folder-id;
@@ -20,19 +23,21 @@ export component CollectionItemMenu inherits PopupWindow {
     callback delete-folder(string);
 
     close-policy: PopupClosePolicy.close-on-click-outside;
-    width: Theme.menu-width;
-    height: menu-layout.preferred-height;
+    width: Style.metric(root.theme-target, "width", 0, Theme.menu-width);
+    height: Style.metric(root.theme-target, "height", 0, menu-layout.preferred-height);
 
     PopupPanel {
         width: 100%;
         height: 100%;
 
+        // @theme .collection-item-menu > .menu-layout
         menu-layout := VerticalLayout {
-            padding: Theme.spacing-sm;
-            spacing: Theme.spacing-xs;
+            alignment: Style.justify(".collection-item-menu > .menu-layout", "justify-content", 0, LayoutAlignment.stretch);
+            padding: Style.metric(".collection-item-menu > .menu-layout", "padding", 0, Theme.spacing-sm);
+            spacing: Style.metric(".collection-item-menu > .menu-layout", "gap", 0, Theme.spacing-xs);
 
             if root.target-valid && root.target.kind == MediaKind.playlist : VerticalLayout {
-                spacing: Theme.spacing-xs;
+                spacing: Style.metric(".collection-item-menu > .menu-layout", "gap", 0, Theme.spacing-xs);
 
                 MenuItem {
                     text: @tr("Play");
@@ -118,7 +123,7 @@ export component CollectionItemMenu inherits PopupWindow {
             }
 
             if root.target-valid && root.target.kind == MediaKind.folder : VerticalLayout {
-                spacing: Theme.spacing-xs;
+                spacing: Style.metric(".collection-item-menu > .menu-layout", "gap", 0, Theme.spacing-xs);
 
                 MenuItem {
                     text: @tr("Rename...");

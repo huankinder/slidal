@@ -1,10 +1,13 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { DialogShell } from "./dialog-shell.slint";
 import { DialogBody } from "./dialog-body.slint";
 import { SettingsAction } from "../settings/settings-action.slint";
 
+// @theme .about-dialog
 export component AboutDialog inherits DialogShell {
+    theme-target: ".about-dialog";
     in property <string> build-version;
     in property <bool> release-build;
     private property <string> project-url: "https://github.com/szaaamerik/slidal";
@@ -22,22 +25,22 @@ export component AboutDialog inherits DialogShell {
 
     DialogBody {
         VerticalLayout {
-            padding-left: Theme.spacing-lg;
-            padding-right: Theme.spacing-lg;
-            padding-bottom: Theme.spacing-lg;
-            spacing: Theme.spacing-sm;
+            padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-lg);
+            padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-lg);
+            padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, Theme.spacing-lg);
+            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
 
             Text {
                 text: @tr("Copyright (C) 2026 Slidal contributors");
-                font-size: Theme.body-size;
-                color: Theme.text-primary;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
                 wrap: word-wrap;
             }
 
             Text {
                 text: @tr("You may redistribute Slidal under the GNU General Public License, version 3 or later. Slidal comes with no warranty.");
-                font-size: Theme.small-size;
-                color: Theme.text-secondary;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
                 wrap: word-wrap;
             }
 
@@ -67,8 +70,8 @@ export component AboutDialog inherits DialogShell {
 
             if root.link-error != "" : Text {
                 text: root.link-error;
-                font-size: Theme.small-size;
-                color: Theme.danger;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+                color: Style.ink(root.theme-target, "color", 0, Theme.danger);
                 wrap: word-wrap;
             }
         }

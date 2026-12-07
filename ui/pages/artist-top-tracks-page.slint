@@ -1,3 +1,4 @@
+import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { ArtistRef } from "../models/index.slint";
 import { PlaybackContext } from "../enums/index.slint";
@@ -13,32 +14,34 @@ import { PageSurface } from "../components/primitives/page-surface.slint";
 import { LoadState } from "../components/primitives/load-state.slint";
 import { SongListView } from "../components/song-list/song-list-view.slint";
 
+// @theme .artist-top-tracks-page
 export component ArtistTopTracksPage inherits PageSurface {
+    theme-target: ".artist-top-tracks-page";
     private property <bool> loaded: !ArtistTopTracksView.loading && ArtistTopTracksView.error == "";
 
     VerticalLayout {
-        padding-left: Theme.spacing-xl;
-        padding-right: Theme.spacing-xl;
-        padding-top: Theme.spacing-xl;
+        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-xl);
+        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-xl);
+        padding-top: Style.metric(root.theme-target, "padding-top", 0, Theme.spacing-xl);
 
         HorizontalLayout {
-            alignment: start;
-            spacing: Theme.spacing-sm;
+            alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.start);
+            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
             vertical-stretch: 0;
 
             Text {
                 text: @tr("Top tracks for");
-                font-size: Theme.title-size;
-                font-weight: Theme.font-weight-bold;
-                color: Theme.text-primary;
-                vertical-alignment: center;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.title-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-bold);
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
+                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
             }
 
             LinkText {
                 text: ArtistTopTracksView.artist-name;
-                font-size: Theme.title-size;
-                font-weight: Theme.font-weight-bold;
-                text-color: Theme.text-secondary;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.title-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-bold);
+                text-color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
                 clicked => { Navigation.back(); }
             }
         }

@@ -1,7 +1,11 @@
+import { Style } from "../../style.slint";
 import { ScrollArea } from "../primitives/list-view.slint";
 
+// @theme .dialog-body
 export component DialogBody inherits Rectangle {
-    min-height: 0px;
+    in property <string> theme-target: ".dialog-body";
+    background: Style.paint(root.theme-target, "background", 0, transparent);
+    min-height: Style.metric(root.theme-target, "min-height", 0, 0px);
     preferred-height: content.preferred-height;
     vertical-stretch: 1;
 
@@ -11,9 +15,13 @@ export component DialogBody inherits Rectangle {
         content-width: self.width;
         content-height: content.preferred-height;
 
+        // @theme .dialog-body > .content
         content := VerticalLayout {
-            width: parent.width;
-            height: self.preferred-height;
+            spacing: Style.metric(".dialog-body > .content", "gap", 0, 0px);
+            padding: Style.metric(".dialog-body > .content", "padding", 0, 0px);
+            alignment: Style.justify(".dialog-body > .content", "justify-content", 0, LayoutAlignment.stretch);
+            width: Style.metric(".dialog-body > .content", "width", 0, parent.width);
+            height: Style.metric(".dialog-body > .content", "height", 0, self.preferred-height);
 
             @children
         }

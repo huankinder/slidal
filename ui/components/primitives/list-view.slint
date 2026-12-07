@@ -1,3 +1,4 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { ScrollBar } from "scroll-bar.slint";
 
@@ -5,7 +6,10 @@ import { ScrollBar } from "scroll-bar.slint";
 // capture TouchArea require the scrollable content to be a descendant of the
 // TouchArea (its filter phase is what tracks the pointer over rows), so any
 // specialization must route its `@children` into the Flickable below.
+// @theme .list-view > .hover-scroll-base
 component HoverScrollBase inherits Rectangle {
+    in property <string> theme-target: ".list-view > .hover-scroll-base";
+    background: Style.paint(root.theme-target, "background", 0, transparent);
     in-out property <length> content-y <=> flick.content-y;
     in-out property <length> content-x <=> flick.content-x;
     in-out property <length> content-height <=> flick.content-height;
@@ -30,7 +34,9 @@ component HoverScrollBase inherits Rectangle {
     hover-capture := TouchArea {
         scroll-event(event) => { accept }
 
+        // @theme .list-view > .hover-scroll-base > .flick
         flick := Flickable {
+            opacity: Style.opacity(".list-view > .hover-scroll-base > .flick", "opacity", 0, 1);
             width: 100%;
             height: 100%;
             mouse-drag-pan-enabled: false;
@@ -64,7 +70,9 @@ component HoverScrollBase inherits Rectangle {
 // A std ListView cannot be hosted internally instead of the Flickable: the same
 // compiler rule forbids a `@children` placeholder inside any ListView usage, so
 // the Flickable plus these forwardings is the minimal compiler-legal wrapper.
+// @theme .list-view
 export component ListView inherits HoverScrollBase {
+    theme-target: ".list-view";
     accessible-role: list;
     accessible-orientation: Orientation.vertical;
 
@@ -73,7 +81,9 @@ export component ListView inherits HoverScrollBase {
 
 // Scroll variant for heterogeneous content (multiple models, status texts, or
 // absolute layouts). Not virtualized: only use it for bounded collections.
+// @theme .scroll-area
 export component ScrollArea inherits HoverScrollBase {
+    theme-target: ".scroll-area";
     // ScrollArea has no virtualization runtime to normalize content-y after a
     // resize or content shrink, so re-clamp here. This is safe (converges in
     // one round) precisely because content-height is exact, not an estimate -

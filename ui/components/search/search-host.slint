@@ -1,10 +1,15 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { MediaKind } from "../../enums/index.slint";
 import { Navigation, SearchView } from "../../states/index.slint";
 import { SearchBar } from "search-bar.slint";
 import { SearchPopup } from "search-popup.slint";
 
+// @theme .search-host
 export component SearchHost inherits Rectangle {
+    out property <bool> editing: bar.has-focus;
+    in property <string> theme-target: ".search-host";
+    background: Style.paint(root.theme-target, "background", 0, transparent);
     width: 100%;
     height: 100%;
 
@@ -154,10 +159,12 @@ export component SearchHost inherits Rectangle {
         }
     }
 
+    // @theme .search-host > .bar
     bar := SearchBar {
+        theme-target: ".search-host > .bar";
         x: (root.width - self.width) / 2;
         y: (Theme.control-xl - self.height) / 2;
-        width: root.width / 3;
+        width: Style.metric(".search-host > .bar", "width", 0, root.width / 3);
 
         edited(text) => { root.queue-search(text); }
         accepted(text) => { root.activate-search(); }
@@ -172,7 +179,9 @@ export component SearchHost inherits Rectangle {
         }
     }
 
+    // @theme .search-host > .popup
     popup := SearchPopup {
+        theme-target: ".search-host > .popup";
         anchor-x: bar.anchor-x;
         anchor-y: bar.anchor-y + Theme.spacing-xs;
         popup-width: bar.width;

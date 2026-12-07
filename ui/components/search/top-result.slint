@@ -1,18 +1,21 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { MediaCardRef } from "../../models/index.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { CoverArt } from "../media/cover-art.slint";
 
+// @theme .top-result
 export component TopResult inherits Clickable {
+    theme-target: ".top-result";
     in property <MediaCardRef> result;
 
     callback activated;
 
     clicked => { root.activated(); }
 
-    height: Theme.cover-lg + 2 * Theme.spacing-md;
-    border-radius: Theme.radius-m;
-    background: root.has-hover ? Theme.hover-bg : transparent;
+    height: Style.metric(root.theme-target, "height", root.theme-state, Theme.cover-lg + 2 * Theme.spacing-md);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, Theme.radius-m);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.has-hover ? Theme.hover-bg : transparent);
     animate background { duration: Theme.duration-fast; }
 
     accessible-role: button;
@@ -20,45 +23,45 @@ export component TopResult inherits Clickable {
     accessible-action-default => { root.activated(); }
 
     HorizontalLayout {
-        padding: Theme.spacing-md;
-        spacing: Theme.spacing-md;
-        cross-axis-alignment: center;
+        padding: Style.metric(root.theme-target, "padding", root.theme-state, Theme.spacing-md);
+        spacing: Style.metric(root.theme-target, "gap", root.theme-state, Theme.spacing-md);
+        cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, CrossAxisAlignment.center);
 
         CoverArt {
             width: Theme.cover-lg;
             height: Theme.cover-lg;
             kind: root.result.kind;
-            radius: Theme.radius-l;
-            icon-size: Theme.icon-lg;
+            radius: Style.metric(root.theme-target, "border-radius", root.theme-state, Theme.radius-l);
+            icon-size: Style.metric(root.theme-target, "icon-size", root.theme-state, Theme.icon-lg);
             highlighted: root.has-hover;
             cover: root.result.cover;
         }
 
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: Theme.spacing-xs;
-            alignment: center;
+            spacing: Style.metric(root.theme-target, "gap", root.theme-state, Theme.spacing-xs);
+            alignment: Style.justify(root.theme-target, "justify-content", root.theme-state, LayoutAlignment.center);
 
             Text {
                 text: @tr("Top result");
-                font-size: Theme.caption-size;
-                color: Theme.text-tertiary;
+                font-size: Style.size(root.theme-target, "font-size", root.theme-state, Theme.caption-size);
+                color: Style.ink(root.theme-target, "color", root.theme-state, Theme.text-tertiary);
                 accessible-role: none;
             }
 
             Text {
                 text: root.result.title;
-                font-size: Theme.section-size;
-                font-weight: Theme.font-weight-bold;
-                color: Theme.text-primary;
+                font-size: Style.size(root.theme-target, "font-size", root.theme-state, Theme.section-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, Theme.font-weight-bold);
+                color: Style.ink(root.theme-target, "color", root.theme-state, Theme.text-primary);
                 overflow: elide;
                 accessible-role: none;
             }
 
             Text {
                 text: root.result.subtitle;
-                font-size: Theme.small-size;
-                color: Theme.text-secondary;
+                font-size: Style.size(root.theme-target, "font-size", root.theme-state, Theme.small-size);
+                color: Style.ink(root.theme-target, "color", root.theme-state, Theme.text-secondary);
                 overflow: elide;
                 accessible-role: none;
             }

@@ -1,14 +1,24 @@
+import { Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MediaKind } from "../../enums/index.slint";
 
+// @theme .cover-art
 export component CoverArt inherits Rectangle {
+    in property <string> theme-target: ".cover-art";
+    in property <string> inspection-id: root.theme-target;
+    in property <int> theme-state;
+    in property <float> artwork-opacity: 1;
+    in property <ImageFit> artwork-fit: ImageFit.cover;
+    opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.artwork-opacity);
     in property <image> cover;
+    private property <image> displayed-cover: Style.bitmap(root.theme-target, "artwork-image", root.theme-state, root.cover);
     in property <MediaKind> kind: MediaKind.none;
     in property <string> icon: "";
     in property <bool> round: root.kind == MediaKind.artist;
-    in property <length> radius: Theme.radius-m;
-    in property <length> icon-size: Theme.icon-md;
+    in property <length> radius: Style.metric(root.theme-target, "border-radius", root.theme-state, Theme.radius-m);
+    in property <length> icon-size: Style.metric(root.theme-target, "icon-size", root.theme-state, Theme.icon-md);
     in property <bool> highlighted: false;
     in property <bool> bordered: true;
     in property <bool> show-placeholder: true;
@@ -25,13 +35,13 @@ export component CoverArt inherits Rectangle {
         root.icon-viewbox != 0 ? root.icon-viewbox
         : root.icon != "" ? 16 : 640;
 
-    border-width: root.bordered ? 1px : 0px;
-    border-color: root.highlighted ? Theme.border : Theme.border-subtle;
-    border-radius: root.round ? self.width / 2 : root.radius;
-    background: Theme.card-bg;
+    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.bordered ? 1px : 0px);
+    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.highlighted ? Theme.border : Theme.border-subtle);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.round ? self.width / 2 : root.radius);
+    background: Style.paint(root.theme-target, "background", root.theme-state, Theme.card-bg);
     clip: true;
 
-    if root.cover.width == 0 && root.show-placeholder : Path {
+    if root.displayed-cover.width == 0 && root.show-placeholder : Path {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         width: root.icon-size;
@@ -39,15 +49,19 @@ export component CoverArt inherits Rectangle {
         viewbox-width: root.placeholder-viewbox;
         viewbox-height: root.placeholder-viewbox;
         commands: root.placeholder-icon;
-        fill: Theme.text-tertiary;
+        fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, Theme.text-tertiary);
         accessible-role: none;
     }
 
-    if root.cover.width > 0 : Image {
+    if root.displayed-cover.width > 0 : Image {
         width: 100%;
         height: 100%;
-        source: root.cover;
-        image-fit: ImageFit.cover;
+        source: root.displayed-cover;
+        image-fit: Style.fit(root.theme-target, "object-fit", root.theme-state, root.artwork-fit);
         accessible-role: none;
+    }
+    if ThemeInspector.opened: InspectPart {
+        selector: root.theme-target; identity: root.inspection-id;
+        detail: Appearance.details(root.theme-target, root.theme-state);
     }
 }

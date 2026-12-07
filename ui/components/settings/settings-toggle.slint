@@ -1,7 +1,9 @@
 import { Checkbox } from "../primitives/checkbox.slint";
 import { SettingsControlRow } from "settings-control-row.slint";
 
+// @theme .settings-toggle
 export component SettingsToggle inherits SettingsControlRow {
+    theme-target: ".settings-toggle";
     in property <bool> checked: false;
     in property <bool> is-disabled: false;
 

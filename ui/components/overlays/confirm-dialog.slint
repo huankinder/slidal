@@ -1,3 +1,4 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { ActionButton } from "../primitives/action-button.slint";
 import { DialogShell } from "./dialog-shell.slint";
@@ -5,7 +6,9 @@ import { DialogBody } from "./dialog-body.slint";
 import { DialogFooter } from "./dialog-footer.slint";
 import { ConfirmDialog } from "../../states/index.slint";
 
+// @theme .confirm-dialog-view
 export component ConfirmDialogView inherits DialogShell {
+    theme-target: ".confirm-dialog-view";
     open: ConfirmDialog.visible;
     focus-target => { cancel.focus(); }
     return-dismisses: true;
@@ -19,21 +22,23 @@ export component ConfirmDialogView inherits DialogShell {
     VerticalLayout {
         DialogBody {
             VerticalLayout {
-                padding-left: Theme.spacing-lg;
-                padding-right: Theme.spacing-lg;
-                padding-bottom: Theme.spacing-md;
+                padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-lg);
+                padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-lg);
+                padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, Theme.spacing-md);
 
                 Text {
                     text: ConfirmDialog.message;
-                    font-size: Theme.small-size;
-                    color: Theme.text-secondary;
+                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+                    color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
                     wrap: word-wrap;
                 }
             }
         }
 
         DialogFooter {
+            // @theme .confirm-dialog-view > .cancel
             cancel := ActionButton {
+                theme-target: ".confirm-dialog-view > .cancel";
 
                 label: @tr("Cancel");
                 primary: ConfirmDialog.cancel-primary;

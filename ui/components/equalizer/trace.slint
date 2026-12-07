@@ -1,4 +1,8 @@
+import { Style } from "../../style.slint";
+// @theme .trace
 export component Trace inherits Path {
+    in property <string> theme-target: ".trace";
+    opacity: Style.opacity(root.theme-target, "opacity", 0, 1);
     width: 100%;
     height: 100%;
     viewbox-width: 1000;

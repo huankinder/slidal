@@ -1,17 +1,20 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 
+// @theme .suggestion-row
 export component SuggestionRow inherits Rectangle {
+    in property <string> theme-target: ".suggestion-row";
     in property <string> text;
     in property <bool> is-active: false;
 
     callback activated;
 
-    height: Theme.control-md;
-    border-radius: Theme.radius-s;
-    background: root.is-active
+    height: Style.metric(root.theme-target, "height", 0, Theme.control-md);
+    border-radius: Style.metric(root.theme-target, "border-radius", 0, Theme.radius-s);
+    background: Style.paint(root.theme-target, "background", 0, root.is-active
         ? Theme.selected-bg
-        : touch.has-hover ? Theme.hover-bg : transparent;
+        : touch.has-hover ? Theme.hover-bg : transparent);
 
     accessible-role: button;
     accessible-label: root.text;
@@ -22,27 +25,27 @@ export component SuggestionRow inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: Theme.spacing-sm;
-        padding-right: Theme.spacing-sm;
-        spacing: Theme.spacing-sm;
-        cross-axis-alignment: center;
+        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-sm);
+        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-sm);
+        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
+        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, CrossAxisAlignment.center);
 
         Path {
-            width: Theme.icon-sm;
-            height: Theme.icon-sm;
+            width: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-sm);
+            height: Style.metric(root.theme-target, "icon-size", 0, Theme.icon-sm);
             viewbox-width: 640;
             viewbox-height: 640;
             commands: Icons.search;
-            fill: root.is-active ? Theme.text-primary : Theme.text-tertiary;
+            fill: Style.paint(root.theme-target, "icon-fill", 0, root.is-active ? Theme.text-primary : Theme.text-tertiary);
             accessible-role: none;
         }
 
         Text {
             text: root.text;
-            font-size: Theme.body-size;
-            color: root.is-active ? Theme.text-primary : Theme.text-secondary;
+            font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
+            color: Style.ink(root.theme-target, "color", 0, root.is-active ? Theme.text-primary : Theme.text-secondary);
             overflow: elide;
-            vertical-alignment: center;
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
             horizontal-stretch: 1;
             accessible-role: none;
         }

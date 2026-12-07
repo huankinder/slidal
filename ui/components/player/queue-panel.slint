@@ -1,3 +1,4 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { ArtistRef } from "../../models/index.slint";
@@ -5,9 +6,12 @@ import { MediaKind } from "../../enums/index.slint";
 import { IconButton } from "../primitives/icon-button.slint";
 import { QueuePanelView } from "queue-panel-view.slint";
 
+// @theme .queue-panel
 export component QueuePanel inherits Rectangle {
-    width: Theme.control-sm;
-    height: Theme.control-sm;
+    in property <string> theme-target: ".queue-panel";
+    background: Style.paint(root.theme-target, "background", 0, transparent);
+    width: Style.metric(root.theme-target, "width", 0, Theme.control-sm);
+    height: Style.metric(root.theme-target, "height", 0, Theme.control-sm);
 
     callback open-artist(ArtistRef);
     callback open-album(int);
@@ -16,7 +20,9 @@ export component QueuePanel inherits Rectangle {
 
     private property <bool> panel-open: panel.is-open;
 
+    // @theme .queue-panel > .trigger
     trigger := IconButton {
+        theme-target: ".queue-panel > .trigger";
         compact: true;
         icon-commands: Icons.queue;
         icon-viewbox: 640;
@@ -25,11 +31,12 @@ export component QueuePanel inherits Rectangle {
         clicked => { panel.show(); }
     }
 
+    // @theme .queue-panel > .panel
     panel := PopupWindow {
         x: root.width - self.width;
         y: -self.height - Theme.spacing-sm;
-        width: Theme.popup-width;
-        height: 440px;
+        width: Style.metric(".queue-panel > .panel", "width", 0, Theme.popup-width);
+        height: Style.metric(".queue-panel > .panel", "height", 0, 440px);
         close-policy: PopupClosePolicy.close-on-click-outside;
 
         if root.panel-open : QueuePanelView {

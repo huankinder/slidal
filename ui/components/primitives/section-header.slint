@@ -1,12 +1,16 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { LinkText } from "link-text.slint";
 
+// @theme .section-header
 export component SectionHeader inherits Rectangle {
+    in property <string> theme-target: ".section-header";
+    background: Style.paint(root.theme-target, "background", 0, transparent);
     in property <string> title;
     in property <string> action-label: "";
     callback action;
 
-    height: Theme.control-sm;
+    height: Style.metric(root.theme-target, "height", 0, Theme.control-sm);
 
     HorizontalLayout {
         width: 100%;
@@ -14,10 +18,10 @@ export component SectionHeader inherits Rectangle {
 
         Text {
             text: root.title;
-            font-size: Theme.section-size;
-            font-weight: Theme.font-weight-semibold;
-            color: Theme.text-primary;
-            vertical-alignment: center;
+            font-size: Style.size(root.theme-target, "font-size", 0, Theme.section-size);
+            font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
+            color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
             horizontal-stretch: 1;
             overflow: elide;
             accessible-role: none;
@@ -25,7 +29,7 @@ export component SectionHeader inherits Rectangle {
 
         if root.action-label != "": LinkText {
             text: root.action-label;
-            font-weight: Theme.font-weight-semibold;
+            font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
             horizontal-stretch: 0;
             clicked => { root.action(); }
         }

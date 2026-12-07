@@ -1,23 +1,31 @@
+import { Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 
+// @theme .collaborator-avatar
 export component CollaboratorAvatar inherits Rectangle {
+    in property <string> theme-target: ".collaborator-avatar";
     in property <string> initials: "";
-    in property <length> avatar-size: Theme.cover-sm;
+    in property <length> avatar-size: Style.metric(root.theme-target, "avatar-size", 0, Theme.cover-sm);
 
-    width: root.avatar-size;
-    height: root.avatar-size;
-    border-radius: root.avatar-size / 2;
-    background: Theme.selected-bg;
-    border-width: 1px;
-    border-color: Theme.border;
+    width: Style.metric(root.theme-target, "width", 0, root.avatar-size);
+    height: Style.metric(root.theme-target, "height", 0, root.avatar-size);
+    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.avatar-size / 2);
+    background: Style.paint(root.theme-target, "background", 0, Theme.selected-bg);
+    border-width: Style.metric(root.theme-target, "border-width", 0, 1px);
+    border-color: Style.ink(root.theme-target, "border-color", 0, Theme.border);
 
     Text {
         text: root.initials;
-        font-size: Theme.caption-size;
-        font-weight: Theme.font-weight-semibold;
-        color: Theme.text-primary;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+        font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
+        font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
+        color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
+        horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
+        vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
         accessible-role: none;
+    }
+    if ThemeInspector.opened: InspectPart {
+        selector: root.theme-target; identity: root.initials;
+        detail: Appearance.resolve(root.theme-target, false, false).origin;
     }
 }

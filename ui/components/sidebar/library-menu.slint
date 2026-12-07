@@ -1,10 +1,13 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { LibrarySection } from "../../enums/index.slint";
 import { MenuItem } from "../primitives/menu-item.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
 
+// @theme .library-menu
 export component LibraryMenu inherits PopupPanel {
+    theme-target: ".library-menu";
     in property <length> anchor-x;
     in property <length> anchor-y;
     in property <length> max-y: 100000px;
@@ -28,8 +31,8 @@ export component LibraryMenu inherits PopupPanel {
     visible: root.open;
     x: root.anchor-x;
     y: Math.max(Theme.spacing-sm, Math.min(root.anchor-y, root.max-y - self.height));
-    width: Theme.menu-width;
-    height: menu-layout.preferred-height;
+    width: Style.metric(root.theme-target, "width", 0, Theme.menu-width);
+    height: Style.metric(root.theme-target, "height", 0, menu-layout.preferred-height);
 
     public function toggle() {
         if (root.open) {
@@ -93,11 +96,15 @@ export component LibraryMenu inherits PopupPanel {
             }
         }
 
+        // @theme .library-menu > .menu-layout
         menu-layout := VerticalLayout {
-            padding: Theme.spacing-sm;
-            spacing: Theme.spacing-xs;
+            alignment: Style.justify(".library-menu > .menu-layout", "justify-content", 0, LayoutAlignment.stretch);
+            padding: Style.metric(".library-menu > .menu-layout", "padding", 0, Theme.spacing-sm);
+            spacing: Style.metric(".library-menu > .menu-layout", "gap", 0, Theme.spacing-xs);
 
+            // @theme .library-menu > .menu-layout > .mixes-item
             mixes-item := MenuItem {
+                theme-target: ".library-menu > .menu-layout > .mixes-item";
                 text: @tr("Mixes & Radio");
                 icon-commands: Icons.mixes-radio;
                 icon-viewbox: 640;
@@ -107,7 +114,9 @@ export component LibraryMenu inherits PopupPanel {
                 }
             }
 
+            // @theme .library-menu > .menu-layout > .playlists-item
             playlists-item := MenuItem {
+                theme-target: ".library-menu > .menu-layout > .playlists-item";
                 text: @tr("Playlists");
                 icon-commands: Icons.playlists;
                 icon-viewbox: 640;
@@ -117,7 +126,9 @@ export component LibraryMenu inherits PopupPanel {
                 }
             }
 
+            // @theme .library-menu > .menu-layout > .albums-item
             albums-item := MenuItem {
+                theme-target: ".library-menu > .menu-layout > .albums-item";
                 text: @tr("Albums");
                 icon-commands: Icons.albums;
                 icon-viewbox: 640;
@@ -127,7 +138,9 @@ export component LibraryMenu inherits PopupPanel {
                 }
             }
 
+            // @theme .library-menu > .menu-layout > .tracks-item
             tracks-item := MenuItem {
+                theme-target: ".library-menu > .menu-layout > .tracks-item";
                 text: @tr("Tracks");
                 icon-commands: Icons.music-note;
                 icon-viewbox: 640;
@@ -137,7 +150,9 @@ export component LibraryMenu inherits PopupPanel {
                 }
             }
 
+            // @theme .library-menu > .menu-layout > .profiles-item
             profiles-item := MenuItem {
+                theme-target: ".library-menu > .menu-layout > .profiles-item";
                 text: @tr("Profiles");
                 icon-commands: Icons.account;
                 icon-viewbox: 640;
@@ -147,7 +162,9 @@ export component LibraryMenu inherits PopupPanel {
                 }
             }
 
+            // @theme .library-menu > .menu-layout > .videos-item
             videos-item := MenuItem {
+                theme-target: ".library-menu > .menu-layout > .videos-item";
                 text: @tr("Videos");
                 icon-commands: Icons.video;
                 icon-viewbox: 640;

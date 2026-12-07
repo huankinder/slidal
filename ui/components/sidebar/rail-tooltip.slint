@@ -1,8 +1,11 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { SideRail } from "../../states/index.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
 
+// @theme .rail-tooltip
 export component RailTooltip inherits PopupPanel {
+    theme-target: ".rail-tooltip";
     in property <length> anchor-x;
     in property <length> max-y;
 
@@ -11,19 +14,20 @@ export component RailTooltip inherits PopupPanel {
 
     x: root.anchor-x;
     y: Math.max(Theme.spacing-sm, Math.min(SideRail.y, root.max-y - self.height));
-    width: Math.min(Theme.popup-width, label.preferred-width + 2 * Theme.spacing-sm);
-    height: Theme.control-sm;
+    width: Style.metric(root.theme-target, "width", 0, Math.min(Theme.popup-width, label.preferred-width + 2 * Theme.spacing-sm));
+    height: Style.metric(root.theme-target, "height", 0, Theme.control-sm);
     visible: root.shown;
 
+    // @theme .rail-tooltip > .label
     label := Text {
         x: Theme.spacing-sm;
-        width: parent.width - 2 * Theme.spacing-sm;
+        width: Style.metric(".rail-tooltip > .label", "width", 0, parent.width - 2 * Theme.spacing-sm);
         height: 100%;
         text: SideRail.text;
-        font-size: Theme.small-size;
-        color: Theme.text-primary;
+        font-size: Style.size(".rail-tooltip > .label", "font-size", 0, Theme.small-size);
+        color: Style.ink(".rail-tooltip > .label", "color", 0, Theme.text-primary);
         overflow: elide;
-        vertical-alignment: center;
+        vertical-alignment: Style.vertical-align(".rail-tooltip > .label", "vertical-alignment", 0, TextVerticalAlignment.center);
         accessible-role: none;
     }
 

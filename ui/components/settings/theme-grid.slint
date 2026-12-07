@@ -1,13 +1,17 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { ThemeKind } from "../../themes/types.slint";
 import { ThemeItem } from "../../models/index.slint";
 import { GridLayout } from "../primitives/grid-layout.slint";
 import { ThemeOption } from "theme-option.slint";
 
+// @theme .theme-grid
 export component ThemeGrid inherits Rectangle {
+    in property <string> theme-target: ".theme-grid";
+    background: Style.paint(root.theme-target, "background", 0, transparent);
     in property <[ThemeItem]> items;
     in property <length> cell-width: Theme.theme-card-width;
-    in property <length> cell-spacing: Theme.spacing-md;
+    in property <length> cell-spacing: Style.metric(root.theme-target, "cell-spacing", 0, Theme.spacing-md);
     in property <length> row-spacing: Theme.spacing-md;
     in property <int> max-columns: 99;
 
@@ -19,15 +23,18 @@ export component ThemeGrid inherits Rectangle {
     private property <int> rows: GridLayout.row-count(root.items.length, root.columns);
 
     width: 100%;
-    height: layout.preferred-height;
+    height: Style.metric(root.theme-target, "height", 0, layout.preferred-height);
 
+    // @theme .theme-grid > .layout
     layout := VerticalLayout {
+        padding: Style.metric(".theme-grid > .layout", "padding", 0, 0px);
+        alignment: Style.justify(".theme-grid > .layout", "justify-content", 0, LayoutAlignment.stretch);
         width: 100%;
-        spacing: root.row-spacing;
+        spacing: Style.metric(".theme-grid > .layout", "gap", 0, root.row-spacing);
 
         for r in root.rows: HorizontalLayout {
-            alignment: start;
-            spacing: root.cell-spacing;
+            alignment: Style.justify(".theme-grid > .layout", "justify-content", 0, LayoutAlignment.start);
+            spacing: Style.metric(".theme-grid > .layout", "gap", 0, root.cell-spacing);
 
             for k in GridLayout.cols-at-row(root.items.length, root.columns, r): ThemeOption {
                 width: root.cell-width;

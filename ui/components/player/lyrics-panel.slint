@@ -1,15 +1,18 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Player, Lyrics } from "../../states/index.slint";
 import { ActionButton } from "../primitives/action-button.slint";
 import { LyricLineView } from "lyric-line-view.slint";
 
+// @theme .lyrics-panel
 export component LyricsPanel inherits Rectangle {
+    in property <string> theme-target: ".lyrics-panel";
     in property <length> bottom-inset: 0px;
     in property <bool> docked: false;
     callback lyrics-dismissed();
 
-    background: Theme.page-bg-raised;
-    border-top-left-radius: Theme.radius-xl;
+    background: Style.paint(root.theme-target, "background", 0, Theme.page-bg-raised);
+    border-top-left-radius: Style.metric(root.theme-target, "border-top-left-radius", 0, Theme.radius-xl);
     clip: true;
 
     private property <bool> follow: true;
@@ -76,15 +79,17 @@ export component LyricsPanel inherits Rectangle {
                 width: parent.width - 2 * Theme.spacing-lg;
                 height: 100%;
                 text: Player.title-line;
-                font-size: Theme.small-size;
-                font-weight: Theme.font-weight-semibold;
-                color: Theme.text-tertiary;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
                 overflow: elide;
-                vertical-alignment: center;
+                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
             }
         }
 
+        // @theme .lyrics-panel > .lyric-scroll
         lyric-scroll := Flickable {
+            opacity: Style.opacity(".lyrics-panel > .lyric-scroll", "opacity", 0, 1);
             vertical-stretch: 1;
             content-height: lyric-list.preferred-height;
             content-width: self.width;
@@ -94,12 +99,16 @@ export component LyricsPanel inherits Rectangle {
             }
             flicked => { root.follow = false; }
 
+            // @theme .lyrics-panel > .lyric-scroll > .lyric-list
             lyric-list := VerticalLayout {
+                spacing: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "gap", 0, 0px);
+                padding: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding", 0, 0px);
+                alignment: Style.justify(".lyrics-panel > .lyric-scroll > .lyric-list", "justify-content", 0, LayoutAlignment.stretch);
                 y: 0;
-                width: parent.width;
-                height: self.preferred-height;
-                padding-top: Theme.spacing-xl;
-                padding-bottom: root.bottom-inset;
+                width: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "width", 0, parent.width);
+                height: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "height", 0, self.preferred-height);
+                padding-top: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-top", 0, Theme.spacing-xl);
+                padding-bottom: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-bottom", 0, root.bottom-inset);
 
                 for line[i] in Lyrics.lines: LyricLineView {
                     time-ms: line.time-ms;
@@ -134,8 +143,8 @@ export component LyricsPanel inherits Rectangle {
         background: Theme.page-bg-raised;
 
         VerticalLayout {
-            alignment: center;
-            spacing: Theme.spacing-md;
+            alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.center);
+            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-md);
 
             Rectangle {
                 width: 176px;
@@ -161,9 +170,9 @@ export component LyricsPanel inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: parent.width - 2 * Theme.spacing-lg;
         text: Lyrics.error != "" ? Lyrics.error : @tr("No lyrics available");
-        font-size: Theme.body-size;
-        color: Lyrics.error != "" ? Theme.text-secondary : Theme.text-tertiary;
+        font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
+        color: Style.ink(root.theme-target, "color", 0, Lyrics.error != "" ? Theme.text-secondary : Theme.text-tertiary);
         wrap: word-wrap;
-        horizontal-alignment: center;
+        horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
     }
 }

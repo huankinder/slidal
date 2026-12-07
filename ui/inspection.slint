@@ -1,14 +1,14 @@
 // @theme-exempt-file Inspector chrome, hit testing and shortcut routing must remain usable with any stylesheet.
+import { Style } from "style.slint";
 import { Theme } from "theme.slint";
-import { ScrollArea } from "components/primitives/list-view.slint";
-import { LinkClipboard } from "components/primitives/copy-link-button.slint";
+import { LinkClipboard } from "states/link-clipboard.slint";
 
 export struct InspectorPart {
     selector: string, reason: string
 }
 
 export struct ThemeCoverage {
-    selector: string, status: string, properties: string, states: string,
+    selector: string, status: string, property-count: int, properties: string, states: string,
     source: string, pending: string, bindings: string, access: string,
     styleable: bool, preview-hover: bool, preview-selected: bool
 }
@@ -21,9 +21,12 @@ export struct ResolvedAppearance {
 
 export global Appearance {
     in property <string> status;
-    in-out property <length> window-width;
-    in-out property <int> revision;
+    in-out property <length> window-width <=> Style.window-width;
+    in-out property <int> revision <=> Style.revision;
     pure callback style(string, bool, bool, length, int) -> ResolvedAppearance;
+    public pure function details(selector: string, state: int) -> string {
+        return root.resolve(selector, Math.mod(state, 2) != 0, state >= 2).origin;
+    }
     public pure function resolve(selector: string, selected: bool, hovered: bool) -> ResolvedAppearance {
         return root.style(selector, selected, hovered, root.window-width, root.revision);
     }
@@ -87,6 +90,7 @@ export component ShortcutScope inherits FocusScope {
 export component InspectPart inherits Rectangle {
     in property <string> selector;
     in property <string> identity;
+    callback inspected(int);
     in property <string> detail;
     in property <[InspectorPart]> hidden-parts;
     // The model is owned by this mounted part. Its release invalidates the pick.
@@ -109,6 +113,7 @@ export component InspectPart inherits Rectangle {
             ThemeInspector.target = root.instance[0];
         }
         root.inspected-identity = root.identity;
+        root.inspected(ThemeInspector.target);
         ThemeInspector.selector = root.selector;
         ThemeInspector.detail = root.description;
         ThemeInspector.hidden-parts = root.hidden-parts;
@@ -117,6 +122,7 @@ export component InspectPart inherits Rectangle {
         ThemeInspector.pinned = pin;
     }
 
+    changed selector => { if root.picked && ThemeInspector.selector != root.selector { ThemeInspector.release-target(); } }
     changed identity => {
         if root.picked && root.identity != root.inspected-identity { ThemeInspector.release-target(); }
     }
@@ -197,8 +203,10 @@ component CoverageBrowser inherits ShortcutScope {
 
 export component InspectorWindow inherits Window {
     forward-focus: shell-keys;
+    public function focus-content() { shell-keys.focus(); }
     shell-keys := ShortcutScope { width: 100%; height: 100%; @children }
     if ThemeInspector.opened: panel := Rectangle {
+        clip: true;
         private property <bool> coverage-open;
         private property <string> current-selector: ThemeInspector.browsed-selector == "" ? ThemeInspector.selector : ThemeInspector.browsed-selector;
         private property <ThemeCoverage> current: ThemeInspector.describe(self.current-selector);
@@ -207,7 +215,8 @@ export component InspectorWindow inherits Window {
         height: min(parent.height - 16px, layout.preferred-height);
         background: Theme.panel-bg; border-color: Theme.accent; border-width: 1px;
         TouchArea { }
-        ScrollArea {
+        Flickable {
+            mouse-drag-pan-enabled: false;
             width: parent.width; height: parent.height;
             content-width: self.width; content-height: layout.preferred-height;
             layout := VerticalLayout {
@@ -229,7 +238,7 @@ export component InspectorWindow inherits Window {
                         color: Theme.accent-bright; }
                     if ThemeInspector.selector != "" && ThemeInspector.browsed-selector == "": Text { text: ThemeInspector.detail; color: Theme.text-primary; wrap: word-wrap; }
                     if panel.current.selector != "": Text {
-                        text: panel.current.status + (panel.current.styleable ? " · " + panel.current.properties : "");
+                        text: panel.current.status + (panel.current.styleable ? " · " + @tr("{0} properties", panel.current.property-count) : "");
                         color: Theme.text-secondary; wrap: word-wrap;
                     }
                     for part in ThemeInspector.hidden-parts: ToolButton {

@@ -1,3 +1,4 @@
+import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { MediaCardRef, SortOption } from "../models/index.slint";
@@ -14,7 +15,9 @@ import { ActionButton } from "../components/primitives/action-button.slint";
 import { MenuItem } from "../components/primitives/menu-item.slint";
 import { PopupPanel } from "../components/primitives/popup-panel.slint";
 
+// @theme .library-collection-page
 export component LibraryCollectionPage inherits PageSurface {
+    theme-target: ".library-collection-page";
     in property <string> page-title;
     in property <[MediaCardRef]> cards;
     in-out property <string> filter-text;
@@ -80,26 +83,26 @@ export component LibraryCollectionPage inherits PageSurface {
     }
 
     VerticalLayout {
-        padding-left: Theme.spacing-xl;
-        padding-right: Theme.spacing-xl;
-        padding-top: Theme.spacing-xl;
+        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-xl);
+        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-xl);
+        padding-top: Style.metric(root.theme-target, "padding-top", 0, Theme.spacing-xl);
 
         HorizontalLayout {
-            spacing: Theme.spacing-xs;
+            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
 
             Text {
                 text: root.page-title;
-                font-size: Theme.title-size;
-                font-weight: Theme.font-weight-bold;
-                color: Theme.text-primary;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.title-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-bold);
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
                 overflow: elide;
-                vertical-alignment: center;
+                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
                 horizontal-stretch: 1;
             }
 
             SearchBar {
                 preferred-width: 224px;
-                max-width: 224px;
+                max-width: Style.metric(root.theme-target, "max-width", 0, 224px);
                 placeholder-text: root.filter-placeholder;
                 text <=> root.filter-text;
 
@@ -107,7 +110,9 @@ export component LibraryCollectionPage inherits PageSurface {
                 accepted(text) => { root.filter-changed(text); }
             }
 
+            // @theme .library-collection-page > .sort-button
             sort-button := ActionButton {
+                theme-target: ".library-collection-page > .sort-button";
                 visible: root.sort-options.length > 0;
                 label: @tr("Sort");
                 icon-commands: Icons.sort;
@@ -118,9 +123,11 @@ export component LibraryCollectionPage inherits PageSurface {
                 clicked => { sort-popup.show(); }
             }
 
+            // @theme .library-collection-page > .more-wrap
             if root.in-folder: more-wrap := Rectangle {
-                width: Theme.control-md;
-                height: Theme.control-md;
+                background: Style.paint(".library-collection-page > .more-wrap", "background", 0, transparent);
+                width: Style.metric(".library-collection-page > .more-wrap", "width", 0, Theme.control-md);
+                height: Style.metric(".library-collection-page > .more-wrap", "height", 0, Theme.control-md);
 
                 ActionButton {
                     icon-only: true;
@@ -131,20 +138,23 @@ export component LibraryCollectionPage inherits PageSurface {
                     clicked => { folder-more-popup.show(); }
                 }
 
+                // @theme .library-collection-page > .more-wrap > .folder-more-popup
                 folder-more-popup := PopupWindow {
                     close-policy: PopupClosePolicy.close-on-click-outside;
                     x: more-wrap.width - self.width;
                     y: more-wrap.height + Theme.spacing-xs;
-                    width: Theme.menu-width;
-                    height: folder-more-layout.preferred-height;
+                    width: Style.metric(".library-collection-page > .more-wrap > .folder-more-popup", "width", 0, Theme.menu-width);
+                    height: Style.metric(".library-collection-page > .more-wrap > .folder-more-popup", "height", 0, folder-more-layout.preferred-height);
 
                     PopupPanel {
                         width: 100%;
                         height: 100%;
 
+                        // @theme .library-collection-page > .more-wrap > .folder-more-popup > .folder-more-layout
                         folder-more-layout := VerticalLayout {
-                            padding: Theme.spacing-sm;
-                            spacing: Theme.spacing-xs;
+                            alignment: Style.justify(".library-collection-page > .more-wrap > .folder-more-popup > .folder-more-layout", "justify-content", 0, LayoutAlignment.stretch);
+                            padding: Style.metric(".library-collection-page > .more-wrap > .folder-more-popup > .folder-more-layout", "padding", 0, Theme.spacing-sm);
+                            spacing: Style.metric(".library-collection-page > .more-wrap > .folder-more-popup > .folder-more-layout", "gap", 0, Theme.spacing-xs);
 
                             MenuItem {
                                 text: @tr("New playlist...");
@@ -181,9 +191,11 @@ export component LibraryCollectionPage inherits PageSurface {
                 }
             }
 
+            // @theme .library-collection-page > .create-wrap
             if !root.in-folder && (root.show-create-playlist || root.show-create-folder || root.show-join): create-wrap := Rectangle {
-                width: Theme.control-md;
-                height: Theme.control-md;
+                background: Style.paint(".library-collection-page > .create-wrap", "background", 0, transparent);
+                width: Style.metric(".library-collection-page > .create-wrap", "width", 0, Theme.control-md);
+                height: Style.metric(".library-collection-page > .create-wrap", "height", 0, Theme.control-md);
 
                 ActionButton {
                     icon-only: true;
@@ -194,20 +206,23 @@ export component LibraryCollectionPage inherits PageSurface {
                     clicked => { create-popup.show(); }
                 }
 
+                // @theme .library-collection-page > .create-wrap > .create-popup
                 create-popup := PopupWindow {
                     close-policy: PopupClosePolicy.close-on-click-outside;
                     x: create-wrap.width - self.width;
                     y: create-wrap.height + Theme.spacing-xs;
-                    width: Theme.menu-width;
-                    height: create-menu-layout.preferred-height;
+                    width: Style.metric(".library-collection-page > .create-wrap > .create-popup", "width", 0, Theme.menu-width);
+                    height: Style.metric(".library-collection-page > .create-wrap > .create-popup", "height", 0, create-menu-layout.preferred-height);
 
                     PopupPanel {
                         width: 100%;
                         height: 100%;
 
+                        // @theme .library-collection-page > .create-wrap > .create-popup > .create-menu-layout
                         create-menu-layout := VerticalLayout {
-                            padding: Theme.spacing-sm;
-                            spacing: Theme.spacing-xs;
+                            alignment: Style.justify(".library-collection-page > .create-wrap > .create-popup > .create-menu-layout", "justify-content", 0, LayoutAlignment.stretch);
+                            padding: Style.metric(".library-collection-page > .create-wrap > .create-popup > .create-menu-layout", "padding", 0, Theme.spacing-sm);
+                            spacing: Style.metric(".library-collection-page > .create-wrap > .create-popup > .create-menu-layout", "gap", 0, Theme.spacing-xs);
 
                             if root.show-create-playlist: MenuItem {
                                 text: @tr("New playlist...");
@@ -267,22 +282,25 @@ export component LibraryCollectionPage inherits PageSurface {
         }
     }
 
+    // @theme .library-collection-page > .sort-popup
     sort-popup := PopupWindow {
         close-policy: PopupClosePolicy.close-on-click-outside;
         x: sort-button.absolute-position.x - root.absolute-position.x
             + sort-button.width - self.width;
         y: sort-button.absolute-position.y - root.absolute-position.y
             + sort-button.height + Theme.spacing-xs;
-        width: Theme.menu-width;
-        height: sort-menu-layout.preferred-height;
+        width: Style.metric(".library-collection-page > .sort-popup", "width", 0, Theme.menu-width);
+        height: Style.metric(".library-collection-page > .sort-popup", "height", 0, sort-menu-layout.preferred-height);
 
         PopupPanel {
             width: 100%;
             height: 100%;
 
+            // @theme .library-collection-page > .sort-popup > .sort-menu-layout
             sort-menu-layout := VerticalLayout {
-                padding: Theme.spacing-sm;
-                spacing: Theme.spacing-xs;
+                alignment: Style.justify(".library-collection-page > .sort-popup > .sort-menu-layout", "justify-content", 0, LayoutAlignment.stretch);
+                padding: Style.metric(".library-collection-page > .sort-popup > .sort-menu-layout", "padding", 0, Theme.spacing-sm);
+                spacing: Style.metric(".library-collection-page > .sort-popup > .sort-menu-layout", "gap", 0, Theme.spacing-xs);
 
                 for option in root.sort-options: MenuItem {
                     text: option.label;
@@ -303,7 +321,9 @@ export component LibraryCollectionPage inherits PageSurface {
         }
     }
 
+    // @theme .library-collection-page > .card-menu
     card-menu := CollectionItemMenu {
+        theme-target: ".library-collection-page > .card-menu";
         x: root.menu-x;
         y: root.menu-y;
         target: root.menu-target;

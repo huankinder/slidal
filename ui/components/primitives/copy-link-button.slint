@@ -1,30 +1,13 @@
-import { NotificationSeverity } from "../../enums/index.slint";
+import { LinkClipboard } from "../../states/link-clipboard.slint";
 import { Icons } from "../../icons.slint";
-import { Navigation, Notifier } from "../../states/index.slint";
+import { Navigation } from "../../states/index.slint";
 import { ActionButton } from "action-button.slint";
 
-export global LinkClipboard {
-    callback write(string) -> bool;
+export { LinkClipboard } from "../../states/link-clipboard.slint";
 
-    public function copy(url: string) -> bool {
-        if url == "" {
-            return false;
-        }
-        if root.write(url) {
-            return true;
-        }
-        Notifier.show(@tr("Could not copy link"), NotificationSeverity.error);
-        return false;
-    }
-
-    public function copy-with-toast(url: string) {
-        if root.copy(url) {
-            Notifier.show(@tr("Link copied"), NotificationSeverity.success);
-        }
-    }
-}
-
+// @theme .copy-link-button
 export component CopyLinkButton inherits ActionButton {
+    theme-target: ".copy-link-button";
     in property <string> copy-label: @tr("Copy link");
     in property <string> share-url;
 

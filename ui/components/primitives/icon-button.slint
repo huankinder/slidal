@@ -1,8 +1,14 @@
+import { Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Clickable } from "clickable.slint";
 
+// @theme .icon-button
 export component IconButton inherits Clickable {
+    theme-target: ".icon-button";
+    in property <string> inspection-id: root.label;
     in property <string> icon-commands;
+    private property <image> icon-image: Style.bitmap(root.theme-target, "icon-image", root.theme-state, @image-url(""));
     in property <int> icon-viewbox: 16;
     in property <string> label;
     in property <bool> is-active: false;
@@ -10,10 +16,10 @@ export component IconButton inherits Clickable {
     in property <bool> prominent: false;
     in property <bool> compact: false;
     in property <bool> flat: false;
-    in property <color> active-color: Theme.accent-bright;
-    in property <color> idle-color: Theme.text-secondary;
+    in property <color> active-color: Style.ink(root.theme-target, "active-color", root.theme-state, Theme.accent-bright);
+    in property <color> idle-color: Style.ink(root.theme-target, "idle-color", root.theme-state, Theme.text-secondary);
     in property <string> badge-text: "";
-    in property <length> radius: Theme.radius-m;
+    in property <length> radius: Style.metric(root.theme-target, "border-radius", root.theme-state, Theme.radius-m);
 
     interactive: !root.is-disabled;
 
@@ -21,23 +27,22 @@ export component IconButton inherits Clickable {
         root.compact
             ? (root.prominent ? Theme.control-md : Theme.control-sm)
             : (root.prominent ? Theme.control-lg : Theme.control-md);
-    private property <length> glyph-size:
-        root.compact
+    private property <length> glyph-size: Style.metric(root.theme-target, "icon-size", root.theme-state, root.compact
             ? Theme.icon-sm
-            : (root.prominent ? Theme.icon-md : Theme.icon-sm);
+            : (root.prominent ? Theme.icon-md : Theme.icon-sm));
 
-    width: self.size;
-    height: self.size;
-    border-radius: root.prominent ? self.height / 2 : root.radius;
-    border-width: 1px;
-    border-color: root.has-focus ? Theme.accent-dim : transparent;
-    background: root.flat
+    width: Style.metric(root.theme-target, "width", root.theme-state, self.size);
+    height: Style.metric(root.theme-target, "height", root.theme-state, self.size);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.prominent ? self.height / 2 : root.radius);
+    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, 1px);
+    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.has-focus ? Theme.accent-dim : transparent);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.flat
         ? transparent
         : root.prominent
             ? (root.is-pressed ? Theme.selected-bg : (root.has-hover ? Theme.hover-bg : Theme.card-bg))
             : (root.is-active
                 ? Theme.selected-bg
-                : (root.is-pressed ? Theme.selected-bg : (root.has-hover ? Theme.hover-bg : transparent)));
+                : (root.is-pressed ? Theme.selected-bg : (root.has-hover ? Theme.hover-bg : transparent))));
     animate background { duration: Theme.duration-fast; }
 
     accessible-role: button;
@@ -45,19 +50,25 @@ export component IconButton inherits Clickable {
     accessible-enabled: !root.is-disabled;
     accessible-action-default => { root.clicked(); }
 
-    Path {
+    if root.icon-image.width > 0: Image {
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        width: root.glyph-size; height: root.glyph-size;
+        source: root.icon-image; image-fit: contain;
+        accessible-role: none;
+    }
+    if root.icon-image.width == 0: Path {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        width: root.glyph-size;
-        height: root.glyph-size;
+        width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.glyph-size);
+        height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.glyph-size);
         viewbox-width: root.icon-viewbox;
         viewbox-height: root.icon-viewbox;
         commands: root.icon-commands;
-        fill: root.is-active
+        fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.is-active
             ? root.active-color
             : root.prominent
                 ? Theme.text-primary
-                : (root.has-hover ? Theme.text-primary : root.idle-color);
+                : (root.has-hover ? Theme.text-primary : root.idle-color));
     }
 
     if root.badge-text != "" : Rectangle {
@@ -68,16 +79,21 @@ export component IconButton inherits Clickable {
         border-radius: self.height / 2;
         background: Theme.accent;
 
+        // @theme .icon-button > .badge-label
         badge-label := Text {
             width: 100%;
             height: 100%;
-            horizontal-alignment: center;
-            vertical-alignment: center;
+            horizontal-alignment: Style.text-align(".icon-button > .badge-label", "text-align", root.theme-state, TextHorizontalAlignment.center);
+            vertical-alignment: Style.vertical-align(".icon-button > .badge-label", "vertical-alignment", root.theme-state, TextVerticalAlignment.center);
             text: root.badge-text;
-            font-size: Theme.badge-size;
-            font-weight: Theme.font-weight-bold;
-            color: Theme.on-accent;
+            font-size: Style.size(".icon-button > .badge-label", "font-size", root.theme-state, Theme.badge-size);
+            font-weight: Style.weight(".icon-button > .badge-label", "font-weight", root.theme-state, Theme.font-weight-bold);
+            color: Style.ink(".icon-button > .badge-label", "color", root.theme-state, Theme.on-accent);
             accessible-role: none;
         }
+    }
+    if ThemeInspector.opened: InspectPart {
+        selector: root.theme-target; identity: root.inspection-id;
+        detail: Appearance.details(root.theme-target, root.theme-state);
     }
 }

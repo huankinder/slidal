@@ -1,7 +1,9 @@
 import { ActionButton } from "../primitives/action-button.slint";
 import { SettingsControlRow } from "settings-control-row.slint";
 
+// @theme .settings-button
 export component SettingsButton inherits SettingsControlRow {
+    theme-target: ".settings-button";
     in property <string> button-label;
     in property <bool> is-disabled: false;
 

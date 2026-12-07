@@ -2,7 +2,9 @@ import { Theme } from "../../theme.slint";
 import { Track, ArtistRef } from "../../models/index.slint";
 import { MediaInfo } from "media-info.slint";
 
+// @theme .song-info
 export component SongInfo inherits MediaInfo {
+    theme-target: ".song-info";
     in property <Track> track;
 
     title: root.track.version != ""

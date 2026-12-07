@@ -1,3 +1,4 @@
+import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { ArtistRef, HomeModuleRef, HomeRowRef } from "../models/index.slint";
 import { MediaKind, PlaybackContext } from "../enums/index.slint";
@@ -6,7 +7,10 @@ import { ModuleFeed } from "../components/feed/module-feed.slint";
 import { LoadState } from "../components/primitives/load-state.slint";
 import { ScrollArea } from "../components/primitives/list-view.slint";
 
+// @theme .feed-page
 export component FeedPage inherits Rectangle {
+    in property <string> theme-target: ".feed-page";
+    background: Style.paint(root.theme-target, "background", 0, transparent);
     in property <[HomeModuleRef]> modules: [];
     in property <bool> is-loading: false;
     in property <string> load-error: "";
@@ -23,14 +27,17 @@ export component FeedPage inherits Rectangle {
         width: 100%;
         height: 100%;
 
+        // @theme .feed-page > .page-column
         page-column := VerticalLayout {
-            width: parent.width;
-            min-width: 0px;
-            min-height: self.preferred-height;
-            padding-left: Theme.spacing-xl;
-            padding-right: Theme.spacing-xl;
-            padding-top: Theme.spacing-sm;
-            alignment: start;
+            spacing: Style.metric(".feed-page > .page-column", "gap", 0, 0px);
+            padding: Style.metric(".feed-page > .page-column", "padding", 0, 0px);
+            width: Style.metric(".feed-page > .page-column", "width", 0, parent.width);
+            min-width: Style.metric(".feed-page > .page-column", "min-width", 0, 0px);
+            min-height: Style.metric(".feed-page > .page-column", "min-height", 0, self.preferred-height);
+            padding-left: Style.metric(".feed-page > .page-column", "padding-left", 0, Theme.spacing-xl);
+            padding-right: Style.metric(".feed-page > .page-column", "padding-right", 0, Theme.spacing-xl);
+            padding-top: Style.metric(".feed-page > .page-column", "padding-top", 0, Theme.spacing-sm);
+            alignment: Style.justify(".feed-page > .page-column", "justify-content", 0, LayoutAlignment.start);
 
             if root.is-loading || root.load-error != "" || root.modules.length == 0: LoadState {
                 height: 96px;

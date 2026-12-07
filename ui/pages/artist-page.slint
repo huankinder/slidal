@@ -1,3 +1,4 @@
+import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { ArtistRef } from "../models/index.slint";
@@ -22,7 +23,9 @@ import { LoadState } from "../components/primitives/load-state.slint";
 import { ScrollPage } from "../components/primitives/scroll-page.slint";
 import { DetailHeader } from "../components/media/detail-header.slint";
 
+// @theme .artist-page
 export component ArtistPage inherits PageSurface {
+    theme-target: ".artist-page";
     callback play-artist;
     callback shuffle-artist;
     callback radio-artist;
@@ -57,26 +60,26 @@ export component ArtistPage inherits PageSurface {
 
             if ArtistView.fan-count > 0: Text {
                 text: root.format-fan-count(ArtistView.fan-count);
-                font-size: Theme.small-size;
-                color: Theme.text-secondary;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
                 accessible-role: none;
             }
 
             if ArtistView.biography-short != "": Text {
                 text: ArtistView.biography-short;
                 max-lines: 4;
-                font-size: Theme.small-size;
-                color: Theme.text-secondary;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
                 wrap: word-wrap;
                 overflow: elide;
             }
 
             if ArtistView.biography-expandable: HorizontalLayout {
-                alignment: start;
+                alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.start);
 
                 LinkText {
                     text: @tr("Read more...");
-                    font-weight: Theme.font-weight-semibold;
+                    font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
                     clicked => { ArtistView.bio-dialog-visible = true; }
                 }
             }
@@ -87,8 +90,11 @@ export component ArtistPage inherits PageSurface {
             vertical-stretch: 0;
         }
 
+        // @theme .artist-page > .controls
         controls := HorizontalLayout {
-            spacing: Theme.spacing-xs;
+            padding: Style.metric(".artist-page > .controls", "padding", 0, 0px);
+            alignment: Style.justify(".artist-page > .controls", "justify-content", 0, LayoutAlignment.stretch);
+            spacing: Style.metric(".artist-page > .controls", "gap", 0, Theme.spacing-xs);
 
             ActionButton {
                 label: @tr("Play");
@@ -100,7 +106,9 @@ export component ArtistPage inherits PageSurface {
                 clicked => { root.play-artist(); }
             }
 
+            // @theme .artist-page > .controls > .artist-shuffle
             artist-shuffle := ActionButton {
+                theme-target: ".artist-page > .controls > .artist-shuffle";
                 label: @tr("Shuffle");
                 icon-commands: Icons.shuffle;
                 icon-viewbox: 640;
@@ -184,7 +192,7 @@ export component ArtistPage inherits PageSurface {
 
         for shelf[i] in ArtistView.discography: VerticalLayout {
             vertical-stretch: 0;
-            padding-top: Theme.spacing-lg;
+            padding-top: Style.metric(root.theme-target, "padding-top", 0, Theme.spacing-lg);
 
             CardShelf {
                 title: shelf.title;

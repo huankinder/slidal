@@ -1,6 +1,10 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 
+// @theme .scroll-bar
 export component ScrollBar inherits Rectangle {
+    in property <string> theme-target: ".scroll-bar";
+    background: Style.paint(root.theme-target, "background", 0, transparent);
     in property <bool> horizontal: false;
     in-out property <length> content-y;
     in property <length> content-height;
@@ -13,7 +17,7 @@ export component ScrollBar inherits Rectangle {
     in property <bool> hover-expand: false;
 
     private property <bool> expanded: !root.hover-expand || scroll-touch.has-hover || scroll-touch.pressed;
-    private property <length> bar-thickness: root.hover-expand && !self.expanded ? 2px : 4px;
+    private property <length> bar-thickness: Style.metric(root.theme-target, "bar-thickness", 0, root.hover-expand && !self.expanded ? 2px : 4px);
     private property <length> track-thickness: self.expanded ? 4px : 0px;
     private property <length> scroll-offset: root.horizontal ? root.content-x : root.content-y;
     private property <length> view-size: root.horizontal ? root.viewport-width : root.viewport-height;
@@ -38,7 +42,7 @@ export component ScrollBar inherits Rectangle {
             0px,
             Math.max(0px, root.view-size - root.thumb-size));
 
-    width: 8px;
+    width: Style.metric(root.theme-target, "width", 0, 8px);
     visible: root.always-visible || root.has-overflow;
 
     accessible-role: slider;

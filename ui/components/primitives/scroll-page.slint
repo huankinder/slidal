@@ -1,20 +1,28 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { ScrollArea } from "list-view.slint";
 
+// @theme .scroll-page
 export component ScrollPage inherits Rectangle {
+    in property <string> theme-target: ".scroll-page";
+    background: Style.paint(root.theme-target, "background", 0, transparent);
     in property <length> bottom-inset: 0px;
 
     ScrollArea {
         width: 100%;
         height: 100%;
 
+        // @theme .scroll-page > .page-column
         page-column := VerticalLayout {
-            width: parent.width;
-            min-width: 0px;
-            min-height: self.preferred-height;
-            padding-left: Theme.spacing-xl;
-            padding-right: Theme.spacing-xl;
-            padding-top: Theme.spacing-xl;
+            spacing: Style.metric(".scroll-page > .page-column", "gap", 0, 0px);
+            padding: Style.metric(".scroll-page > .page-column", "padding", 0, 0px);
+            alignment: Style.justify(".scroll-page > .page-column", "justify-content", 0, LayoutAlignment.stretch);
+            width: Style.metric(".scroll-page > .page-column", "width", 0, parent.width);
+            min-width: Style.metric(".scroll-page > .page-column", "min-width", 0, 0px);
+            min-height: Style.metric(".scroll-page > .page-column", "min-height", 0, self.preferred-height);
+            padding-left: Style.metric(".scroll-page > .page-column", "padding-left", 0, Theme.spacing-xl);
+            padding-right: Style.metric(".scroll-page > .page-column", "padding-right", 0, Theme.spacing-xl);
+            padding-top: Style.metric(".scroll-page > .page-column", "padding-top", 0, Theme.spacing-xl);
 
             @children
 

@@ -1,4 +1,7 @@
-import { Appearance, InspectorWindow } from "inspection.slint";
+import { Appearance, InspectorWindow, ThemeInspector } from "inspection.slint";
+import { Style } from "style.slint";
+export { SongColumns, TrackColumnSlot, TrackColumn } from "components/song-list/song-columns.slint";
+export { Style, StyleValue } from "style.slint";
 export { Appearance, ResolvedAppearance, ThemeInspector } from "inspection.slint";
 import { EqualizerPopup } from "components/equalizer/equalizer-popup.slint";
 import { AudioOutputDialog } from "components/overlays/audio-output-dialog.slint";
@@ -178,24 +181,26 @@ export { UiMessages } from "states/ui-messages.slint";
 export { LinkClipboard } from "components/primitives/copy-link-button.slint";
 export { SongFilter } from "components/song-list/song-list-view.slint";
 
+// @theme .app-window
 export component AppWindow inherits InspectorWindow {
+    in property <string> theme-target: ".app-window";
     no-frame: true;
     title: "Slidal";
     icon: @image-url("../resources/slidal.png");
-    background: transparent;
+    background: Style.paint(root.theme-target, "background", 0, transparent);
     in property <string> build-version;
     in property <bool> release-build;
 
     in property <bool> rounded-corners: false;
 
-    default-font-size: Theme.body-size;
+    default-font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
     default-font-family: Theme.font-primary;
     default-font-weight: Theme.font-weight-body;
 
     preferred-width: 800px;
     preferred-height: 800px;
-    min-width: 760px;
-    min-height: 300px;
+    min-width: Style.metric(root.theme-target, "min-width", 0, 760px);
+    min-height: Style.metric(root.theme-target, "min-height", 0, 300px);
 
     private property <[SortOption]> album-sort-options: [
         { field: CollectionSort.date-added, label: @tr("Date added") },
@@ -248,7 +253,15 @@ export component AppWindow inherits InspectorWindow {
     callback minimize-requested();
 
     private property <length> dock-margin: Theme.spacing-lg;
-    private property <bool> video-mode: Navigation.page == NavPage.video;
+    private property <NavPage> active-page: Navigation.page;
+    private property <bool> video-mode: root.active-page == NavPage.video;
+    changed active-page => {
+        // The outgoing page can take its focused control with it. Keep keyboard
+        // shortcuts reachable while preserving an active shell or inspector editor.
+        if !search-host.editing && !(ThemeInspector.opened && TextInputInterface.text-input-focused) {
+            root.focus-content();
+        }
+    }
     private property <length> page-bottom-inset: root.video-mode
         ? 0px
         : dock.height + 2 * root.dock-margin;
@@ -319,10 +332,14 @@ export component AppWindow inherits InspectorWindow {
         }
 
         VerticalLayout {
+            // @theme .app-window > .title-bar-host
             title-bar-host := Rectangle {
-                height: Theme.control-xl;
+                background: Style.paint(".app-window > .title-bar-host", "background", 0, transparent);
+                height: Style.metric(".app-window > .title-bar-host", "height", 0, Theme.control-xl);
 
+                // @theme .app-window > .title-bar-host > .title-bar
                 title-bar := TitleBar {
+                    theme-target: ".app-window > .title-bar-host > .title-bar";
                     width: 100%;
                     height: 100%;
                     title: root.title;
@@ -347,10 +364,14 @@ export component AppWindow inherits InspectorWindow {
                 }
             }
 
+            // @theme .app-window > .shell-row
             shell-row := Rectangle {
+                background: Style.paint(".app-window > .shell-row", "background", 0, transparent);
                 vertical-stretch: 1;
 
+                // @theme .app-window > .shell-row > .sidebar
                 sidebar := Sidebar {
+                    theme-target: ".app-window > .shell-row > .sidebar";
                     x: 0;
                     y: 0;
                     height: 100%;
@@ -384,14 +405,15 @@ export component AppWindow inherits InspectorWindow {
                     edit-playlist(id) => { root.edit-playlist-card(id); }
                 }
 
+                // @theme .app-window > .shell-row > .pages-host
                 pages-host := Rectangle {
                     x: sidebar.width;
                     y: 0;
                     height: 100%;
-                    width: shell-row.width - sidebar.width;
+                    width: Style.metric(".app-window > .shell-row > .pages-host", "width", 0, shell-row.width - sidebar.width);
                     visible: !root.lyrics-shown || lyrics-panel.x > sidebar.width;
-                    background: Theme.page-bg;
-                    border-top-left-radius: Theme.radius-xl;
+                    background: Style.paint(".app-window > .shell-row > .pages-host", "background", 0, Theme.page-bg);
+                    border-top-left-radius: Style.metric(".app-window > .shell-row > .pages-host", "border-top-left-radius", 0, Theme.radius-xl);
                     clip: true;
                     accessible-role: main;
 
@@ -407,11 +429,15 @@ export component AppWindow inherits InspectorWindow {
                         }
                     ]
 
+                    // @theme .app-window > .shell-row > .pages-host > .music-page
                     music-page := MusicPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .music-page";
                         tab-selected(tab) => { root.music-tab-selected(tab); }
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .playlist-page
                     playlist-page := PlaylistPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .playlist-page";
                         page: NavPage.playlist;
 
                         play-playlist => { Player.play-context(PlaylistView.songs, 0, { kind: PlaybackContext.playlist, id: PlaylistView.playlist-id, title: PlaylistView.title }); }
@@ -425,14 +451,18 @@ export component AppWindow inherits InspectorWindow {
                         delete-playlist => { ConfirmDialog.delete-playlist(PlaylistView.playlist-id); }
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .album-page
                     album-page := AlbumPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .album-page";
                         page: NavPage.album;
 
                         play-album => { Player.play-context(AlbumView.songs, 0, { kind: PlaybackContext.album, id: AlbumView.album-id, title: AlbumView.title }); }
                         shuffle-album => { Player.play-context-shuffled(AlbumView.songs, 0, { kind: PlaybackContext.album, id: AlbumView.album-id, title: AlbumView.title }); }
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .artist-page
                     artist-page := ArtistPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .artist-page";
                         page: NavPage.artist;
 
                         play-artist => { Player.play-context(ArtistView.top-tracks, 0, { kind: PlaybackContext.artist, id: ArtistView.artist-id, title: ArtistView.name }); }
@@ -440,23 +470,31 @@ export component AppWindow inherits InspectorWindow {
                         radio-artist => { Navigation.open-artist-radio(ArtistView.artist-id, ArtistView.name); }
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .artist-top-tracks-page
                     artist-top-tracks-page := ArtistTopTracksPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .artist-top-tracks-page";
                         page: NavPage.artist-top-tracks;
                     }
 
                     ActivityPage { page: NavPage.feed; }
 
+                    // @theme .app-window > .shell-row > .pages-host > .radio-page
                     radio-page := RadioPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .radio-page";
                         page: NavPage.radio;
 
                         retry => { Navigation.retry-radio(); }
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .credits-page
                     credits-page := CreditsPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .credits-page";
                         page: NavPage.credits;
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .search-page
                     search-page := SearchResultsPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .search-page";
                         page: NavPage.search;
 
                         search-again(text) => {
@@ -465,11 +503,15 @@ export component AppWindow inherits InspectorWindow {
                         }
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .library-tracks-page
                     library-tracks-page := LibraryTracksPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .library-tracks-page";
                         page: NavPage.library-tracks;
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .library-albums-page
                     library-albums-page := LibraryCollectionPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .library-albums-page";
                         page: NavPage.library-albums;
                         page-title: @tr("Albums");
                         empty-text: @tr("No albums saved yet");
@@ -487,7 +529,9 @@ export component AppWindow inherits InspectorWindow {
                         sort-requested(field) => { LibraryAlbumsView.sort-requested(field); }
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .library-profiles-page
                     library-profiles-page := LibraryCollectionPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .library-profiles-page";
                         page: NavPage.library-profiles;
                         page-title: @tr("Profiles");
                         empty-text: @tr("No profiles saved yet");
@@ -505,7 +549,9 @@ export component AppWindow inherits InspectorWindow {
                         sort-requested(field) => { LibraryProfilesView.sort-requested(field); }
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .library-videos-page
                     library-videos-page := LibraryCollectionPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .library-videos-page";
                         page: NavPage.library-videos;
                         page-title: @tr("Videos");
                         empty-text: @tr("No videos saved yet");
@@ -523,7 +569,9 @@ export component AppWindow inherits InspectorWindow {
                         sort-requested(field) => { LibraryVideosView.sort-requested(field); }
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .library-playlists-page
                     library-playlists-page := LibraryCollectionPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .library-playlists-page";
                         page: NavPage.library-playlists;
                         page-title: @tr("Playlists");
                         empty-text: @tr("No playlists saved yet");
@@ -554,7 +602,9 @@ export component AppWindow inherits InspectorWindow {
                         edit-card(id) => { root.edit-playlist-card(id); }
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .library-mixes-page
                     library-mixes-page := LibraryCollectionPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .library-mixes-page";
                         page: NavPage.library-mixes;
                         page-title: @tr("Mixes & Radio");
                         empty-text: @tr("No mixes saved yet");
@@ -572,7 +622,9 @@ export component AppWindow inherits InspectorWindow {
                         sort-requested(field) => { LibraryMixesView.sort-requested(field); }
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .folder-page
                     folder-page := LibraryCollectionPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .folder-page";
                         page: NavPage.folder;
                         page-title: LibraryFolderView.title;
                         empty-text: @tr("No playlists in this folder");
@@ -603,7 +655,9 @@ export component AppWindow inherits InspectorWindow {
                         edit-card(id) => { root.edit-playlist-card(id); }
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .settings-page
                     settings-page := SettingsPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .settings-page";
                         equalizer-requested => { equalizer-popup.show(); }
                         audio-output-requested => {
                             root.audio-output-from-settings = true;
@@ -613,25 +667,30 @@ export component AppWindow inherits InspectorWindow {
                         open-about => { about-dialog.open = true; }
                     }
 
+                    // @theme .app-window > .shell-row > .pages-host > .video-page
                     video-page := VideoPage {
+                        theme-target: ".app-window > .shell-row > .pages-host > .video-page";
                         page: NavPage.video;
                     }
                 }
 
+                // @theme .app-window > .shell-row > .lyrics-panel-backing
                 lyrics-panel-backing := Rectangle {
                     y: 0;
                     height: 100%;
                     x: lyrics-panel.x;
-                    width: lyrics-panel.width;
-                    background: Theme.page-bg;
+                    width: Style.metric(".app-window > .shell-row > .lyrics-panel-backing", "width", 0, lyrics-panel.width);
+                    background: Style.paint(".app-window > .shell-row > .lyrics-panel-backing", "background", 0, Theme.page-bg);
                     visible: root.lyrics-shown && LyricsMode.docked;
                 }
 
+                // @theme .app-window > .shell-row > .lyrics-panel
                 lyrics-panel := Rectangle {
+                    background: Style.paint(".app-window > .shell-row > .lyrics-panel", "background", 0, transparent);
                     y: 0;
                     height: 100%;
                     x: shell-row.width;
-                    width: 0px;
+                    width: Style.metric(".app-window > .shell-row > .lyrics-panel", "width", 0, 0px);
 
                     states [
                         docked-open when root.lyrics-shown && LyricsMode.docked: {
@@ -675,12 +734,14 @@ export component AppWindow inherits InspectorWindow {
                     }
                 }
 
+                // @theme .app-window > .shell-row > .dock
                 dock := PlayerDock {
+                    theme-target: ".app-window > .shell-row > .dock";
                     x: pages-host.x + (pages-host.width - self.width) / 2;
                     y: root.video-mode && Player.video-chrome-hidden
                         ? shell-row.height + 40px
                         : shell-row.height - self.height - root.dock-margin;
-                    opacity: root.video-mode && Player.video-chrome-hidden ? 0.0 : 1.0;
+                    opacity: Style.opacity(".app-window > .shell-row > .dock", "opacity", 0, root.video-mode && Player.video-chrome-hidden ? 0.0 : 1.0);
                     animate y {
                         duration: Theme.duration-normal;
                         enabled: root.video-mode && !root.live-resize;
@@ -711,7 +772,9 @@ export component AppWindow inherits InspectorWindow {
             triggered => { root.live-resize = false; }
         }
 
+        // @theme .app-window > .search-host
         search-host := SearchHost {
+            theme-target: ".app-window > .search-host";
             search-requested(query) => { root.search-requested(query); }
             search-cleared => { root.search-cleared(); }
             search-hit(kind, id) => { root.search-hit(kind, id); }
@@ -733,7 +796,9 @@ export component AppWindow inherits InspectorWindow {
             }
         }
 
+        // @theme .app-window > .library-menu
         library-menu := LibraryMenu {
+            theme-target: ".app-window > .library-menu";
             anchor-x: sidebar.library-anchor-x + sidebar.library-anchor-width + Theme.spacing-xs;
             anchor-y: sidebar.library-anchor-y;
             max-y: parent.height - Theme.spacing-sm;
@@ -741,7 +806,9 @@ export component AppWindow inherits InspectorWindow {
             selected(id) => { Navigation.open-library(id); }
         }
 
+        // @theme .app-window > .create-menu
         create-menu := CreateMenu {
+            theme-target: ".app-window > .create-menu";
             anchor-x: sidebar.rail-edge-x + Theme.spacing-xs;
             anchor-y: sidebar.create-anchor-y;
             max-y: parent.height - Theme.spacing-sm;
@@ -750,13 +817,17 @@ export component AppWindow inherits InspectorWindow {
         }
     }
 
+    // @theme .app-window > .equalizer-popup
     equalizer-popup := EqualizerPopup {
-        width: root.width;
+        theme-target: ".app-window > .equalizer-popup";
+        width: Style.metric(".app-window > .equalizer-popup", "width", 0, root.width);
         dock-center-x: dock.absolute-position.x + dock.width / 2;
         dock-top-y: dock.absolute-position.y;
     }
 
+    // @theme .app-window > .rail-tooltip
     rail-tooltip := RailTooltip {
+        theme-target: ".app-window > .rail-tooltip";
         anchor-x: sidebar.rail-edge-x + Theme.spacing-xs;
         max-y: parent.height - Theme.spacing-sm;
     }
@@ -771,13 +842,21 @@ export component AppWindow inherits InspectorWindow {
         y: dock.absolute-position.y - self.height - Theme.spacing-sm + self.slide-offset;
     }
 
-    playlist-editor-dialog := PlaylistEditorDialog { }
+    // @theme .app-window > .playlist-editor-dialog
+    playlist-editor-dialog := PlaylistEditorDialog {
+        theme-target: ".app-window > .playlist-editor-dialog"; }
 
-    folder-editor-dialog := FolderEditorDialog { }
+    // @theme .app-window > .folder-editor-dialog
+    folder-editor-dialog := FolderEditorDialog {
+        theme-target: ".app-window > .folder-editor-dialog"; }
 
-    playlist-picker-dialog := PlaylistPickerDialog { }
+    // @theme .app-window > .playlist-picker-dialog
+    playlist-picker-dialog := PlaylistPickerDialog {
+        theme-target: ".app-window > .playlist-picker-dialog"; }
 
+    // @theme .app-window > .folder-picker-dialog
     folder-picker-dialog := FolderPickerDialog {
+        theme-target: ".app-window > .folder-picker-dialog";
         choose(folder-id) => {
             FolderPicker.visible = false;
             root.move-playlist-to-folder(FolderPicker.playlist-id, folder-id);
@@ -788,15 +867,25 @@ export component AppWindow inherits InspectorWindow {
         }
     }
 
-    collaborators-dialog := CollaboratorsDialogView { }
+    // @theme .app-window > .collaborators-dialog
+    collaborators-dialog := CollaboratorsDialogView {
+        theme-target: ".app-window > .collaborators-dialog"; }
 
-    invite-dialog := InviteDialogView { }
+    // @theme .app-window > .invite-dialog
+    invite-dialog := InviteDialogView {
+        theme-target: ".app-window > .invite-dialog"; }
 
-    join-playlist-dialog := JoinPlaylistDialogView { }
+    // @theme .app-window > .join-playlist-dialog
+    join-playlist-dialog := JoinPlaylistDialogView {
+        theme-target: ".app-window > .join-playlist-dialog"; }
 
-    confirm-dialog-view := ConfirmDialogView { }
+    // @theme .app-window > .confirm-dialog-view
+    confirm-dialog-view := ConfirmDialogView {
+        theme-target: ".app-window > .confirm-dialog-view"; }
 
+    // @theme .app-window > .audio-output-dialog
     audio-output-dialog := AudioOutputDialog {
+        theme-target: ".app-window > .audio-output-dialog";
         dismissed => {
             self.open = false;
             if root.audio-output-from-settings {
@@ -807,17 +896,23 @@ export component AppWindow inherits InspectorWindow {
         }
     }
 
+    // @theme .app-window > .about-dialog
     about-dialog := AboutDialog {
+        theme-target: ".app-window > .about-dialog";
         build-version: root.build-version;
         release-build: root.release-build;
         dismissed => { self.open = false; }
     }
 
+    // @theme .app-window > .artist-bio-dialog
     artist-bio-dialog := ArtistBioDialogView {
+        theme-target: ".app-window > .artist-bio-dialog";
         bio-link(url) => { root.open-bio-link(url); }
     }
 
+    // @theme .app-window > .login-overlay
     login-overlay := LoginOverlay {
+        theme-target: ".app-window > .login-overlay";
         login-busy: root.login-busy;
         is-logged-in: root.is-logged-in;
         login-result-visible <=> root.login-result-visible;

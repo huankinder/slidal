@@ -1,3 +1,4 @@
+import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { AudioOutputView } from "../states/audio-output-view.slint";
 import { PlumDark } from "../themes/plum-dark.slint";
@@ -37,7 +38,9 @@ import {
 } from "../components/settings/settings-combo-box.slint";
 import { ThemeGrid } from "../components/settings/theme-grid.slint";
 
+// @theme .settings-section
 export component SettingsSection {
+    in property <string> theme-target: ".settings-section";
     in property <string> title;
 
     VerticalLayout {
@@ -50,14 +53,16 @@ export component SettingsSection {
         }
 
         VerticalLayout {
-            spacing: Theme.spacing-sm;
+            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
 
             @children
         }
     }
 }
 
+// @theme .settings-page
 export component SettingsPage inherits PageSurface {
+    theme-target: ".settings-page";
     callback equalizer-requested();
     callback audio-output-requested();
     public function focus-audio-output() { audio-output-action.focus(); }
@@ -69,13 +74,13 @@ export component SettingsPage inherits PageSurface {
         bottom-inset: Layout.page-bottom-inset;
 
         VerticalLayout {
-            spacing: Theme.spacing-xl;
+            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xl);
 
             Text {
                 text: @tr("Settings");
-                font-size: Theme.title-size;
-                font-weight: Theme.font-weight-bold;
-                color: Theme.text-primary;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.title-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-bold);
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-primary);
                 overflow: elide;
             }
 
@@ -174,8 +179,8 @@ export component SettingsPage inherits PageSurface {
 
                 Text {
                     text: @tr("The new quality setting takes effect on the next track.");
-                    font-size: Theme.small-size;
-                    color: Theme.text-tertiary;
+                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+                    color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
                     overflow: elide;
                 }
             }
@@ -214,7 +219,9 @@ export component SettingsPage inherits PageSurface {
             SettingsSection {
                 title: @tr("Playback");
 
+                // @theme .settings-page > .audio-output-action
                 audio-output-action := SettingsAction {
+                    theme-target: ".settings-page > .audio-output-action";
                     title: @tr("Audio output");
                     description: AudioOutputView.fallback
                         ? @tr("Using system default. Saved output unavailable.")
@@ -334,8 +341,8 @@ export component SettingsPage inherits PageSurface {
 
                 Text {
                     text: @tr("The next video will play at the closest available resolution.");
-                    font-size: Theme.small-size;
-                    color: Theme.text-tertiary;
+                    font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+                    color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
                     overflow: elide;
                 }
             }

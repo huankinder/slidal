@@ -1,0 +1,23 @@
+import { NotificationSeverity } from "../enums/index.slint";
+import { Notifier } from "notifier.slint";
+
+export global LinkClipboard {
+    callback write(string) -> bool;
+
+    public function copy(url: string) -> bool {
+        if url == "" {
+            return false;
+        }
+        if root.write(url) {
+            return true;
+        }
+        Notifier.show(@tr("Could not copy link"), NotificationSeverity.error);
+        return false;
+    }
+
+    public function copy-with-toast(url: string) {
+        if root.copy(url) {
+            Notifier.show(@tr("Link copied"), NotificationSeverity.success);
+        }
+    }
+}

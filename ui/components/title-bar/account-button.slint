@@ -1,10 +1,13 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { MenuItem } from "../primitives/menu-item.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
 
+// @theme .account-button
 export component AccountButton inherits Clickable {
+    theme-target: ".account-button";
     in property <bool> is-logged-in: false;
     in property <string> icon-commands: Icons.account;
 
@@ -12,9 +15,9 @@ export component AccountButton inherits Clickable {
     callback open-profile;
     callback logout;
 
-    width: Theme.control-xl;
-    height: Theme.control-xl;
-    background: root.has-hover || menu.is-open ? Theme.title-bar-hover : transparent;
+    width: Style.metric(root.theme-target, "width", root.theme-state, Theme.control-xl);
+    height: Style.metric(root.theme-target, "height", root.theme-state, Theme.control-xl);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.has-hover || menu.is-open ? Theme.title-bar-hover : transparent);
     animate background { duration: Theme.duration-fast; }
 
     accessible-role: button;
@@ -24,31 +27,36 @@ export component AccountButton inherits Clickable {
     clicked => { root.activate(); }
 
     Path {
-        width: Theme.icon-sm;
-        height: Theme.icon-sm;
+        width: Style.metric(root.theme-target, "icon-size", root.theme-state, Theme.icon-sm);
+        height: Style.metric(root.theme-target, "icon-size", root.theme-state, Theme.icon-sm);
         viewbox-width: 640;
         viewbox-height: 640;
         commands: root.icon-commands;
-        fill: root.has-hover || menu.is-open ? Theme.text-primary : Theme.text-secondary;
+        fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.has-hover || menu.is-open ? Theme.text-primary : Theme.text-secondary);
     }
 
+    // @theme .account-button > .menu
     menu := PopupWindow {
         close-policy: PopupClosePolicy.close-on-click-outside;
         x: root.width - self.width;
         y: root.height + Theme.spacing-xs;
-        width: Theme.menu-width;
-        height: menu-layout.preferred-height;
+        width: Style.metric(".account-button > .menu", "width", root.theme-state, Theme.menu-width);
+        height: Style.metric(".account-button > .menu", "height", root.theme-state, menu-layout.preferred-height);
         forward-focus: profile-item;
 
         PopupPanel {
             width: 100%;
             height: 100%;
 
+            // @theme .account-button > .menu > .menu-layout
             menu-layout := VerticalLayout {
-                padding: Theme.spacing-sm;
-                spacing: Theme.spacing-sm;
+                alignment: Style.justify(".account-button > .menu > .menu-layout", "justify-content", root.theme-state, LayoutAlignment.stretch);
+                padding: Style.metric(".account-button > .menu > .menu-layout", "padding", root.theme-state, Theme.spacing-sm);
+                spacing: Style.metric(".account-button > .menu > .menu-layout", "gap", root.theme-state, Theme.spacing-sm);
 
+                // @theme .account-button > .menu > .menu-layout > .profile-item
                 profile-item := MenuItem {
+                    theme-target: ".account-button > .menu > .menu-layout > .profile-item";
                     text: @tr("Profile");
                     icon-commands: Icons.user-circle;
                     icon-viewbox: 512;

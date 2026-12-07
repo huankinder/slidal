@@ -1,7 +1,10 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 
+// @theme .dialog-footer
 export component DialogFooter inherits Rectangle {
-    background: Theme.dialog-footer-bg;
+    in property <string> theme-target: ".dialog-footer";
+    background: Style.paint(root.theme-target, "background", 0, Theme.dialog-footer-bg);
 
     Rectangle {
         y: 0;
@@ -11,9 +14,9 @@ export component DialogFooter inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding: Theme.spacing-lg;
-        spacing: Theme.spacing-sm;
-        alignment: end;
+        padding: Style.metric(root.theme-target, "padding", 0, Theme.spacing-lg);
+        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
+        alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.end);
 
         @children
     }

@@ -5,6 +5,7 @@
 import argparse
 import bisect
 import json
+import posixpath
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -23,6 +24,10 @@ MARK = re.compile(r'(?m)^[ \t]*// @(theme-group|theme|css) (.+)$')
 PROPERTY_DEFINITION = re.compile(r'THEME_PROPERTY\((\w+), "([^"]+)", "([^"]+)", "([^"]+)"\)')
 VALUE_TYPES = {name: (kind, syntax, output) for kind, name, syntax, output in
                PROPERTY_DEFINITION.findall((ROOT / 'src/core/theme/properties.def').read_text(encoding='utf-8'))}
+ACCESSORS = {name: (kind, syntax) for name, kind, syntax in re.findall(
+    r'THEME_VALUE\("([\w-]+)", (\w+), "([^"]+)"\)',
+    (ROOT / 'src/core/theme/value-types.def').read_text(encoding='utf-8'))}
+CALL = re.compile(r'\bStyle\.([\w-]+)\(\s*(root\.theme-target|"[^"]+")\s*,\s*"([\w-]+)"\s*,\s*([^,]+),')
 
 
 def slug(name):
@@ -57,6 +62,10 @@ class Entry:
     pick: str = ''
     properties: dict = field(default_factory=dict)
     sites: list = field(default_factory=list)
+    base: str = ''
+    contextual: set = field(default_factory=set)
+    static: set = field(default_factory=set)
+    channels: dict = field(default_factory=dict)
 
     @property
     def status(self):
@@ -83,6 +92,8 @@ class Scope:
     element: str = ''
     ui: bool = False
     inspect_children_only: bool = False
+    own_bindings: set = field(default_factory=set)
+    definition: bool = False
 
 
 class Inventory:
@@ -94,6 +105,14 @@ class Inventory:
         self.sites = []
         self.components = {}
         self.component_names = Counter()
+        self.classes = {}
+        self.parents = {}
+        self.bindings = []
+        self.pointer_roles = set()
+        self.imports = {}
+        self.root_targets = set()
+        self.carriers = {}
+        self.readers = []
 
     def add(self, selector, file, line, owner, options):
         if selector in self.entries:
@@ -130,11 +149,86 @@ class Inventory:
         for file, text in contents.items():
             self.sources.add(file)
             if file not in self.exempt:
+                for imported in re.finditer(r'\b(?:import|export)\s*\{([^}]+)}\s*from\s*"([^"]+)"', text):
+                    source = posixpath.normpath(posixpath.join(posixpath.dirname(file), imported[2]))
+                    for item in imported[1].split(','):
+                        names = item.strip().split(' as ')
+                        if names[0]:
+                            self.imports[file, names[-1]] = source, names[0]
                 self.scan_file(file, text, exempt_types)
+        collected = {id(site) for site in self.sites}
+        for owner, name, site, method, contextual, static, channel in self.bindings:
+            if owner not in self.entries:
+                raise ValueError(f'{site.file}:{site.line} style binding refers to unknown target {owner}')
+            entry = self.entries[owner]
+            if id(site) not in collected:
+                self.sites.append(site)
+                entry.sites.append(site)
+                collected.add(id(site))
+            kind, syntax = ACCESSORS[method]
+            evidence = f'{site.file}:{site.line} {site.name} = {site.value}'
+            if contextual:
+                if owner not in self.root_targets:
+                    raise ValueError(f'{site.file}:{site.line} {owner} must initialize its theme-target')
+                entry.contextual.add(name)
+                entry.channels.setdefault(name, {}).setdefault(channel, []).append(evidence)
+            if name in entry.properties:
+                old_syntax, previous, old_kind = entry.properties[name]
+                if old_kind != kind:
+                    raise ValueError(f'{evidence}: incompatible types for {owner} {name}')
+                evidence = previous + '\n' + evidence
+            entry.properties[name] = syntax, evidence, kind
+            if static:
+                entry.static.add(name)
+            site.css = name
+        # A component exports only properties whose live binding consumes its instance selector.
+        def inherit(entry, seen):
+            if entry.selector not in self.parents:
+                return
+            file, parent, overrides = self.parents.pop(entry.selector)
+            symbol = file, parent
+            visited = set()
+            while symbol not in self.classes and symbol in self.imports and symbol not in visited:
+                visited.add(symbol)
+                symbol = self.imports[symbol]
+            if symbol not in self.classes:
+                raise ValueError(f'{file}: unknown style base {parent}')
+            base = self.classes[symbol]
+            if base in seen:
+                raise ValueError(f'cyclic style base {base}')
+            source = self.entries[base]
+            inherit(source, seen | {base})
+            entry.base = base
+            for name in sorted(source.contextual):
+                if name not in entry.properties:
+                    channels = {key: sites for key, sites in source.channels[name].items() if key not in overrides}
+                    if not channels:
+                        continue
+                    syntax, _, kind = source.properties[name]
+                    entry.properties[name] = syntax, '\n'.join(s for sites in channels.values() for s in sites), kind
+                    entry.contextual.add(name)
+                    entry.channels[name] = channels
+                    if name in source.static:
+                        entry.static.add(name)
+            entry.states = ','.join(sorted(set(filter(None, (entry.states + ',' + source.states).split(',')))))
+        for entry in self.entries.values():
+            inherit(entry, {entry.selector})
+        for site, component, qualifier, name in self.readers:
+            scope = (site.file, component) if qualifier == 'root' else self.imports.get(
+                (site.file, qualifier), (site.file, qualifier))
+            if source := self.carriers.get((*scope, name)):
+                site.css = 'via ' + source
         for selector, (access, file, line) in self.hooks.items():
             if selector not in self.entries:
                 raise ValueError(f'{file}:{line} inspector advertises an unregistered part {selector}')
             self.entries[selector].pick = ', '.join(sorted(access))
+        for entry in self.entries.values():
+            role = entry
+            while role:
+                if role.selector in self.pointer_roles:
+                    entry.pick = ', '.join(sorted(set(filter(None, entry.pick.split(', '))) | {'pointer'}))
+                    break
+                role = self.entries.get(role.base)
 
     def scan_file(self, file, text, exempt_types):
         # Mask strings and comments without shifting source locations. Discover elements
@@ -154,8 +248,40 @@ class Inventory:
             line = bisect.bisect_right(starts, offset)
             mark, arg = marks.get(line, ('', ''))
             if event == 'binding':
+                parent.own_bindings.add(match[2])
+                if match[2] == 'theme-target':
+                    literal = re.match(r'\s*"([^"]+)"', text[match.end():])
+                    if literal:
+                        if literal[1] != parent.owner:
+                            raise ValueError(f'{file}:{line} theme-target must match its public selector {parent.owner}')
+                        if parent.definition:
+                            self.root_targets.add(parent.owner)
+                        if not match[1]:
+                            cls = supertype if parent.definition else parent.element
+                            self.parents[parent.owner] = (file, cls, parent.own_bindings)
+                end = expression_end(masked, match.end())
+                expression = text[match.end():end].strip()
+                call = CALL.match(expression)
+                accessor = re.match(r'Style\.([\w-]+)\(', expression)
+                if accessor and accessor[1] in ACCESSORS and not call:
+                    raise ValueError(f'{file}:{line} expected a public selector or root.theme-target and a literal CSS property')
+                if call:
+                    kind, target, key, state = call.groups()
+                    if kind not in ACCESSORS:
+                        raise ValueError(f'{file}:{line} unknown Style accessor {kind}')
+                    dynamic = target == 'root.theme-target'
+                    owner = self.classes[file, parent.component] if dynamic else target[1:-1]
+                    binding = Site(file, line, parent.element, match[2], ' '.join(expression.split()))
+                    self.bindings.append((owner, key, binding, kind, dynamic, state.strip() == '0',
+                                          match[2] if parent.definition else None))
+                    if parent.definition and match[1]:
+                        self.carriers[file, parent.component, match[2]] = f'{owner} {key}'
                 if parent.element == 'InspectPart' and match[2] == 'selector':
-                    self.hook(text[match.end():expression_end(masked, match.end())], 'pointer', file, line)
+                    selector = text[match.end():expression_end(masked, match.end())].strip()
+                    if selector == 'root.theme-target':
+                        self.pointer_roles.add(self.classes[file, parent.component])
+                    else:
+                        self.hook(selector, 'pointer', file, line)
                 if match[1] == '[InspectorPart]':
                     stop = expression_end(masked, match.end())
                     for hook in re.finditer(r'\bselector\s*:', masked[match.end():stop]):
@@ -169,13 +295,17 @@ class Inventory:
                     lookup = re.match(r'\s*Appearance\.resolve\(\s*"([^"]+)"', text[match.end():])
                     if lookup:
                         lookups[parent.component, parent.owner, name] = lookup[1]
-                if name.startswith('accessible-'):
+                if name.startswith('accessible-') or name in ('theme-target', 'theme-state'):
                     continue
                 if match[1] and match[1] not in ('length', 'physical-length', 'color', 'brush', 'duration', 'image', 'angle', 'easing') and mark != 'theme-group':
                     continue
                 stop = expression_end(masked, match.end())
                 value = ' '.join(text[match.end():stop].split())
                 site = Site(file, line, parent.element, name, value)
+                if call:
+                    site = binding
+                elif ref := re.fullmatch(r'(root|[A-Z][\w-]*)\.([\w-]+)', value):
+                    self.readers.append((site, parent.component, ref[1], ref[2]))
                 entry = self.entries[parent.owner]
                 if mark == 'theme-group':
                     entry = self.add(arg, file, line, parent.component, {})
@@ -203,6 +333,8 @@ class Inventory:
                 definition = COMPONENT.search(head)
                 element = ELEMENT.search(head) if parent.ui else None
                 scope = Scope()
+                if glob := re.search(r'\bglobal\s+([\w-]+)\s*$', head):
+                    scope = Scope(component=glob[1], definition=True)
                 if definition or element:
                     component = definition[2] if definition else parent.component
                     kind = component if definition else element[2]
@@ -237,7 +369,10 @@ class Inventory:
                             self.add(selector, file, line, component, options)
                         if definition:
                             self.components.setdefault(file, []).append(component)
-                        scope = Scope(component, selector, kind, True)
+                            self.classes[file, component] = selector
+                            inherited = re.search(r'\binherits\s+([\w-]+)', definition[0])
+                            supertype = inherited[1] if inherited else ''
+                        scope = Scope(component, selector, kind, True, definition=bool(definition))
                         site = Site(file, line, kind, '', '')
                         self.sites.append(site)
                         self.entries[selector].sites.append(site)
@@ -296,9 +431,11 @@ def header(inventory):
             props = f'props_{i}'
             out.append(f'inline constexpr PropertySpec {props}[] = {{')
             for name, (syntax, source, kind) in e.properties.items():
-                out.append('    {' + ', '.join(map(q, (name, syntax, source))) + ', Property::' + kind + '},')
+                out.append('    {' + ', '.join(map(q, (name, syntax, source))) + ', Property::' + kind +
+                           ', ' + ('true' if name in e.contextual else 'false') +
+                           ', ' + ('0' if name in e.static else mask(e.states)) + '},')
             out.append('};')
-        strings = [e.selector, e.status, f'{e.file}:{e.line}', e.pick, e.pending_locations()]
+        strings = [e.selector, e.status, f'{e.file}:{e.line}', e.pick, e.pending_locations(), e.base]
         entries.append('    {' + ', '.join(map(q, strings)) +
                        f', {mask(e.states)}, {mask(e.preview)}, {props}' + '},')
     return '\n'.join(out + ['inline constexpr TargetSpec entries[] = {'] + entries + ['};', '}', ''])

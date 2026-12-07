@@ -1,9 +1,12 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MenuItem } from "../primitives/menu-item.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
 
+// @theme .create-menu
 export component CreateMenu inherits PopupPanel {
+    theme-target: ".create-menu";
     in property <length> anchor-x;
     in property <length> anchor-y;
     in property <length> max-y: 100000px;
@@ -18,8 +21,8 @@ export component CreateMenu inherits PopupPanel {
     visible: root.open;
     x: root.anchor-x;
     y: Math.max(Theme.spacing-sm, Math.min(root.anchor-y, root.max-y - self.height));
-    width: Theme.menu-width;
-    height: menu-layout.preferred-height;
+    width: Style.metric(root.theme-target, "width", 0, Theme.menu-width);
+    height: Style.metric(root.theme-target, "height", 0, menu-layout.preferred-height);
 
     public function toggle() {
         root.pinned = !root.pinned;
@@ -53,9 +56,11 @@ export component CreateMenu inherits PopupPanel {
             }
         }
 
+        // @theme .create-menu > .menu-layout
         menu-layout := VerticalLayout {
-            padding: Theme.spacing-sm;
-            spacing: Theme.spacing-xs;
+            alignment: Style.justify(".create-menu > .menu-layout", "justify-content", 0, LayoutAlignment.stretch);
+            padding: Style.metric(".create-menu > .menu-layout", "padding", 0, Theme.spacing-sm);
+            spacing: Style.metric(".create-menu > .menu-layout", "gap", 0, Theme.spacing-xs);
 
             MenuItem {
                 text: @tr("New playlist");

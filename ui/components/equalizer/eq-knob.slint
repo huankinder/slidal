@@ -1,7 +1,12 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { DialArc } from "dial-arc.slint";
 
+// @theme .eq-knob
 export component EqKnob inherits VerticalLayout {
+    in property <string> theme-target: ".eq-knob";
+    padding: Style.metric(root.theme-target, "padding", 0, 0px);
+    alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.stretch);
     in property <string> label;
     in property <color> accent;
     in property <float> value;
@@ -23,14 +28,14 @@ export component EqKnob inherits VerticalLayout {
             : root.minimum + t * (root.maximum - root.minimum));
     }
 
-    width: Theme.equalizer-knob-width;
-    spacing: Theme.spacing-xs;
+    width: Style.metric(root.theme-target, "width", 0, Theme.equalizer-knob-width);
+    spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
 
     Text {
         text: root.label;
-        color: Theme.text-secondary;
-        font-size: Theme.caption-size;
-        horizontal-alignment: center;
+        color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
+        font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
+        horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
     }
 
     Rectangle {
@@ -115,13 +120,14 @@ export component EqKnob inherits VerticalLayout {
         border-width: 1px;
         border-color: input.has-focus ? Theme.accent : Theme.border;
 
+        // @theme .eq-knob > .input
         input := TextInput {
             text: root.value;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            font-family: Theme.font-mono;
-            font-size: Theme.caption-size;
-            color: Theme.text-primary;
+            horizontal-alignment: Style.text-align(".eq-knob > .input", "text-align", 0, TextHorizontalAlignment.center);
+            vertical-alignment: Style.vertical-align(".eq-knob > .input", "vertical-alignment", 0, TextVerticalAlignment.center);
+            font-family: Style.family(".eq-knob > .input", "font-family", 0, Theme.font-mono);
+            font-size: Style.size(".eq-knob > .input", "font-size", 0, Theme.caption-size);
+            color: Style.ink(".eq-knob > .input", "color", 0, Theme.text-primary);
             accessible-label: root.label;
             changed has-focus => { if !self.has-focus { self.text = root.value; } }
             accepted => {

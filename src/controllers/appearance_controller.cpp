@@ -27,12 +27,15 @@ ThemeCoverage coverage_entry(const theme::TargetSpec &spec)
     entry.access = spec.access;
     entry.pending = spec.pending;
     entry.styleable = !spec.properties.empty();
+    entry.property_count = static_cast<int>(spec.properties.size());
     entry.preview_hover = spec.preview & theme::hovered;
     entry.preview_selected = spec.preview & theme::selected;
     if (spec.states & theme::hovered) entry.states = ":hover";
     if (spec.states & theme::selected) entry.states += entry.states.empty() ? ":selected" : ", :selected";
     for (const auto &prop : spec.properties) {
         std::string label = std::string(prop.name) + " (" + std::string(prop.syntax) + ")";
+        if (spec.states && !prop.states)
+            label += " [base state]";
         if (!entry.properties.empty()) {
             entry.properties += ", ";
             entry.bindings += "\n";
@@ -185,9 +188,72 @@ std::string origin(const theme::Properties &props)
     return result.empty() ? "Built-in appearance" : result;
 }
 
-template <typename ImageLoader>
-void apply_value(const theme::Declaration &decl, const std::string &text, ResolvedAppearance &style, ImageLoader &load_image)
+StyleValue decode_binding(theme::Property kind, const std::string &text)
 {
+    using enum theme::Property;
+    StyleValue result{};
+    result.present = true;
+    switch (kind) {
+    case Metric:
+    case TextSize:
+        result.number = number(text, "px");
+        if (result.number < 0 || (kind == TextSize && result.number == 0))
+            throw std::runtime_error("Length is outside the supported range");
+        break;
+    case Opacity:
+    case Weight:
+    case Stretch:
+        result.number = number(text, "");
+        if (result.number < 0 || (kind == Opacity && result.number > 1) ||
+            (kind != Opacity && (result.number != std::trunc(result.number) || result.number > 2147483520.f)) ||
+            (kind == Weight && (result.number < 1 || result.number > 1000)))
+            throw std::runtime_error("Number is outside the supported range");
+        break;
+    case Paint: result.paint = brush(text); break;
+    case Order:
+        result.number = number(text, "");
+        if (result.number != std::trunc(result.number) || result.number < -32768 || result.number > 32767)
+            throw std::runtime_error("Expected an integer order from -32768 to 32767");
+        break;
+    case Ink: result.ink = color(text); break;
+    case Family:
+        if (text.size() < 3 || text.front() != '"' || text.back() != '"')
+            throw std::runtime_error("Expected a quoted font family");
+        result.text = std::string_view(text).substr(1, text.size() - 2);
+        break;
+    case Shown:
+        if (text != "visible" && text != "hidden")
+            throw std::runtime_error("Expected visible or hidden");
+        result.number = text == "visible";
+        break;
+    default: {
+        // The same alternatives are published by the registry to the inspector.
+        std::string_view options;
+        switch (kind) {
+#define THEME_VALUE(method, id, syntax) case theme::Property::id: options = syntax; break;
+#include "core/theme/value-types.def"
+#undef THEME_VALUE
+        default: throw std::runtime_error("Unknown style value type");
+        }
+        bool valid = false;
+        while (!options.empty()) {
+            const auto split = options.find(" | ");
+            if (options.substr(0, split) == text) { valid = true; break; }
+            if (split == options.npos) break;
+            options.remove_prefix(split + 3);
+        }
+        if (!valid)
+            throw std::runtime_error("Unsupported keyword " + text);
+        result.text = std::string_view(text);
+    }
+    }
+    return result;
+}
+
+template <typename Computed, typename ImageLoader>
+void apply_value(const theme::Declaration &decl, const std::string &text, Computed &computed, ImageLoader &load_image)
+{
+    auto &style = computed.appearance;
     try {
         if (decl.kind == theme::Property::Color) {
             style.foreground = color(text);
@@ -215,14 +281,24 @@ void apply_value(const theme::Declaration &decl, const std::string &text, Resolv
             if (text != "linear" && text != "ease-out")
                 throw std::runtime_error("Expected linear or ease-out");
             style.ease_out_motion = text == "ease-out";
-        } else if (decl.kind == theme::Property::Image) {
+        } else if (decl.kind == theme::Property::Image || decl.kind == theme::Property::LocalImage) {
             static const std::regex url(R"css(url\("([^"]+)"\))css");
             std::smatch m;
             if (!std::regex_match(text, m, url))
                 throw std::runtime_error("Expected url(\"file\")");
-            style.texture = load_image(local_path(decl.file.parent_path(), m[1].str()));
+            auto image = load_image(local_path(decl.file.parent_path(), m[1].str()));
+            if (decl.kind == theme::Property::Image) {
+                style.texture = image;
+            } else {
+                auto &value = computed.values[decl.property];
+                value.present = true;
+                value.bitmap = image;
+                value.origin = std::string_view(decl.location());
+            }
         } else if (decl.target != theme::root_selector) {
-            throw std::runtime_error("No value decoder for " + decl.property);
+            auto &value = computed.values[decl.property];
+            value = decode_binding(decl.kind, text);
+            value.origin = std::string_view(decl.location());
         }
     } catch (const std::exception &error) {
         throw std::runtime_error(decl.location() + " " + error.what());
@@ -242,6 +318,15 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
 {
     auto &view = window_->global<Appearance>();
     auto &inspector = window_->global<ThemeInspector>();
+    window_->global<SongColumns>().on_arrange([](const std::shared_ptr<slint::Model<TrackColumnSlot>> &input) {
+        std::vector<TrackColumnSlot> columns;
+        columns.reserve(input->row_count());
+        for (size_t i = 0; i < input->row_count(); ++i)
+            if (auto slot = input->row_data(i); slot && slot->shown)
+                columns.push_back(*slot);
+        std::stable_sort(columns.begin(), columns.end(), [](const auto &a, const auto &b) { return a.order < b.order; });
+        return std::make_shared<slint::VectorModel<TrackColumnSlot>>(std::move(columns));
+    });
     inspector.on_describe([](const slint::SharedString &selector) {
         const auto *spec = theme::find_target(selector);
         return spec ? coverage_entry(*spec) : ThemeCoverage{};
@@ -264,10 +349,21 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
         const auto &group = styles(width);
         const auto it = group.find(std::string_view(selector));
         if (it != group.end())
-            return it->second[(selected ? theme::selected : 0) | (hovered ? theme::hovered : 0)];
+            return it->second[(selected ? theme::selected : 0) | (hovered ? theme::hovered : 0)].appearance;
         ResolvedAppearance fallback{};
         fallback.origin = "Built-in appearance";
         return fallback;
+    });
+    window_->global<Style>().on_value([this](const slint::SharedString &selector, const slint::SharedString &key,
+                                           int state, float width, int) {
+        const auto &group = styles(width);
+        const auto target = group.find(std::string_view(selector));
+        if (target != group.end() && state >= 0 && size_t(state) < target->second.size()) {
+            const auto &values = target->second[state].values;
+            if (auto it = values.find(std::string_view(key)); it != values.end())
+                return it->second;
+        }
+        return StyleValue{};
     });
     if (directory_.empty())
         return;
@@ -350,13 +446,17 @@ void AppearanceController::reload()
         for (const auto &decl : sheet.declarations())
             if (decl.target != theme::root_selector)
                 targets.insert(decl.target);
+        const auto declared = targets;
+        for (const auto &entry : theme::registry())
+            for (auto base = entry.base; !base.empty(); base = theme::find_target(base)->base)
+                if (declared.contains(base)) { targets.insert(entry.selector); break; }
         std::map<float, Styles> candidate;
         for (auto width : sheet.breakpoints()) {
             auto &group = candidate[width];
             // Validate shadowed values before publishing any part of the new theme.
             for (const auto &decl : sheet.declarations()) {
                 if (width <= decl.max_width) {
-                    ResolvedAppearance scratch{};
+                    ComputedStyle scratch{};
                     apply_value(decl, sheet.expand(decl, decl.states, width), scratch, load_image);
                 }
             }
@@ -366,7 +466,7 @@ void AppearanceController::reload()
                     const auto props = sheet.resolve(target, state, width);
                     for (const auto &[_, v] : props)
                         apply_value(*v.source, v.text, variants[state], load_image);
-                    variants[state].origin = origin(props);
+                    variants[state].appearance.origin = origin(props);
                 }
             }
         }
@@ -380,6 +480,7 @@ void AppearanceController::reload()
             return;
         }
         styles_.swap(candidate);
+        window_->global<Style>().set_active(!targets.empty());
         active_ = dependencies;
         view.set_revision(view.get_revision() == INT_MAX ? 0 : view.get_revision() + 1);
         view.set_status(slint::SharedString{status});

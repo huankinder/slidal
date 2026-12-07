@@ -1,3 +1,4 @@
+import { Style } from "../../style.slint";
 import { ArtistRef, Song } from "../../models/index.slint";
 import { Theme } from "../../theme.slint";
 import { Navigation, Player, PlaylistPicker } from "../../states/index.slint";
@@ -5,7 +6,9 @@ import { Icons } from "../../icons.slint";
 import { MenuItem } from "../primitives/menu-item.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
 
+// @theme .track-context-menu
 export component TrackContextMenu inherits PopupWindow {
+    in property <string> theme-target: ".track-context-menu";
     close-policy: PopupClosePolicy.close-on-click-outside;
     in property <Song> song;
     in property <bool> removable: false;
@@ -18,8 +21,8 @@ export component TrackContextMenu inherits PopupWindow {
     callback open-album(int);
     callback remove;
 
-    width: Theme.menu-width;
-    height: menu-layout.preferred-height;
+    width: Style.metric(root.theme-target, "width", 0, Theme.menu-width);
+    height: Style.metric(root.theme-target, "height", 0, menu-layout.preferred-height);
     forward-focus: add-to-playlist-item;
     x: root.anchor-x;
     y: root.open-up
@@ -30,11 +33,15 @@ export component TrackContextMenu inherits PopupWindow {
         width: 100%;
         height: 100%;
 
+        // @theme .track-context-menu > .menu-layout
         menu-layout := VerticalLayout {
-            padding: Theme.spacing-sm;
-            spacing: Theme.spacing-xs;
+            alignment: Style.justify(".track-context-menu > .menu-layout", "justify-content", 0, LayoutAlignment.stretch);
+            padding: Style.metric(".track-context-menu > .menu-layout", "padding", 0, Theme.spacing-sm);
+            spacing: Style.metric(".track-context-menu > .menu-layout", "gap", 0, Theme.spacing-xs);
 
+            // @theme .track-context-menu > .menu-layout > .play-next-item
             play-next-item := MenuItem {
+                theme-target: ".track-context-menu > .menu-layout > .play-next-item";
                 text: @tr("Play next");
                 icon-commands: Icons.play;
                 icon-viewbox: 640;
@@ -64,7 +71,9 @@ export component TrackContextMenu inherits PopupWindow {
                 }
             }
 
+            // @theme .track-context-menu > .menu-layout > .add-to-playlist-item
             add-to-playlist-item := MenuItem {
+                theme-target: ".track-context-menu > .menu-layout > .add-to-playlist-item";
                 text: @tr("Add to playlist");
                 icon-commands: Icons.plus;
                 icon-viewbox: 640;

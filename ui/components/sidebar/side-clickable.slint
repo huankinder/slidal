@@ -2,7 +2,9 @@ import { Theme } from "../../theme.slint";
 import { SideRail } from "../../states/index.slint";
 import { Clickable } from "../primitives/clickable.slint";
 
+// @theme .side-clickable
 export component SideClickable inherits Clickable {
+    theme-target: ".side-clickable";
     in property <bool> compact: false;
     in property <bool> rail-enabled: true;
     in property <string> rail-text: "";

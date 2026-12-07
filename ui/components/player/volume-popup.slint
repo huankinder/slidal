@@ -1,3 +1,4 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { AudioOutputView, DirectOutputStatus } from "../../states/audio-output-view.slint";
@@ -6,17 +7,21 @@ import { IconButton } from "../primitives/icon-button.slint";
 import { PlayerSlider } from "player-slider.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
 
+// @theme .volume-popup-view
 export component VolumePopupView inherits PopupPanel {
+    theme-target: ".volume-popup-view";
     hover-touch := TouchArea {
         width: 100%;
         height: 100%;
     }
 
     HorizontalLayout {
-        padding: Theme.spacing-sm;
-        spacing: Theme.spacing-sm;
+        padding: Style.metric(root.theme-target, "padding", 0, Theme.spacing-sm);
+        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-sm);
 
+        // @theme .volume-popup-view > .mute-toggle
         mute-toggle := IconButton {
+            theme-target: ".volume-popup-view > .mute-toggle";
             compact: true;
             icon-commands: Player.is-muted ? Icons.volume-muted : Icons.volume;
             icon-viewbox: 640;
@@ -39,9 +44,9 @@ export component VolumePopupView inherits PopupPanel {
 
         if AudioOutputView.direct-status == DirectOutputStatus.active : Text {
             text: @tr("Adjust volume on your device");
-            color: Theme.text-secondary;
-            font-size: Theme.small-size;
-            vertical-alignment: center;
+            color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
+            font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
         }
 
         if AudioOutputView.direct-status != DirectOutputStatus.active : Rectangle {
@@ -55,12 +60,12 @@ export component VolumePopupView inherits PopupPanel {
             Text {
                 width: 100%;
                 height: 100%;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, TextHorizontalAlignment.center);
+                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
                 text: "\{Player.volume}%";
-                font-family: Theme.font-mono;
-                font-size: Theme.caption-size;
-                color: Theme.text-secondary;
+                font-family: Style.family(root.theme-target, "font-family", 0, Theme.font-mono);
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.caption-size);
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
                 accessible-role: none;
             }
         }

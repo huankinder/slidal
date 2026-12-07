@@ -1,10 +1,11 @@
+import { Style } from "../../style.slint";
 import { SettingsView } from "../../states/settings-view.slint";
 import { InspectorPart, ResolvedAppearance, Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { Format } from "../../format.slint";
 import { ArtistRef, Song } from "../../models/index.slint";
-import { SongColumns } from "song-columns.slint";
+import { SongColumns, TrackColumn, TrackColumnSlot } from "song-columns.slint";
 import { ArtistLinks } from "../media/artist-links.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { CoverArt } from "../media/cover-art.slint";
@@ -13,14 +14,18 @@ import { Badge } from "../primitives/badge.slint";
 import { TrackContextMenu } from "track-context-menu.slint";
 import { LinkText } from "../primitives/link-text.slint";
 
-// @theme .track-row
+// @theme .track-row | states=hover,selected
 export component SongRow inherits Clickable {
+    theme-target: ".track-row";
+    theme-state: (root.selected || root.preview-selected ? 1 : 0) + (root.hovered ? 2 : 0);
+    in property <[TrackColumnSlot]> columns;
     in property <Song> song;
     in property <bool> selected;
     in property <string> row-key;
     in property <[InspectorPart]> hidden-parts;
+    private property <int> inspected-instance;
     private property <bool> inspecting-row: ThemeInspector.opened && ThemeInspector.target > 0
-        && (title-pick.picked || icon-pick.picked);
+        && ThemeInspector.target == root.inspected-instance;
     private property <bool> preview-selected: root.inspecting-row && ThemeInspector.force-selection;
     private property <bool> hovered: root.has-hover || (root.inspecting-row && ThemeInspector.force-hover);
     private property <ResolvedAppearance> title-style: Appearance.resolve(".track-row > .title",
@@ -29,12 +34,7 @@ export component SongRow inherits Clickable {
     in property <bool> is-current: false;
     in property <bool> is-playing: false;
     in property <bool> alternate: false;
-    in property <bool> show-covers: true;
-    in property <bool> show-album: true;
-    in property <bool> show-artists: true;
     in property <bool> show-track-analysis: false;
-    in property <length> key-width;
-    in property <bool> show-date-added: false;
     in property <bool> removable: false;
     in property <string> remove-label: @tr("Remove");
 
@@ -54,7 +54,7 @@ export component SongRow inherits Clickable {
 
     private property <length> menu-x;
     private property <length> menu-y;
-    private property <length> menu-width: Theme.menu-width;
+    private property <length> menu-width: Style.metric(".track-row > .actions-menu", "width", 0, Theme.menu-width);
 
     clicked => { root.play(); }
 
@@ -67,14 +67,14 @@ export component SongRow inherits Clickable {
     }
 
     height: SongColumns.row-height;
-    border-width: 1px;
-    border-radius: Theme.radius-m;
-    border-color: root.has-focus ? Theme.accent-dim : transparent;
-    background: root.hovered
+    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, 1px);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, Theme.radius-m);
+    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.has-focus ? Theme.accent-dim : transparent);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.hovered
         ? Theme.hover-bg
         : root.is-current || root.preview-selected
         ? Theme.selected-bg-dim
-        : (root.alternate ? Theme.row-alt-bg : transparent);
+        : (root.alternate ? Theme.row-alt-bg : transparent));
     animate background { duration: Theme.duration-fast; }
 
     accessible-role: button;
@@ -95,223 +95,283 @@ export component SongRow inherits Clickable {
         padding-right: SongColumns.padding-right;
         spacing: SongColumns.spacing;
 
-        Rectangle {
-            width: SongColumns.number;
+        for slot in root.columns: Rectangle {
+            min-width: max(0px, slot.fixed-width);
+            preferred-width: max(0px, slot.fixed-width);
+            max-width: slot.fixed-width >= 0px ? slot.fixed-width : root.width;
+            horizontal-stretch: slot.stretch;
+            if slot.id == TrackColumn.number: Rectangle {
+                width: 100%; height: 100%;
 
-            // @theme .track-row > .play-icon | preview=hover,selected
-            play-icon := Path {
-                visible: root.is-current || root.hovered || icon-pick.picked;
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-                width: Theme.icon-sm;
-                height: Theme.icon-sm;
-                viewbox-width: 640;
-                viewbox-height: 640;
-                commands: root.is-current && root.is-playing ? Icons.pause : Icons.play;
-                fill: root.is-current ? Theme.accent : Theme.text-primary;
-            }
+                // @theme .track-row > .play-icon | states=hover,selected preview=hover,selected
+                play-icon := Path {
+                    visible: root.is-current || root.hovered || icon-pick.picked;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    width: Style.metric(".track-row > .play-icon", "width", root.theme-state, Theme.icon-sm);
+                    height: Style.metric(".track-row > .play-icon", "height", root.theme-state, Theme.icon-sm);
+                    viewbox-width: 640;
+                    viewbox-height: 640;
+                    commands: root.is-current && root.is-playing ? Icons.pause : Icons.play;
+                    fill: Style.paint(".track-row > .play-icon", "icon-fill", root.theme-state, root.is-current ? Theme.accent : Theme.text-primary);
+                }
 
-            // @theme .track-row > .number
-            Text {
-                visible: !play-icon.visible;
-                width: 100%;
-                height: 100%;
-                text: root.number;
-                font-family: Theme.font-mono;
-                font-size: Theme.caption-size;
-                color: Theme.text-tertiary;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                accessible-role: none;
-            }
-            icon-pick := InspectPart {
-                visible: ThemeInspector.opened && play-icon.visible;
-                x: play-icon.x; y: play-icon.y; width: play-icon.width; height: play-icon.height;
-                selector: ".track-row > .play-icon"; identity: root.row-key;
-                detail: "SongRow play icon"; hidden-parts: root.hidden-parts;
-            }
-        }
-
-        // @theme .track-row > .cover
-        if root.show-covers: Rectangle {
-            width: SongColumns.cover;
-
-            CoverArt {
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-                width: SongColumns.cover;
-                height: SongColumns.cover;
-                radius: Theme.radius-s;
-                icon-size: Theme.icon-sm;
-                show-placeholder: false;
-                cover: root.song.cover;
-            }
-        }
-
-        HorizontalLayout {
-            horizontal-stretch: SongColumns.title-stretch;
-            preferred-width: 0px;
-            min-width: 0px;
-            spacing: Theme.spacing-xs;
-            cross-axis-alignment: center;
-
-            Rectangle {
-                horizontal-stretch: 1;
-                preferred-height: label.preferred-height;
-                // @theme .track-row > .title | states=hover,selected preview=hover,selected
-                label := Text {
-                    text: root.title-text;
-                    horizontal-stretch: 1;
-                    // @css font-size
-                    font-size: root.title-style.sized ? root.title-style.size : Theme.body-size;
-                    font-weight: Theme.font-weight-semibold;
-                    // @css color
-                    color: root.title-style.colored ? root.title-style.foreground : root.is-current ? Theme.accent : Theme.text-primary;
-                    overflow: elide;
-                    vertical-alignment: center;
+                // @theme .track-row > .number | states=hover,selected
+                Text {
+                    visible: !play-icon.visible;
+                    width: 100%;
+                    height: 100%;
+                    text: root.number;
+                    font-family: Style.family(".track-row > .number", "font-family", root.theme-state, Theme.font-mono);
+                    font-size: Style.size(".track-row > .number", "font-size", root.theme-state, Theme.caption-size);
+                    color: Style.ink(".track-row > .number", "color", root.theme-state, Theme.text-tertiary);
+                    horizontal-alignment: Style.text-align(".track-row > .number", "text-align", root.theme-state, TextHorizontalAlignment.center);
+                    vertical-alignment: Style.vertical-align(".track-row > .number", "vertical-alignment", root.theme-state, TextVerticalAlignment.center);
                     accessible-role: none;
+                    if ThemeInspector.opened: InspectPart {
+                        selector: ".track-row > .number"; identity: root.row-key;
+                        detail: Appearance.resolve(".track-row > .number", root.selected, root.hovered).origin;
+                        hidden-parts: root.hidden-parts;
+                    }
                 }
-                title-pick := InspectPart {
-                    visible: ThemeInspector.opened; width: 100%; height: 100%;
-                    selector: ".track-row > .title"; identity: root.row-key;
-                    detail: root.title-style.origin; hidden-parts: root.hidden-parts;
-                }
-            }
-
-            // @theme .track-row > .video-badge
-            if root.song.track.is-video: Badge {
-                icon-commands: Icons.video;
-                icon-viewbox-w: 640;
-                icon-viewbox-h: 640;
-                badge-color: Theme.text-tertiary;
-            }
-
-            // @theme .track-row > .explicit-badge
-            if root.song.track.is-explicit: Badge {
-                text: "E";
-            }
-
-            // @theme .track-row > .atmos-badge
-            if root.song.track.is-dolby-atmos: Badge {
-                icon-commands: Icons.dolby-atmos;
-                icon-viewbox-w: 24;
-                icon-viewbox-h: 24;
-                badge-color: Theme.text-tertiary;
-            }
-
-            // @theme .track-row > .upload-badge
-            if root.song.track.is-uploaded: Badge {
-                icon-commands: Icons.uploaded-badge;
-                icon-viewbox-w: 640;
-                icon-viewbox-h: 640;
-                badge-color: Theme.text-tertiary;
-            }
-        }
-
-        // @theme .track-row > .artists
-        if root.show-artists: ArtistLinks {
-            horizontal-stretch: SongColumns.artist-stretch;
-            preferred-width: 0px;
-            min-width: 0px;
-            artists: root.song.track.artists;
-
-            open-artist(artist) => { root.open-artist(artist); }
-        }
-
-        // @theme .track-row > .album
-        if root.show-album: LinkText {
-            horizontal-stretch: SongColumns.album-stretch;
-            preferred-width: 0px;
-            text: root.song.track.album;
-            clicked => {
-                if (root.song.track.album-id > 0) {
-                    root.open-album();
+                icon-pick := InspectPart {
+                    inspected(instance) => { root.inspected-instance = instance; }
+                    // Entering the glyph area reveals the play action even when the number owns hover.
+                    visible: ThemeInspector.opened;
+                    x: play-icon.x; y: play-icon.y; width: play-icon.width; height: play-icon.height;
+                    selector: ".track-row > .play-icon"; identity: root.row-key;
+                    detail: Appearance.details(".track-row > .play-icon", root.theme-state); hidden-parts: root.hidden-parts;
                 }
             }
-        }
 
-        // @theme .track-row > .date-added
-        if root.show-date-added: Text {
-            width: SongColumns.date-added;
-            text: root.song.date-added;
-            font-size: Theme.caption-size;
-            color: Theme.text-tertiary;
-            vertical-alignment: center;
-            overflow: elide;
-        }
+            // @theme .track-row > .cover | states=hover,selected
+            if slot.id == TrackColumn.cover: Rectangle {
+                width: 100%; height: 100%;
 
-        // @theme .track-row > .duration
-        Text {
-            width: SongColumns.duration;
-            text: Format.track-duration(root.song.track.duration);
-            font-family: Theme.font-mono;
-            font-size: Theme.caption-size;
-            color: Theme.text-tertiary;
-            horizontal-alignment: right;
-            vertical-alignment: center;
-            accessible-role: none;
-        }
-
-        // @theme .track-row > .bpm
-        if root.show-track-analysis: Text {
-            width: SongColumns.bpm;
-            text: root.song.track.bpm > 0 ? "\{root.song.track.bpm}" : @tr("N/A");
-            font-family: Theme.font-mono;
-            font-size: Theme.caption-size;
-            color: Theme.text-tertiary;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            accessible-role: none;
-        }
-
-        // @theme .track-row > .musical-key
-        if root.show-track-analysis: Text {
-            width: root.key-width;
-            text: root.key-label != "" ? root.key-label : @tr("N/A");
-            font-family: Theme.font-mono;
-            font-size: Theme.caption-size;
-            color: root.key-label != "" ? Theme.musical-key-colors[root.song.track.key-color-index] : Theme.text-tertiary;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            accessible-role: none;
-        }
-
-        Rectangle {
-            width: SongColumns.favorite;
-
-            // @theme .track-row > .favorite
-            favorite-button := IconButton {
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-                compact: true;
-                flat: true;
-                active-color: Theme.accent;
-                idle-color: root.has-hover ? Theme.text-secondary : Theme.text-tertiary;
-                icon-commands: root.song.is-favorite ? Icons.heart-filled : Icons.heart-outline;
-                icon-viewbox: 640;
-                label: root.song.is-favorite ? @tr("Remove from favorites") : @tr("Add to favorites");
-                is-active: root.song.is-favorite;
-                clicked => { root.toggle-favorite(); }
+                CoverArt {
+                    theme-target: ".track-row > .cover";
+                    inspection-id: root.row-key;
+                    theme-state: root.theme-state;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    width: SongColumns.cover;
+                    height: Style.metric(".track-row > .cover", "height", 0, SongColumns.cover);
+                    radius: Style.metric(".track-row > .cover", "border-radius", root.theme-state, Theme.radius-s);
+                    icon-size: Style.metric(".track-row > .cover", "icon-size", root.theme-state, Theme.icon-sm);
+                    show-placeholder: false;
+                    cover: root.song.cover;
+                }
             }
-        }
 
-        Rectangle {
-            width: SongColumns.more;
+            if slot.id == TrackColumn.title: HorizontalLayout {
+                width: 100%; height: 100%;
+                spacing: Style.metric(root.theme-target, "title-gap", root.theme-state, Theme.spacing-xs);
+                cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, CrossAxisAlignment.center);
 
-            // @theme .track-row > .more
-            IconButton {
-                width: parent.width;
-                height: parent.height;
-                compact: true;
-                flat: true;
-                idle-color: root.has-hover ? Theme.text-secondary : Theme.text-tertiary;
-                icon-commands: Icons.more-horizontal;
-                icon-viewbox: 640;
-                label: @tr("Track actions");
+                Rectangle {
+                    horizontal-stretch: 1;
+                    preferred-height: label.preferred-height;
+                    // @theme .track-row > .title | states=hover,selected preview=hover,selected
+                    label := Text {
+                        text: root.title-text;
+                        horizontal-stretch: 1;
+                        // @css font-size
+                        font-size: root.title-style.sized ? root.title-style.size : Theme.body-size;
+                        font-weight: Style.weight(".track-row > .title", "font-weight", root.theme-state, Theme.font-weight-semibold);
+                        // @css color
+                        color: root.title-style.colored ? root.title-style.foreground : root.is-current ? Theme.accent : Theme.text-primary;
+                        overflow: elide;
+                        vertical-alignment: Style.vertical-align(".track-row > .title", "vertical-alignment", root.theme-state, TextVerticalAlignment.center);
+                        accessible-role: none;
+                    }
+                    title-pick := InspectPart {
+                        inspected(instance) => { root.inspected-instance = instance; }
+                        visible: ThemeInspector.opened; width: 100%; height: 100%;
+                        selector: ".track-row > .title"; identity: root.row-key;
+                        detail: root.title-style.origin; hidden-parts: root.hidden-parts;
+                    }
+                }
+
+                // @theme .track-row > .video-badge | states=hover,selected
+                if root.song.track.is-video: Badge {
+                    theme-target: ".track-row > .video-badge";
+                    inspection-id: root.row-key;
+                    theme-state: root.theme-state;
+                    icon-commands: Icons.video;
+                    icon-viewbox-w: 640;
+                    icon-viewbox-h: 640;
+                    badge-color: Style.ink(".track-row > .video-badge", "badge-color", root.theme-state, Theme.text-tertiary);
+                }
+
+                // @theme .track-row > .explicit-badge | states=hover,selected
+                if root.song.track.is-explicit: Badge {
+                    theme-target: ".track-row > .explicit-badge";
+                    inspection-id: root.row-key;
+                    theme-state: root.theme-state;
+                    text: "E";
+                }
+
+                // @theme .track-row > .atmos-badge | states=hover,selected
+                if root.song.track.is-dolby-atmos: Badge {
+                    theme-target: ".track-row > .atmos-badge";
+                    inspection-id: root.row-key;
+                    theme-state: root.theme-state;
+                    icon-commands: Icons.dolby-atmos;
+                    icon-viewbox-w: 24;
+                    icon-viewbox-h: 24;
+                    badge-color: Style.ink(".track-row > .atmos-badge", "badge-color", root.theme-state, Theme.text-tertiary);
+                }
+
+                // @theme .track-row > .upload-badge | states=hover,selected
+                if root.song.track.is-uploaded: Badge {
+                    theme-target: ".track-row > .upload-badge";
+                    inspection-id: root.row-key;
+                    theme-state: root.theme-state;
+                    icon-commands: Icons.uploaded-badge;
+                    icon-viewbox-w: 640;
+                    icon-viewbox-h: 640;
+                    badge-color: Style.ink(".track-row > .upload-badge", "badge-color", root.theme-state, Theme.text-tertiary);
+                }
+            }
+
+            // @theme .track-row > .artists | states=hover,selected
+            if slot.id == TrackColumn.artists: ArtistLinks {
+                width: 100%; height: 100%;
+                theme-target: ".track-row > .artists";
+                theme-state: root.theme-state;
+                artists: root.song.track.artists;
+
+                open-artist(artist) => { root.open-artist(artist); }
+                if ThemeInspector.opened: InspectPart {
+                    selector: ".track-row > .artists"; identity: root.row-key;
+                    detail: Appearance.resolve(".track-row > .artists", root.selected, root.hovered).origin;
+                    hidden-parts: root.hidden-parts;
+                }
+            }
+
+            // @theme .track-row > .album | states=hover,selected
+            if slot.id == TrackColumn.album: LinkText {
+                width: 100%; height: 100%;
+                theme-target: ".track-row > .album";
+                inspection-id: root.row-key;
+                theme-state: root.theme-state;
+                text: root.song.track.album;
                 clicked => {
-                    root.menu-x = root.width - root.menu-width;
-                    root.menu-y = root.height + Theme.spacing-xs;
-                    row-menu.show();
+                    if (root.song.track.album-id > 0) {
+                        root.open-album();
+                    }
+                }
+            }
+
+            // @theme .track-row > .date-added | states=hover,selected
+            if slot.id == TrackColumn.date-added: Text {
+                width: 100%; height: 100%;
+                text: root.song.date-added;
+                font-size: Style.size(".track-row > .date-added", "font-size", root.theme-state, Theme.caption-size);
+                color: Style.ink(".track-row > .date-added", "color", root.theme-state, Theme.text-tertiary);
+                vertical-alignment: Style.vertical-align(".track-row > .date-added", "vertical-alignment", root.theme-state, TextVerticalAlignment.center);
+                overflow: elide;
+                if ThemeInspector.opened: InspectPart {
+                    selector: ".track-row > .date-added"; identity: root.row-key;
+                    detail: Appearance.resolve(".track-row > .date-added", root.selected, root.hovered).origin;
+                    hidden-parts: root.hidden-parts;
+                }
+            }
+
+            // @theme .track-row > .duration | states=hover,selected
+            if slot.id == TrackColumn.duration: Text {
+                width: 100%; height: 100%;
+                text: Format.track-duration(root.song.track.duration);
+                font-family: Style.family(".track-row > .duration", "font-family", root.theme-state, Theme.font-mono);
+                font-size: Style.size(".track-row > .duration", "font-size", root.theme-state, Theme.caption-size);
+                color: Style.ink(".track-row > .duration", "color", root.theme-state, Theme.text-tertiary);
+                horizontal-alignment: Style.text-align(".track-row > .duration", "text-align", root.theme-state, TextHorizontalAlignment.right);
+                vertical-alignment: Style.vertical-align(".track-row > .duration", "vertical-alignment", root.theme-state, TextVerticalAlignment.center);
+                accessible-role: none;
+                if ThemeInspector.opened: InspectPart {
+                    selector: ".track-row > .duration"; identity: root.row-key;
+                    detail: Appearance.resolve(".track-row > .duration", root.selected, root.hovered).origin;
+                    hidden-parts: root.hidden-parts;
+                }
+            }
+
+            // @theme .track-row > .bpm | states=hover,selected
+            if slot.id == TrackColumn.bpm: Text {
+                width: 100%; height: 100%;
+                text: root.song.track.bpm > 0 ? "\{root.song.track.bpm}" : @tr("N/A");
+                font-family: Style.family(".track-row > .bpm", "font-family", root.theme-state, Theme.font-mono);
+                font-size: Style.size(".track-row > .bpm", "font-size", root.theme-state, Theme.caption-size);
+                color: Style.ink(".track-row > .bpm", "color", root.theme-state, Theme.text-tertiary);
+                horizontal-alignment: Style.text-align(".track-row > .bpm", "text-align", root.theme-state, TextHorizontalAlignment.center);
+                vertical-alignment: Style.vertical-align(".track-row > .bpm", "vertical-alignment", root.theme-state, TextVerticalAlignment.center);
+                accessible-role: none;
+                if ThemeInspector.opened: InspectPart {
+                    selector: ".track-row > .bpm"; identity: root.row-key;
+                    detail: Appearance.resolve(".track-row > .bpm", root.selected, root.hovered).origin;
+                    hidden-parts: root.hidden-parts;
+                }
+            }
+
+            // @theme .track-row > .musical-key | states=hover,selected
+            if slot.id == TrackColumn.musical-key: Text {
+                width: 100%; height: 100%;
+                text: root.key-label != "" ? root.key-label : @tr("N/A");
+                font-family: Style.family(".track-row > .musical-key", "font-family", root.theme-state, Theme.font-mono);
+                font-size: Style.size(".track-row > .musical-key", "font-size", root.theme-state, Theme.caption-size);
+                color: Style.ink(".track-row > .musical-key", "color", root.theme-state, root.key-label != "" ? Theme.musical-key-colors[root.song.track.key-color-index] : Theme.text-tertiary);
+                horizontal-alignment: Style.text-align(".track-row > .musical-key", "text-align", root.theme-state, TextHorizontalAlignment.center);
+                vertical-alignment: Style.vertical-align(".track-row > .musical-key", "vertical-alignment", root.theme-state, TextVerticalAlignment.center);
+                accessible-role: none;
+                if ThemeInspector.opened: InspectPart {
+                    selector: ".track-row > .musical-key"; identity: root.row-key;
+                    detail: Appearance.resolve(".track-row > .musical-key", root.selected, root.hovered).origin;
+                    hidden-parts: root.hidden-parts;
+                }
+            }
+
+            if slot.id == TrackColumn.favorite: Rectangle {
+                width: 100%; height: 100%;
+
+                // @theme .track-row > .favorite | states=hover,selected
+                favorite-button := IconButton {
+                    theme-target: ".track-row > .favorite";
+                    inspection-id: root.row-key;
+                    theme-state: root.theme-state;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    compact: true;
+                    flat: true;
+                    active-color: Style.ink(".track-row > .favorite", "active-color", root.theme-state, Theme.accent);
+                    idle-color: Style.ink(".track-row > .favorite", "idle-color", root.theme-state, root.has-hover ? Theme.text-secondary : Theme.text-tertiary);
+                    icon-commands: root.song.is-favorite ? Icons.heart-filled : Icons.heart-outline;
+                    icon-viewbox: 640;
+                    label: root.song.is-favorite ? @tr("Remove from favorites") : @tr("Add to favorites");
+                    is-active: root.song.is-favorite;
+                    clicked => { root.toggle-favorite(); }
+                }
+            }
+
+            if slot.id == TrackColumn.more: Rectangle {
+                width: 100%; height: 100%;
+
+                // @theme .track-row > .more | states=hover,selected
+                IconButton {
+                    theme-target: ".track-row > .more";
+                    inspection-id: root.row-key;
+                    theme-state: root.theme-state;
+                    width: Style.metric(".track-row > .more", "width", root.theme-state, parent.width);
+                    height: Style.metric(".track-row > .more", "height", root.theme-state, parent.height);
+                    compact: true;
+                    flat: true;
+                    idle-color: Style.ink(".track-row > .more", "idle-color", root.theme-state, root.has-hover ? Theme.text-secondary : Theme.text-tertiary);
+                    icon-commands: Icons.more-horizontal;
+                    icon-viewbox: 640;
+                    label: @tr("Track actions");
+                    clicked => {
+                        root.menu-x = root.width - root.menu-width;
+                        root.menu-y = root.height + Theme.spacing-xs;
+                        row-menu.show();
+                    }
                 }
             }
         }
@@ -319,6 +379,8 @@ export component SongRow inherits Clickable {
 
     // @theme .track-row > .actions-menu
     row-menu := TrackContextMenu {
+        theme-target: ".track-row > .actions-menu";
+        width: root.menu-width;
         anchor-x: root.menu-x;
         anchor-y: root.menu-y;
         song: root.song;

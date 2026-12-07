@@ -1,12 +1,16 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 
+// @theme .player-slider
 export component PlayerSlider inherits Rectangle {
+    in property <string> theme-target: ".player-slider";
+    background: Style.paint(root.theme-target, "background", 0, transparent);
     in-out property <float> value: 0;
     in property <color> fill-color: Theme.accent;
     in property <bool> show-knob: false;
     in property <string> label;
-    in property <length> track-height: 4px;
-    in property <length> knob-size: 8px;
+    in property <length> track-height: Style.metric(root.theme-target, "track-height", 0, 4px);
+    in property <length> knob-size: Style.metric(root.theme-target, "knob-size", 0, 8px);
     in property <float> scroll-step: 0;
     in property <float> scroll-step-fine: 0;
 
@@ -16,8 +20,8 @@ export component PlayerSlider inherits Rectangle {
     out property <bool> dragging: touch.dragging;
     private property <float> v: Math.clamp(root.value, 0, 1);
 
-    height: Theme.control-sm;
-    min-width: 48px;
+    height: Style.metric(root.theme-target, "height", 0, Theme.control-sm);
+    min-width: Style.metric(root.theme-target, "min-width", 0, 48px);
     horizontal-stretch: 1;
 
     accessible-role: slider;
@@ -49,13 +53,14 @@ export component PlayerSlider inherits Rectangle {
             }
         }
 
+        // @theme .player-slider > .track
         track := Rectangle {
             x: 0;
             y: (parent.height - self.height) / 2;
             width: 100%;
-            height: root.track-height;
-            border-radius: self.height / 2;
-            background: Theme.border;
+            height: Style.metric(".player-slider > .track", "height", 0, root.track-height);
+            border-radius: Style.metric(".player-slider > .track", "border-radius", 0, self.height / 2);
+            background: Style.paint(".player-slider > .track", "background", 0, Theme.border);
             clip: true;
 
             Rectangle {
@@ -67,16 +72,17 @@ export component PlayerSlider inherits Rectangle {
             }
         }
 
+        // @theme .player-slider > .knob
         knob := Rectangle {
             visible: root.show-knob || touch.has-hover || touch.pressed || fs.has-focus;
             x: Math.clamp(root.v * parent.width - self.width / 2, 0px, parent.width - self.width);
             y: (parent.height - self.height) / 2;
-            width: root.knob-size;
-            height: root.knob-size;
-            border-radius: self.height / 2;
-            background: Theme.text-primary;
-            drop-shadow-color: Theme.shadow-color;
-            drop-shadow-blur: Theme.elevation-sm-blur;
+            width: Style.metric(".player-slider > .knob", "width", 0, root.knob-size);
+            height: Style.metric(".player-slider > .knob", "height", 0, root.knob-size);
+            border-radius: Style.metric(".player-slider > .knob", "border-radius", 0, self.height / 2);
+            background: Style.paint(".player-slider > .knob", "background", 0, Theme.text-primary);
+            drop-shadow-color: Style.ink(".player-slider > .knob", "drop-shadow-color", 0, Theme.shadow-color);
+            drop-shadow-blur: Style.metric(".player-slider > .knob", "drop-shadow-blur", 0, Theme.elevation-sm-blur);
             drop-shadow-offset-y: Theme.elevation-sm-offset-y;
         }
 

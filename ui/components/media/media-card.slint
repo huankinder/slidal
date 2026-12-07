@@ -1,3 +1,4 @@
+import { Style } from "../../style.slint";
 import { Appearance, InspectPart, ResolvedAppearance, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
@@ -8,6 +9,7 @@ import { IconButton } from "../primitives/icon-button.slint";
 
 // @theme .media-card | states=hover preview=hover
 export component MediaCard inherits Clickable {
+    theme-target: ".media-card";
     in property <string> title;
     in property <string> subtitle: "";
     in property <image> cover;
@@ -28,10 +30,10 @@ export component MediaCard inherits Clickable {
     private property <length> card-width: self.width > 0px ? self.width - Theme.spacing-md * 2 : Theme.card-width;
 
     preferred-width: Theme.card-width + Theme.spacing-md * 2;
-    height: root.card-width + 56px + Theme.spacing-md * 2;
-    border-width: 1px;
-    border-color: root.has-focus ? Theme.accent-dim : transparent;
-    border-radius: Theme.radius-m;
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.card-width + 56px + Theme.spacing-md * 2);
+    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, 1px);
+    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.has-focus ? Theme.accent-dim : transparent);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, Theme.radius-m);
     private property <bool> hovered: root.has-hover || inspect.pointed || inspect.forced-hover;
     private property <ResolvedAppearance> surface: Appearance.resolve(".media-card", false, root.hovered);
     // @css background
@@ -45,8 +47,8 @@ export component MediaCard inherits Clickable {
     VerticalLayout {
         width: 100%;
         height: 100%;
-        padding: Theme.spacing-md;
-        spacing: Theme.spacing-sm;
+        padding: Style.metric(root.theme-target, "padding", root.theme-state, Theme.spacing-md);
+        spacing: Style.metric(root.theme-target, "gap", root.theme-state, Theme.spacing-sm);
 
         CoverArt {
             width: 100%;
@@ -54,24 +56,24 @@ export component MediaCard inherits Clickable {
             cover: root.cover;
             kind: root.kind;
             highlighted: root.hovered;
-            icon-size: Theme.icon-lg;
+            icon-size: Style.metric(root.theme-target, "icon-size", root.theme-state, Theme.icon-lg);
         }
 
         Text {
             text: root.title;
-            font-size: Theme.small-size;
-            font-weight: Theme.font-weight-semibold;
-            color: root.hovered ? Theme.text-primary : Theme.text-secondary;
-            horizontal-alignment: left;
+            font-size: Style.size(root.theme-target, "font-size", root.theme-state, Theme.small-size);
+            font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, Theme.font-weight-semibold);
+            color: Style.ink(root.theme-target, "color", root.theme-state, root.hovered ? Theme.text-primary : Theme.text-secondary);
+            horizontal-alignment: Style.text-align(root.theme-target, "text-align", root.theme-state, TextHorizontalAlignment.left);
             overflow: elide;
             accessible-role: none;
         }
 
         if root.subtitle != "" : Text {
             text: root.subtitle;
-            font-size: Theme.caption-size;
-            color: Theme.text-tertiary;
-            horizontal-alignment: left;
+            font-size: Style.size(root.theme-target, "font-size", root.theme-state, Theme.caption-size);
+            color: Style.ink(root.theme-target, "color", root.theme-state, Theme.text-tertiary);
+            horizontal-alignment: Style.text-align(root.theme-target, "text-align", root.theme-state, TextHorizontalAlignment.left);
             overflow: elide;
             accessible-role: none;
         }
@@ -89,7 +91,7 @@ export component MediaCard inherits Clickable {
             width: 100%;
             height: 100%;
             compact: true;
-            idle-color: Theme.text-primary;
+            idle-color: Style.ink(root.theme-target, "idle-color", root.theme-state, Theme.text-primary);
             label: @tr("More actions for {0}", root.title);
             icon-commands: Icons.more-horizontal;
             icon-viewbox: 640;
@@ -102,6 +104,6 @@ export component MediaCard inherits Clickable {
         width: 100%; height: 100%;
         selector: ".media-card";
         identity: root.title;
-        detail: root.surface.filled ? root.surface.origin : root.hovered ? "background · Theme.hover-bg" : "background · Theme.row-alt-bg";
+        detail: root.surface.origin != "" && root.surface.origin != "Built-in appearance" ? root.surface.origin : root.hovered ? "background · Theme.hover-bg" : "background · Theme.row-alt-bg";
     }
 }

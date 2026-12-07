@@ -1,10 +1,13 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MediaKind } from "../../enums/index.slint";
 import { SideClickable } from "side-clickable.slint";
 import { MediaInfo } from "../media/media-info.slint";
 
+// @theme .side-folder-row
 export component SideFolderRow inherits SideClickable {
+    theme-target: ".side-folder-row";
     in property <string> title;
     in property <int> playlist-count: 0;
     in property <bool> is-selected: false;
@@ -17,17 +20,18 @@ export component SideFolderRow inherits SideClickable {
     property <string> count-text: @tr("{n} playlist" | "{n} playlists" % root.playlist-count);
     property <bool> row-hover;
 
-    height: tile.height;
+    height: Style.metric(root.theme-target, "height", root.theme-state, tile.height);
 
+    // @theme .side-folder-row > .tile
     tile := Rectangle {
         x: 0;
         y: (parent.height - self.height) / 2;
         width: 100%;
-        height: Theme.control-xl;
-        border-radius: Theme.radius-m;
-        border-width: 1px;
-        border-color: root.has-focus ? Theme.accent-dim : transparent;
-        background: root.is-selected ? Theme.selected-bg : (root.is-pressed ? Theme.selected-bg : (root.row-hover ? Theme.hover-bg : transparent));
+        height: Style.metric(".side-folder-row > .tile", "height", root.theme-state, Theme.control-xl);
+        border-radius: Style.metric(".side-folder-row > .tile", "border-radius", root.theme-state, Theme.radius-m);
+        border-width: Style.metric(".side-folder-row > .tile", "border-width", root.theme-state, 1px);
+        border-color: Style.ink(".side-folder-row > .tile", "border-color", root.theme-state, root.has-focus ? Theme.accent-dim : transparent);
+        background: Style.paint(".side-folder-row > .tile", "background", root.theme-state, root.is-selected ? Theme.selected-bg : (root.is-pressed ? Theme.selected-bg : (root.row-hover ? Theme.hover-bg : transparent)));
         animate background { duration: Theme.duration-fast; }
         clip: true;
 
@@ -44,29 +48,29 @@ export component SideFolderRow inherits SideClickable {
             }
 
             HorizontalLayout {
-                padding-left: Theme.spacing-xs;
-                padding-right: Theme.spacing-xs;
-                padding-top: Theme.spacing-xs;
-                padding-bottom: Theme.spacing-xs;
-                spacing: Theme.spacing-sm;
-                alignment: root.compact ? LayoutAlignment.center : LayoutAlignment.stretch;
+                padding-left: Style.metric(".side-folder-row > .tile", "padding-left", root.theme-state, Theme.spacing-xs);
+                padding-right: Style.metric(".side-folder-row > .tile", "padding-right", root.theme-state, Theme.spacing-xs);
+                padding-top: Style.metric(".side-folder-row > .tile", "padding-top", root.theme-state, Theme.spacing-xs);
+                padding-bottom: Style.metric(".side-folder-row > .tile", "padding-bottom", root.theme-state, Theme.spacing-xs);
+                spacing: Style.metric(".side-folder-row > .tile", "gap", root.theme-state, Theme.spacing-sm);
+                alignment: Style.justify(".side-folder-row > .tile", "justify-content", root.theme-state, root.compact ? LayoutAlignment.center : LayoutAlignment.stretch);
 
                 if root.compact: Rectangle {
                     width: Theme.icon-md;
 
                     Path {
                         y: (parent.height - self.height) / 2;
-                        width: Theme.icon-sm;
-                        height: Theme.icon-sm;
+                        width: Style.metric(".side-folder-row > .tile", "icon-size", root.theme-state, Theme.icon-sm);
+                        height: Style.metric(".side-folder-row > .tile", "icon-size", root.theme-state, Theme.icon-sm);
                         viewbox-width: 640;
                         viewbox-height: 640;
                         commands: Icons.folder;
-                        fill: root.is-selected ? Theme.text-primary : Theme.text-secondary;
+                        fill: Style.paint(".side-folder-row > .tile", "icon-fill", root.theme-state, root.is-selected ? Theme.text-primary : Theme.text-secondary);
                     }
                 }
 
                 if !root.compact: MediaInfo {
-                    cover-size: Theme.cover-md;
+                    cover-size: Style.metric(".side-folder-row > .tile", "cover-size", root.theme-state, Theme.cover-md);
                     kind: MediaKind.folder;
                     title: root.title;
                     subtitle: root.count-text;
@@ -79,21 +83,23 @@ export component SideFolderRow inherits SideClickable {
                         visible: !interaction.has-hover;
                         y: (parent.height - self.height) / 2;
                         x: (parent.width - self.width) / 2;
-                        width: Theme.icon-sm;
-                        height: Theme.icon-sm;
+                        width: Style.metric(".side-folder-row > .tile", "icon-size", root.theme-state, Theme.icon-sm);
+                        height: Style.metric(".side-folder-row > .tile", "icon-size", root.theme-state, Theme.icon-sm);
                         viewbox-width: 640;
                         viewbox-height: 640;
                         commands: Icons.chevron-right;
-                        fill: Theme.text-tertiary;
+                        fill: Style.paint(".side-folder-row > .tile", "icon-fill", root.theme-state, Theme.text-tertiary);
                     }
 
                     // Focus-less on purpose: Clickable's fs.focus() on click
                     // gets evicted to the next row when hover drops.
+                    // @theme .side-folder-row > .tile > .menu-button
                     menu-button := Rectangle {
-                        width: Theme.control-sm;
-                        height: Theme.control-sm;
-                        border-radius: Theme.radius-m;
-                        opacity: interaction.has-hover ? 1 : 0;
+                        background: Style.paint(".side-folder-row > .tile > .menu-button", "background", root.theme-state, transparent);
+                        width: Style.metric(".side-folder-row > .tile > .menu-button", "width", root.theme-state, Theme.control-sm);
+                        height: Style.metric(".side-folder-row > .tile > .menu-button", "height", root.theme-state, Theme.control-sm);
+                        border-radius: Style.metric(".side-folder-row > .tile > .menu-button", "border-radius", root.theme-state, Theme.radius-m);
+                        opacity: Style.opacity(".side-folder-row > .tile > .menu-button", "opacity", root.theme-state, interaction.has-hover ? 1 : 0);
                         animate opacity { duration: Theme.duration-fast; }
                         accessible-role: button;
                         accessible-label: @tr("More actions for {0}", root.title);
@@ -107,12 +113,12 @@ export component SideFolderRow inherits SideClickable {
                         Path {
                             y: (parent.height - self.height) / 2;
                             x: (parent.width - self.width) / 2;
-                            width: Theme.icon-sm;
-                            height: Theme.icon-sm;
+                            width: Style.metric(".side-folder-row > .tile > .menu-button", "icon-size", root.theme-state, Theme.icon-sm);
+                            height: Style.metric(".side-folder-row > .tile > .menu-button", "icon-size", root.theme-state, Theme.icon-sm);
                             viewbox-width: 640;
                             viewbox-height: 640;
                             commands: Icons.more-horizontal;
-                            fill: menu-touch.has-hover ? Theme.text-primary : Theme.text-secondary;
+                            fill: Style.paint(".side-folder-row > .tile > .menu-button", "icon-fill", root.theme-state, menu-touch.has-hover ? Theme.text-primary : Theme.text-secondary);
                         }
                     }
                 }

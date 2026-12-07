@@ -1,20 +1,24 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { MediaKind, PlaybackContext } from "../../enums/index.slint";
 import { Player } from "../../states/index.slint";
 import { LinkText } from "../primitives/link-text.slint";
 
+// @theme .context-link
 export component ContextLink inherits Rectangle {
+    in property <string> theme-target: ".context-link";
+    background: Style.paint(root.theme-target, "background", 0, transparent);
     callback open-card(MediaKind, string);
 
     private property <bool> link-album: Player.queue-context.kind == PlaybackContext.album;
     private property <bool> link-artist: Player.queue-context.kind == PlaybackContext.artist;
     private property <bool> link-playlist: Player.queue-context.kind == PlaybackContext.playlist;
 
-    height: Theme.control-sm;
-    min-width: 0;
+    height: Style.metric(root.theme-target, "height", 0, Theme.control-sm);
+    min-width: Style.metric(root.theme-target, "min-width", 0, 0);
 
     HorizontalLayout {
-        alignment: start;
+        alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.start);
 
         if root.link-album : LinkText {
             text: Player.queue-context.title;
@@ -33,10 +37,10 @@ export component ContextLink inherits Rectangle {
 
         if !root.link-album && !root.link-playlist && !root.link-artist : Text {
             text: Player.queue-context.title;
-            font-size: Theme.small-size;
-            color: Theme.text-secondary;
+            font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+            color: Style.ink(root.theme-target, "color", 0, Theme.text-secondary);
             overflow: elide;
-            vertical-alignment: center;
+            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
         }
     }
 }

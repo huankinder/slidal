@@ -1,34 +1,42 @@
+import { Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 
+// @theme .badge
 export component Badge inherits Rectangle {
+    in property <string> theme-target: ".badge";
+    in property <string> inspection-id: root.text;
+    in property <int> theme-state;
+    background: Style.paint(root.theme-target, "background", root.theme-state, transparent);
     in property <string> text: "";
     in property <string> icon-commands: "";
     in property <int> icon-viewbox-w: 16;
     in property <int> icon-viewbox-h: 16;
-    in property <length> badge-width: Theme.icon-sm;
-    in property <length> badge-height: Theme.icon-sm;
+    in property <length> badge-width: Style.metric(root.theme-target, "badge-width", root.theme-state, Theme.icon-sm);
+    in property <length> badge-height: Style.metric(root.theme-target, "badge-height", root.theme-state, Theme.icon-sm);
     in property <bool> bordered: true;
-    in property <color> badge-color: Theme.text-tertiary;
+    in property <color> badge-color: Style.ink(root.theme-target, "badge-color", root.theme-state, Theme.text-tertiary);
     in property <bool> auto-width: false;
 
-    width: root.auto-width && root.text != ""
+    width: Style.metric(root.theme-target, "width", root.theme-state, root.auto-width && root.text != ""
         ? badge-text.preferred-width + 2 * Theme.spacing-xs
-        : root.badge-width;
-    height: root.badge-height;
-    border-width: root.bordered ? 1px : 0px;
-    border-color: Theme.border;
-    border-radius: Theme.radius-s;
+        : root.badge-width);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.badge-height);
+    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.bordered ? 1px : 0px);
+    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, Theme.border);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, Theme.radius-s);
 
+    // @theme .badge > .badge-text
     badge-text := Text {
         visible: root.text != "";
         width: 100%;
         height: 100%;
         text: root.text;
-        font-size: Theme.badge-size;
-        font-weight: Theme.font-weight-bold;
-        color: root.badge-color;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+        font-size: Style.size(".badge > .badge-text", "font-size", 0, Theme.badge-size);
+        font-weight: Style.weight(".badge > .badge-text", "font-weight", 0, Theme.font-weight-bold);
+        color: Style.ink(".badge > .badge-text", "color", 0, root.badge-color);
+        horizontal-alignment: Style.text-align(".badge > .badge-text", "text-align", 0, TextHorizontalAlignment.center);
+        vertical-alignment: Style.vertical-align(".badge > .badge-text", "vertical-alignment", 0, TextVerticalAlignment.center);
         accessible-role: none;
     }
 
@@ -40,6 +48,10 @@ export component Badge inherits Rectangle {
         viewbox-width: root.icon-viewbox-w;
         viewbox-height: root.icon-viewbox-h;
         commands: root.icon-commands;
-        fill: root.badge-color;
+        fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.badge-color);
+    }
+    if ThemeInspector.opened: InspectPart {
+        selector: root.theme-target; identity: root.inspection-id;
+        detail: Appearance.details(root.theme-target, root.theme-state);
     }
 }

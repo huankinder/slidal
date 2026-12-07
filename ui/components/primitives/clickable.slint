@@ -1,4 +1,9 @@
+import { Style } from "../../style.slint";
+// @theme .clickable | states=hover
 export component Clickable inherits Rectangle {
+    in property <string> theme-target: ".clickable";
+    in property <int> theme-state: self.has-hover ? 2 : 0;
+    background: Style.paint(root.theme-target, "background", root.theme-state, transparent);
     forward-focus: fs;
 
     callback clicked;

@@ -1,3 +1,4 @@
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MediaKind, NavPage, SidebarSection } from "../../enums/index.slint";
@@ -17,7 +18,9 @@ import { SidePlaylistRow } from "side-playlist-row.slint";
 import { SideIconButton } from "side-icon-button.slint";
 import { CollectionItemMenu } from "../media/collection-item-menu.slint";
 
+// @theme .sidebar
 export component Sidebar inherits Rectangle {
+    in property <string> theme-target: ".sidebar";
     callback activate-section(SidebarSection);
     callback activate-playlist(string);
     callback activate-folder(string);
@@ -48,20 +51,20 @@ export component Sidebar inherits Rectangle {
     private property <length> menu-x: 0px;
     private property <length> menu-y: 0px;
 
-    width: root.collapsed ? Theme.sidebar-compact-width : Theme.sidebar-width;
-    min-height: 0px;
+    width: Style.metric(root.theme-target, "width", 0, root.collapsed ? Theme.sidebar-compact-width : Theme.sidebar-width);
+    min-height: Style.metric(root.theme-target, "min-height", 0, 0px);
     animate width {
         duration: Theme.duration-fast;
         easing: spring(0.3);
     }
-    background: Theme.app-bg;
+    background: Style.paint(root.theme-target, "background", 0, Theme.app-bg);
     clip: true;
 
     VerticalLayout {
-        padding-left: Theme.spacing-sm;
-        padding-right: Theme.spacing-sm;
-        padding-bottom: Theme.spacing-sm;
-        spacing: Theme.spacing-xs;
+        padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-sm);
+        padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-sm);
+        padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, Theme.spacing-sm);
+        spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
 
         SideRow {
             title: @tr("Music");
@@ -84,7 +87,9 @@ export component Sidebar inherits Rectangle {
             activated => { SideRail.dismiss(); Navigation.open-feed(); }
         }
 
+        // @theme .sidebar > .library-row
         library-row := SideRow {
+            theme-target: ".sidebar > .library-row";
             title: @tr("Library");
             rail-enabled: false;
             is-selected: Navigation.page == NavPage.library-tracks || Navigation.page == NavPage.library-albums
@@ -101,27 +106,29 @@ export component Sidebar inherits Rectangle {
         }
 
         HorizontalLayout {
-            padding-top: root.collapsed ? 0px : Theme.spacing-xs;
-            padding-bottom: root.collapsed ? 0px : Theme.spacing-xs;
-            padding-left: root.collapsed ? 0px : Theme.spacing-sm;
-            spacing: Theme.spacing-xs;
-            alignment: root.collapsed ? center : stretch;
+            padding-top: Style.metric(root.theme-target, "padding-top", 0, root.collapsed ? 0px : Theme.spacing-xs);
+            padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.collapsed ? 0px : Theme.spacing-xs);
+            padding-left: Style.metric(root.theme-target, "padding-left", 0, root.collapsed ? 0px : Theme.spacing-sm);
+            spacing: Style.metric(root.theme-target, "gap", 0, Theme.spacing-xs);
+            alignment: Style.justify(root.theme-target, "justify-content", 0, root.collapsed ? center : stretch);
 
             if !root.collapsed: Text {
                 text: @tr("Collection");
-                font-size: Theme.body-size;
-                font-weight: Theme.font-weight-semibold;
-                color: Theme.text-tertiary;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.body-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, Theme.font-weight-semibold);
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
                 overflow: elide;
-                vertical-alignment: center;
+                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, TextVerticalAlignment.center);
                 horizontal-stretch: 1;
             }
 
+            // @theme .sidebar > .create-button
             create-button := SideIconButton {
+                theme-target: ".sidebar > .create-button";
                 compact: root.collapsed;
                 rail-enabled: false;
-                width: root.collapsed ? Theme.control-xl : Theme.control-sm;
-                height: root.collapsed ? Theme.control-xl : Theme.control-sm;
+                width: Style.metric(".sidebar > .create-button", "width", 0, root.collapsed ? Theme.control-xl : Theme.control-sm);
+                height: Style.metric(".sidebar > .create-button", "height", 0, root.collapsed ? Theme.control-xl : Theme.control-sm);
                 label: @tr("Create playlist or folder");
                 icon-commands: Icons.plus;
                 icon-viewbox: 640;
@@ -130,53 +137,53 @@ export component Sidebar inherits Rectangle {
         }
 
         if !root.collapsed && Library.loading && root.collection-count == 0: HorizontalLayout {
-            padding-left: Theme.spacing-md;
-            padding-right: Theme.spacing-md;
+            padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-md);
+            padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-md);
 
             Text {
                 text: @tr("Loading...");
-                font-size: Theme.small-size;
-                color: Theme.text-tertiary;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
                 overflow: elide;
                 horizontal-stretch: 1;
             }
         }
 
         if !root.collapsed && !Library.loading && Library.error != "": HorizontalLayout {
-            padding-left: Theme.spacing-md;
-            padding-right: Theme.spacing-md;
+            padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-md);
+            padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-md);
 
             Text {
                 text: Library.error;
-                font-size: Theme.small-size;
-                color: Theme.danger;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+                color: Style.ink(root.theme-target, "color", 0, Theme.danger);
                 overflow: elide;
                 horizontal-stretch: 1;
             }
         }
 
         if !root.collapsed && !Library.loading && Library.error == "" && root.collection-count == 0: HorizontalLayout {
-            padding-left: Theme.spacing-md;
-            padding-right: Theme.spacing-md;
+            padding-left: Style.metric(root.theme-target, "padding-left", 0, Theme.spacing-md);
+            padding-right: Style.metric(root.theme-target, "padding-right", 0, Theme.spacing-md);
 
             Text {
                 text: @tr("No playlists yet");
-                font-size: Theme.small-size;
-                color: Theme.text-tertiary;
+                font-size: Style.size(root.theme-target, "font-size", 0, Theme.small-size);
+                color: Style.ink(root.theme-target, "color", 0, Theme.text-tertiary);
                 overflow: elide;
                 horizontal-stretch: 1;
             }
         }
 
         if root.collapsed && !Library.loading && Library.error != "": HorizontalLayout {
-            alignment: center;
+            alignment: Style.justify(root.theme-target, "justify-content", 0, LayoutAlignment.center);
 
             SideIconButton {
                 label: Library.error;
                 rail-text: Library.error;
                 icon-commands: Icons.warning;
                 icon-viewbox: 640;
-                icon-color: Theme.danger;
+                icon-color: Style.ink(root.theme-target, "icon-color", 0, Theme.danger);
                 icon-hover-color: Theme.danger;
             }
         }
@@ -249,7 +256,9 @@ export component Sidebar inherits Rectangle {
         }
     }
 
+    // @theme .sidebar > .collection-menu
     collection-menu := CollectionItemMenu {
+        theme-target: ".sidebar > .collection-menu";
         x: Math.max(Theme.spacing-sm, root.menu-x);
         y: Math.max(Theme.spacing-sm, Math.min(root.menu-y, root.height - self.height - Theme.spacing-sm));
         target: root.menu-target;

@@ -90,7 +90,7 @@ file(GLOB_RECURSE SLIDAL_THEME_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE
 set(SLIDAL_THEME_REGISTRY "${CMAKE_CURRENT_BINARY_DIR}/theme_registry.generated.h")
 add_custom_command(OUTPUT "${SLIDAL_THEME_REGISTRY}"
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/cmake/generate_theme_registry.py" --header "${SLIDAL_THEME_REGISTRY}"
-    DEPENDS cmake/generate_theme_registry.py src/core/theme/registry.h src/core/theme/properties.def ${SLIDAL_THEME_SOURCES}
+    DEPENDS cmake/generate_theme_registry.py src/core/theme/registry.h src/core/theme/properties.def src/core/theme/value-types.def ${SLIDAL_THEME_SOURCES}
     VERBATIM)
 add_library(slidal_ui STATIC src/controllers/appearance_controller.cpp src/core/theme/stylesheet.cpp
     src/core/theme/registry.cpp "${SLIDAL_THEME_REGISTRY}")

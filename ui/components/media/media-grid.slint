@@ -1,15 +1,19 @@
+import { Style } from "../../style.slint";
 import { ListView } from "../primitives/list-view.slint";
 import { Theme } from "../../theme.slint";
 import { MediaCardRef } from "../../models/index.slint";
 import { GridLayout } from "../primitives/grid-layout.slint";
 import { MediaCard } from "media-card.slint";
 
+// @theme .media-grid
 export component MediaGrid inherits Rectangle {
+    in property <string> theme-target: ".media-grid";
+    background: Style.paint(root.theme-target, "background", 0, transparent);
     in property <[MediaCardRef]> cards;
     in property <length> bottom-inset: 0px;
     in property <bool> menu-enabled: false;
     in property <length> cell-width: Theme.card-width + Theme.spacing-md * 2;
-    in property <length> cell-spacing: Theme.spacing-md;
+    in property <length> cell-spacing: Style.metric(root.theme-target, "cell-spacing", 0, Theme.spacing-md);
     in property <length> row-spacing: Theme.spacing-md;
     in property <int> max-columns: 99;
 
@@ -25,7 +29,9 @@ export component MediaGrid inherits Rectangle {
     preferred-height: 0px;
     preferred-width: 0px;
 
+    // @theme .media-grid > .grid
     grid := ListView {
+        theme-target: ".media-grid > .grid";
         width: 100%;
         height: 100%;
 
@@ -35,8 +41,8 @@ export component MediaGrid inherits Rectangle {
                 : root.row-height;
 
             HorizontalLayout {
-                alignment: start;
-                spacing: root.cell-spacing;
+                alignment: Style.justify(".media-grid > .grid", "justify-content", 0, LayoutAlignment.start);
+                spacing: Style.metric(".media-grid > .grid", "gap", 0, root.cell-spacing);
 
                 for k in GridLayout.cols-at-row(root.cards.length, root.columns, r): MediaCard {
                     width: root.cell-width;

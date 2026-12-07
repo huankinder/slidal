@@ -664,9 +664,12 @@ const AppearanceController::ComputedStyle *AppearanceController::computed_style(
     // Reading the bound cover here makes only artwork-dependent Slint bindings reactive to playback.
     const auto cover = window_->global<Player>().get_cover();
     if (cover != palette_cover_) {
-        palette_ = theme::artwork_palette(cover);
+        const auto palette = theme::artwork_palette(cover);
         palette_cover_ = cover;
-        ++palette_generation_;
+        if (palette != palette_) {
+            palette_ = palette;
+            ++palette_generation_;
+        }
     }
     if (computed.palette_generation != palette_generation_) {
         for (const auto &binding : computed.artwork_values) {

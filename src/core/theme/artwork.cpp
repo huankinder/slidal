@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
-#include <map>
 #include <stdexcept>
 #include <vector>
 
@@ -32,6 +32,11 @@ struct Bucket {
     int red = 0;
     int green = 0;
     int blue = 0;
+};
+
+struct SampledPixel {
+    uint16_t key;
+    slint::Rgb8Pixel rgb;
 };
 
 struct Sample {
@@ -87,22 +92,23 @@ std::string_view trim(std::string_view value)
 
 ArtworkPalette artwork_palette(const slint::Image &cover)
 {
-    std::map<unsigned, Bucket> histogram;
+    std::vector<SampledPixel> collected;
     if (cover.size().width > 0) {
         if (auto pixels = cover.to_rgba8()) {
             const unsigned step_x = std::max(1u, (pixels->width() + 95) / 96);
             const unsigned step_y = std::max(1u, (pixels->height() + 95) / 96);
+            const size_t columns = (pixels->width() + step_x - 1) / step_x;
+            const size_t rows = (pixels->height() + step_y - 1) / step_y;
+            collected.reserve(columns * rows);
+            const auto *data = pixels->cbegin();
             for (unsigned y = step_y / 2; y < pixels->height(); y += step_y) {
+                const auto *row = data + size_t(y) * pixels->width();
                 for (unsigned x = step_x / 2; x < pixels->width(); x += step_x) {
-                    const auto &p = pixels->begin()[size_t(y) * pixels->width() + x];
+                    const auto &p = row[x];
                     if (p.a < 125 || std::min({p.r, p.g, p.b}) > 250)
                         continue;
-                    unsigned key = ((p.r >> 3) << 10) | ((p.g >> 3) << 5) | (p.b >> 3);
-                    auto &bucket = histogram[key];
-                    ++bucket.count;
-                    bucket.red += p.r;
-                    bucket.green += p.g;
-                    bucket.blue += p.b;
+                    const uint16_t key = ((p.r >> 3) << 10) | ((p.g >> 3) << 5) | (p.b >> 3);
+                    collected.push_back({key, {p.r, p.g, p.b}});
                 }
             }
         }
@@ -110,7 +116,19 @@ ArtworkPalette artwork_palette(const slint::Image &cover)
 
     std::vector<Sample> samples;
     int largest = 1;
-    for (const auto &[key, bucket] : histogram) {
+    // Swatches with equal scores retain the first bucket in RGB key order.
+    if (!std::ranges::is_sorted(collected, {}, &SampledPixel::key))
+        std::ranges::sort(collected, {}, &SampledPixel::key);
+    for (auto it = collected.begin(); it != collected.end();) {
+        const auto key = it->key;
+        Bucket bucket;
+        do {
+            ++bucket.count;
+            bucket.red += it->rgb.r;
+            bucket.green += it->rgb.g;
+            bucket.blue += it->rgb.b;
+            ++it;
+        } while (it != collected.end() && it->key == key);
         samples.push_back(sample(bucket));
         largest = std::max(largest, bucket.count);
     }

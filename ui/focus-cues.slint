@@ -2,6 +2,17 @@
 export global FocusCues {
     in-out property <bool> keyboard;
     in-out property <bool> caret-key-down;
+    private property <int> search-session;
+    out property <int> dismissed-search;
+
+    public function begin-search() -> int {
+        self.search-session = self.search-session == 2147483647 ? 1 : self.search-session + 1;
+        return self.search-session;
+    }
+
+    public function leave-search() {
+        self.dismissed-search = self.search-session;
+    }
 
     public function pointer-event(event: PointerEvent) {
         if event.kind == PointerEventKind.down {
@@ -36,6 +47,32 @@ export component TextFocusArea inherits TouchArea {
         }
     }
 
+    @children
+}
+
+export component SearchFocusArea inherits TextFocusArea {
+    in property <bool> editing;
+    callback blur;
+    private property <int> session;
+    private property <int> dismissed: FocusCues.dismissed-search;
+    changed editing => {
+        if self.editing { self.session = FocusCues.begin-search(); }
+    }
+    changed dismissed => {
+        if self.editing && self.session == self.dismissed { self.blur(); }
+    }
+}
+
+// Use on pointer surfaces that handle a press without taking keyboard focus.
+export component OutsideSearchArea inherits TouchArea {
+    in property <bool> keep-search-focus;
+    callback handle-pointer(PointerEvent);
+    pointer-event(event) => {
+        if event.kind == PointerEventKind.down && !self.keep-search-focus && TextInputInterface.text-input-focused {
+            FocusCues.leave-search();
+        }
+        self.handle-pointer(event);
+    }
     @children
 }
 

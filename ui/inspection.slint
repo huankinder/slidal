@@ -1,6 +1,6 @@
 // @theme-exempt-file Inspector chrome, hit testing and shortcut routing must remain usable with any stylesheet.
 import { Style, ThemeStates } from "style.slint";
-import { ControlFocusScope, FocusCues, TextFocusArea } from "focus-cues.slint";
+import { ControlFocusScope, FocusCues, OutsideSearchArea, SearchFocusArea } from "focus-cues.slint";
 import { Theme } from "theme.slint";
 import { LinkClipboard } from "states/link-clipboard.slint";
 
@@ -209,7 +209,7 @@ export component InspectPart inherits Rectangle {
     }
     border-color: Theme.accent-bright;
     border-width: root.picked || touch.has-hover ? 2px : 0px;
-    touch := TouchArea {
+    touch := OutsideSearchArea {
         changed has-hover => {
             if self.has-hover {
                 root.inspect(false);
@@ -262,9 +262,9 @@ component ToolButton inherits ShortcutScope {
             horizontal-alignment: center;
             vertical-alignment: center;
         }
-        touch := TouchArea {
+        touch := OutsideSearchArea {
             enabled: root.enabled;
-            pointer-event(event) => { FocusCues.pointer-event(event); }
+            handle-pointer(event) => { FocusCues.pointer-event(event); }
             clicked => {
                 root.clicked();
             }
@@ -273,6 +273,7 @@ component ToolButton inherits ShortcutScope {
 }
 
 component EditorInput inherits Rectangle {
+    in property <bool> search-field;
     in property <string> hint;
     in property <string> label;
     in property <color> ink: Theme.text-primary;
@@ -290,7 +291,9 @@ component EditorInput inherits Rectangle {
     background: Theme.card-bg;
     border-color: field.has-focus ? Theme.accent : Theme.border;
     border-width: 1px;
-    area := TextFocusArea {
+    area := SearchFocusArea {
+        editing: root.search-field && field.has-focus;
+        blur => { field.clear-focus(); }
         x: 6px;
         width: parent.width - 12px;
         height: parent.height;
@@ -304,6 +307,13 @@ component EditorInput inherits Rectangle {
                 color: root.ink;
                 vertical-alignment: center;
                 accessible-label: root.label;
+                key-pressed(event) => {
+                    if root.search-field && event.text == Key.Escape {
+                        field.clear-focus();
+                        return accept;
+                    }
+                    return reject;
+                }
                 cursor-position-changed(pos) => {
                     area.caret-moved();
                     if pos.x + self.x < 0px {
@@ -329,6 +339,7 @@ component EditorInput inherits Rectangle {
 }
 
 component InspectorFilter inherits EditorInput {
+    search-field: true;
     in property <length> default-border-width: 1px;
     private property <int> state-flags: (root.has-input-focus ? ThemeStates.focus : 0)
         + (root.has-input-focus && FocusCues.keyboard ? ThemeStates.focus-visible : 0);
@@ -721,7 +732,7 @@ export component InspectorWindow inherits Window {
         background: Theme.panel-bg;
         border-color: Theme.accent;
         border-width: 1px;
-        TouchArea { }
+        OutsideSearchArea { }
         scroll := Flickable {
             mouse-drag-pan-enabled: false;
             width: parent.width;

@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../../focus-cues.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
@@ -51,7 +52,7 @@ export component NotificationBar inherits Rectangle {
         }
     ]
 
-    TouchArea { enabled: Notifier.visible; }
+    OutsideSearchArea { enabled: Notifier.visible; }
 
     // @theme .notification-bar > .content
     content := HorizontalLayout {

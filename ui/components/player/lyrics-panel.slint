@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../../focus-cues.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Player, Lyrics } from "../../states/index.slint";
@@ -71,7 +72,7 @@ export component LyricsPanel inherits Rectangle {
         }
     }
 
-    if !root.docked: TouchArea {
+    if !root.docked: OutsideSearchArea {
         clicked => {}
     }
 

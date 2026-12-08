@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../../focus-cues.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 
@@ -16,6 +17,7 @@ export component ScrollBar inherits Rectangle {
     in property <length> content-width;
     in property <length> viewport-width;
     in property <bool> always-visible: false;
+    in property <bool> keep-search-focus;
     in property <bool> edge-aligned: false;
     in property <bool> at-window-edge;
     in property <bool> hover-expand: false;
@@ -83,7 +85,8 @@ export component ScrollBar inherits Rectangle {
         }
     }
 
-    scroll-touch := TouchArea {
+    scroll-touch := OutsideSearchArea {
+        keep-search-focus: root.keep-search-focus;
         mouse-cursor: root.has-overflow ? pointer : default;
 
         property <length> drag-start-pos: 0px;

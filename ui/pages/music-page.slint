@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../focus-cues.slint";
 import { Style, ThemeStates } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
@@ -54,7 +55,7 @@ component MusicTabButton inherits Rectangle {
             : Theme.text-secondary);
     }
 
-    touch := TouchArea {
+    touch := OutsideSearchArea {
         clicked => { root.selected(root.tab); }
     }
 

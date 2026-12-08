@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../../focus-cues.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
@@ -33,7 +34,7 @@ export component LyricLineView inherits Rectangle {
         }
     }
 
-    touch := TouchArea {
+    touch := OutsideSearchArea {
         mouse-cursor: root.is-gap ? MouseCursor.default : MouseCursor.pointer;
         clicked => {
             if !root.is-gap {

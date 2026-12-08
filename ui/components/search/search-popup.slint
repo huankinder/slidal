@@ -124,6 +124,7 @@ export component SearchPopup inherits PopupPanel {
 
     // @theme .search-popup > .scroll
     scroll := ScrollArea {
+        keep-search-focus: true;
         theme-parent: root.theme-context;
         theme-target: ".search-popup > .scroll";
         content-width: self.width;
@@ -299,6 +300,7 @@ export component SearchPopup inherits PopupPanel {
             theme-parent: root.scope-menu;
             ScrollArea {
                 theme-parent: root.scope-menu;
+                keep-search-focus: true;
                 content-width: self.width;
                 content-height: actions.preferred-height;
                 // @theme .search-popup > .item-menu > .actions

@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../../focus-cues.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { ScrollBar } from "scroll-bar.slint";
@@ -13,6 +14,7 @@ component HoverScrollBase inherits Rectangle {
     in property <int> theme-state;
     in property <string> theme-target: ".list-view > .hover-scroll-base";
     in property <bool> edge-scrollbar: false;
+    in property <bool> keep-search-focus;
     in property <bool> window-edge-scrollbar;
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in-out property <length> content-y <=> flick.content-y;
@@ -36,7 +38,8 @@ component HoverScrollBase inherits Rectangle {
     // against the anchor after every relayout, which recovers out-of-bounds
     // offsets instead.
 
-    hover-capture := TouchArea {
+    hover-capture := OutsideSearchArea {
+        keep-search-focus: root.keep-search-focus;
         scroll-event(event) => { accept }
 
         // @theme .list-view > .hover-scroll-base > .flick
@@ -51,6 +54,7 @@ component HoverScrollBase inherits Rectangle {
 
         ScrollBar {
             theme-parent: root.theme-context;
+            keep-search-focus: root.keep-search-focus;
             x: parent.width - self.width - (root.window-edge-scrollbar ? Theme.window-resize-margin : 0px);
             y: 0;
             height: 100%;

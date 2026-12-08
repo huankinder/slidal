@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../../focus-cues.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { ArtistRef } from "../../models/index.slint";
@@ -203,7 +204,7 @@ export component QueuePanelView inherits PopupPanel {
                         open-card(kind, id) => { root.open-card(kind, id); root.activated(); }
                     }
 
-                    clear-touch := TouchArea {
+                    clear-touch := OutsideSearchArea {
                         width: clear-text.preferred-width;
                         height: Theme.control-sm;
                         mouse-cursor: pointer;

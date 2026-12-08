@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../../focus-cues.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
@@ -37,14 +38,14 @@ export component QueueRow inherits Rectangle {
         + (root.song.track.artists[0].name == "" ? "" : " by " + root.song.track.artists[0].name);
     accessible-action-default => { root.activated(); }
 
-    row-touch := TouchArea {
+    row-touch := OutsideSearchArea {
         mouse-cursor: pointer;
         clicked => {
             if (!actions-touch.has-hover) {
                 root.activated();
             }
         }
-        pointer-event(event) => {
+        handle-pointer(event) => {
             if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right) {
                 root.menu-x = Math.min(row-touch.mouse-x, root.width - root.menu-width);
                 root.menu-y = row-touch.mouse-y + Theme.spacing-xs;
@@ -75,7 +76,7 @@ export component QueueRow inherits Rectangle {
                 horizontal-stretch: 0;
                 visible: row-touch.has-hover;
 
-                actions-touch := TouchArea {
+                actions-touch := OutsideSearchArea {
                     HorizontalLayout {
                         spacing: Style.metric(".queue-row > .actions", "gap", root.theme-state, root.theme-context, Theme.spacing-xs);
 

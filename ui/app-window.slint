@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "focus-cues.slint";
 import { ThemeBackdrop } from "components/primitives/theme-backdrop.slint";
 import { Appearance, InspectorWindow, ThemeInspector } from "inspection.slint";
 import { Style } from "style.slint";
@@ -371,8 +372,8 @@ export component AppWindow inherits InspectorWindow {
         border-radius: root.frame-radius;
         clip: true;
 
-        search-backdrop := TouchArea {
-            visible: SearchView.visible;
+        search-backdrop := OutsideSearchArea {
+            visible: SearchView.visible || TextInputInterface.text-input-focused;
             clicked => { search-host.dismiss(); }
         }
 
@@ -862,7 +863,7 @@ export component AppWindow inherits InspectorWindow {
             recents-requested => { root.search-recents-requested(); }
         }
 
-        menu-backdrop := TouchArea {
+        menu-backdrop := OutsideSearchArea {
             x: sidebar.width;
             y: title-bar-host.height;
             width: parent.width - sidebar.width;

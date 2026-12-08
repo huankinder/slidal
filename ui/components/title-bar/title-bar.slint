@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../../focus-cues.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons, WindowControlIcons } from "../../icons.slint";
@@ -36,7 +37,7 @@ export component TitleBar inherits Rectangle {
     accessible-label: root.title;
 
     WindowMoveArea {
-        TouchArea {
+        OutsideSearchArea {
             double-clicked => { root.maximize-toggled(); }
         }
 

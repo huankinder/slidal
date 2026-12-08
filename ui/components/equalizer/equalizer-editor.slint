@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../../focus-cues.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 
@@ -177,7 +178,7 @@ export component EqualizerEditor inherits PopupPanel {
                     }
                 }
 
-                TouchArea {
+                OutsideSearchArea {
                     double-clicked => { root.add-band(20 * Math.pow(1000, self.mouse-x / plot.width), 12 - 24 * self.mouse-y / plot.height); }
                 }
 
@@ -208,7 +209,7 @@ export component EqualizerEditor inherits PopupPanel {
                         }
                     }
 
-                    hit := TouchArea {
+                    hit := OutsideSearchArea {
                         mouse-cursor: grab;
                         property <length> drag-start-x;
                         property <length> drag-start-y;
@@ -307,7 +308,7 @@ export component EqualizerEditor inherits PopupPanel {
                 y: plot.y + plot.height - self.height - Theme.spacing-sm;
                 background: Theme.panel-bg.with-alpha(Theme.opacity-panel);
                 // Consume clicks in the gaps so the graph doesn't create a band underneath.
-                TouchArea { }
+                OutsideSearchArea { }
 
                 // @theme .equalizer-editor > .controls
                 controls := VerticalLayout {

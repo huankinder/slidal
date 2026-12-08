@@ -1,4 +1,4 @@
-import { FocusCues } from "../../focus-cues.slint";
+import { OutsideSearchArea, FocusCues } from "../../focus-cues.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
@@ -46,11 +46,11 @@ export component SideFolderRow inherits SideClickable {
 
         // Owns all pointer interaction so it stays an ancestor of the menu
         // button; a sibling TouchArea would lose hover to it and oscillate.
-        interaction := TouchArea {
+        interaction := OutsideSearchArea {
             mouse-cursor: pointer;
             changed has-hover => { root.row-hover = self.has-hover; }
             clicked => { root.activated(); }
-            pointer-event(event) => {
+            handle-pointer(event) => {
                 FocusCues.pointer-event(event);
                 if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right) {
                     root.menu-requested();
@@ -124,8 +124,8 @@ export component SideFolderRow inherits SideClickable {
                         accessible-label: @tr("More actions for {0}", root.title);
                         accessible-action-default => { root.menu-requested(); }
 
-                        menu-touch := TouchArea {
-                            pointer-event(event) => { FocusCues.pointer-event(event); }
+                        menu-touch := OutsideSearchArea {
+                            handle-pointer(event) => { FocusCues.pointer-event(event); }
                             mouse-cursor: pointer;
                             clicked => { root.menu-requested(); }
                         }

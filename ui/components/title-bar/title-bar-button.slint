@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../../focus-cues.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import {Theme} from "../../theme.slint";
 
@@ -24,7 +25,7 @@ export component TitleBarButton inherits Rectangle {
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
 
-    touch := TouchArea {
+    touch := OutsideSearchArea {
         clicked => { root.clicked(); }
     }
     Path {

@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../focus-cues.slint";
 import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
@@ -61,7 +62,7 @@ export component VideoPage inherits PageSurface {
     Rectangle {
         background: Theme.video-bg;
 
-        touch := TouchArea {
+        touch := OutsideSearchArea {
             moved => { root.poke(); }
             changed has-hover => {
                 if (touch.has-hover) {

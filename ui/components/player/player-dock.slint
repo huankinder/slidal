@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../../focus-cues.slint";
 import { AudioOutputView, DirectOutputStatus } from "../../states/audio-output-view.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { Style } from "../../style.slint";
@@ -100,7 +101,7 @@ export component PlayerDock inherits Rectangle {
     drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, Theme.elevation-lg-blur);
     drop-shadow-offset-y: Theme.elevation-lg-offset-y;
 
-    TouchArea { }
+    OutsideSearchArea { }
 
     private property <length> control-gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
     private property <length> section-gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
@@ -199,8 +200,8 @@ export component PlayerDock inherits Rectangle {
             width: root.docked ? min(self.preferred-width, max(0px, seek-row.x - content.gap)) : content.middle-width;
             height: root.docked ? parent.height : self.preferred-height;
             background: Style.paint(".player-dock > .info-row", "background", 0, root.theme-context, transparent);
-            info-touch := TouchArea {
-                pointer-event(event) => {
+            info-touch := OutsideSearchArea {
+                handle-pointer(event) => {
                     if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right && Player.has-track) {
                         root.menu-x = Math.max(0px, Math.min(
                             info-touch.absolute-position.x + info-touch.mouse-x - root.absolute-position.x,

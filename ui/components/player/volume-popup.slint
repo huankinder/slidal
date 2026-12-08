@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../../focus-cues.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
@@ -10,7 +11,7 @@ import { PopupPanel } from "../primitives/popup-panel.slint";
 // @theme .volume-popup-view
 export component VolumePopupView inherits PopupPanel {
     theme-target: ".volume-popup-view";
-    hover-touch := TouchArea {
+    hover-touch := OutsideSearchArea {
         width: 100%;
         height: 100%;
     }

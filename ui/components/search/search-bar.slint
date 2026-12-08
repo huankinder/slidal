@@ -1,7 +1,7 @@
 import { Appearance, InspectPart, ResolvedAppearance, ThemeInspector } from "../../inspection.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
-import { FocusCues, TextFocusArea } from "../../focus-cues.slint";
+import { FocusCues, SearchFocusArea } from "../../focus-cues.slint";
 import { Icons } from "../../icons.slint";
 
 import { MenuItem } from "../primitives/menu-item.slint";
@@ -95,8 +95,10 @@ export component SearchBar inherits Rectangle {
         edit-menu.show();
     }
 
-    field-area := TextFocusArea {
+    field-area := SearchFocusArea {
         enabled: root.enabled;
+        editing: search-input.has-focus;
+        blur => { root.blur(); }
         pointer-event(event) => {
             FocusCues.pointer-event(event);
             if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
@@ -200,7 +202,7 @@ export component SearchBar inherits Rectangle {
                             return accept;
                         }
                         if event.text == Key.Escape {
-                            search-input.clear-focus();
+                            root.blur();
                             root.dismissed();
                             return accept;
                         }

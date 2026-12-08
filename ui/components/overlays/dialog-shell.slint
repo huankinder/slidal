@@ -1,3 +1,4 @@
+import { OutsideSearchArea } from "../../focus-cues.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
@@ -65,7 +66,7 @@ export component DialogShell inherits Rectangle {
         if root.open { root.focus-target(); }
     }
 
-    TouchArea {
+    OutsideSearchArea {
         scroll-event(event) => { accept }
         clicked => {
             if (root.open) {
@@ -162,7 +163,7 @@ export component DialogShell inherits Rectangle {
         }
     }
 
-    TouchArea {
+    OutsideSearchArea {
         enabled: !root.open;
     }
 }

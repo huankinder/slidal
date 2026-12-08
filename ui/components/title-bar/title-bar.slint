@@ -14,6 +14,7 @@ export component TitleBar inherits Rectangle {
     in property <string> theme-target: ".title-bar";
     in property <string> title;
     in property <bool> maximized: false;
+    in property <length> sidebar-width;
     in property <bool> sidebar-collapsed;
     in property <bool> editing-sidebar;
     callback open-settings();
@@ -21,10 +22,11 @@ export component TitleBar inherits Rectangle {
     in property <length> inline-history-width;
     out property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
     out property <length> button-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-l);
-    out property <length> inline-history-x: root.left-inset + root.toggle-width + root.gap;
+    out property <length> inline-history-x: rail-heading.x + rail-heading.width + root.gap;
     private property <length> left-inset: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
-    private property <length> toggle-width: Style.metric(".icon-button", "width", 0, root.theme-context, Theme.control-md);
-    out property <length> free-start: caption.x + caption.width + root.gap;
+    private property <length> toggle-width: Style.metric(".title-bar > .sidebar-toggle", "width", 0, root.theme-context, Theme.control-md);
+    out property <length> free-start: root.inline-history-x
+        + (root.inline-history-width > 0px ? root.inline-history-width + root.gap : 0px);
     out property <length> free-end: settings.x - root.gap;
     in property <bool> is-logged-in: false;
 
@@ -49,34 +51,48 @@ export component TitleBar inherits Rectangle {
 
         HorizontalLayout {
             cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
-            padding-left: root.left-inset;
             spacing: root.gap;
 
-            IconButton {
-                theme-parent: root.theme-context;
-                width: root.toggle-width;
-                label: root.editing-sidebar ? @tr("Finish editing sidebar")
-                    : root.sidebar-collapsed ? @tr("Expand sidebar") : @tr("Collapse sidebar");
-                icon-commands: root.editing-sidebar ? Icons.check
-                    : root.sidebar-collapsed ? Icons.sidebar-expand : Icons.sidebar-collapse;
-                icon-viewbox: 640;
-                radius: root.button-radius;
-                clicked => {
-                    if root.editing-sidebar { root.finish-editing(); }
-                    else { root.sidebar-toggled(); }
+            rail-heading := Rectangle {
+                width: root.sidebar-width;
+                height: root.height;
+                caption := Text {
+                    x: min(root.left-inset, max(0px, toggle.x - self.preferred-width - 2px));
+                    width: max(0px, toggle.x - self.x);
+                    height: 100%;
+                    text: root.title;
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                    font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+                    horizontal-alignment: left;
+                    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+                    overflow: elide;
+                }
+                // @theme .title-bar > .sidebar-toggle
+                toggle := IconButton {
+                    theme-target: ".title-bar > .sidebar-toggle";
+                    theme-parent: root.theme-context;
+                    width: min(parent.width, clamp(parent.width - caption.preferred-width - 8px,
+                        min(Theme.control-sm, root.toggle-width), root.toggle-width));
+                    height: min(parent.height, root.toggle-width);
+                    x: parent.width - self.width;
+                    y: (parent.height - self.height) / 2;
+                    label: root.editing-sidebar ? @tr("Finish editing sidebar")
+                        : root.sidebar-collapsed ? @tr("Expand sidebar") : @tr("Collapse sidebar");
+                    icon-commands: root.editing-sidebar ? Icons.check
+                        : root.sidebar-collapsed ? Icons.sidebar-expand : Icons.sidebar-collapse;
+                    icon-viewbox: 640;
+                    radius: root.button-radius;
+                    clicked => {
+                        if root.editing-sidebar { root.finish-editing(); }
+                        else { root.sidebar-toggled(); }
+                    }
                 }
             }
             if root.inline-history-width > 0px: Rectangle {
                 width: root.inline-history-width;
             }
 
-            caption := Text {
-                text: root.title;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
-            }
             Rectangle { horizontal-stretch: 1; }
             settings := IconButton {
                 theme-parent: root.theme-context;

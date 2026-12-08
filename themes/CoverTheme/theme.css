@@ -57,11 +57,11 @@
     cover-size: 36px;
     navigation-height: 36px;
     library-item-height: 28px;
-    background: linear-gradient(180deg, #74747414 0%, #74747414 82%, #25252888 100%);
+    background: linear-gradient(180deg, #74747414 0%, #74747414 82%, #49494b24 86%, #2f2f3250 90%, #2626297c 94%, #25252888 97%, #25252888 100%);
 }
 
 .title-bar {
-    padding-left: 20px;
+    padding-left: 16px;
     height: 32px;
     background: #74747414;
 }
@@ -353,6 +353,7 @@
     padding-bottom: 6px;
     background: #25252888;
     backdrop-filter: blur(18px);
+    backdrop-region: content;
     border-radius: 0px;
     border-width: 0px;
     drop-shadow-blur: 0px;

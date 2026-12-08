@@ -75,8 +75,9 @@ export component MediaCard inherits Clickable {
 
         if root.subtitle != "" : Text {
             text: root.subtitle;
+            font-family: Style.family(root.theme-target, "secondary-font-family", root.theme-state, root.theme-parent, Theme.font-secondary);
             font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);
-            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary);
+            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.muted-metadata-color);
             horizontal-alignment: Style.text-align(root.theme-target, "text-align",
                 root.theme-state, root.theme-parent, TextHorizontalAlignment.left);
             overflow: elide;

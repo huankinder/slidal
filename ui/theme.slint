@@ -2,6 +2,7 @@ import "../resources/fonts/Quicksand-Medium.ttf";
 import "../resources/fonts/Quicksand-SemiBold.ttf";
 import "../resources/fonts/Quicksand-Bold.ttf";
 import "../resources/fonts/JetBrainsMono-SemiBold.ttf";
+import { Style } from "style.slint";
 
 import { ThemeColors, ThemeKind } from "./themes/types.slint";
 import { PlumDark } from "./themes/plum-dark.slint";
@@ -145,8 +146,11 @@ export global Theme {
     out property <length> equalizer-plot-inset-left: 48px;
     out property <length> equalizer-plot-inset-right: 72px;
 
-    out property <string> font-primary: "Quicksand";
-    out property <string> font-mono: "JetBrains Mono";
+    out property <string> font-primary: Style.family(".app-window", "font-family", 0, 0, "Quicksand");
+    out property <string> font-secondary: Style.family(".app-window", "secondary-font-family", 0, 0, root.font-primary);
+    out property <string> font-mono: Style.family(".app-window", "monospace-font-family", 0, 0, "JetBrains Mono");
+    out property <color> metadata-color: Style.ink(".app-window", "secondary-color", 0, 0, root.text-secondary);
+    out property <color> muted-metadata-color: Style.ink(".app-window", "secondary-color", 0, 0, root.text-tertiary);
 
     out property <length> elevation-sm-blur: 4px;
     out property <length> elevation-sm-offset-y: 1px;

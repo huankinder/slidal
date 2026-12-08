@@ -23,6 +23,10 @@ export component SongListView inherits Rectangle {
     private property <int> scope-body: Style.scope(root.scope-content-layout, ".song-list-view > .content-layout > .body", root.theme-state);
     private property <int> scope-song-list: Style.scope(root.scope-body, ".song-list-view > .content-layout > .body > .song-list", root.theme-state);
     in property <string> theme-target: ".song-list-view";
+    in property <length> page-right-inset;
+    private property <length> gutter: root.embedded ? 0px : max(root.page-right-inset,
+        Style.metric(".scroll-bar", "width", 0, root.scope-song-list, 8px));
+    private property <length> table-width: max(0px, root.width - root.gutter);
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     private property <int> scope-track-metrics: Style.scope(root.theme-context, ".track-row", 0);
     private property <length> column-padding-left: Style.metric(".track-row", "padding-left", 0, root.theme-context, Theme.spacing-sm);
@@ -214,17 +218,17 @@ export component SongListView inherits Rectangle {
 
     private property <length> wide-columns-threshold: 720px;
     private property <bool> album-layout: Style.shown(".track-row > .album", "visibility",
-        0, root.scope-track-metrics, !root.compact && self.width >= 608px);
+        0, root.scope-track-metrics, !root.compact && root.table-width >= 608px);
     private property <bool> album-visible: root.show-album && root.album-layout;
-    private property <bool> artists-layout: Style.shown(".track-row > .artists", "visibility", 0, root.scope-track-metrics, self.width >= 608px);
+    private property <bool> artists-layout: Style.shown(".track-row > .artists", "visibility", 0, root.scope-track-metrics, root.table-width >= 608px);
     private property <bool> artists-visible: root.show-artists && root.artists-layout;
     private property <bool> date-added-layout: Style.shown(".track-row > .date-added", "visibility",
-        0, root.scope-track-metrics, self.width >= root.wide-columns-threshold);
+        0, root.scope-track-metrics, root.table-width >= root.wide-columns-threshold);
     private property <bool> date-added-visible: root.show-date-added && root.date-added-layout;
     private property <length> key-width: max(root.column-key, key-text.preferred-width);
     private property <bool> analysis-layout: Style.shown(".track-row > .analysis", "visibility",
         0, root.scope-track-metrics,
-        self.width >= root.wide-columns-threshold + root.column-bpm + root.key-width + 2 * root.column-spacing);
+        root.table-width >= root.wide-columns-threshold + root.column-bpm + root.key-width + 2 * root.column-spacing);
     private property <bool> cover-layout: Style.shown(".track-row > .cover", "visibility", 0, root.scope-track-metrics, true);
     // @theme-group .track-row > .analysis
     private property <bool> track-analysis-visible: SettingsView.show-track-analysis && root.analysis-layout;
@@ -263,6 +267,8 @@ export component SongListView inherits Rectangle {
         if !root.embedded: VerticalLayout {
             SongTableHeader {
                 theme-parent: root.scope-content-layout;
+                width: max(0px, parent.width - root.gutter);
+                cross-axis-self-alignment: start;
                 columns: root.columns;
                 metrics: root.metrics;
                 hidden-parts: root.hidden-parts;
@@ -293,9 +299,11 @@ export component SongListView inherits Rectangle {
                     theme-target: ".song-list-view > .content-layout > .body > .song-list";
                     width: 100%;
                     height: 100%;
+                    edge-scrollbar: true;
 
                     for song[i] in root.visible-songs: SongListRow {
                         theme-parent: root.scope-song-list;
+                        width: max(0px, song-list.visible-width - root.gutter);
                         columns: root.columns;
                         metrics: root.metrics;
                         song: song;

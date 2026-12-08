@@ -249,6 +249,9 @@ export component RadioPage inherits PageSurface {
 
         if !RadioView.loading && RadioView.error == "": SongListView {
             theme-parent: root.scope-page;
+            width: parent.width - parent.padding-left;
+            cross-axis-self-alignment: start;
+            page-right-inset: parent.padding-right;
             vertical-stretch: 1;
             songs: RadioView.songs;
             compact: root.compact-mode;

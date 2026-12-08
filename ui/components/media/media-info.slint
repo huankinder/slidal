@@ -32,7 +32,10 @@ export component MediaInfo inherits HorizontalLayout {
     in property <bool> video-shortcut: false;
     in property <image> video-cover;
     in property <color> title-color: root.dim ? Theme.text-secondary : Theme.text-primary;
-    in property <color> subtitle-color: root.dim ? Theme.text-tertiary : Theme.text-secondary;
+    in property <color> subtitle-color: root.dim ? Theme.muted-metadata-color : Theme.metadata-color;
+    private property <color> subtitle-ink: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent,
+        Style.ink(root.theme-target, "color", 0, root.theme-parent, root.subtitle-color));
+    private property <string> subtitle-family: Style.family(root.theme-target, "secondary-font-family", 0, root.theme-parent, Theme.font-secondary);
     callback open-artist(ArtistRef);
     callback open-video();
     in property <string> album-label;
@@ -160,15 +163,17 @@ export component MediaInfo inherits HorizontalLayout {
         if root.artists.length > 0: ArtistLinks {
             theme-parent: root.theme-context;
             artists: root.artists;
+            font-family: root.subtitle-family;
             font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
-            text-color: Style.ink(root.theme-target, "color", 0, root.theme-parent, root.subtitle-color);
+            text-color: root.subtitle-ink;
             open-artist(artist) => { root.open-artist(artist); }
         }
 
         if root.artists.length == 0 && root.subtitle != "": Text {
             text: root.subtitle;
+            font-family: root.subtitle-family;
             font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
-            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, root.subtitle-color);
+            color: root.subtitle-ink;
             overflow: elide;
             vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
             accessible-role: text;
@@ -179,7 +184,8 @@ export component MediaInfo inherits HorizontalLayout {
             theme-parent: root.theme-context;
             text: root.album-label;
             font-size: Theme.caption-size;
-            text-color: Theme.text-tertiary;
+            font-family: root.subtitle-family;
+            text-color: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent, Theme.muted-metadata-color);
             clicked => { root.album-activated(); }
         }
     }

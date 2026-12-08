@@ -190,10 +190,12 @@ export component PlaylistPage inherits PageSurface {
                 Text {
                     private property <ResolvedAppearance> part-style: Appearance.resolve(".playlist-page > .track-count", root.theme-state, root.scope-header);
                     text: root.track-count-text;
+                    width: self.preferred-width;
+                    font-family: Style.family(".playlist-page > .track-count", "font-family", 0, root.scope-header, Theme.font-secondary);
                     // @css font-size
                     font-size: self.part-style.sized ? self.part-style.size : Theme.small-size;
                     // @css color
-                    color: self.part-style.colored ? self.part-style.foreground : Theme.text-secondary;
+                    color: self.part-style.colored ? self.part-style.foreground : Theme.metadata-color;
                     vertical-alignment: Style.vertical-align(".playlist-page > .track-count", "vertical-alignment",
                         0, root.scope-header, TextVerticalAlignment.center);
                     accessible-role: none;
@@ -218,11 +220,12 @@ export component PlaylistPage inherits PageSurface {
                 Text {
                     private property <ResolvedAppearance> part-style: Appearance.resolve(".playlist-page > .duration", root.theme-state, root.scope-header);
                     text: Format.total-duration(PlaylistView.duration-seconds);
+                    width: self.preferred-width;
                     font-family: Style.family(".playlist-page > .duration", "font-family", 0, root.scope-header, Theme.font-mono);
                     // @css font-size
                     font-size: self.part-style.sized ? self.part-style.size : Theme.small-size;
                     // @css color
-                    color: self.part-style.colored ? self.part-style.foreground : Theme.text-secondary;
+                    color: self.part-style.colored ? self.part-style.foreground : Theme.metadata-color;
                     vertical-alignment: Style.vertical-align(".playlist-page > .duration", "vertical-alignment",
                         0, root.scope-header, TextVerticalAlignment.center);
                     accessible-role: none;
@@ -420,6 +423,9 @@ export component PlaylistPage inherits PageSurface {
         if !PlaylistView.loading && PlaylistView.error == "": SongListView {
             theme-parent: root.scope-page;
             theme-target: ".playlist-page > .tracks";
+            width: parent.width - parent.padding-left;
+            cross-axis-self-alignment: start;
+            page-right-inset: parent.padding-right;
             vertical-stretch: 1;
             songs: PlaylistView.songs;
             query: root.filter-text;

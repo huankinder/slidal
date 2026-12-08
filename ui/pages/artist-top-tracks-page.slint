@@ -62,6 +62,9 @@ export component ArtistTopTracksPage inherits PageSurface {
 
         if root.loaded: SongListView {
             theme-parent: root.theme-context;
+            width: parent.width - parent.padding-left;
+            cross-axis-self-alignment: start;
+            page-right-inset: parent.padding-right;
             vertical-stretch: 1;
             songs: ArtistTopTracksView.songs;
             current-track-id: Player.current-track.id;

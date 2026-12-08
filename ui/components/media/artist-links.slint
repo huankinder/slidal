@@ -14,9 +14,10 @@ export component ArtistLinks inherits Rectangle {
     in property <int> theme-state;
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, transparent);
     in property <[ArtistRef]> artists;
+    in property <string> font-family: Style.family(root.theme-target, "font-family", root.theme-state, root.theme-parent, Theme.font-secondary);
     in property <length> font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
     in property <int> font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-medium);
-    in property <color> text-color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-secondary);
+    in property <color> text-color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.metadata-color);
 
     callback open-artist(ArtistRef);
 
@@ -52,8 +53,9 @@ export component ArtistLinks inherits Rectangle {
 
                 if j > 0: Text {
                     text: ", ";
+                    font-family: root.font-family;
                     font-size: Style.size(".artist-links > .chain > .slot > .run", "font-size", 0, root.scope-slot, root.font-size);
-                    color: Style.ink(".artist-links > .chain > .slot > .run", "color", 0, root.scope-slot, Theme.text-tertiary);
+                    color: Style.ink(".artist-links > .chain > .slot > .run", "color", 0, root.scope-slot, Theme.muted-metadata-color);
                     vertical-alignment: Style.vertical-align(".artist-links > .chain > .slot > .run", "vertical-alignment",
                         0, root.scope-slot, TextVerticalAlignment.center);
                     accessible-role: none;
@@ -62,6 +64,7 @@ export component ArtistLinks inherits Rectangle {
                 LinkText {
                     theme-parent: root.scope-run;
                     text: artist.name;
+                    font-family: root.font-family;
                     font-size: Style.size(".artist-links > .chain > .slot > .run", "font-size", 0, root.scope-slot, root.font-size);
                     font-weight: Style.weight(".artist-links > .chain > .slot > .run", "font-weight", 0, root.scope-slot, root.font-weight);
                     text-color: Style.ink(".artist-links > .chain > .slot > .run", "color", 0, root.scope-slot, root.text-color);
@@ -79,8 +82,9 @@ export component ArtistLinks inherits Rectangle {
                 horizontal-alignment: Style.text-align(".artist-links > .chain > .slot", "text-align",
                     0, root.scope-chain, TextHorizontalAlignment.left);
                 text: j == 0 ? "..." : ", ...";
+                font-family: root.font-family;
                 font-size: Style.size(".artist-links > .chain > .slot", "font-size", 0, root.scope-chain, root.font-size);
-                color: Style.ink(".artist-links > .chain > .slot", "color", 0, root.scope-chain, Theme.text-tertiary);
+                color: Style.ink(".artist-links > .chain > .slot", "color", 0, root.scope-chain, Theme.muted-metadata-color);
                 visible: !slot.fits;
                 accessible-role: none;
             }

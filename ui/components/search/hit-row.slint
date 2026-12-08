@@ -61,7 +61,7 @@ export component HitRow inherits Rectangle {
                 root.is-active ? Theme.text-primary : Theme.text-secondary);
             subtitle: root.detail;
             is-explicit: root.is-explicit;
-            subtitle-color: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent, Theme.text-tertiary);
+            subtitle-color: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent, Theme.muted-metadata-color);
             horizontal-stretch: 1;
         }
 

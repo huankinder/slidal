@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace slidal
 {
@@ -70,12 +71,14 @@ class AppearanceController
     void refresh_preview();
     void discard_preview();
     void publish();
-    void reload();
+    bool reload(std::optional<std::string_view> selection = std::nullopt);
+    void refresh_theme_list();
     const Styles &styles(float width) const;
     static Stamp stamp(const Path &path);
 
     slint::ComponentHandle<AppWindow> window_;
     Path directory_;
+    std::vector<std::string> listed_themes_;
     Files watched_;
     Files active_;
     const ComputedStyle *computed_style(std::string_view role, int parent, unsigned state, float width);

@@ -1,6 +1,7 @@
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
-import { ThemeColors, ThemeKind } from "../../themes/types.slint";
+import { ThemeColors } from "../../themes/types.slint";
+import { Icons } from "../../icons.slint";
 import { Clickable } from "../primitives/clickable.slint";
 
 // @theme .theme-option
@@ -10,7 +11,7 @@ export component ThemeOption inherits Clickable {
     in property <string> description;
     in property <bool> selected: false;
     in property <ThemeColors> preview;
-    in property <ThemeKind> kind;
+    in property <bool> installed;
 
     callback chosen;
 
@@ -52,7 +53,18 @@ export component ThemeOption inherits Clickable {
             border-color: Theme.border;
             clip: true;
 
-            VerticalLayout {
+            if root.installed: Path {
+                width: Theme.icon-xl;
+                height: self.width;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                commands: Icons.sliders;
+                viewbox-width: 640;
+                viewbox-height: 640;
+                fill: Theme.text-secondary;
+            }
+
+            if !root.installed: VerticalLayout {
                 Rectangle {
                     height: 24px;
                     background: root.preview.app-bg;

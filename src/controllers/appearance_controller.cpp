@@ -18,6 +18,7 @@ namespace slidal
 namespace
 {
 using Path = std::filesystem::path;
+using theme::path_utf8;
 constexpr unsigned preview_layer = 2;
 
 std::string qualified_selector(std::string_view role, unsigned states)
@@ -93,10 +94,10 @@ std::string read_file(const Path &path)
 {
     std::ifstream in(path, std::ios::binary);
     if (!in)
-        throw std::runtime_error("Cannot read " + path.string());
+        throw std::runtime_error("Cannot read " + path_utf8(path));
     std::string bytes{std::istreambuf_iterator<char>(in), {}};
     if (in.bad())
-        throw std::runtime_error("Error reading " + path.string());
+        throw std::runtime_error("Error reading " + path_utf8(path));
     return bytes;
 }
 
@@ -109,8 +110,49 @@ Path local_path(const Path &directory, std::string_view reference)
     const auto file = std::filesystem::weakly_canonical(base / relative);
     const auto sub = file.lexically_relative(base);
     if (sub.empty() || sub == "." || *sub.begin() == "..")
-        throw std::runtime_error("File is outside " + base.string());
+        throw std::runtime_error("File is outside " + path_utf8(base));
     return file;
+}
+
+std::string quoted_json(std::string_view text)
+{
+    simdjson::builder::string_builder builder;
+    builder.escape_and_append_with_quotes(text);
+    return std::string{builder.view().value()};
+}
+
+std::string selected_config(simdjson::dom::object config, std::string_view stylesheet)
+{
+    std::string result = "{\n";
+    for (auto field : config) {
+        if (field.key != "stylesheet")
+            result += "  " + quoted_json(field.key) + ": " + simdjson::to_string(field.value) + ",\n";
+    }
+    return result + "  \"stylesheet\": " + (stylesheet.empty() ? "null" : quoted_json(stylesheet)) + "\n}\n";
+}
+
+void save_config(const Path &path, const std::string &contents)
+{
+    std::filesystem::create_directories(path.parent_path());
+    Path staging = path;
+    staging += ".tmp-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+    if (!std::filesystem::create_directory(staging))
+        throw std::runtime_error("Cannot prepare to save " + path_utf8(path));
+    const Path temporary = staging / path.filename();
+    std::error_code ignored;
+    try {
+        std::ofstream out;
+        out.exceptions(std::ios::failbit | std::ios::badbit);
+        out.open(temporary, std::ios::binary | std::ios::trunc);
+        out.write(contents.data(), static_cast<std::streamsize>(contents.size()));
+        out.close();
+        std::filesystem::rename(temporary, path);
+    } catch (const std::exception &) {
+        std::filesystem::remove(temporary, ignored);
+        std::filesystem::remove(staging, ignored);
+        throw std::runtime_error("Cannot save " + path_utf8(path));
+    }
+    std::filesystem::remove(staging, ignored);
 }
 
 slint::SharedString value_for_editor(const theme::Declaration &decl, const Path &directory)
@@ -620,11 +662,17 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
         }
         return StyleValue{};
     });
+    window_->global<SettingsView>().on_select_theme([this](ThemeKind kind, const slint::SharedString &stylesheet) {
+        if (directory_.empty() || reload(std::string_view{stylesheet})) {
+            if (stylesheet.empty())
+                window_->global<Theme>().set_kind(kind);
+        }
+    });
     if (directory_.empty())
         return;
     files_.editor_directory = directory_ / "themes";
     reload();
-    timer_.start(slint::TimerMode::Repeated, std::chrono::milliseconds(300), [this] {
+    timer_.start(slint::TimerMode::Repeated, std::chrono::milliseconds(300), [this, next_scan = std::chrono::steady_clock::time_point{}]() mutable {
         auto changed = [](const auto &f) {
             return stamp(f.first) != f.second;
         };
@@ -632,6 +680,10 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
             reload();
         else if (std::any_of(preview_dependencies_.begin(), preview_dependencies_.end(), changed))
             refresh_preview();
+        if (window_->global<Navigation>().get_page() == NavPage::Settings && std::chrono::steady_clock::now() >= next_scan) {
+            refresh_theme_list();
+            next_scan = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+        }
     });
 }
 
@@ -701,7 +753,7 @@ slint::Image AppearanceController::load_image(const Path &path, Images &images, 
     auto image = slint::Image::load_from_data({reinterpret_cast<const uint8_t *>(bytes.data()), bytes.size()},
                                               path.extension().string().substr(1));
     if (!image.size().width)
-        throw std::runtime_error("Cannot decode " + path.string());
+        throw std::runtime_error("Cannot decode " + path_utf8(path));
     return images.emplace(path, std::move(image)).first->second;
 }
 
@@ -882,7 +934,38 @@ AppearanceController::compile(const theme::Stylesheet &sheet,
     return candidate;
 }
 
-void AppearanceController::reload()
+void AppearanceController::refresh_theme_list()
+{
+    auto &settings = window_->global<SettingsView>();
+    const auto active = std::string{settings.get_active_stylesheet()};
+    std::vector<std::string> paths;
+    std::error_code ec;
+    const auto base = directory_ / "themes";
+    for (std::filesystem::directory_iterator it(base, ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code entry_error;
+        const auto css = it->path() / "theme.css";
+        if (std::filesystem::is_regular_file(css, entry_error))
+            paths.push_back(path_utf8(css.lexically_relative(directory_)));
+    }
+    if (!active.empty() && std::find(paths.begin(), paths.end(), active) == paths.end())
+        paths.push_back(active);
+    std::sort(paths.begin(), paths.end());
+    if (paths == listed_themes_)
+        return;
+    std::vector<ThemeItem> items;
+    for (const auto &path : paths) {
+        const auto css = std::filesystem::u8path(path);
+        const auto folder = css.parent_path().filename();
+        ThemeItem item{};
+        item.title = path_utf8(css.filename() == "theme.css" && !folder.empty() ? folder : css.stem());
+        item.stylesheet = path;
+        items.push_back(std::move(item));
+    }
+    settings.set_installed_themes(std::make_shared<slint::VectorModel<ThemeItem>>(std::move(items)));
+    listed_themes_ = std::move(paths);
+}
+
+bool AppearanceController::reload(std::optional<std::string_view> selection)
 {
     Files dependencies;
     auto &view = window_->global<Appearance>();
@@ -895,10 +978,12 @@ void AppearanceController::reload()
         track(config_path);
         std::optional<Path> shared, personal = directory_ / "themes" / "user.css";
         bool optional_personal = true;
-        if (std::filesystem::exists(config_path)) {
+        std::optional<std::string> new_config;
+        {
             simdjson::dom::parser parser;
             simdjson::dom::element config;
-            auto err = parser.parse(read_file(config_path)).get(config);
+            const auto body = std::filesystem::exists(config_path) ? read_file(config_path) : R"({"version":1})";
+            auto err = parser.parse(body).get(config);
             if (err || !config.is_object())
                 throw std::runtime_error("appearance.json: invalid JSON object");
             int64_t version{};
@@ -920,8 +1005,20 @@ void AppearanceController::reload()
                 }
                 return true;
             };
-            reference("stylesheet", shared);
             optional_personal = !reference("overrides", personal);
+            if (selection) {
+                if (!selection->empty())
+                    shared = local_path(directory_, *selection);
+                const auto old = config["stylesheet"];
+                std::string_view previous;
+                const bool same = selection->empty()
+                    ? old.error() == simdjson::NO_SUCH_FIELD || old.is_null()
+                    : !old.get(previous) && previous == *selection;
+                if (!same)
+                    new_config = selected_config(config.get_object().value(), *selection);
+            } else {
+                reference("stylesheet", shared);
+            }
         }
         auto add = [&](const std::optional<Path> &path, unsigned layer, bool optional) {
             if (!path)
@@ -936,30 +1033,49 @@ void AppearanceController::reload()
         auto candidate = compile(sheet, [&](const Path &path) {
             return load_image(path, images, dependencies);
         });
-        std::string status = shared ? shared->string() : "Built-in theme";
+        std::string status = shared ? path_utf8(*shared) : "Built-in theme";
         if (personal && std::filesystem::exists(*personal))
-            status += "\n" + personal->string();
+            status += "\n" + path_utf8(*personal);
         if (std::any_of(dependencies.begin(), dependencies.end(), [](const auto &f) {
                 return stamp(f.first) != f.second;
             })) {
             // A save raced this load. Retry on the next tick with the old UI intact.
+            if (selection)
+                throw std::runtime_error("Theme files changed during selection. Please try again.");
             watched_ = std::move(dependencies);
             watched_.insert(active_.begin(), active_.end());
-            return;
+            return false;
+        }
+        if (new_config) {
+            save_config(config_path, *new_config);
+            dependencies[config_path] = stamp(config_path);
         }
         files_ = {std::move(sheet), std::move(candidate), std::move(images),
                   personal ? personal->parent_path() : directory_ / "themes"};
         active_ = dependencies;
-        if (preview_)
+        if (selection && preview_)
+            discard_preview();
+        else if (preview_)
             refresh_preview();
         else
             publish();
         view.set_status(slint::SharedString{status});
+        const auto active = shared ? path_utf8(shared->lexically_relative(std::filesystem::weakly_canonical(directory_))) : std::string{};
+        window_->global<SettingsView>().set_active_stylesheet(slint::SharedString{active});
+        refresh_theme_list();
     } catch (const std::exception &e) {
-        view.set_status(slint::SharedString{std::string("Reload failed · ") + e.what()});
+        const slint::SharedString message{std::string("Reload failed · ") + e.what()};
+        view.set_status(message);
+        if (selection) {
+            window_->global<Notifier>().invoke_show(message, NotificationSeverity::Error);
+            return false;
+        }
         for (const auto &[file, _] : active_)
             track(file);
+        watched_ = std::move(dependencies);
+        return false;
     }
     watched_ = std::move(dependencies);
+    return true;
 }
 } // namespace slidal

@@ -1,10 +1,16 @@
 import { StreamingQuality, VideoQuality, NormalizationMode } from "../enums/index.slint";
+import { ThemeItem } from "../models/theme-item.slint";
+import { ThemeKind } from "../themes/types.slint";
 
 export enum LastFmLinkState {
     idle, working, linking, linked, browser-failed, expired, failed, storage-failed, unlink-failed
 }
 
 export global SettingsView {
+    in property <[ThemeItem]> installed-themes;
+    in property <string> active-stylesheet;
+    callback select-theme(ThemeKind, string);
+
     in property <LastFmLinkState> last-fm-state: working;
     callback link-last-fm();
     callback unlink-last-fm();

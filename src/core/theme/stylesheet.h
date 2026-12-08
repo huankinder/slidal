@@ -11,6 +11,8 @@
 
 namespace slidal::theme
 {
+std::string path_utf8(const std::filesystem::path &path);
+
 // Interned selector from the generated registry.
 using Target = std::string_view;
 

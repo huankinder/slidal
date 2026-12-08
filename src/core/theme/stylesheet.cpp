@@ -11,6 +11,12 @@
 
 namespace slidal::theme
 {
+std::string path_utf8(const std::filesystem::path &path)
+{
+    const auto name = path.generic_u8string();
+    return {name.begin(), name.end()};
+}
+
 namespace
 {
 std::string trim(std::string_view s)
@@ -65,7 +71,7 @@ class Parser
         if (file_.empty())
             throw std::runtime_error(std::string(message));
         auto [line, col] = position(offset);
-        throw std::runtime_error(file_.string() + ":" + std::to_string(line) + ":" + std::to_string(col) + " " +
+        throw std::runtime_error(path_utf8(file_) + ":" + std::to_string(line) + ":" + std::to_string(col) + " " +
                                  std::string(message));
     }
 
@@ -210,7 +216,7 @@ std::string Declaration::location() const
 {
     if (file.empty())
         return "Inspector preview";
-    return file.string() + ":" + std::to_string(line) + ":" + std::to_string(column);
+    return path_utf8(file) + ":" + std::to_string(line) + ":" + std::to_string(column);
 }
 
 std::string Declaration::diagnostic(std::string_view message) const

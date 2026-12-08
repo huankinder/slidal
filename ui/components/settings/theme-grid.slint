@@ -1,7 +1,7 @@
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
-import { ThemeKind } from "../../themes/types.slint";
 import { ThemeItem } from "../../models/index.slint";
+import { SettingsView } from "../../states/settings-view.slint";
 import { GridLayout } from "../primitives/grid-layout.slint";
 import { ThemeOption } from "theme-option.slint";
 
@@ -19,12 +19,11 @@ export component ThemeGrid inherits Rectangle {
     in property <length> row-spacing: Theme.spacing-md;
     in property <int> max-columns: 99;
 
-    callback chosen(ThemeKind);
-
     private property <int> columns:
         GridLayout.compute-columns(self.width, root.cell-width, root.cell-spacing,
                                    root.max-columns);
-    private property <int> rows: GridLayout.row-count(root.items.length, root.columns);
+    private property <int> count: SettingsView.installed-themes.length + root.items.length;
+    private property <int> rows: GridLayout.row-count(root.count, root.columns);
 
     width: 100%;
     height: Style.metric(root.theme-target, "height", 0, root.theme-parent, layout.preferred-height);
@@ -40,15 +39,20 @@ export component ThemeGrid inherits Rectangle {
             alignment: Style.justify(".theme-grid > .layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
             spacing: Style.metric(".theme-grid > .layout", "gap", 0, root.theme-context, root.cell-spacing);
 
-            for k in GridLayout.cols-at-row(root.items.length, root.columns, r): ThemeOption {
+            for k in GridLayout.cols-at-row(root.count, root.columns, r): ThemeOption {
+                private property <int> item-index: r * root.columns + k;
+                private property <ThemeItem> item: self.item-index < SettingsView.installed-themes.length
+                    ? SettingsView.installed-themes[self.item-index]
+                    : root.items[self.item-index - SettingsView.installed-themes.length];
                 theme-parent: root.scope-layout;
                 width: root.cell-width;
-                title: root.items[r * root.columns + k].title;
-                description: root.items[r * root.columns + k].description;
-                preview: root.items[r * root.columns + k].preview;
-                kind: root.items[r * root.columns + k].kind;
-                selected: Theme.kind == root.items[r * root.columns + k].kind;
-                chosen => { root.chosen(root.items[r * root.columns + k].kind); }
+                title: self.item.title;
+                description: self.installed ? self.item.stylesheet : self.item.description;
+                preview: self.item.preview;
+                installed: self.item.stylesheet != "";
+                selected: self.item.stylesheet == SettingsView.active-stylesheet
+                    && (self.installed || self.item.kind == Theme.kind);
+                chosen => { SettingsView.select-theme(self.item.kind, self.item.stylesheet); }
             }
         }
     }

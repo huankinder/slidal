@@ -50,8 +50,6 @@ export component PlayerDock inherits Rectangle {
 
     private property <string> layout-mode: Style.player-layout(root.theme-target, "player-layout", 0, root.theme-parent);
     out property <bool> docked: root.layout-mode == "docked";
-    private property <string> blur-region: Style.backdrop-region(root.theme-target, "backdrop-region", 0, root.theme-parent);
-    out property <bool> content-backdrop: root.docked && root.blur-region == "content";
     private property <bool> inline-volume: root.docked && root.width >= 900px
         && AudioOutputView.direct-status != DirectOutputStatus.active;
 
@@ -81,8 +79,7 @@ export component PlayerDock inherits Rectangle {
     // @css background
     background: root.dock-style.filled ? root.dock-style.fill : Theme.panel-bg.with-alpha(Theme.opacity-panel);
     // @css backdrop-filter
-    out property <length> material-blur: root.dock-style.blur;
-    backdrop-blur: root.content-backdrop ? 0px : root.material-blur;
+    backdrop-blur: root.dock-style.blur;
     animate background {
         // @css transition-duration
         duration: root.dock-style.duration;

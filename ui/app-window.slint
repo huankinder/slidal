@@ -774,24 +774,6 @@ export component AppWindow inherits InspectorWindow {
                     }
                 }
 
-                // The rail and the left end of the dock share the artwork backdrop.
-                // Blur the scrolling content before the full-width dock paints its tint.
-                if dock.content-backdrop && dock.material-blur > 0px: Rectangle {
-                    x: dock.x;
-                    y: dock.y;
-                    width: dock.width;
-                    height: dock.height;
-                    border-radius: dock.border-radius;
-                    clip: true;
-                    opacity: dock.opacity;
-                    Rectangle {
-                        x: sidebar.width;
-                        width: max(0px, parent.width - self.x);
-                        height: parent.height;
-                        backdrop-blur: dock.material-blur;
-                    }
-                }
-
                 // @theme .app-window > .shell-row > .dock
                 dock := PlayerDock {
                     theme-parent: root.scope-shell-row;
@@ -824,7 +806,8 @@ export component AppWindow inherits InspectorWindow {
                     lyrics-toggled => { root.toggle-lyrics(); }
                 }
 
-                // Paint the rail controls after the backdrop has been sampled.
+                // Draw after the dock so its backdrop blur samples artwork at
+                // the join, before the sidebar tint and its controls are painted.
                 // @theme .app-window > .shell-row > .sidebar
                 sidebar := Sidebar {
                     theme-parent: root.scope-shell-row;

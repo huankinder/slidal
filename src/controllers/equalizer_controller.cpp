@@ -60,13 +60,14 @@ EqualizerController::EqualizerController(const EqualizerView &view, audio::Audio
         save_timer_.start(slint::TimerMode::SingleShot, std::chrono::milliseconds(400),
                           [this] { store_.set_equalizer(settings_); });
     });
-    analyzer_ = std::jthread([this](std::stop_token stop) { analyze(stop); });
 }
 
 EqualizerController::~EqualizerController()
 {
-    analyzer_.request_stop();
-    analyzer_.join();
+    if (analyzer_.joinable()) {
+        analyzer_.request_stop();
+        analyzer_.join();
+    }
     engine_.set_spectrum_enabled(false);
     engine_.set_peak_meter_enabled(false);
     store_.set_equalizer(settings_);
@@ -83,7 +84,6 @@ void EqualizerController::refresh_spectrum()
         engine_.state() == audio::AudioEngine::State::playing;
     refresh_meter(active);
     engine_.set_spectrum_enabled(active);
-    analysis_active_.store(active);
 
     const auto generation = engine_.spectrum_generation();
     if (displayed_generation_ != generation) {
@@ -95,11 +95,18 @@ void EqualizerController::refresh_spectrum()
     bool fresh;
     {
         std::lock_guard lock(spectrum_mutex_);
+        if (analysis_active_ != active) {
+            analysis_active_ = active;
+            if (active)
+                spectrum_ready_.notify_one();
+        }
         fresh = path_generation_ == generation &&
             std::chrono::steady_clock::now() - path_time_ < std::chrono::milliseconds(160);
         if (fresh)
             paths.swap(paths_);
     }
+    if (active && !analyzer_.joinable())
+        analyzer_ = std::jthread([this](std::stop_token stop) { analyze(stop); });
     if (!active || !fresh)
         view_.set_pre_spectrum("");
     else if (!paths[0].empty())
@@ -155,42 +162,44 @@ void EqualizerController::analyze(std::stop_token stop)
     using namespace std::chrono;
     auto traces = std::make_unique<std::array<audio::SpectrumAnalyzer, 2>>();
     std::array<float, 8192 * 4> pcm;
-    bool was_active = false;
     std::uint64_t generation = 0;
     auto last_frame = steady_clock::now();
     auto next_frame = last_frame;
     while (!stop.stop_requested()) {
-        const bool active = analysis_active_.load();
+        {
+            std::unique_lock lock(spectrum_mutex_);
+            if (!analysis_active_) {
+                if (!spectrum_ready_.wait(lock, stop, [this] { return analysis_active_; }))
+                    return;
+                last_frame = steady_clock::now();
+                next_frame = last_frame;
+            }
+        }
         const auto current_generation = engine_.spectrum_generation();
-        if (generation != current_generation || was_active != active) {
+        if (generation != current_generation) {
             for (auto &trace : *traces)
                 trace.reset();
-            was_active = active;
             generation = current_generation;
         }
 
         const auto now = steady_clock::now();
-        if (active) {
-            for (auto &trace : *traces)
-                trace.configure(engine_.output_rate());
-            const auto frames = engine_.read_spectrum(pcm);
-            if (frames && generation == engine_.spectrum_generation()) {
-                std::array<std::string, 2> paths;
-                for (std::size_t trace = 0; trace < traces->size(); ++trace) {
-                    for (std::size_t i = 0; i < frames; ++i)
-                        (*traces)[trace].append(pcm[4 * i + 2 * trace], pcm[4 * i + 2 * trace + 1]);
-                    paths[trace] = (*traces)[trace].path(duration<double>(now - last_frame).count());
-                }
-                if (!paths[0].empty())
-                    paths[0] += "V240 H0 Z";
-                last_frame = now;
-                std::lock_guard lock(spectrum_mutex_);
-                paths_ = std::move(paths);
-                path_generation_ = generation;
-                path_time_ = now;
+        for (auto &trace : *traces)
+            trace.configure(engine_.output_rate());
+        const auto frames = engine_.read_spectrum(pcm);
+        if (frames && generation == engine_.spectrum_generation()) {
+            std::array<std::string, 2> paths;
+            for (std::size_t trace = 0; trace < traces->size(); ++trace) {
+                for (std::size_t i = 0; i < frames; ++i)
+                    (*traces)[trace].append(pcm[4 * i + 2 * trace], pcm[4 * i + 2 * trace + 1]);
+                paths[trace] = (*traces)[trace].path(duration<double>(now - last_frame).count());
             }
-        } else {
+            if (!paths[0].empty())
+                paths[0] += "V240 H0 Z";
             last_frame = now;
+            std::lock_guard lock(spectrum_mutex_);
+            paths_ = std::move(paths);
+            path_generation_ = generation;
+            path_time_ = now;
         }
         next_frame = std::max(next_frame + milliseconds(20), steady_clock::now());
         std::this_thread::sleep_until(next_frame);

@@ -5,6 +5,7 @@
 #include "core/settings/settings_store.h"
 
 #include <chrono>
+#include <condition_variable>
 
 namespace slidal
 {
@@ -26,8 +27,9 @@ class EqualizerController
     audio::EqSettings settings_;
     slint::Timer save_timer_;
     double curve_rate_{};
-    std::atomic<bool> analysis_active_{false};
     std::mutex spectrum_mutex_;
+    std::condition_variable_any spectrum_ready_;
+    bool analysis_active_{false};
     std::array<std::string, 2> paths_;
     std::uint64_t path_generation_{};
     std::chrono::steady_clock::time_point path_time_{};

@@ -157,7 +157,8 @@ export component InspectPart inherits Rectangle {
     out property <bool> picked: root.instance.length > 0 && ThemeInspector.target == root.instance[0];
     out property <bool> forced-hover: root.picked && ThemeInspector.force-hover;
     out property <bool> pointed: touch.has-hover;
-    private property <string> description: root.identity + "   " + round(root.width / 1px) + " × " + round(root.height / 1px)
+    private property <string> description: !root.picked ? ""
+        : root.identity + "   " + round(root.width / 1px) + " × " + round(root.height / 1px)
         + " @ " + round(self.absolute-position.x / 1px) + ", " + round(self.absolute-position.y / 1px)
         + (root.active-state == 0 ? "" : "\n" + ThemeInspector.state-names(root.active-state)) + "\n" + root.detail;
 

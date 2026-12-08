@@ -31,6 +31,8 @@ struct RepairInsertion {
 std::optional<RepairInsertion> repair_insertion_receipt(simdjson::dom::element root, int candidate);
 std::string insert_replacement_body(int candidate, std::string_view item, std::string_view added_at);
 std::string remove_occurrence_body(std::string_view stored_media, std::string_view item);
+std::string repair_search_query(std::string_view artist, std::string_view title);
+std::vector<const Track *> ranked_repair_tracks(const Track &original, const std::vector<Track> &results);
 bool same_named_recording(const Track &original, const Track &candidate);
 bool is_replacement(const CatalogueRecording &original, const CatalogueRecording &candidate);
 

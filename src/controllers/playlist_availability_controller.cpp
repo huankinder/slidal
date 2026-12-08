@@ -446,7 +446,11 @@ void PlaylistAvailabilityController::search_next(const Request &request)
             ++request->next_search;
             continue;
         }
-        const std::string query = std::string(row.artist) + " " + std::string(row.title);
+        const auto query = tidal::repair_search_query(row.artist, row.title);
+        if (query.empty()) {
+            ++request->next_search;
+            continue;
+        }
         if (const auto cached = request->text_results.find(query); cached != request->text_results.end()) {
             if (!show_candidates(request, index, cached->second))
                 return;
@@ -481,18 +485,18 @@ bool PlaylistAvailabilityController::show_candidates(const Request &request, siz
     std::vector<Song> choices;
     std::set<int> seen;
     std::vector<int> exact;
-    for (const auto &candidate : tracks) {
-        if (candidate.id <= 0 || candidate.id == original.id || !seen.insert(candidate.id).second)
+    for (const auto *candidate : tidal::ranked_repair_tracks(original, tracks)) {
+        if (candidate->id <= 0 || candidate->id == original.id || !seen.insert(candidate->id).second)
             continue;
-        choices.push_back(to_song(candidate));
-        if (tidal::same_named_recording(original, candidate)) {
-            const auto known = request->readable.find(candidate.id);
+        choices.push_back(to_song(*candidate));
+        if (tidal::same_named_recording(original, *candidate)) {
+            const auto known = request->readable.find(candidate->id);
             if (known == request->readable.end() && !window_->global<PlaylistAvailability>().get_incomplete()) {
-                check_playback(request, candidate.id, request->quality, [this, request] { search_next(request); });
+                check_playback(request, candidate->id, request->quality, [this, request] { search_next(request); });
                 return false;
             }
             if (known != request->readable.end() && known->second)
-                exact.push_back(candidate.id);
+                exact.push_back(candidate->id);
         }
     }
     auto row = request->rows->row_data(index).value();

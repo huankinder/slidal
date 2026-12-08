@@ -9,6 +9,77 @@ namespace slidal::tidal
 namespace
 {
 
+enum class Annotations { all, edition_only };
+
+bool equal_ignoring_ascii_case(std::string_view left, std::string_view right)
+{
+    const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? char(c - 'A' + 'a') : c; };
+    return std::ranges::equal(left, right, {}, lower, lower);
+}
+
+bool edition_label(std::string_view text)
+{
+    const auto first = text.find_first_not_of(" \t\r\n");
+    if (first == text.npos)
+        return false;
+    text = text.substr(first, text.find_last_not_of(" \t\r\n") - first + 1);
+    return equal_ignoring_ascii_case(text, "Deluxe Edition");
+}
+
+std::string without_annotations(std::string_view text, Annotations remove)
+{
+    // Record balanced pairs so a stray opener in a real title cannot swallow the rest of it.
+    std::vector<size_t> end(text.size(), text.npos);
+    std::vector<size_t> opens;
+    for (size_t i = 0; i < text.size(); ++i) {
+        const char c = text[i];
+        if (c == '(' || c == '[') {
+            opens.push_back(i);
+        } else if (c == ')' || c == ']') {
+            if (opens.empty() || text[opens.back()] != (c == ')' ? '(' : '[')) {
+                opens.clear();
+                continue;
+            }
+            end[opens.back()] = i;
+            opens.pop_back();
+        }
+    }
+
+    std::string result;
+    bool space = false;
+    for (size_t i = 0; i < text.size(); ++i) {
+        if (end[i] != text.npos && (remove == Annotations::all || edition_label(text.substr(i + 1, end[i] - i - 1)))) {
+            i = end[i];
+            space = true;
+        } else if (text[i] == ' ' || text[i] == '\t' || text[i] == '\n' || text[i] == '\r') {
+            space = true;
+        } else {
+            if (space && !result.empty())
+                result += ' ';
+            result += text[i];
+            space = false;
+        }
+    }
+    return result;
+}
+
+bool same_title_and_version(const Track &original, const Track &candidate)
+{
+    const auto title = without_annotations(original.title, Annotations::edition_only);
+    const auto version = [](std::string_view value) {
+        return edition_label(value) ? std::string{} : without_annotations(value, Annotations::edition_only);
+    };
+    return !title.empty() && title == without_annotations(candidate.title, Annotations::edition_only)
+        && version(original.version) == version(candidate.version);
+}
+
+bool same_credit(const Track &original, const Track &candidate)
+{
+    return !original.artists.empty() && std::ranges::equal(original.artists, candidate.artists, [](const auto &a, const auto &b) {
+        return !a.name.empty() && a.name == b.name && (a.id <= 0 || b.id <= 0 || a.id == b.id);
+    });
+}
+
 std::optional<bool> stream_permission(simdjson::dom::element attributes, std::string_view field)
 {
     const auto usages = json::array(attributes, field);
@@ -167,17 +238,44 @@ std::string remove_occurrence_body(std::string_view stored_media, std::string_vi
     });
 }
 
+std::string repair_search_query(std::string_view artist, std::string_view title)
+{
+    const auto credit = without_annotations(artist, Annotations::all);
+    const auto song = without_annotations(title, Annotations::all);
+    if (credit.empty() || song.empty())
+        return {};
+    return credit + " " + song;
+}
+
+std::vector<const Track *> ranked_repair_tracks(const Track &original, const std::vector<Track> &results)
+{
+    std::vector<const Track *> ordered;
+    ordered.reserve(results.size());
+    for (const auto &track : results)
+        ordered.push_back(&track);
+    const auto wanted = without_annotations(original.title, Annotations::all);
+    const auto titles_end = std::stable_partition(ordered.begin(), ordered.end(), [&](const Track *track) {
+        return equal_ignoring_ascii_case(wanted, without_annotations(track->title, Annotations::all));
+    });
+    const auto credits_end = std::stable_partition(ordered.begin(), titles_end, [&](const Track *track) {
+        // Reissues can use another artist page. A name match helps discovery; verification also checks IDs.
+        return !original.artists.empty() && std::ranges::equal(original.artists, track->artists, [](const auto &a, const auto &b) {
+            return !a.name.empty() && equal_ignoring_ascii_case(a.name, b.name);
+        });
+    });
+    std::stable_partition(ordered.begin(), credits_end, [&](const Track *track) {
+        return same_title_and_version(original, *track);
+    });
+    return ordered;
+}
+
 bool same_named_recording(const Track &original, const Track &candidate)
 {
     if (original.id == candidate.id || original.title.empty() || original.title == "Unknown Track"
-        || original.title != candidate.title || original.version != candidate.version
         || original.is_explicit != candidate.is_explicit || original.is_uploaded || candidate.is_uploaded
-        || original.duration <= 0 || candidate.duration <= 0 || std::abs(original.duration - candidate.duration) > 2
-        || original.artists.empty() || original.artists.size() != candidate.artists.size())
+        || original.duration <= 0 || candidate.duration <= 0 || std::abs(original.duration - candidate.duration) > 2)
         return false;
-    return std::ranges::equal(original.artists, candidate.artists, [](const auto &a, const auto &b) {
-        return !a.name.empty() && a.name == b.name && (a.id <= 0 || b.id <= 0 || a.id == b.id);
-    });
+    return same_credit(original, candidate) && same_title_and_version(original, candidate);
 }
 
 bool is_replacement(const CatalogueRecording &original, const CatalogueRecording &candidate)

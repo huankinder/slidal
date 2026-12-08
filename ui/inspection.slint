@@ -337,6 +337,10 @@ component InspectorFilter inherits EditorInput {
     border-radius: Style.metric(".search-bar", "border-radius", root.state-flags, 0, 0px);
     border-color: Style.ink(".search-bar", "border-color", root.state-flags, 0,
         root.has-input-focus ? Theme.accent : Theme.border);
+    animate border-color {
+        duration: Style.time(".search-bar", "transition-duration", 0, 0);
+        easing: Appearance.resolve(".search-bar", 0, 0).ease-out-motion ? ease-out : linear;
+    }
     ink: Style.ink(".search-bar", "color", root.state-flags, 0, Theme.text-primary);
     hint-ink: Style.ink(".search-bar", "placeholder-color", root.state-flags, 0, Theme.text-secondary);
 }

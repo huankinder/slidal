@@ -84,13 +84,15 @@
     border-radius: var(--control-radius);
     padding-left: 12px;
     padding-right: 12px;
+    transition-duration: 250ms;
+    transition-timing-function: ease-out;
     color: #ffffff;
     placeholder-color: #c9c7cd;
     icon-fill: #d7d7df;
     clear-button-visibility: visible;
 }
 
-.search-bar:focus-visible {
+.search-bar:focus {
     border-color: var(--field-focus-outline);
 }
 
@@ -98,8 +100,6 @@
     toolbar-region: content;
     justify-self: end;
     width: 280px;
-    transition-duration: 220ms;
-    transition-timing-function: ease-out;
 }
 
 .search-host:focus > .bar {

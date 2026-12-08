@@ -16,6 +16,7 @@ LEXICAL = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"')
 COMPONENT = re.compile(r'\b(export\s+)?component\s+([\w-]+)(?:\s+inherits\s+[\w-]+)?\s*$')
 ELEMENT = re.compile(r'(?:(\b[\w-]+)\s*:=\s*)?\b([A-Z][\w-]*)\s*$')
 NAME = r'[a-z][\w-]*'
+ANIMATION = re.compile(r'\banimate\s+[\w.*-]+(?:\s*,\s*[\w.*-]+)*\s*$')
 BINDING = re.compile(
     rf'(?m)(?:^[ \t]*|(?<=[{{;}}])[ \t]*)(?:(?:(?:in-out|in|out|private)\s+)?'
     rf'property\s*<([^>\n]+)>\s*)?({NAME}(?:\.{NAME})*)\s*(?::(?!=)|<=>)')
@@ -457,7 +458,7 @@ class Inventory:
                         site = Site(file, line, kind, '', '')
                         self.sites.append(site)
                         self.entries[selector].sites.append(site)
-                elif parent.ui and (re.search(r'\banimate\s+[\w.*-]+\s*$', head)
+                elif parent.ui and (ANIMATION.search(head)
                                     or re.search(r'\b(?:in|out|in-out)\s*$', head)
                                     or head.rstrip().endswith(':')):
                     # Animation members and conditional state bindings belong to their block.

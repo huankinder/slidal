@@ -46,7 +46,7 @@ export component SearchBar inherits Rectangle {
     out property <length> field-width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, root.default-width);
     private property <bool> show-clear: Style.shown(root.theme-target, "clear-button-visibility", 0, root.theme-parent, false);
     private property <ResolvedAppearance> motion: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent);
-    animate field-width {
+    animate field-width, border-color {
         duration: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent);
         // @css transition-timing-function
         easing: root.motion.ease-out-motion ? ease-out : linear;

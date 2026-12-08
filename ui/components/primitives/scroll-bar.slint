@@ -17,11 +17,14 @@ export component ScrollBar inherits Rectangle {
     in property <length> viewport-width;
     in property <bool> always-visible: false;
     in property <bool> edge-aligned: false;
+    in property <bool> at-window-edge;
     in property <bool> hover-expand: false;
 
     private property <bool> expanded: !root.hover-expand || scroll-touch.has-hover || scroll-touch.pressed;
+    private property <length> idle-thickness: root.at-window-edge ? 4px : 2px;
+    private property <length> expanded-thickness: root.at-window-edge ? 6px : 4px;
     private property <length> bar-thickness: Style.metric(root.theme-target, "bar-thickness",
-        root.theme-state, root.theme-parent, root.hover-expand && !self.expanded ? 2px : 4px);
+        root.theme-state, root.theme-parent, self.expanded ? root.expanded-thickness : root.idle-thickness);
     private property <length> track-thickness: self.expanded ? 4px : 0px;
     private property <length> scroll-offset: root.horizontal ? root.content-x : root.content-y;
     private property <length> view-size: root.horizontal ? root.viewport-width : root.viewport-height;
@@ -46,14 +49,15 @@ export component ScrollBar inherits Rectangle {
             0px,
             Math.max(0px, root.view-size - root.thumb-size));
 
-    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, 8px);
+    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent,
+        root.at-window-edge ? Theme.window-scrollbar-hit-width : 8px);
     visible: root.always-visible || root.has-overflow;
 
     accessible-role: slider;
     accessible-orientation: root.horizontal ? Orientation.horizontal : Orientation.vertical;
 
     Rectangle {
-        x: root.horizontal ? 0 : root.track-pos;
+        x: root.horizontal ? 0 : root.at-window-edge ? (root.width - self.width) / 2 : root.track-pos;
         y: root.horizontal ? root.track-pos : 0;
         width: root.horizontal ? parent.width : root.track-thickness;
         height: root.horizontal ? root.track-thickness : parent.height;
@@ -66,7 +70,7 @@ export component ScrollBar inherits Rectangle {
     }
 
     Rectangle {
-        x: root.horizontal ? root.thumb-pos : root.track-pos;
+        x: root.horizontal ? root.thumb-pos : root.at-window-edge ? (root.width - self.width) / 2 : root.track-pos;
         y: root.horizontal ? root.track-pos : root.thumb-pos;
         width: root.horizontal ? root.thumb-size : root.bar-thickness;
         height: root.horizontal ? root.bar-thickness : root.thumb-size;

@@ -444,6 +444,7 @@ export component PlaylistPage inherits PageSurface {
             width: parent.width - parent.padding-left;
             cross-axis-self-alignment: start;
             page-right-inset: parent.padding-right;
+            window-edge-scrollbar: true;
             vertical-stretch: 1;
             songs: PlaylistView.songs;
             cover-revision: Navigation.page == NavPage.playlist ? PlaylistView.cover-revision : 0;

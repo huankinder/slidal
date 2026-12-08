@@ -24,8 +24,11 @@ export component SongListView inherits Rectangle {
     private property <int> scope-song-list: Style.scope(root.scope-body, ".song-list-view > .content-layout > .body > .song-list", root.theme-state);
     in property <string> theme-target: ".song-list-view";
     in property <length> page-right-inset;
+    in property <bool> window-edge-scrollbar;
     private property <length> gutter: root.embedded ? 0px : max(root.page-right-inset,
-        Style.metric(".scroll-bar", "width", 0, root.scope-song-list, 8px));
+        (root.window-edge-scrollbar ? Theme.window-resize-margin : 0px) +
+        Style.metric(".scroll-bar", "width", 0, root.scope-song-list,
+            root.window-edge-scrollbar ? Theme.window-scrollbar-hit-width : 8px));
     private property <length> table-width: max(0px, root.width - root.gutter);
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     private property <int> scope-track-metrics: Style.scope(root.theme-context, ".track-row", 0);
@@ -302,6 +305,7 @@ export component SongListView inherits Rectangle {
                     width: 100%;
                     height: 100%;
                     edge-scrollbar: true;
+                    window-edge-scrollbar: root.window-edge-scrollbar;
 
                     for song[i] in root.visible-songs: SongListRow {
                         private property <{ revision: int, index: int, url: string }> cover-request: {

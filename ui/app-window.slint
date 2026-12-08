@@ -234,7 +234,7 @@ export component AppWindow inherits InspectorWindow {
         { field: CollectionSort.alphabetical, label: @tr("Alphabetical") },
     ];
 
-    resize-border-width: root.maximized ? 0px : 6px;
+    resize-border-width: root.maximized ? 0px : Theme.window-resize-margin;
 
     in-out property <bool> login-busy: false;
     in-out property <bool> is-logged-in: false;

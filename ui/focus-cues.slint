@@ -1,20 +1,42 @@
 // @theme-exempt-file Tracks input for focus indicators without adding a visual element.
 export global FocusCues {
     in-out property <bool> keyboard;
+    in-out property <bool> caret-key-down;
 
     public function pointer-event(event: PointerEvent) {
         if event.kind == PointerEventKind.down {
             self.keyboard = false;
+            self.caret-key-down = false;
         }
     }
 
-    public function key-pressed(event: KeyEvent) {
-        if event.text == Key.Tab || event.text == Key.Backtab || event.text == Key.Return
-            || event.text == " " || event.text == Key.Escape || event.text == Key.LeftArrow
-            || event.text == Key.RightArrow || event.text == Key.UpArrow || event.text == Key.DownArrow {
+    public function key-pressed(event: KeyEvent, editing-text: bool) {
+        // A held modifier can accompany a pointer selection without moving the caret itself.
+        self.caret-key-down = event.text != Key.Shift && event.text != Key.ShiftR
+            && event.text != Key.Control && event.text != Key.ControlR
+            && event.text != Key.Alt && event.text != Key.AltGr
+            && event.text != Key.Meta && event.text != Key.MetaR && event.text != Key.CapsLock;
+        if event.text == Key.Tab || event.text == Key.Backtab
+            || (!editing-text && (event.text == Key.Return || event.text == " "
+                || event.text == Key.Escape || event.text == Key.LeftArrow || event.text == Key.RightArrow
+                || event.text == Key.UpArrow || event.text == Key.DownArrow)) {
             self.keyboard = true;
         }
     }
+}
+
+export component TextFocusArea inherits TouchArea {
+    mouse-cursor: text;
+    pointer-event(event) => { FocusCues.pointer-event(event); }
+
+    // TextInput consumes the press that places its caret before its parent receives it.
+    public function caret-moved() {
+        if self.has-hover && !FocusCues.caret-key-down {
+            FocusCues.keyboard = false;
+        }
+    }
+
+    @children
 }
 
 export component ControlFocusScope inherits FocusScope {

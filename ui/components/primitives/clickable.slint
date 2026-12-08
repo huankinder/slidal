@@ -1,6 +1,6 @@
 import { ControlFocusScope, FocusCues } from "../../focus-cues.slint";
 import { Style, ThemeStates } from "../../style.slint";
-// @theme .clickable | states=hover,focus,pressed,disabled
+// @theme .clickable | states=hover,focus,focus-visible,pressed,disabled
 export component Clickable inherits Rectangle {
     in property <int> theme-parent;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
@@ -8,6 +8,7 @@ export component Clickable inherits Rectangle {
     in property <int> theme-state: (self.has-hover ? ThemeStates.hover : 0) + root.control-state;
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, transparent);
     out property <int> control-state: (self.has-focus ? ThemeStates.focus : 0)
+        + (self.focus-visible ? ThemeStates.focus-visible : 0)
         + (self.is-pressed ? ThemeStates.pressed : 0) + (self.interactive ? 0 : ThemeStates.disabled);
     forward-focus: fs;
 

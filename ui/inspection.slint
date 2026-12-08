@@ -1,6 +1,6 @@
 // @theme-exempt-file Inspector chrome, hit testing and shortcut routing must remain usable with any stylesheet.
-import { Style } from "style.slint";
-import { ControlFocusScope, FocusCues } from "focus-cues.slint";
+import { Style, ThemeStates } from "style.slint";
+import { ControlFocusScope, FocusCues, TextFocusArea } from "focus-cues.slint";
 import { Theme } from "theme.slint";
 import { LinkClipboard } from "states/link-clipboard.slint";
 
@@ -128,7 +128,7 @@ export component ShortcutScope inherits ControlFocusScope {
     focus-on-click: false;
     focus-on-tab-navigation: false;
     capture-key-pressed(event) => {
-        FocusCues.key-pressed(event);
+        FocusCues.key-pressed(event, TextInputInterface.text-input-focused);
         if event.modifiers.control && event.modifiers.shift && !event.modifiers.alt
             && !event.modifiers.meta && (event.text == "T" || event.text == "t") {
             if !event.repeat {
@@ -138,6 +138,10 @@ export component ShortcutScope inherits ControlFocusScope {
         } else {
             reject
         }
+    }
+    capture-key-released(event) => {
+        FocusCues.caret-key-down = false;
+        reject
     }
     @children
 }
@@ -268,34 +272,91 @@ component ToolButton inherits ShortcutScope {
     }
 }
 
+component EditorInput inherits Rectangle {
+    in property <string> hint;
+    in property <string> label;
+    in property <color> ink: Theme.text-primary;
+    in property <color> hint-ink: Theme.text-secondary;
+    out property <bool> has-input-focus: field.has-focus;
+    in-out property <string> value <=> field.text;
+    callback edited <=> field.edited;
+    callback accepted <=> field.accepted;
+    forward-focus: field;
+    public function select-value() {
+        field.focus();
+        field.select-all();
+    }
+    height: self.visible ? Theme.control-md : 0px;
+    background: Theme.card-bg;
+    border-color: field.has-focus ? Theme.accent : Theme.border;
+    border-width: 1px;
+    area := TextFocusArea {
+        x: 6px;
+        width: parent.width - 12px;
+        height: parent.height;
+        Rectangle {
+            clip: true;
+            field := TextInput {
+                private property <length> offset;
+                x: min(0px, max(parent.width - self.width, self.offset));
+                width: max(parent.width, self.preferred-width + self.text-cursor-width);
+                height: parent.height;
+                color: root.ink;
+                vertical-alignment: center;
+                accessible-label: root.label;
+                cursor-position-changed(pos) => {
+                    area.caret-moved();
+                    if pos.x + self.x < 0px {
+                        self.offset = -pos.x;
+                    }
+                    else if pos.x + self.x + self.text-cursor-width > parent.width {
+                        self.offset = parent.width - pos.x - self.text-cursor-width;
+                    }
+                }
+            }
+        }
+    }
+    if field.text == "": Text {
+        x: 6px;
+        width: parent.width - 12px;
+        height: parent.height;
+        color: root.hint-ink;
+        text: root.hint;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+}
+
+component InspectorFilter inherits EditorInput {
+    in property <length> default-border-width: 1px;
+    private property <int> state-flags: (root.has-input-focus ? ThemeStates.focus : 0)
+        + (root.has-input-focus && FocusCues.keyboard ? ThemeStates.focus-visible : 0);
+    background: Style.paint(".search-bar", "background", root.state-flags, 0, Theme.card-bg);
+    border-width: Style.metric(".search-bar", "border-width", root.state-flags, 0, root.default-border-width);
+    border-radius: Style.metric(".search-bar", "border-radius", root.state-flags, 0, 0px);
+    border-color: Style.ink(".search-bar", "border-color", root.state-flags, 0,
+        root.has-input-focus ? Theme.accent : Theme.border);
+    ink: Style.ink(".search-bar", "color", root.state-flags, 0, Theme.text-primary);
+    hint-ink: Style.ink(".search-bar", "placeholder-color", root.state-flags, 0, Theme.text-secondary);
+}
+
 component CoverageBrowser inherits ShortcutScope {
     in property <string> initial-selector;
     private property <string> chosen: root.initial-selector;
     private property <int> page;
-    private property <[string]> matches: ThemeInspector.search-coverage(filter.text);
+    private property <[string]> matches: ThemeInspector.search-coverage(filter.value);
     private property <ThemeCoverage> entry: ThemeInspector.describe(root.chosen);
     height: self.visible ? body.preferred-height : 0px;
     body := VerticalLayout {
         spacing: 4px;
-        Rectangle {
-            height: Theme.control-md;
-            background: Theme.card-bg;
-            filter := TextInput {
-                x: 5px;
-                width: parent.width - 10px;
-                height: parent.height;
-                color: Theme.text-primary;
-                accessible-label: @tr("Search selectors, files or coverage status");
-                changed text => {
-                    root.page = 0;
-                    root.chosen = "";
-                }
-            }
-            if filter.text == "" && !filter.has-focus: Text {
-                x: 5px;
-                text: @tr("Search selectors, files or status");
-                color: Theme.text-secondary;
-                vertical-alignment: center;
+        filter := InspectorFilter {
+            default-border-width: 0px;
+            label: @tr("Search selectors, files or coverage status");
+            hint: @tr("Search selectors, files or status");
+            changed value => {
+                root.page = 0;
+                root.chosen = "";
             }
         }
         for i in min(4, max(0, root.matches.length - 4 * root.page)): ToolButton {
@@ -371,56 +432,6 @@ component CoverageBrowser inherits ShortcutScope {
                 wrap: word-wrap;
             }
         }
-    }
-}
-
-component EditorInput inherits Rectangle {
-    in property <string> hint;
-    in property <string> label;
-    in-out property <string> value <=> field.text;
-    callback edited <=> field.edited;
-    callback accepted <=> field.accepted;
-    forward-focus: field;
-    public function select-value() {
-        field.focus();
-        field.select-all();
-    }
-    height: self.visible ? Theme.control-md : 0px;
-    background: Theme.card-bg;
-    border-color: field.has-focus ? Theme.accent : Theme.border;
-    border-width: 1px;
-    Rectangle {
-        x: 6px;
-        width: parent.width - 12px;
-        height: parent.height;
-        clip: true;
-        field := TextInput {
-            private property <length> offset;
-            x: min(0px, max(parent.width - self.width, self.offset));
-            width: max(parent.width, self.preferred-width + self.text-cursor-width);
-            height: parent.height;
-            color: Theme.text-primary;
-            vertical-alignment: center;
-            accessible-label: root.label;
-            cursor-position-changed(pos) => {
-                if pos.x + self.x < 0px {
-                    self.offset = -pos.x;
-                }
-                else if pos.x + self.x + self.text-cursor-width > parent.width {
-                    self.offset = parent.width - pos.x - self.text-cursor-width;
-                }
-            }
-        }
-    }
-    if field.text == "": Text {
-        x: 6px;
-        width: parent.width - 12px;
-        height: parent.height;
-        color: Theme.text-secondary;
-        text: root.hint;
-        vertical-alignment: center;
-        overflow: elide;
-        accessible-role: none;
     }
 }
 
@@ -542,7 +553,7 @@ component RuleEditor inherits ShortcutScope {
                 }
             }
         }
-        filter := EditorInput {
+        filter := InspectorFilter {
             visible: root.choosing;
             label: @tr("Search CSS properties");
             hint: self.label;

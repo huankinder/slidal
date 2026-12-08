@@ -1,6 +1,13 @@
 /* SPDX-FileCopyrightText: 2026 Slidal contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Artwork palette and gradient arrangement inspired by Nick Oates' CoverTheme. */
+:root {
+    --control-outline: #ffffff26;
+    --control-radius: 6px;
+    --field-fill: linear-gradient(180deg, #ffffff0f, #ffffff08);
+    --field-focus-outline: #ffffff99;
+}
+
 .app-window {
     background-layers:
         radial-gradient(ellipse at left top, artwork(dark-vibrant, 0.5), artwork(dark-vibrant, 0) 70%),
@@ -28,23 +35,53 @@
 .history-controls {
     toolbar-region: content;
     justify-self: start;
-    background: #1b1b20a8;
-    border-radius: 18px;
-    gap: 2px;
-    padding: 2px;
+    gap: 6px;
+}
+
+.history-controls > .back {
+    width: 32px;
+    height: 32px;
+    background: transparent;
+    border-radius: var(--control-radius);
+    border-width: 1px;
+    border-color: var(--control-outline);
+    idle-color: #dbdbe2;
+}
+
+.history-controls > .forward {
+    width: 32px;
+    height: 32px;
+    background: transparent;
+    border-radius: var(--control-radius);
+    border-width: 1px;
+    border-color: var(--control-outline);
+    idle-color: #dbdbe2;
+}
+
+.history-controls:focus-visible > .back {
+    background: #ffffff24;
+    icon-fill: #ffffff;
+}
+
+.history-controls:focus-visible > .forward {
+    background: #ffffff24;
+    icon-fill: #ffffff;
+}
+
+.history-controls:disabled > .back {
+    icon-fill: #dbdbe265;
+}
+
+.history-controls:disabled > .forward {
+    icon-fill: #dbdbe265;
 }
 
 .search-bar {
-    toolbar-region: content;
-    justify-self: end;
-    width: 280px;
     height: 36px;
-    transition-duration: 220ms;
-    transition-timing-function: ease-out;
-    background: #1b1b20b8;
+    background: var(--field-fill);
     border-width: 1px;
-    border-color: #ffffff19;
-    border-radius: 18px;
+    border-color: var(--control-outline);
+    border-radius: var(--control-radius);
     padding-left: 12px;
     padding-right: 12px;
     color: #ffffff;
@@ -53,9 +90,20 @@
     clear-button-visibility: visible;
 }
 
-.search-bar:focus {
+.search-bar:focus-visible {
+    border-color: var(--field-focus-outline);
+}
+
+.search-host > .bar {
+    toolbar-region: content;
+    justify-self: end;
+    width: 280px;
+    transition-duration: 220ms;
+    transition-timing-function: ease-out;
+}
+
+.search-host:focus > .bar {
     width: 400px;
-    border-color: #ffffff52;
 }
 
 .search-host {

@@ -1,6 +1,7 @@
 import { Appearance, InspectPart, ResolvedAppearance, ThemeInspector } from "../../inspection.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
+import { FocusCues, TextFocusArea } from "../../focus-cues.slint";
 import { Icons } from "../../icons.slint";
 
 import { MenuItem } from "../primitives/menu-item.slint";
@@ -17,11 +18,13 @@ component EditMenuItem inherits MenuItem {
     }
 }
 
-// @theme .search-bar | states=focus,disabled
+// @theme .search-bar | states=focus,focus-visible,disabled
 export component SearchBar inherits Rectangle {
     in property <int> theme-parent;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
-    in property <int> theme-state: (root.has-focus ? ThemeStates.focus : 0) + (root.enabled ? 0 : ThemeStates.disabled);
+    in property <int> theme-state: (root.has-focus ? ThemeStates.focus : 0)
+        + (search-input.has-focus && FocusCues.keyboard ? ThemeStates.focus-visible : 0)
+        + (root.enabled ? 0 : ThemeStates.disabled);
     private property <int> scope-edit-menu: Style.scope(root.theme-context, ".search-bar > .edit-menu", root.theme-state);
     private property <int> scope-menu-layout: Style.scope(root.scope-edit-menu, ".search-bar > .edit-menu > .menu-layout", root.theme-state);
     private property <int> scope-input-container: Style.scope(root.theme-context, ".search-bar > .input-container", root.theme-state);
@@ -92,131 +95,135 @@ export component SearchBar inherits Rectangle {
         edit-menu.show();
     }
 
-    TouchArea {
+    field-area := TextFocusArea {
         enabled: root.enabled;
-        mouse-cursor: MouseCursor.text;
         pointer-event(event) => {
+            FocusCues.pointer-event(event);
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                search-input.focus();
+            }
             if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
                 root.show-edit-menu(self.mouse-x, self.mouse-y);
             }
         }
-    }
 
-    HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-sm);
-        padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        HorizontalLayout {
+            padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-sm);
+            padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
+            spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
 
-        Rectangle {
-            width: Theme.icon-sm;
+            Rectangle {
+                width: Theme.icon-sm;
 
-            Path {
-                y: (parent.height - self.height) / 2;
-                viewbox-height: 640;
-                viewbox-width: 640;
-                fill: Style.paint(root.theme-target, "icon-fill",
-                    root.theme-state, root.theme-parent, root.has-focus ? Theme.text-primary : Theme.text-secondary);
-                width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
-                height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
-                commands: Icons.search;
-            }
-        }
-
-        // @theme .search-bar > .input-container
-        input-container := Rectangle {
-            background: Style.paint(".search-bar > .input-container", "background", root.theme-state, root.theme-context, transparent);
-            horizontal-stretch: 1;
-            clip: true;
-
-            // @theme .search-bar > .input-container > .placeholder
-            placeholder := Text {
-                width: 100%;
-                height: 100%;
-                vertical-alignment: Style.vertical-align(".search-bar > .input-container > .placeholder", "vertical-alignment",
-                    root.theme-state, root.scope-input-container, TextVerticalAlignment.center);
-                text: (root.text == "" && search-input.preedit-text == "") ? root.placeholder-text : "";
-                font-size: Style.size(".search-bar > .input-container > .placeholder", "font-size",
-                    root.theme-state, root.scope-input-container, root.input-size);
-                color: Style.ink(".search-bar > .input-container > .placeholder", "color",
-                    root.theme-state, root.scope-input-container, root.placeholder-ink);
-                accessible-role: none;
+                Path {
+                    y: (parent.height - self.height) / 2;
+                    viewbox-height: 640;
+                    viewbox-width: 640;
+                    fill: Style.paint(root.theme-target, "icon-fill",
+                        root.theme-state, root.theme-parent, root.has-focus ? Theme.text-primary : Theme.text-secondary);
+                    width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+                    height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+                    commands: Icons.search;
+                }
             }
 
-            // @theme .search-bar > .input-container > .search-input
-            search-input := TextInput {
-                property <length> computed-x;
-                single-line: true;
+            // @theme .search-bar > .input-container
+            input-container := Rectangle {
+                background: Style.paint(".search-bar > .input-container", "background", root.theme-state, root.theme-context, transparent);
+                horizontal-stretch: 1;
+                clip: true;
 
-                x: min(0px, max(parent.width - self.width - self.text-cursor-width, self.computed-x));
-                width: Style.metric(".search-bar > .input-container > .search-input", "width",
-                    root.theme-state, root.scope-input-container,
-                    max(parent.width - self.text-cursor-width, self.preferred-width));
-                height: 100%;
-                vertical-alignment: Style.vertical-align(".search-bar > .input-container > .search-input", "vertical-alignment",
-                    root.theme-state, root.scope-input-container, TextVerticalAlignment.center);
-                font-size: Style.size(".search-bar > .input-container > .search-input", "font-size",
-                    root.theme-state, root.scope-input-container, root.input-size);
-                color: Style.ink(".search-bar > .input-container > .search-input", "color",
-                    root.theme-state, root.scope-input-container, root.input-ink);
-                selection-background-color: Style.ink(".search-bar > .input-container > .search-input", "selection-background-color",
-                    root.theme-state, root.scope-input-container, Theme.selected-bg);
-                selection-foreground-color: Style.ink(".search-bar > .input-container > .search-input", "selection-foreground-color",
-                    root.theme-state, root.scope-input-container, Theme.text-primary);
-                enabled: root.enabled;
-                accessible-label: root.placeholder-text;
-                accessible-placeholder-text: root.placeholder-text;
-
-                cursor-position-changed(cursor-position) => {
-                    if cursor-position.x + self.x < 0px {
-                        self.computed-x = - cursor-position.x;
-                    } else if cursor-position.x + self.x > parent.width - self.text-cursor-width {
-                        self.computed-x = parent.width - cursor-position.x - self.text-cursor-width;
-                    }
-                    root.interacted();
+                // @theme .search-bar > .input-container > .placeholder
+                placeholder := Text {
+                    width: 100%;
+                    height: 100%;
+                    vertical-alignment: Style.vertical-align(".search-bar > .input-container > .placeholder", "vertical-alignment",
+                        root.theme-state, root.scope-input-container, TextVerticalAlignment.center);
+                    text: (root.text == "" && search-input.preedit-text == "") ? root.placeholder-text : "";
+                    font-size: Style.size(".search-bar > .input-container > .placeholder", "font-size",
+                        root.theme-state, root.scope-input-container, root.input-size);
+                    color: Style.ink(".search-bar > .input-container > .placeholder", "color",
+                        root.theme-state, root.scope-input-container, root.placeholder-ink);
+                    accessible-role: none;
                 }
 
-                accepted => { root.accepted(self.text); }
-                edited => { root.edited(self.text); }
+                // @theme .search-bar > .input-container > .search-input
+                search-input := TextInput {
+                    property <length> computed-x;
+                    single-line: true;
 
-                key-pressed(event) => {
-                    if event.text == Key.Menu || (event.text == Key.F10 && event.modifiers.shift) {
-                        if !root.result-menu-requested() {
-                            root.show-edit-menu(Theme.spacing-sm + Theme.icon-sm + Theme.spacing-sm, root.height);
+                    x: min(0px, max(parent.width - self.width - self.text-cursor-width, self.computed-x));
+                    width: Style.metric(".search-bar > .input-container > .search-input", "width",
+                        root.theme-state, root.scope-input-container,
+                        max(parent.width - self.text-cursor-width, self.preferred-width));
+                    height: 100%;
+                    vertical-alignment: Style.vertical-align(".search-bar > .input-container > .search-input", "vertical-alignment",
+                        root.theme-state, root.scope-input-container, TextVerticalAlignment.center);
+                    font-size: Style.size(".search-bar > .input-container > .search-input", "font-size",
+                        root.theme-state, root.scope-input-container, root.input-size);
+                    color: Style.ink(".search-bar > .input-container > .search-input", "color",
+                        root.theme-state, root.scope-input-container, root.input-ink);
+                    selection-background-color: Style.ink(".search-bar > .input-container > .search-input", "selection-background-color",
+                        root.theme-state, root.scope-input-container, Theme.selected-bg);
+                    selection-foreground-color: Style.ink(".search-bar > .input-container > .search-input", "selection-foreground-color",
+                        root.theme-state, root.scope-input-container, Theme.text-primary);
+                    enabled: root.enabled;
+                    accessible-label: root.placeholder-text;
+                    accessible-placeholder-text: root.placeholder-text;
+
+                    cursor-position-changed(cursor-position) => {
+                        field-area.caret-moved();
+                        if cursor-position.x + self.x < 0px {
+                            self.computed-x = - cursor-position.x;
+                        } else if cursor-position.x + self.x > parent.width - self.text-cursor-width {
+                            self.computed-x = parent.width - cursor-position.x - self.text-cursor-width;
                         }
-                        return accept;
+                        root.interacted();
                     }
-                    if event.text == Key.DownArrow {
-                        root.move-selection(1);
-                        return accept;
+
+                    accepted => { root.accepted(self.text); }
+                    edited => { root.edited(self.text); }
+
+                    key-pressed(event) => {
+                        if event.text == Key.Menu || (event.text == Key.F10 && event.modifiers.shift) {
+                            if !root.result-menu-requested() {
+                                root.show-edit-menu(Theme.spacing-sm + Theme.icon-sm + Theme.spacing-sm, root.height);
+                            }
+                            return accept;
+                        }
+                        if event.text == Key.DownArrow {
+                            root.move-selection(1);
+                            return accept;
+                        }
+                        if event.text == Key.UpArrow {
+                            root.move-selection(-1);
+                            return accept;
+                        }
+                        if event.text == Key.Escape {
+                            search-input.clear-focus();
+                            root.dismissed();
+                            return accept;
+                        }
+                        return reject;
                     }
-                    if event.text == Key.UpArrow {
-                        root.move-selection(-1);
-                        return accept;
-                    }
-                    if event.text == Key.Escape {
-                        search-input.clear-focus();
-                        root.dismissed();
-                        return accept;
-                    }
-                    return reject;
                 }
             }
-        }
-        if root.show-clear && root.text != "": Rectangle {
-            width: clear.width;
-            // @theme .search-bar > .clear-button
-            clear := IconButton {
-                theme-parent: root.theme-context;
-                theme-target: ".search-bar > .clear-button";
-                y: (parent.height - self.height) / 2;
-                compact: true;
-                label: @tr("Clear search");
-                icon-commands: Icons.cancel;
-                icon-viewbox: 640;
-                clicked => {
-                    root.text = "";
-                    root.edited("");
-                    search-input.focus();
+            if root.show-clear && root.text != "": Rectangle {
+                width: clear.width;
+                // @theme .search-bar > .clear-button
+                clear := IconButton {
+                    theme-parent: root.theme-context;
+                    theme-target: ".search-bar > .clear-button";
+                    y: (parent.height - self.height) / 2;
+                    compact: true;
+                    label: @tr("Clear search");
+                    icon-commands: Icons.cancel;
+                    icon-viewbox: 640;
+                    clicked => {
+                        root.text = "";
+                        root.edited("");
+                        search-input.focus();
+                    }
                 }
             }
         }

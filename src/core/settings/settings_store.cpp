@@ -230,6 +230,24 @@ void SettingsStore::load()
                 settings_.pending_track_repairs.emplace(item, std::move(repair));
         }
     }
+    if (auto rows = tidal::json::array(root, "playlist_sorts")) {
+        for (auto row : *rows) {
+            auto user = tidal::json::str(row, "user");
+            auto playlist = tidal::json::str(row, "playlist");
+            const auto column = tidal::json::integer(row, "column");
+            if (!user.empty() && !playlist.empty() && column > 0 && column <= 5)
+                settings_.playlist_sorts[{user, playlist}] = {int(column), tidal::json::boolean(row, "ascending", true)};
+        }
+    }
+    if (auto weights = tidal::json::array(root, "playlist_column_weights"); weights && weights->size() == 4) {
+        size_t index = 0;
+        for (auto weight : *weights) {
+            int64_t value = 0;
+            if (weight.get(value) == simdjson::SUCCESS && value >= 0 && value <= 100000)
+                settings_.playlist_column_weights[index] = int(value);
+            ++index;
+        }
+    }
 
     const auto window_maximized = tidal::json::integer(root, "window_maximized", -1);
     if (window_maximized >= 0)
@@ -297,6 +315,10 @@ bool SettingsStore::save() const
         };
         write_keys("sidebar_order", settings_.sidebar.order);
         write_keys("sidebar_hidden", settings_.sidebar.hidden);
+        w.arr("playlist_column_weights", [&](auto &weights) {
+            for (int weight : settings_.playlist_column_weights)
+                weights.item(weight);
+        });
         w.arr("pending_track_repairs", [&](auto &rows) {
             for (const auto &[item, repair] : settings_.pending_track_repairs)
                 rows.obj_item([&](auto &row) {
@@ -307,6 +329,15 @@ bool SettingsStore::save() const
                     row.kv("request", repair.request_id);
                     row.kv("inserted", repair.inserted_item);
                     row.kv("candidate", repair.candidate);
+                });
+        });
+        w.arr("playlist_sorts", [&](auto &rows) {
+            for (const auto &[key, sort] : settings_.playlist_sorts)
+                rows.obj_item([&](auto &row) {
+                    row.kv("user", key.first);
+                    row.kv("playlist", key.second);
+                    row.kv("column", sort.column);
+                    row.kv("ascending", sort.ascending);
                 });
         });
         w.kv("window_maximized", settings_.window_maximized ? 1 : 0);
@@ -409,6 +440,24 @@ void SettingsStore::finish_repair(const std::string &item)
 {
     if (settings_.pending_track_repairs.erase(item))
         save();
+}
+
+void SettingsStore::set_playlist_sort(std::string user, std::string playlist, PlaylistSortPreference sort)
+{
+    if (user.empty() || playlist.empty())
+        return;
+    auto key = std::make_pair(std::move(user), std::move(playlist));
+    if (sort.column == 0)
+        settings_.playlist_sorts.erase(key);
+    else
+        settings_.playlist_sorts[key] = sort;
+    save();
+}
+
+void SettingsStore::set_playlist_column_weights(std::array<int, 4> weights)
+{
+    settings_.playlist_column_weights = weights;
+    save();
 }
 
 void SettingsStore::set_sidebar_collapsed(bool collapsed)

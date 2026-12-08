@@ -57,11 +57,11 @@
     cover-size: 36px;
     navigation-height: 36px;
     library-item-height: 28px;
-    logo-visibility: visible;
     background: linear-gradient(180deg, #74747414 0%, #74747414 82%, #25252888 100%);
 }
 
 .title-bar {
+    padding-left: 20px;
     height: 32px;
     background: #74747414;
 }
@@ -116,6 +116,13 @@
 }
 
 .playlist-page {
+    --playlist-row-height: 52px;
+    --playlist-cover-size: 44px;
+    --playlist-cover-slot: 48px;
+    --playlist-alignment: start;
+    --playlist-title-align: left;
+    --playlist-rule-height: 1px;
+    --playlist-rule: linear-gradient(90deg, transparent 0%, #ffffff16 10%, #ffffff16 90%, transparent 100%);
     background: #0d111532;
 }
 
@@ -124,11 +131,24 @@
     active-color: var(--track-title);
 }
 
+.track-header > .separator {
+    height: var(--playlist-rule-height, initial);
+    background: var(--playlist-rule, initial);
+}
+
+.track-row > .cover {
+    width: var(--playlist-cover-size, initial);
+    column-width: var(--playlist-cover-slot, initial);
+    justify-content: var(--playlist-alignment, initial);
+}
+
 .track-row {
+    height: var(--playlist-row-height, initial);
     --track-link-hover: var(--track-title);
 }
 
 .track-row > .title {
+    text-align: var(--playlist-title-align, initial);
     color: var(--track-title);
 }
 
@@ -244,6 +264,12 @@
 }
 
 .explicit-badge {
+    background: #ffffff13;
+    border-color: var(--control-outline);
+    badge-color: #edeaf0;
+}
+
+.uploaded-badge {
     background: #ffffff13;
     border-color: var(--control-outline);
     badge-color: #edeaf0;

@@ -14,15 +14,18 @@ export component TitleBar inherits Rectangle {
     in property <string> theme-target: ".title-bar";
     in property <string> title;
     in property <bool> maximized: false;
-    in property <bool> sidebar-logo;
+    in property <bool> sidebar-collapsed;
+    in property <bool> editing-sidebar;
+    callback open-settings();
+    callback finish-editing();
     in property <length> inline-history-width;
     out property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
     out property <length> button-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-l);
-    out property <length> inline-history-x: root.left-inset + (root.sidebar-logo ? 0px : root.toggle-width + root.gap);
+    out property <length> inline-history-x: root.left-inset + root.toggle-width + root.gap;
     private property <length> left-inset: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
     private property <length> toggle-width: Style.metric(".icon-button", "width", 0, root.theme-context, Theme.control-md);
     out property <length> free-start: caption.x + caption.width + root.gap;
-    out property <length> free-end: account.x - root.gap;
+    out property <length> free-end: settings.x - root.gap;
     in property <bool> is-logged-in: false;
 
     callback sidebar-toggled();
@@ -49,14 +52,19 @@ export component TitleBar inherits Rectangle {
             padding-left: root.left-inset;
             spacing: root.gap;
 
-            if !root.sidebar-logo: IconButton {
+            IconButton {
                 theme-parent: root.theme-context;
                 width: root.toggle-width;
-                label: @tr("Toggle sidebar");
-                icon-commands: Icons.sidebar-collapse;
+                label: root.editing-sidebar ? @tr("Finish editing sidebar")
+                    : root.sidebar-collapsed ? @tr("Expand sidebar") : @tr("Collapse sidebar");
+                icon-commands: root.editing-sidebar ? Icons.check
+                    : root.sidebar-collapsed ? Icons.sidebar-expand : Icons.sidebar-collapse;
                 icon-viewbox: 640;
                 radius: root.button-radius;
-                clicked => { root.sidebar-toggled(); }
+                clicked => {
+                    if root.editing-sidebar { root.finish-editing(); }
+                    else { root.sidebar-toggled(); }
+                }
             }
             if root.inline-history-width > 0px: Rectangle {
                 width: root.inline-history-width;
@@ -70,6 +78,14 @@ export component TitleBar inherits Rectangle {
                 vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
             }
             Rectangle { horizontal-stretch: 1; }
+            settings := IconButton {
+                theme-parent: root.theme-context;
+                label: @tr("Settings");
+                height: min(root.bar-height, self.width);
+                icon-commands: Icons.settings;
+                icon-viewbox: 640;
+                clicked => { root.open-settings(); }
+            }
             account := AccountButton {
                 theme-parent: root.theme-context;
                 bar-height: root.height;

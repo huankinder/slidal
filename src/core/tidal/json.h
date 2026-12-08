@@ -188,6 +188,12 @@ class Writer
         b_->end_array();
     }
 
+    void item(int value)
+    {
+        writer_detail::comma_if_needed(*b_, first_);
+        b_->append(value);
+    }
+
     void item(std::string_view value)
     {
         writer_detail::comma_if_needed(*b_, first_);

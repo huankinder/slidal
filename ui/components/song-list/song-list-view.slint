@@ -69,6 +69,13 @@ export component SongListView inherits Rectangle {
         header-height: root.column-header-height,
         cover: root.column-cover,
     };
+    in property <bool> resizable-columns;
+    pure function column-weight(column: TrackColumn, fallback: int) -> int {
+        if !root.resizable-columns { return fallback; }
+        let stored = SongColumns.weights[column == TrackColumn.title ? 0 : column == TrackColumn.artists ? 1
+            : column == TrackColumn.album ? 2 : 3];
+        return stored > 0 ? stored : max(1, fallback) * 100;
+    }
     private property <[TrackColumnSlot]> columns: SongColumns.arrange([
         {
             id: TrackColumn.number,
@@ -79,7 +86,7 @@ export component SongListView inherits Rectangle {
         },
         {
             id: TrackColumn.cover,
-            fixed-width: root.column-cover,
+            fixed-width: Style.metric(".track-row > .cover", "column-width", 0, root.scope-track-metrics, root.column-cover),
             stretch: 0,
             order: root.column-cover-order,
             shown: root.show-covers && root.cover-layout
@@ -87,28 +94,29 @@ export component SongListView inherits Rectangle {
         {
             id: TrackColumn.title,
             fixed-width: -1px,
-            stretch: root.column-title-stretch,
+            stretch: root.column-weight(TrackColumn.title, root.column-title-stretch),
             order: root.column-title-order,
             shown: true
         },
         {
             id: TrackColumn.artists,
             fixed-width: -1px,
-            stretch: root.column-artist-stretch,
+            stretch: root.column-weight(TrackColumn.artists, root.column-artist-stretch),
             order: root.column-artists-order,
             shown: root.artists-visible
         },
         {
             id: TrackColumn.album,
             fixed-width: -1px,
-            stretch: root.column-album-stretch,
+            stretch: root.column-weight(TrackColumn.album, root.column-album-stretch),
             order: root.column-album-order,
             shown: root.album-visible
         },
         {
             id: TrackColumn.date-added,
-            fixed-width: root.column-date-added,
-            stretch: 0,
+            fixed-width: root.resizable-columns ? -1px : root.column-date-added,
+            stretch: root.resizable-columns ? root.column-weight(TrackColumn.date-added,
+                Style.stretch(".track-row > .date-added", "column-stretch", 0, root.scope-track-metrics, 1)) : 0,
             order: root.column-date-added-order,
             shown: root.date-added-visible
         },
@@ -147,7 +155,8 @@ export component SongListView inherits Rectangle {
             order: root.column-more-order,
             shown: true
         },
-    ]);
+    ], root.resizable-columns, root.table-width - 2 * root.inner-padding - root.column-padding-left - root.column-padding-right,
+        root.column-spacing);
     private property <length> inner-padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
     private property <length> header-gap: Style.metric(root.theme-target, "header-gap", 0, root.theme-parent, 0px);
     in property <[Song]> songs;
@@ -275,6 +284,7 @@ export component SongListView inherits Rectangle {
                 width: max(0px, parent.width - root.gutter);
                 cross-axis-self-alignment: start;
                 columns: root.columns;
+                resizable: root.resizable-columns;
                 metrics: root.metrics;
                 hidden-parts: root.hidden-parts;
                 key-label: key-text.text;
@@ -369,6 +379,7 @@ export component SongListView inherits Rectangle {
             SongTableHeader {
                 theme-parent: root.scope-content-layout;
                 columns: root.columns;
+                resizable: root.resizable-columns;
                 metrics: root.metrics;
                 hidden-parts: root.hidden-parts;
                 key-label: key-text.text;

@@ -1,3 +1,4 @@
+import { HistoryPointerArea } from "../../focus-cues.slint";
 import { ControlFocusScope, FocusCues } from "../../focus-cues.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
@@ -54,14 +55,14 @@ export component Clickable inherits Rectangle {
             }
         }
 
-        touch := TouchArea {
+        touch := HistoryPointerArea {
             enabled: root.interactive;
             mouse-cursor: pointer;
             clicked => {
                 if root.accepts-focus { fs.focus(); }
                 root.clicked();
             }
-            pointer-event(event) => {
+            ordinary-pointer(event) => {
                 FocusCues.pointer-event(event);
                 root.pointer-event(event);
             }

@@ -16,6 +16,7 @@ export struct TrackColumnSlot {
     fixed-width: length,
     stretch: int,
     order: int,
+    resize-with: int,
     shown: bool
 }
 
@@ -30,5 +31,8 @@ export struct TrackMetrics {
 }
 
 export global SongColumns {
-    pure callback arrange([TrackColumnSlot]) -> [TrackColumnSlot];
+    in-out property <[int]> weights: [0, 0, 0, 0];
+    callback resize(TrackColumn, int, TrackColumn, int);
+    callback reset-widths();
+    pure callback arrange([TrackColumnSlot], bool, length, length) -> [TrackColumnSlot];
 }

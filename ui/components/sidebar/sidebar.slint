@@ -1,12 +1,11 @@
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
-import { MediaKind, MusicTab, NavPage, SidebarSection } from "../../enums/index.slint";
+import { MediaKind, MusicTab, NavPage } from "../../enums/index.slint";
 import { FolderRef, MediaCardRef, PlaylistRef } from "../../models/index.slint";
 import { Library, SidebarState, SideRail, Navigation, PlaylistView, LibraryFolderView } from "../../states/index.slint";
 import { SidebarEntry, SidebarItemKind } from "../../states/sidebar-state.slint";
 import { ListView } from "../primitives/list-view.slint";
-import { IconButton } from "../primitives/icon-button.slint";
 import { SidebarDestination, SidebarDestinations } from "sidebar-destination.slint";
 import { SidebarSlot } from "sidebar-slot.slint";
 import { SideFolderRow } from "side-folder-row.slint";
@@ -20,9 +19,7 @@ export component Sidebar inherits Rectangle {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state;
     in property <string> theme-target: ".sidebar";
-    callback activate-section(SidebarSection);
     callback music-selected(MusicTab);
-    callback sidebar-toggled;
     callback activate-playlist(string);
     callback activate-folder(string);
     callback delete-folder(string);
@@ -38,7 +35,6 @@ export component Sidebar inherits Rectangle {
         collection-menu.show();
     }
 
-    out property <bool> show-logo: Style.shown(root.theme-target, "logo-visibility", 0, root.theme-parent, false);
     out property <length> rail-edge-x: self.absolute-position.x + self.width;
     private property <bool> collapsed: SidebarState.user-collapsed && !SidebarState.editing;
     private property <length> compact-width: Style.metric(root.theme-target, "compact-width", 0, root.theme-parent, Theme.sidebar-compact-width);
@@ -53,8 +49,6 @@ export component Sidebar inherits Rectangle {
     private property <length> item-height: Style.metric(root.theme-target, "item-height", 0, root.theme-parent, Theme.control-xl + Theme.spacing-xs);
     private property <[SidebarEntry]> rows: SidebarState.project(Library.folders, Library.playlists, Library.user-id,
         Library.folders.length + Library.playlists.length, SidebarState.editing, SidebarState.library-open, SidebarState.revision);
-    private property <bool> pinned-settings: !SidebarState.editing && root.rows.length > 0
-        && root.rows[root.rows.length - 1].key == "nav/settings";
     private property <MediaCardRef> menu-target;
     private property <length> menu-x;
     private property <length> menu-y;
@@ -77,68 +71,13 @@ export component Sidebar inherits Rectangle {
         padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-sm);
         spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
 
-        header := Rectangle {
-            height: Style.metric(root.theme-target, "header-height", 0, root.theme-parent, Theme.control-lg);
-            // @theme .sidebar > .logo-button
-            if root.show-logo: logo-button := IconButton {
-                theme-target: ".sidebar > .logo-button";
-                x: root.rail-center - self.width / 2;
-                y: (parent.height - self.height) / 2;
-                theme-parent: root.theme-context;
-                label: root.collapsed ? @tr("Expand sidebar") : @tr("Collapse sidebar");
-                icon-commands: root.collapsed && (self.has-hover || self.focus-visible) ? Icons.arrow-right : "";
-                icon-viewbox: 640;
-                clicked => { SidebarState.editing = false; root.sidebar-toggled(); }
-                pointer-event(event) => {
-                    if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
-                        SidebarState.editing = true;
-                    }
-                }
-                Image {
-                    visible: parent.icon-commands == "";
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                    width: Theme.icon-lg;
-                    height: self.width;
-                    source: @image-url("../../../resources/slidal.png");
-                    image-fit: contain;
-                }
-            }
-            // @theme .sidebar > .edit-button
-            if !root.collapsed || !root.show-logo: edit-button := IconButton {
-                theme-target: ".sidebar > .edit-button";
-                theme-parent: root.theme-context;
-                x: root.collapsed ? root.rail-center - self.width / 2
-                    : parent.width - root.right-inset - self.width - (root.show-logo ? Theme.control-md : 0px);
-                y: (parent.height - self.height) / 2;
-                label: SidebarState.editing ? @tr("Finish editing sidebar") : @tr("Edit sidebar");
-                icon-commands: SidebarState.editing ? Icons.check : Icons.edit;
-                icon-viewbox: 640;
-                clicked => { SidebarState.editing = !SidebarState.editing; }
-            }
-            // @theme .sidebar > .collapse-button
-            if root.show-logo && !root.collapsed: collapse-button := IconButton {
-                theme-target: ".sidebar > .collapse-button";
-                theme-parent: root.theme-context;
-                x: parent.width - root.right-inset - self.width;
-                y: (parent.height - self.height) / 2;
-                label: @tr("Collapse sidebar");
-                icon-commands: Icons.arrow-left;
-                icon-viewbox: 640;
-                clicked => {
-                    SidebarState.editing = false;
-                    if !SidebarState.user-collapsed { root.sidebar-toggled(); }
-                }
-            }
-        }
-
         list := ListView {
             theme-parent: root.theme-context;
             edge-scrollbar: true;
             vertical-stretch: 1;
             changed content-y => { SideRail.dismiss(); }
 
-            for index in root.rows.length - (root.pinned-settings ? 1 : 0): SidebarSlot {
+            for index in root.rows.length: SidebarSlot {
                 entry: root.rows[index];
                 right-inset: root.right-inset;
                 theme-parent: root.theme-context;
@@ -162,7 +101,6 @@ export component Sidebar inherits Rectangle {
                     height: parent.height;
                     width: parent.width;
                     music-selected(tab) => { root.music-selected(tab); }
-                    settings-requested => { root.activate-section(SidebarSection.settings); }
                     create-requested(y) => { root.create-menu-toggled(y); }
                     edit-requested => { SidebarState.editing = true; }
                 }
@@ -195,7 +133,7 @@ export component Sidebar inherits Rectangle {
                     height: parent.height;
                     title: playlist.title;
                     track-count: playlist.track-count;
-                    creator: Library.user-id != "" && Library.user-id == playlist.owner-id ? @tr("you") : playlist.creator;
+                    creator: Library.user-id != "" && Library.user-id == playlist.owner-id ? "" : playlist.creator;
                     cover: playlist.cover;
                     compact: root.collapsed;
                     row-cover-size: root.cover-size;
@@ -232,24 +170,6 @@ export component Sidebar inherits Rectangle {
                     icon-viewbox: 640;
                     icon-color: Theme.danger;
                 }
-            }
-        }
-
-        if root.pinned-settings: SidebarSlot {
-            entry: root.rows[root.rows.length - 1];
-            right-inset: root.right-inset;
-            label: @tr("Settings");
-            theme-parent: root.theme-context;
-            height: root.nav-height;
-            SidebarDestination {
-                theme-parent: root.theme-context;
-                entry: root.rows[root.rows.length - 1];
-                compact: root.collapsed;
-                icon-inset: root.rail-center - Theme.icon-sm / 2;
-                width: parent.width;
-                height: parent.height;
-                settings-requested => { root.activate-section(SidebarSection.settings); }
-                edit-requested => { SidebarState.editing = true; }
             }
         }
     }

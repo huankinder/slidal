@@ -33,7 +33,7 @@ Groups sidebar_groups(const Folders &folders, const Playlists &playlists, std::s
     };
     // Destination indices refer to the translated entries in SidebarDestinations.
     int index = 0;
-    for (const char *id : {"home", "feed", "explore", "library", "collection", "settings"})
+    for (const char *id : {"home", "feed", "explore", "library", "collection"})
         add(groups[0], "nav", id, SidebarItemKind::Destination, index++);
     for (const char *id : {"mixes", "playlists", "albums", "tracks", "profiles", "videos"})
         add(groups[1], "library", id, SidebarItemKind::Destination, index++);

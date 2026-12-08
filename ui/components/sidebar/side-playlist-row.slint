@@ -28,7 +28,7 @@ export component SidePlaylistRow inherits SideClickable {
     in property <length> row-cover-size: Theme.cover-md;
     in property <string> creator;
 
-    property <string> count-text: @tr("{n} item" | "{n} items" % root.track-count);
+    property <string> count-text: @tr("{n} track" | "{n} tracks" % root.track-count);
     property <bool> row-hover;
     theme-state: root.control-state + (root.row-hover ? ThemeStates.hover : 0)
         + (root.is-selected ? ThemeStates.selected : 0);
@@ -79,7 +79,7 @@ export component SidePlaylistRow inherits SideClickable {
                 spacing: Style.metric(".side-playlist-row > .tile", "gap", root.theme-state, root.theme-context, Theme.spacing-sm);
                 alignment: Style.justify(".side-playlist-row > .tile", "justify-content",
                     root.theme-state, root.theme-context,
-                    LayoutAlignment.start);
+                    root.compact ? LayoutAlignment.start : LayoutAlignment.stretch);
 
                 MediaInfo {
                     cover-only: root.compact;

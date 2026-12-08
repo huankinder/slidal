@@ -262,6 +262,9 @@ export component AppWindow inherits InspectorWindow {
     callback remove-track-from-playlist(Song);
     callback reload-playlist();
     callback open-bio-link(string);
+    public function focus-shell() {
+        root.focus-content();
+    }
     callback sidebar-toggle-requested();
     callback minimize-requested();
 
@@ -374,8 +377,9 @@ export component AppWindow inherits InspectorWindow {
         clip: true;
 
         search-backdrop := OutsideSearchArea {
-            visible: SearchView.visible || TextInputInterface.text-input-focused;
-            clicked => { search-host.dismiss(); }
+            clicked => {
+                if SearchView.visible || TextInputInterface.text-input-focused { search-host.dismiss(); }
+            }
         }
 
         VerticalLayout {
@@ -392,7 +396,10 @@ export component AppWindow inherits InspectorWindow {
                     height: 100%;
                     title: root.title;
                     maximized: root.maximized;
-                    sidebar-logo: sidebar.show-logo;
+                    sidebar-collapsed: SidebarState.user-collapsed;
+                    editing-sidebar: SidebarState.editing;
+                    finish-editing => { SidebarState.editing = false; }
+                    open-settings => { search-host.dismiss(); root.activate-section(SidebarSection.settings); }
                     inline-history-width: search-host.inline-history-width;
                     is-logged-in: root.is-logged-in;
 
@@ -808,17 +815,9 @@ export component AppWindow inherits InspectorWindow {
                     y: 0;
                     height: shell-row.sidebar-height;
 
-                    sidebar-toggled => {
-                        root.sidebar-toggle-requested();
-                        root.update-lyrics-mode(false);
-                    }
                     music-selected(tab) => {
                         create-menu.dismiss();
                         root.music-tab-selected(tab);
-                    }
-                    activate-section(section) => {
-                        create-menu.dismiss();
-                        root.activate-section(section);
                     }
                     activate-playlist(id) => {
                         create-menu.dismiss();

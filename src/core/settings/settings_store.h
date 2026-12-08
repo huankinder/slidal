@@ -4,6 +4,7 @@
 #include "core/audio/equalizer.h"
 #include "sidebar_preferences.h"
 
+#include <array>
 #include <map>
 #include <filesystem>
 #include <string>
@@ -33,6 +34,11 @@ enum class LoudnessMode { off,
                           track,
                           album };
 
+struct PlaylistSortPreference {
+    int column = 0;
+    bool ascending = true;
+};
+
 struct PendingTrackRepair {
     std::string user;
     std::string playlist;
@@ -52,7 +58,9 @@ struct Settings {
     ThemeId theme_kind{ThemeId::cobalt_dark};
     bool sidebar_collapsed{false};
     SidebarPreferences sidebar;
+    std::array<int, 4> playlist_column_weights{};
     std::map<std::string, PendingTrackRepair> pending_track_repairs;
+    std::map<std::pair<std::string, std::string>, PlaylistSortPreference> playlist_sorts;
     bool window_maximized{false};
     int window_x{0};
     int window_y{0};
@@ -86,6 +94,8 @@ class SettingsStore
     void set_theme_kind(ThemeId kind);
     bool set_pending_repair(const std::string &item, PendingTrackRepair repair);
     void finish_repair(const std::string &item);
+    void set_playlist_sort(std::string user, std::string playlist, PlaylistSortPreference sort);
+    void set_playlist_column_weights(std::array<int, 4> weights);
     void set_sidebar_collapsed(bool collapsed);
     void set_sidebar_preferences(const SidebarPreferences &preferences);
     void set_autoplay(bool enabled);

@@ -1,3 +1,5 @@
+import { SongColumns } from "../components/song-list/song-columns.slint";
+import { SidebarState } from "../states/sidebar-state.slint";
 import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { AudioOutputView } from "../states/audio-output-view.slint";
@@ -379,6 +381,21 @@ export component SettingsPage inherits PageSurface {
             SettingsSection {
                 theme-parent: root.theme-context;
                 title: @tr("Theme");
+
+                SettingsButton {
+                    theme-parent: root.theme-context;
+                    title: @tr("Sidebar");
+                    button-label: @tr("Edit sidebar");
+                    chosen => { SidebarState.editing = true; }
+                }
+
+                SettingsButton {
+                    theme-parent: root.theme-context;
+                    title: @tr("Playlist column widths");
+                    description: @tr("Drag the dividers between column headings to resize them.");
+                    button-label: @tr("Reset widths");
+                    chosen => { SongColumns.reset-widths(); }
+                }
 
                 ThemeGrid {
                     theme-parent: root.theme-context;

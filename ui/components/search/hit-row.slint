@@ -1,3 +1,4 @@
+import { HistoryPointerArea } from "../../focus-cues.slint";
 import { Style } from "../../style.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { Theme } from "../../theme.slint";
@@ -77,7 +78,7 @@ export component HitRow inherits Clickable {
             accessible-role: button;
             accessible-label: @tr("Remove recent search");
 
-            delete-touch := TouchArea {
+            delete-touch := HistoryPointerArea {
                 mouse-cursor: pointer;
                 clicked => { root.delete-activated(); }
             }

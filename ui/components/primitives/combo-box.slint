@@ -1,3 +1,4 @@
+import { HistoryPointerArea } from "../../focus-cues.slint";
 import { ControlFocusScope, FocusCues } from "../../focus-cues.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { ShortcutScope } from "../../inspection.slint";
@@ -99,8 +100,8 @@ export component ComboBox inherits Rectangle {
             return reject;
         }
 
-        trigger-touch := TouchArea {
-            pointer-event(event) => { FocusCues.pointer-event(event); }
+        trigger-touch := HistoryPointerArea {
+            ordinary-pointer(event) => { FocusCues.pointer-event(event); }
             enabled: root.can-open;
             mouse-cursor: pointer;
             clicked => { root.open-options(); }

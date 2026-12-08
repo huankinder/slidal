@@ -1,3 +1,4 @@
+import { HistoryPointerArea } from "../../focus-cues.slint";
 import { ControlFocusScope, FocusCues } from "../../focus-cues.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
@@ -111,8 +112,8 @@ export component EqKnob inherits VerticalLayout {
                 }
             }
 
-            dial-touch := TouchArea {
-                pointer-event(event) => { FocusCues.pointer-event(event); }
+            dial-touch := HistoryPointerArea {
+                ordinary-pointer(event) => { FocusCues.pointer-event(event); }
                 property <float> start-fraction;
                 mouse-cursor: ns-resize;
                 changed pressed => {

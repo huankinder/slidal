@@ -77,7 +77,7 @@ export component SideFolderRow inherits SideClickable {
                 spacing: Style.metric(".side-folder-row > .tile", "gap", root.theme-state, root.theme-context, Theme.spacing-sm);
                 alignment: Style.justify(".side-folder-row > .tile", "justify-content",
                     root.theme-state, root.theme-context,
-                    LayoutAlignment.start);
+                    root.compact ? LayoutAlignment.start : LayoutAlignment.stretch);
 
                 MediaInfo {
                     cover-only: root.compact;

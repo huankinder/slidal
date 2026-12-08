@@ -65,10 +65,30 @@ std::shared_ptr<slint::VectorModel<Song>> songs_model(std::vector<Song> songs)
 LibraryController::LibraryController(tidal::TidalClient &client, tidal::FavoritesService &favorites,
                                      CoverLoader &covers,
                                      std::shared_ptr<const TextCollator> collator,
-                                     slint::ComponentHandle<AppWindow> window)
+                                     slint::ComponentHandle<AppWindow> window, SettingsStore &settings)
     : client_(client), favorites_(favorites), covers_(covers), collator_(std::move(collator)),
-      window_(std::move(window)), playlist_sort_(std::make_shared<SongSortState>(collator_))
+      window_(std::move(window)), settings_(settings), playlist_sort_(std::make_shared<SongSortState>(collator_))
 {
+    auto &columns = window_->global<SongColumns>();
+    auto publish_weights = [this](const std::array<int, 4> &weights) {
+        window_->global<SongColumns>().set_weights(std::make_shared<slint::VectorModel<int>>(
+            std::vector<int>(weights.begin(), weights.end())));
+    };
+    publish_weights(settings_.get().playlist_column_weights);
+    columns.on_resize([this, publish_weights](TrackColumn a, int first, TrackColumn b, int second) {
+        auto weights = settings_.get().playlist_column_weights;
+        const auto index = [](TrackColumn id) {
+            return id == TrackColumn::Title ? 0 : id == TrackColumn::Artists ? 1 : id == TrackColumn::Album ? 2 : 3;
+        };
+        weights[index(a)] = first;
+        weights[index(b)] = second;
+        settings_.set_playlist_column_weights(weights);
+        publish_weights(weights);
+    });
+    columns.on_reset_widths([this, publish_weights] {
+        settings_.set_playlist_column_weights({});
+        publish_weights({});
+    });
     window_->global<PlaylistView>().on_request_cover([this](int index, const slint::SharedString &url) {
         if (index < 0 || url.empty())
             return;
@@ -112,7 +132,17 @@ void LibraryController::fetch_user_id()
         [this, generation = library_generation_](std::string id) {
             if (generation != library_generation_)
                 return;
+            const bool received_identity = user_id_ != id;
             user_id_ = std::move(id);
+            if (received_identity && !user_id_.empty()) {
+                for (const auto &[playlist, choice] : pending_sorts_)
+                    settings_.set_playlist_sort(user_id_, playlist, choice);
+                pending_sorts_.clear();
+                if (playlist_songs_) {
+                    restore_sort(std::string(window_->global<PlaylistView>().get_playlist_id()));
+                    publish_playlist_songs();
+                }
+            }
             window_->global<Library>().set_user_id(slint::SharedString{user_id_});
             if (!current_owner_id_.empty() && window_->global<Navigation>().get_page() == NavPage::Playlist) {
                 auto &view = window_->global<PlaylistView>();
@@ -235,6 +265,7 @@ void LibraryController::select(std::string_view playlist_id)
         view.set_loading(true);
     }
 
+    restore_sort(id);
     load_items(id, generation);
     fetch_playlist_detail(id, generation, found != collection_.playlists.end());
 }
@@ -462,7 +493,7 @@ void LibraryController::load_items(std::string playlist_id, std::uint64_t genera
         return;
     }
 
-    playlist_sort_->active = false;
+    playlist_sort_->active = true;
     playlist_songs_ = std::make_shared<PlaylistRows>();
     publish_playlist_songs();
     view.set_loading(true);
@@ -532,9 +563,6 @@ void LibraryController::fetch_page(std::string playlist_id, std::uint64_t genera
             if (more_pages)
                 return;
 
-            playlist_sort_->active = true;
-            if (playlist_sort_->column != SongSort::None)
-                publish_playlist_songs();
             view.set_complete(true);
             if (accumulated)
                 cache_items(playlist_id, std::move(*accumulated), current_items_modified_at_);
@@ -622,6 +650,7 @@ void LibraryController::clear()
     playlist_refs_.reset();
     folder_refs_.reset();
     user_id_.clear();
+    pending_sorts_.clear();
     current_owner_id_.clear();
     current_collaborator_ids_.clear();
     *playlist_sort_ = SongSortState{collator_};
@@ -694,10 +723,27 @@ void LibraryController::refresh_favorites(tidal::fav_kind kind)
     }
 }
 
+void LibraryController::restore_sort(const std::string &playlist)
+{
+    const auto &sorts = settings_.get().playlist_sorts;
+    const auto found = sorts.find({user_id_, playlist});
+    auto preference = found == sorts.end() ? PlaylistSortPreference{} : found->second;
+    if (const auto pending = pending_sorts_.find(playlist); user_id_.empty() && pending != pending_sorts_.end())
+        preference = pending->second;
+    playlist_sort_->column = static_cast<SongSort>(preference.column);
+    playlist_sort_->ascending = preference.ascending;
+}
+
 void LibraryController::sort_tracks(SongSort column, bool ascending)
 {
     playlist_sort_->column = column;
     playlist_sort_->ascending = ascending;
+    const std::string playlist{window_->global<PlaylistView>().get_playlist_id()};
+    const PlaylistSortPreference preference{int(column), ascending};
+    if (user_id_.empty())
+        pending_sorts_[playlist] = preference;
+    else
+        settings_.set_playlist_sort(user_id_, playlist, preference);
 
     auto &view = window_->global<PlaylistView>();
     view.set_sort_column(column);

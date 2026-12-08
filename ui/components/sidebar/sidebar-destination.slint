@@ -19,7 +19,6 @@ export global SidebarDestinations {
         { title: @tr("Explore"), icon: Icons.explore, page: NavPage.music },
         { title: @tr("Library"), icon: Icons.library },
         { title: @tr("Collection"), icon: Icons.plus },
-        { title: @tr("Settings"), icon: Icons.settings, page: NavPage.settings },
         { title: @tr("Mixes & Radio"), icon: Icons.mixes-radio, page: NavPage.library-mixes, section: LibrarySection.mixes },
         { title: @tr("Playlists"), icon: Icons.playlists, page: NavPage.library-playlists, section: LibrarySection.playlists },
         { title: @tr("Albums"), icon: Icons.albums, page: NavPage.library-albums, section: LibrarySection.albums },
@@ -45,7 +44,6 @@ export component SidebarDestination inherits SideRow {
         : root.entry.key != "nav/collection" && root.entry.key != "nav/library" && Navigation.page == root.destination.page;
     rail-text: root.entry.key == "nav/collection" ? @tr("Create playlist or folder") : root.title;
     callback music-selected(MusicTab);
-    callback settings-requested();
     callback create-requested(length);
     callback edit-requested();
 
@@ -62,7 +60,6 @@ export component SidebarDestination inherits SideRow {
             else if root.entry.key == "nav/home" { root.music-selected(MusicTab.home); }
             else if root.entry.key == "nav/explore" { root.music-selected(MusicTab.explore); }
             else if root.entry.key == "nav/feed" { Navigation.open-feed(); }
-            else if root.entry.key == "nav/settings" { root.settings-requested(); }
             else if root.entry.key == "nav/collection" { root.create-requested(root.absolute-position.y); }
         }
     }

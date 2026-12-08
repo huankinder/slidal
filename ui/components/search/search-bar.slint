@@ -99,7 +99,7 @@ export component SearchBar inherits Rectangle {
         enabled: root.enabled;
         editing: search-input.has-focus;
         blur => { root.blur(); }
-        pointer-event(event) => {
+        ordinary-pointer(event) => {
             FocusCues.pointer-event(event);
             if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
                 search-input.focus();

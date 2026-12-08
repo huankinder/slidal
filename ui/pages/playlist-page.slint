@@ -455,7 +455,8 @@ export component PlaylistPage inherits PageSurface {
             is-playing: Player.is-playing;
             bottom-inset: Layout.page-bottom-inset;
             show-date-added: true;
-            sortable: PlaylistView.complete;
+            resizable-columns: true;
+            sortable: true;
             sort-column: PlaylistView.sort-column;
             sort-ascending: PlaylistView.sort-ascending;
             removable: PlaylistView.can-edit;

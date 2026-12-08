@@ -1,9 +1,10 @@
+import { HistoryPointerArea } from "../../focus-cues.slint";
 import { Style } from "../../style.slint";
 import { Appearance, InspectorPart, InspectPart, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { SongSort } from "../../enums/index.slint";
-import { TrackMetrics, TrackColumn, TrackColumnSlot } from "song-columns.slint";
+import { SongColumns, TrackMetrics, TrackColumn, TrackColumnSlot } from "song-columns.slint";
 import { SongHeaderCell } from "song-header-cell.slint";
 
 // @theme .track-header
@@ -21,6 +22,7 @@ export component SongTableHeader inherits Rectangle {
     private property <int> heading-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
     private property <color> heading-ink: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
     private property <color> active-ink: Style.ink(root.theme-target, "active-color", 0, root.theme-parent, Theme.text-primary);
+    in property <bool> resizable;
     in property <bool> sortable: false;
     in property <SongSort> sort-column: SongSort.none;
     in property <bool> sort-ascending: true;
@@ -222,6 +224,35 @@ export component SongTableHeader inherits Rectangle {
                 width: 100%;
                 height: 100%;
             }
+
+            if root.resizable && slot.stretch > 0 && slot.resize-with >= 0: HistoryPointerArea {
+                x: parent.width - self.width / 2;
+                width: 10px;
+                height: parent.height;
+                mouse-cursor: ew-resize;
+                private property <int> next-weight: root.columns[slot.resize-with].stretch;
+                private property <float> unit-width: max(0.001, parent.width / 1px / max(1, slot.stretch));
+                private property <int> minimum: max(1, ceil(48 / self.unit-width));
+                private property <int> delta: clamp(round((self.mouse-x - self.pressed-x) / 1px / self.unit-width),
+                    min(0, self.minimum - slot.stretch), max(0, self.next-weight - self.minimum));
+                ordinary-pointer(event) => {
+                    if event.kind == PointerEventKind.up && event.button == PointerEventButton.left && self.delta != 0 {
+                        SongColumns.resize(slot.id, slot.stretch + self.delta, root.columns[slot.resize-with].id, self.next-weight - self.delta);
+                    }
+                }
+                Rectangle {
+                    visible: parent.has-hover || parent.pressed;
+                    x: parent.width / 2 + (parent.pressed ? parent.delta * parent.unit-width * 1px : 0px);
+                    width: 1px;
+                    background: root.heading-ink;
+                }
+            }
         }
+    }
+    // @theme .track-header > .separator
+    Rectangle {
+        y: parent.height - self.height;
+        height: Style.metric(".track-header > .separator", "height", 0, root.theme-context, 0px);
+        background: Style.paint(".track-header > .separator", "background", 0, root.theme-context, transparent);
     }
 }

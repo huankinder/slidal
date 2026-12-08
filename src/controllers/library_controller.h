@@ -6,6 +6,7 @@
 #include "controllers/playlist_rows.h"
 #include "controllers/song_rows.h"
 #include "core/text_collation.h"
+#include "core/settings/settings_store.h"
 #include "core/tidal/client.h"
 #include "core/tidal/favorites.h"
 #include "core/tidal/models.h"
@@ -30,7 +31,7 @@ class LibraryController
   public:
     LibraryController(tidal::TidalClient &client, tidal::FavoritesService &favorites,
                       CoverLoader &covers, std::shared_ptr<const TextCollator> collator,
-                      slint::ComponentHandle<AppWindow> window);
+                      slint::ComponentHandle<AppWindow> window, SettingsStore &settings);
 
     void refresh();
     [[nodiscard]] const tidal::LibrarySnapshot &collection() const { return collection_; }
@@ -50,6 +51,7 @@ class LibraryController
     void sort_tracks(SongSort column, bool ascending);
 
   private:
+    void restore_sort(const std::string &playlist);
     void append_collection(const tidal::LibrarySnapshot &page);
     void cache_items(const std::string &playlist_id, std::vector<Song> songs,
                      std::optional<std::int64_t> modified_at = std::nullopt);
@@ -86,6 +88,8 @@ class LibraryController
     std::optional<std::int64_t> current_items_modified_at_;
     std::uint64_t cache_clock_{0};
     std::unordered_set<std::string> current_collaborator_ids_;
+    SettingsStore &settings_;
+    std::map<std::string, PlaylistSortPreference> pending_sorts_;
     std::string user_id_;
     std::string current_owner_id_;
     std::uint64_t request_generation_{0};

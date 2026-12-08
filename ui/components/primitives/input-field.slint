@@ -1,3 +1,4 @@
+import { HistoryPointerArea } from "../../focus-cues.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { MenuItem } from "menu-item.slint";
@@ -52,10 +53,10 @@ export component InputField inherits Rectangle {
         edit-menu.show();
     }
 
-    TouchArea {
+    HistoryPointerArea {
         enabled: root.enabled;
         mouse-cursor: MouseCursor.text;
-        pointer-event(event) => {
+        ordinary-pointer(event) => {
             if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
                 root.show-edit-menu(self.mouse-x, self.mouse-y);
             }

@@ -1,3 +1,4 @@
+import { Navigation } from "states/navigation.slint";
 // @theme-exempt-file Tracks input for focus indicators without adding a visual element.
 export global FocusCues {
     in-out property <bool> keyboard;
@@ -36,9 +37,24 @@ export global FocusCues {
     }
 }
 
-export component TextFocusArea inherits TouchArea {
+// Slint delivers button presses to the innermost accepting pointer surface.
+export component HistoryPointerArea inherits TouchArea {
+    callback ordinary-pointer(PointerEvent);
+    pointer-event(event) => {
+        if event.button == PointerEventButton.back {
+            if event.kind == PointerEventKind.up && Navigation.can-go-back { Navigation.back(); }
+        } else if event.button == PointerEventButton.forward {
+            if event.kind == PointerEventKind.up && Navigation.can-go-forward { Navigation.forward(); }
+        } else {
+            root.ordinary-pointer(event);
+        }
+    }
+    @children
+}
+
+export component TextFocusArea inherits HistoryPointerArea {
     mouse-cursor: text;
-    pointer-event(event) => { FocusCues.pointer-event(event); }
+    ordinary-pointer(event) => { FocusCues.pointer-event(event); }
 
     // TextInput consumes the press that places its caret before its parent receives it.
     public function caret-moved() {
@@ -64,10 +80,10 @@ export component SearchFocusArea inherits TextFocusArea {
 }
 
 // Use on pointer surfaces that handle a press without taking keyboard focus.
-export component OutsideSearchArea inherits TouchArea {
+export component OutsideSearchArea inherits HistoryPointerArea {
     in property <bool> keep-search-focus;
     callback handle-pointer(PointerEvent);
-    pointer-event(event) => {
+    ordinary-pointer(event) => {
         if event.kind == PointerEventKind.down && !self.keep-search-focus && TextInputInterface.text-input-focused {
             FocusCues.leave-search();
         }

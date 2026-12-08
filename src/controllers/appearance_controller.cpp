@@ -565,7 +565,8 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
 {
     auto &view = window_->global<Appearance>();
     auto &inspector = window_->global<ThemeInspector>();
-    window_->global<SongColumns>().on_arrange([](const std::shared_ptr<slint::Model<TrackColumnSlot>> &input) {
+    window_->global<SongColumns>().on_arrange([](const std::shared_ptr<slint::Model<TrackColumnSlot>> &input,
+                                               bool resizable, float extent, float gap) {
         std::vector<TrackColumnSlot> columns;
         columns.reserve(input->row_count());
         for (size_t i = 0; i < input->row_count(); ++i)
@@ -574,6 +575,33 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
         std::stable_sort(columns.begin(), columns.end(), [](const auto &a, const auto &b) {
             return a.order < b.order;
         });
+        if (resizable && !columns.empty()) {
+            float available = extent - gap * static_cast<float>(columns.size() - 1);
+            int total_weight = 0;
+            std::vector<size_t> flexible;
+            for (size_t i = 0; i < columns.size(); ++i) {
+                auto &slot = columns[i];
+                slot.resize_with = -1;
+                if (slot.fixed_width >= 0) {
+                    available -= slot.fixed_width;
+                } else {
+                    if (!flexible.empty())
+                        columns[flexible.back()].resize_with = static_cast<int>(i);
+                    flexible.push_back(i);
+                    total_weight += slot.stretch;
+                }
+            }
+            // Clamp the smallest shares first, then divide the remaining pixels proportionally.
+            available = std::max(0.f, available);
+            const float minimum = std::min(48.f, available / std::max<size_t>(1, flexible.size()));
+            std::ranges::sort(flexible, [&](size_t a, size_t b) { return columns[a].stretch < columns[b].stretch; });
+            for (size_t i : flexible) {
+                auto &slot = columns[i];
+                slot.fixed_width = std::max(minimum, available * slot.stretch / total_weight);
+                available -= slot.fixed_width;
+                total_weight -= slot.stretch;
+            }
+        }
         return std::make_shared<slint::VectorModel<TrackColumnSlot>>(std::move(columns));
     });
     inspector.on_describe([](const slint::SharedString &selector) {
@@ -595,6 +623,11 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
         [weak = slint::ComponentWeakHandle<AppWindow>(window_)](int id) {
             return std::make_shared<InspectedInstance>(weak, id);
         });
+    inspector.on_focus_shell([weak = slint::ComponentWeakHandle<AppWindow>(window_)] {
+        // Preview and Copy leave keyboard input with the open property editor.
+        if (auto window = weak.lock(); window && (*window)->global<ThemeInspector>().get_edit_target().empty())
+            (*window)->invoke_focus_shell();
+    });
     inspector.on_state_names([](int state) {
         return slint::SharedString{theme::state_names(state)};
     });

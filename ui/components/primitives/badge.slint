@@ -1,3 +1,4 @@
+import { Icons } from "../../icons.slint";
 import { Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
@@ -84,4 +85,14 @@ export component ExplicitBadge inherits Badge {
     theme-target: ".explicit-badge";
     text: "E";
     capital-label: true;
+}
+
+// @theme .uploaded-badge
+export component UploadedBadge inherits Badge {
+    theme-target: ".uploaded-badge";
+    accessible-role: text;
+    accessible-label: @tr("Uploaded");
+    icon-viewbox-w: 16;
+    icon-viewbox-h: 16;
+    icon-commands: Icons.uploaded-badge;
 }

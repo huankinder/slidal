@@ -10,7 +10,8 @@ export component SideClickable inherits Clickable {
     in property <string> rail-text: "";
 
     private property <int> rail-token: 0;
-    private property <bool> rail-hovered: root.compact && root.rail-enabled && root.has-hover;
+    in property <bool> tooltip-hover: root.has-hover;
+    private property <bool> rail-hovered: root.compact && root.rail-enabled && root.tooltip-hover;
 
     changed rail-hovered => {
         if (root.rail-hovered) {

@@ -25,6 +25,7 @@ export component MediaInfo inherits HorizontalLayout {
     in property <bool> dim: false;
     in property <string> title;
     in property <string> subtitle: "";
+    in property <bool> cover-only: false;
     in property <[ArtistRef]> artists;
     in property <bool> is-explicit: false;
     in property <bool> is-dolby-atmos: false;
@@ -111,7 +112,7 @@ export component MediaInfo inherits HorizontalLayout {
         }
     }
 
-    VerticalLayout {
+    if !root.cover-only: VerticalLayout {
         horizontal-stretch: 1;
         min-width: 0;
         max-height: Style.metric(root.theme-target, "max-height", 0, root.theme-parent, root.cover-size);

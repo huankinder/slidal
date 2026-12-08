@@ -10,6 +10,8 @@
     --track-title: #e0e8ee;
     --track-credit: #d3dfe4;
     --track-detail: #cbd6db;
+    --rail-hover: #ffffff0f;
+    --rail-selection: #ffffff20;
 }
 
 .app-window {
@@ -31,13 +33,30 @@
 }
 
 .sidebar {
-    background: #2222264d;
+    width: 240px;
+    compact-width: 72px;
+    cover-size: 36px;
+    navigation-height: 36px;
+    library-item-height: 28px;
+    logo-visibility: visible;
+    background: linear-gradient(180deg, #11161b38 0%, #11161b38 82%, #232326bb 100%);
+}
+
+.sidebar > .divider {
+    background: linear-gradient(180deg, #ffffff10 0%, #ffffff10 82%, transparent 100%);
 }
 
 .title-bar {
     height: 32px;
-    background: #2222264d;
+    background: #11161b38;
 }
+
+.sidebar-destination:hover { background: var(--rail-hover); }
+.sidebar-destination:selected { background: var(--rail-selection); }
+.side-playlist-row:hover > .tile { background: var(--rail-hover); }
+.side-playlist-row:selected > .tile { background: var(--rail-selection); }
+.side-folder-row:hover > .tile { background: var(--rail-hover); }
+.side-folder-row:selected > .tile { background: var(--rail-selection); }
 
 .history-controls {
     toolbar-region: content;

@@ -14,10 +14,13 @@ export component TitleBar inherits Rectangle {
     in property <string> theme-target: ".title-bar";
     in property <string> title;
     in property <bool> maximized: false;
+    in property <bool> sidebar-logo;
     in property <length> inline-history-width;
     out property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
     out property <length> button-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-l);
-    out property <length> inline-history-x: sidebar-toggle.x + sidebar-toggle.width + root.gap;
+    out property <length> inline-history-x: root.left-inset + (root.sidebar-logo ? 0px : root.toggle-width + root.gap);
+    private property <length> left-inset: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
+    private property <length> toggle-width: Style.metric(".icon-button", "width", 0, root.theme-context, Theme.control-md);
     out property <length> free-start: caption.x + caption.width + root.gap;
     out property <length> free-end: account.x - root.gap;
     in property <bool> is-logged-in: false;
@@ -43,11 +46,12 @@ export component TitleBar inherits Rectangle {
 
         HorizontalLayout {
             cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
-            padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
+            padding-left: root.left-inset;
             spacing: root.gap;
 
-            sidebar-toggle := IconButton {
+            if !root.sidebar-logo: IconButton {
                 theme-parent: root.theme-context;
+                width: root.toggle-width;
                 label: @tr("Toggle sidebar");
                 icon-commands: Icons.sidebar-collapse;
                 icon-viewbox: 640;

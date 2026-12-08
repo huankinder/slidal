@@ -1,21 +1,17 @@
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
-import { MediaKind, NavPage, SidebarSection } from "../../enums/index.slint";
+import { MediaKind, MusicTab, NavPage, SidebarSection } from "../../enums/index.slint";
 import { FolderRef, MediaCardRef, PlaylistRef } from "../../models/index.slint";
-import {
-    Library,
-    SidebarState,
-    SideRail,
-    Navigation,
-    PlaylistView,
-    LibraryFolderView,
-} from "../../states/index.slint";
+import { Library, SidebarState, SideRail, Navigation, PlaylistView, LibraryFolderView } from "../../states/index.slint";
+import { SidebarEntry, SidebarItemKind } from "../../states/sidebar-state.slint";
 import { ListView } from "../primitives/list-view.slint";
-import { SideRow } from "side-row.slint";
+import { IconButton } from "../primitives/icon-button.slint";
+import { SidebarDestination, SidebarDestinations } from "sidebar-destination.slint";
+import { SidebarSlot } from "sidebar-slot.slint";
 import { SideFolderRow } from "side-folder-row.slint";
-import { SidePlaylistRow } from "side-playlist-row.slint";
 import { SideIconButton } from "side-icon-button.slint";
+import { SidePlaylistRow } from "side-playlist-row.slint";
 import { CollectionItemMenu } from "../media/collection-item-menu.slint";
 
 // @theme .sidebar
@@ -25,14 +21,15 @@ export component Sidebar inherits Rectangle {
     in property <int> theme-state;
     in property <string> theme-target: ".sidebar";
     callback activate-section(SidebarSection);
+    callback music-selected(MusicTab);
+    callback sidebar-toggled;
     callback activate-playlist(string);
     callback activate-folder(string);
     callback delete-folder(string);
     callback play-playlist(string, string, bool);
     callback queue-playlist(string, string);
     callback edit-playlist(string);
-    callback create-menu-toggled;
-    callback library-menu-toggled;
+    callback create-menu-toggled(length);
 
     function open-item-menu(item: MediaCardRef, x: length, y: length) {
         root.menu-target = item;
@@ -41,231 +38,209 @@ export component Sidebar inherits Rectangle {
         collection-menu.show();
     }
 
-    out property <bool> library-hovered: library-row.is-hovered;
-    out property <length> library-anchor-x: library-row.absolute-position.x;
-    out property <length> library-anchor-y: library-row.absolute-position.y;
-    out property <length> library-anchor-width: library-row.width;
-    out property <length> create-anchor-y: create-button.absolute-position.y;
+    out property <bool> show-logo: Style.shown(root.theme-target, "logo-visibility", 0, root.theme-parent, false);
     out property <length> rail-edge-x: self.absolute-position.x + self.width;
-
-    private property <bool> collapsed: SidebarState.user-collapsed;
-    private property <int> collection-count: Library.folders.length + Library.playlists.length;
+    private property <bool> collapsed: SidebarState.user-collapsed && !SidebarState.editing;
+    private property <length> compact-width: Style.metric(root.theme-target, "compact-width", 0, root.theme-parent, Theme.sidebar-compact-width);
+    private property <length> expanded-width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.sidebar-width);
+    out property <length> target-width: root.collapsed ? root.compact-width : root.expanded-width;
+    private property <length> left-inset: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
+    private property <length> rail-center: root.compact-width / 2 - root.left-inset;
+    private property <length> cover-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, Theme.cover-md);
+    private property <length> nav-height: Style.metric(root.theme-target, "navigation-height", 0, root.theme-parent, Theme.control-md);
+    private property <length> child-height: Style.metric(root.theme-target, "library-item-height", 0, root.theme-parent, Theme.control-md);
+    private property <length> item-height: Style.metric(root.theme-target, "item-height", 0, root.theme-parent, Theme.control-xl + Theme.spacing-xs);
+    private property <[SidebarEntry]> rows: SidebarState.project(Library.folders, Library.playlists, Library.user-id,
+        Library.folders.length + Library.playlists.length, SidebarState.editing, SidebarState.library-open, SidebarState.revision);
+    private property <bool> pinned-settings: !SidebarState.editing && root.rows.length > 0
+        && root.rows[root.rows.length - 1].key == "nav/settings";
     private property <MediaCardRef> menu-target;
-    private property <length> menu-x: 0px;
-    private property <length> menu-y: 0px;
+    private property <length> menu-x;
+    private property <length> menu-y;
 
-    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, root.collapsed ? Theme.sidebar-compact-width : Theme.sidebar-width);
+    width: root.target-width;
     min-height: Style.metric(root.theme-target, "min-height", 0, root.theme-parent, 0px);
-    animate width {
-        duration: Theme.duration-fast;
-        easing: spring(0.3);
-    }
+    animate width { duration: Theme.duration-fast; easing: ease-out; }
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.app-bg);
     clip: true;
 
+    // @theme .sidebar > .divider
+    divider := Rectangle {
+        x: parent.width - self.width;
+        width: Style.metric(".sidebar > .divider", "width", 0, root.theme-context, 1px);
+        background: Style.paint(".sidebar > .divider", "background", 0, root.theme-context, transparent);
+    }
+
     VerticalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
+        padding-left: root.left-inset;
         padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-sm);
         padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-sm);
         spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
 
-        SideRow {
-            theme-parent: root.theme-context;
-            title: @tr("Music");
-            icon-commands: Icons.music-note;
-            icon-viewbox: 640;
-            compact: root.collapsed;
-            is-selected: Navigation.page == NavPage.music;
-            activated => {
-                SideRail.dismiss();
-                root.activate-section(SidebarSection.music);
-            }
-        }
-
-        SideRow {
-            theme-parent: root.theme-context;
-            title: @tr("Feed");
-            icon-commands: Icons.feed;
-            icon-viewbox: 640;
-            compact: root.collapsed;
-            is-selected: Navigation.page == NavPage.feed;
-            activated => { SideRail.dismiss(); Navigation.open-feed(); }
-        }
-
-        // @theme .sidebar > .library-row
-        library-row := SideRow {
-            theme-parent: root.theme-context;
-            theme-target: ".sidebar > .library-row";
-            title: @tr("Library");
-            rail-enabled: false;
-            is-selected: Navigation.page == NavPage.library-tracks || Navigation.page == NavPage.library-albums
-                || Navigation.page == NavPage.library-profiles || Navigation.page == NavPage.library-playlists
-                || Navigation.page == NavPage.library-videos || Navigation.page == NavPage.library-mixes;
-            icon-commands: Icons.library;
-            icon-viewbox: 640;
-            compact: root.collapsed;
-            show-chevron: !root.collapsed;
-            activated => {
-                SideRail.dismiss();
-                root.library-menu-toggled();
-            }
-        }
-
-        HorizontalLayout {
-            padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, root.collapsed ? 0px : Theme.spacing-xs);
-            padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, root.collapsed ? 0px : Theme.spacing-xs);
-            padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, root.collapsed ? 0px : Theme.spacing-sm);
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
-            alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, root.collapsed ? center : stretch);
-
-            if !root.collapsed: Text {
-                text: @tr("Collection");
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                overflow: elide;
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
-                horizontal-stretch: 1;
-            }
-
-            // @theme .sidebar > .create-button
-            create-button := SideIconButton {
+        header := Rectangle {
+            height: Style.metric(root.theme-target, "header-height", 0, root.theme-parent, Theme.control-lg);
+            if root.show-logo: IconButton {
+                x: root.rail-center - self.width / 2;
+                y: (parent.height - self.height) / 2;
                 theme-parent: root.theme-context;
-                theme-target: ".sidebar > .create-button";
-                compact: root.collapsed;
-                rail-enabled: false;
-                width: Style.metric(".sidebar > .create-button", "width",
-                    0, root.theme-context, root.collapsed ? Theme.control-xl : Theme.control-sm);
-                height: Style.metric(".sidebar > .create-button", "height",
-                    0, root.theme-context, root.collapsed ? Theme.control-xl : Theme.control-sm);
-                label: @tr("Create playlist or folder");
-                icon-commands: Icons.plus;
+                label: root.collapsed ? @tr("Expand sidebar") : @tr("Collapse sidebar");
+                icon-commands: root.collapsed && (self.has-hover || self.focus-visible) ? Icons.arrow-right : "";
                 icon-viewbox: 640;
-                clicked => { root.create-menu-toggled(); }
+                clicked => { SidebarState.editing = false; root.sidebar-toggled(); }
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+                        SidebarState.editing = true;
+                    }
+                }
+                Image {
+                    visible: parent.icon-commands == "";
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    width: Theme.icon-lg;
+                    height: self.width;
+                    source: @image-url("../../../resources/slidal.png");
+                    image-fit: contain;
+                }
             }
-        }
-
-        if !root.collapsed && Library.loading && root.collection-count == 0: HorizontalLayout {
-            padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-md);
-            padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-md);
-
-            Text {
-                text: @tr("Loading...");
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                overflow: elide;
-                horizontal-stretch: 1;
-            }
-        }
-
-        if !root.collapsed && !Library.loading && Library.error != "": HorizontalLayout {
-            padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-md);
-            padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-md);
-
-            Text {
-                text: Library.error;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.danger);
-                overflow: elide;
-                horizontal-stretch: 1;
-            }
-        }
-
-        if !root.collapsed && !Library.loading && Library.error == "" && root.collection-count == 0: HorizontalLayout {
-            padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-md);
-            padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-md);
-
-            Text {
-                text: @tr("No playlists yet");
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                overflow: elide;
-                horizontal-stretch: 1;
-            }
-        }
-
-        if root.collapsed && !Library.loading && Library.error != "": HorizontalLayout {
-            alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.center);
-
-            SideIconButton {
+            if !root.collapsed || !root.show-logo: IconButton {
                 theme-parent: root.theme-context;
-                label: Library.error;
-                rail-text: Library.error;
-                icon-commands: Icons.warning;
+                x: root.collapsed ? root.rail-center - self.width / 2
+                    : parent.width - self.width - (root.show-logo ? Theme.control-md : 0px);
+                y: (parent.height - self.height) / 2;
+                label: SidebarState.editing ? @tr("Finish editing sidebar") : @tr("Edit sidebar");
+                icon-commands: SidebarState.editing ? Icons.check : Icons.edit;
                 icon-viewbox: 640;
-                icon-color: Style.ink(root.theme-target, "icon-color", 0, root.theme-parent, Theme.danger);
-                icon-hover-color: Theme.danger;
+                clicked => { SidebarState.editing = !SidebarState.editing; }
+            }
+            if root.show-logo && !root.collapsed: IconButton {
+                theme-parent: root.theme-context;
+                x: parent.width - self.width;
+                y: (parent.height - self.height) / 2;
+                label: @tr("Collapse sidebar");
+                icon-commands: Icons.arrow-left;
+                icon-viewbox: 640;
+                clicked => {
+                    SidebarState.editing = false;
+                    if !SidebarState.user-collapsed { root.sidebar-toggled(); }
+                }
             }
         }
 
-        ListView {
+        list := ListView {
             theme-parent: root.theme-context;
             vertical-stretch: 1;
-            horizontal-stretch: 1;
             changed content-y => { SideRail.dismiss(); }
 
-            for row in root.collection-count: Rectangle {
+            for index in root.rows.length - (root.pinned-settings ? 1 : 0): SidebarSlot {
+                entry: root.rows[index];
+                theme-parent: root.theme-context;
+                viewport-top: list.absolute-position.y;
+                viewport-bottom: self.viewport-top + list.height;
+                scroll-by(step) => {
+                    list.content-y = clamp(list.content-y + step, min(0px, list.height - list.content-height), 0px);
+                }
                 width: parent.width;
-                height: Theme.control-xl + Theme.spacing-xs;
+                height: self.entry.kind == SidebarItemKind.playlist || self.entry.kind == SidebarItemKind.folder ? root.item-height
+                    : self.entry.group == "library" ? root.child-height : root.nav-height;
+                label: self.entry.kind == SidebarItemKind.playlist ? Library.playlists[self.entry.source-index].title
+                    : self.entry.kind == SidebarItemKind.folder ? Library.folders[self.entry.source-index].title
+                    : SidebarDestinations.items[self.entry.source-index].title;
 
-                if row < Library.folders.length: SideFolderRow {
+                if root.rows[index].kind == SidebarItemKind.destination: SidebarDestination {
                     theme-parent: root.theme-context;
-                    private property <FolderRef> folder: Library.folders[row];
+                    entry: root.rows[index];
+                    compact: root.collapsed;
+                    icon-inset: root.rail-center - Theme.icon-sm / 2;
+                    height: parent.height;
                     width: parent.width;
-                    y: 0px;
+                    music-selected(tab) => { root.music-selected(tab); }
+                    settings-requested => { root.activate-section(SidebarSection.settings); }
+                    create-requested(y) => { root.create-menu-toggled(y); }
+                    edit-requested => { SidebarState.editing = true; }
+                }
+
+                if root.rows[index].kind == SidebarItemKind.folder: SideFolderRow {
+                    theme-parent: root.theme-context;
+                    private property <FolderRef> folder: Library.folders[root.rows[index].source-index];
+                    width: parent.width;
+                    height: parent.height;
                     title: folder.title;
                     playlist-count: folder.playlist-count;
                     compact: root.collapsed;
+                    row-cover-size: root.cover-size;
+                    cover-inset: root.rail-center - root.cover-size / 2;
                     is-selected: Navigation.page == NavPage.folder && LibraryFolderView.folder-id == folder.id;
                     activated => {
                         SideRail.dismiss();
-                        root.activate-folder(folder.id);
+                        if !SidebarState.editing { root.activate-folder(folder.id); }
                     }
                     menu-requested => {
                         root.open-item-menu({ id: folder.id, title: folder.title, kind: MediaKind.folder },
-                                              self.absolute-position.x - root.absolute-position.x,
-                                              self.absolute-position.y - root.absolute-position.y + self.height);
+                            self.absolute-position.x - root.absolute-position.x,
+                            self.absolute-position.y - root.absolute-position.y + self.height);
                     }
                 }
-
-                if row >= Library.folders.length: SidePlaylistRow {
+                if root.rows[index].kind == SidebarItemKind.playlist: SidePlaylistRow {
                     theme-parent: root.theme-context;
-                    private property <PlaylistRef> playlist: Library.playlists[row - Library.folders.length];
+                    private property <PlaylistRef> playlist: Library.playlists[root.rows[index].source-index];
                     width: parent.width;
-                    y: 0px;
+                    height: parent.height;
                     title: playlist.title;
                     track-count: playlist.track-count;
+                    creator: Library.user-id != "" && Library.user-id == playlist.owner-id ? @tr("you") : playlist.creator;
                     cover: playlist.cover;
                     compact: root.collapsed;
+                    row-cover-size: root.cover-size;
+                    cover-inset: root.rail-center - root.cover-size / 2;
                     is-selected: Navigation.page == NavPage.playlist && PlaylistView.playlist-id == playlist.id;
                     activated => {
                         SideRail.dismiss();
-                        root.activate-playlist(playlist.id);
+                        if !SidebarState.editing { root.activate-playlist(playlist.id); }
                     }
                     menu-requested => {
-                        root.open-item-menu({
-                            id: playlist.id,
-                            title: playlist.title,
-                            kind: MediaKind.playlist,
-                            owner-id: playlist.owner-id
-                        },
-                                                self.absolute-position.x - root.absolute-position.x,
-                                                self.absolute-position.y - root.absolute-position.y + self.height);
+                        root.open-item-menu({ id: playlist.id, title: playlist.title, kind: MediaKind.playlist, owner-id: playlist.owner-id },
+                            self.absolute-position.x - root.absolute-position.x,
+                            self.absolute-position.y - root.absolute-position.y + self.height);
                     }
+                }
+                if root.rows[index].kind == SidebarItemKind.status: Text {
+                    visible: !root.collapsed;
+                    x: Theme.spacing-sm;
+                    width: parent.width - self.x;
+                    height: parent.height;
+                    text: Library.loading ? @tr("Loading...") : Library.error != "" ? Library.error : @tr("No playlists yet");
+                    font-size: Theme.small-size;
+                    color: Library.error != "" ? Theme.danger : Theme.text-tertiary;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if root.rows[index].kind == SidebarItemKind.status && root.collapsed && Library.error != "": SideIconButton {
+                    theme-parent: root.theme-context;
+                    compact: true;
+                    x: root.rail-center - self.width / 2;
+                    y: (parent.height - self.height) / 2;
+                    label: Library.error;
+                    icon-commands: Icons.warning;
+                    icon-viewbox: 640;
+                    icon-color: Theme.danger;
                 }
             }
         }
 
-        SideRow {
+        if root.pinned-settings: SidebarSlot {
+            entry: root.rows[root.rows.length - 1];
+            label: @tr("Settings");
             theme-parent: root.theme-context;
-            title: @tr("Settings");
-            icon-commands: Icons.settings;
-            icon-viewbox: 640;
-            compact: root.collapsed;
-            is-selected: Navigation.page == NavPage.settings;
-            activated => {
-                SideRail.dismiss();
-                root.activate-section(SidebarSection.settings);
+            height: root.nav-height;
+            SidebarDestination {
+                theme-parent: root.theme-context;
+                entry: root.rows[root.rows.length - 1];
+                compact: root.collapsed;
+                icon-inset: root.rail-center - Theme.icon-sm / 2;
+                width: parent.width;
+                height: parent.height;
+                settings-requested => { root.activate-section(SidebarSection.settings); }
+                edit-requested => { SidebarState.editing = true; }
             }
         }
     }
@@ -277,6 +252,8 @@ export component Sidebar inherits Rectangle {
         x: Math.max(Theme.spacing-sm, root.menu-x);
         y: Math.max(Theme.spacing-sm, Math.min(root.menu-y, root.height - self.height - Theme.spacing-sm));
         target: root.menu-target;
+        sidebar-actions: true;
+        edit-sidebar => { SidebarState.editing = true; }
 
         play(id, title, shuffled) => {
             collection-menu.close();

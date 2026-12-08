@@ -2,6 +2,7 @@
 
 #include "core/tidal/playback.h"
 #include "core/audio/equalizer.h"
+#include "sidebar_preferences.h"
 
 #include <filesystem>
 #include <string>
@@ -40,6 +41,7 @@ struct Settings {
     audio::EqSettings equalizer;
     ThemeId theme_kind{ThemeId::cobalt_dark};
     bool sidebar_collapsed{false};
+    SidebarPreferences sidebar;
     bool window_maximized{false};
     int window_x{0};
     int window_y{0};
@@ -72,6 +74,7 @@ class SettingsStore
     void set_volume(int volume);
     void set_theme_kind(ThemeId kind);
     void set_sidebar_collapsed(bool collapsed);
+    void set_sidebar_preferences(const SidebarPreferences &preferences);
     void set_autoplay(bool enabled);
     void set_language(std::string_view language);
     void set_bit_perfect(bool enabled, bool strict);

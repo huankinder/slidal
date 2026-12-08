@@ -14,7 +14,7 @@ import { Icons } from "icons.slint";
 import { SearchHost } from "components/search/search-host.slint";
 export { ReleaseAction } from "states/search-view.slint";
 import { Sidebar } from "components/sidebar/sidebar.slint";
-import { LibraryMenu } from "components/sidebar/library-menu.slint";
+export { SidebarEntry, SidebarItemKind } from "states/sidebar-state.slint";
 import { CreateMenu } from "components/sidebar/create-menu.slint";
 import { RailTooltip } from "components/sidebar/rail-tooltip.slint";
 import { PlayerDock } from "components/player/player-dock.slint";
@@ -278,7 +278,8 @@ export component AppWindow inherits InspectorWindow {
     private property <length> page-bottom-inset: root.video-mode ? 0px
         : dock.docked ? dock.height : dock.height + 2 * root.dock-margin;
     private property <bool> lyrics-shown: Lyrics.visible && !Player.is-video;
-    private property <length> sidebar-eff: SidebarState.user-collapsed ? Theme.sidebar-compact-width : Theme.sidebar-width;
+    private property <length> sidebar-eff: sidebar.target-width;
+    changed sidebar-eff => { root.update-lyrics-mode(false); }
     // Resize-driven lyrics mode flips must land at their final geometry on the
     // same frame; the spring transition is for discrete open/close only.
     private property <bool> live-resize: false;
@@ -391,6 +392,7 @@ export component AppWindow inherits InspectorWindow {
                     height: 100%;
                     title: root.title;
                     maximized: root.maximized;
+                    sidebar-logo: sidebar.show-logo;
                     inline-history-width: search-host.inline-history-width;
                     is-logged-in: root.is-logged-in;
 
@@ -414,43 +416,6 @@ export component AppWindow inherits InspectorWindow {
                 vertical-stretch: 1;
                 private property <length> sidebar-height: dock.docked && !(root.video-mode && Player.video-chrome-hidden)
                     ? max(0px, self.height - dock.height) : self.height;
-
-                // @theme .app-window > .shell-row > .sidebar
-                sidebar := Sidebar {
-                    theme-parent: root.scope-shell-row;
-                    theme-target: ".app-window > .shell-row > .sidebar";
-                    x: 0;
-                    y: 0;
-                    height: shell-row.sidebar-height;
-
-                    activate-section(section) => {
-                        library-menu.dismiss();
-                        create-menu.dismiss();
-                        root.activate-section(section);
-                    }
-                    activate-playlist(id) => {
-                        library-menu.dismiss();
-                        create-menu.dismiss();
-                        Navigation.open-playlist-from-sidebar(id);
-                    }
-                    activate-folder(id) => {
-                        library-menu.dismiss();
-                        create-menu.dismiss();
-                        Navigation.open-folder-from-sidebar(id);
-                    }
-                    create-menu-toggled => {
-                        library-menu.dismiss();
-                        create-menu.toggle();
-                    }
-                    library-menu-toggled => {
-                        create-menu.dismiss();
-                        library-menu.toggle();
-                    }
-                    delete-folder(id) => { root.delete-folder(id); }
-                    play-playlist(id, title, shuffled) => { root.play-playlist-card(id, title, shuffled); }
-                    queue-playlist(id, title) => { root.queue-playlist-card(id, title); }
-                    edit-playlist(id) => { root.edit-playlist-card(id); }
-                }
 
                 // @theme .app-window > .shell-row > .pages-host
                 pages-host := Rectangle {
@@ -832,6 +797,46 @@ export component AppWindow inherits InspectorWindow {
                     open-card(kind, id) => { Navigation.open-card(kind, id); }
                     lyrics-toggled => { root.toggle-lyrics(); }
                 }
+
+                // Draw after the dock so its backdrop blur samples artwork at
+                // the join, before the sidebar tint and its controls are painted.
+                // @theme .app-window > .shell-row > .sidebar
+                sidebar := Sidebar {
+                    theme-parent: root.scope-shell-row;
+                    theme-target: ".app-window > .shell-row > .sidebar";
+                    x: 0;
+                    y: 0;
+                    height: shell-row.sidebar-height;
+
+                    sidebar-toggled => {
+                        root.sidebar-toggle-requested();
+                        root.update-lyrics-mode(false);
+                    }
+                    music-selected(tab) => {
+                        create-menu.dismiss();
+                        root.music-tab-selected(tab);
+                    }
+                    activate-section(section) => {
+                        create-menu.dismiss();
+                        root.activate-section(section);
+                    }
+                    activate-playlist(id) => {
+                        create-menu.dismiss();
+                        Navigation.open-playlist-from-sidebar(id);
+                    }
+                    activate-folder(id) => {
+                        create-menu.dismiss();
+                        Navigation.open-folder-from-sidebar(id);
+                    }
+                    create-menu-toggled(y) => {
+                        create-menu.anchor-y = y;
+                        create-menu.toggle();
+                    }
+                    delete-folder(id) => { root.delete-folder(id); }
+                    play-playlist(id, title, shuffled) => { root.play-playlist-card(id, title, shuffled); }
+                    queue-playlist(id, title) => { root.queue-playlist-card(id, title); }
+                    edit-playlist(id) => { root.edit-playlist-card(id); }
+                }
             }
         }
 
@@ -868,22 +873,10 @@ export component AppWindow inherits InspectorWindow {
             y: title-bar-host.height;
             width: parent.width - sidebar.width;
             height: parent.height - self.y;
-            visible: library-menu.open || create-menu.open;
+            visible: create-menu.open;
             clicked => {
-                library-menu.dismiss();
                 create-menu.dismiss();
             }
-        }
-
-        // @theme .app-window > .library-menu
-        library-menu := LibraryMenu {
-            theme-parent: root.theme-context;
-            theme-target: ".app-window > .library-menu";
-            anchor-x: sidebar.library-anchor-x + sidebar.library-anchor-width + Theme.spacing-xs;
-            anchor-y: sidebar.library-anchor-y;
-            max-y: parent.height - Theme.spacing-sm;
-            activator-hovered: sidebar.library-hovered;
-            selected(id) => { Navigation.open-library(id); }
         }
 
         // @theme .app-window > .create-menu
@@ -891,7 +884,6 @@ export component AppWindow inherits InspectorWindow {
             theme-parent: root.theme-context;
             theme-target: ".app-window > .create-menu";
             anchor-x: sidebar.rail-edge-x + Theme.spacing-xs;
-            anchor-y: sidebar.create-anchor-y;
             max-y: parent.height - Theme.spacing-sm;
             playlist-requested => { PlaylistEditor.start-create(); }
             folder-requested => { FolderEditor.start-create(); }

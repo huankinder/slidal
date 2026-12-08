@@ -178,7 +178,8 @@ void LibraryController::append_collection(const tidal::LibrarySnapshot &page)
         playlist_refs_->push_back(PlaylistRef{slint::SharedString{playlist.id},
                                               slint::SharedString{playlist.title},
                                               playlist.number_of_items, std::move(image),
-                                              slint::SharedString{playlist.owner_id}});
+                                              slint::SharedString{playlist.owner_id},
+                                              slint::SharedString{playlist.owner_name}});
         if (needs_cover) {
             covers_.when_ready(url,
                                [model = std::weak_ptr{playlist_refs_}, index](slint::Image image) {

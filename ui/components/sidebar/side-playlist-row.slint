@@ -1,10 +1,9 @@
 import { OutsideSearchArea, FocusCues } from "../../focus-cues.slint";
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MediaKind } from "../../enums/index.slint";
 import { SideClickable } from "side-clickable.slint";
-import { CoverArt } from "../media/cover-art.slint";
 import { MediaInfo } from "../media/media-info.slint";
 
 // @theme .side-playlist-row
@@ -18,15 +17,22 @@ export component SidePlaylistRow inherits SideClickable {
 
     callback activated;
     callback menu-requested;
+    clicked => { root.activated(); }
 
-    rail-text: root.title + " · " + root.count-text;
+    rail-text: root.title;
+    tooltip-hover: root.row-hover;
+    in property <length> cover-inset: Theme.spacing-xs;
+    in property <length> row-cover-size: Theme.cover-md;
+    in property <string> creator;
 
-    property <string> count-text: @tr("{n} track" | "{n} tracks" % root.track-count);
+    property <string> count-text: @tr("{n} item" | "{n} items" % root.track-count);
     property <bool> row-hover;
+    theme-state: root.control-state + (root.row-hover ? ThemeStates.hover : 0)
+        + (root.is-selected ? ThemeStates.selected : 0);
 
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, tile.height);
 
-    // @theme .side-playlist-row > .tile
+    // @theme .side-playlist-row > .tile | states=hover,selected,pressed,focus-visible
     tile := Rectangle {
         x: 0;
         y: (parent.height - self.height) / 2;
@@ -60,30 +66,24 @@ export component SidePlaylistRow inherits SideClickable {
             }
 
             HorizontalLayout {
-                padding-left: Style.metric(".side-playlist-row > .tile", "padding-left", root.theme-state, root.theme-context, Theme.spacing-xs);
+                padding-left: Style.metric(".side-playlist-row > .tile", "padding-left", root.theme-state, root.theme-context, root.cover-inset);
                 padding-right: Style.metric(".side-playlist-row > .tile", "padding-right", root.theme-state, root.theme-context, Theme.spacing-xs);
                 padding-top: Style.metric(".side-playlist-row > .tile", "padding-top", root.theme-state, root.theme-context, Theme.spacing-xs);
                 padding-bottom: Style.metric(".side-playlist-row > .tile", "padding-bottom", root.theme-state, root.theme-context, Theme.spacing-xs);
                 spacing: Style.metric(".side-playlist-row > .tile", "gap", root.theme-state, root.theme-context, Theme.spacing-sm);
                 alignment: Style.justify(".side-playlist-row > .tile", "justify-content",
                     root.theme-state, root.theme-context,
-                    root.compact ? LayoutAlignment.center : LayoutAlignment.stretch);
+                    LayoutAlignment.start);
 
-                if root.compact: CoverArt {
+                MediaInfo {
+                    cover-only: root.compact;
+                    horizontal-stretch: root.compact ? 0 : 1;
                     theme-parent: root.scope-tile;
-                    width: Theme.cover-md;
-                    height: Theme.cover-md;
-                    icon-size: Style.metric(".side-playlist-row > .tile", "icon-size", root.theme-state, root.theme-context, Theme.icon-sm);
-                    cover: root.cover;
-                }
-
-                if !root.compact: MediaInfo {
-                    theme-parent: root.scope-tile;
-                    cover-size: Style.metric(".side-playlist-row > .tile", "cover-size", root.theme-state, root.theme-context, Theme.cover-md);
+                    cover-size: Style.metric(".side-playlist-row > .tile", "cover-size", root.theme-state, root.theme-context, root.row-cover-size);
                     cover: root.cover;
                     kind: MediaKind.playlist;
                     title: root.title;
-                    subtitle: root.count-text;
+                    subtitle: root.count-text + (root.creator == "" ? "" : " · " + root.creator);
                 }
 
                 if !root.compact: Rectangle {

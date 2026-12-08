@@ -1,5 +1,7 @@
 #pragma once
 
+#include "controllers/sidebar_controller.h"
+
 #include "app-window.h"
 
 #include "controllers/album_controller.h"
@@ -95,6 +97,7 @@ class AppWindowController
     slint::ComponentHandle<AppWindow> window_;
     tidal::TokenStore tokens_;
     SettingsStore settings_store_;
+    SidebarController sidebar_;
     RecentSearchStore recent_store_;
     tidal::TidalClient client_;
     tidal::FavoritesService favorites_;

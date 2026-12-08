@@ -1,9 +1,9 @@
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { SideClickable } from "side-clickable.slint";
 
-// @theme .side-row
+// @theme .side-row | states=hover,selected,pressed,focus-visible
 export component SideRow inherits SideClickable {
     theme-target: ".side-row";
     in property <string> title;
@@ -11,6 +11,10 @@ export component SideRow inherits SideClickable {
     in property <int> icon-viewbox: 16;
     in property <bool> is-selected: false;
     in property <bool> show-chevron: false;
+    in property <bool> expanded: false;
+    in property <length> icon-inset: Theme.spacing-sm;
+    in property <length> label-gap: Theme.spacing-sm;
+    theme-state: root.pointer-state + root.control-state + (root.is-selected ? ThemeStates.selected : 0);
 
     out property <bool> is-hovered: root.has-hover;
 
@@ -20,7 +24,7 @@ export component SideRow inherits SideClickable {
 
     clicked => { root.activated(); }
 
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, root.compact ? Theme.control-xl : Theme.control-md);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-md);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
@@ -44,11 +48,11 @@ export component SideRow inherits SideClickable {
         y: 0;
         width: 100%;
         height: 100%;
-        padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, root.icon-inset);
         padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, root.label-gap);
         alignment: Style.justify(root.theme-target, "justify-content",
-            root.theme-state, root.theme-parent, root.compact ? LayoutAlignment.center : LayoutAlignment.stretch);
+            root.theme-state, root.theme-parent, LayoutAlignment.start);
 
         if root.icon-commands != "" : Rectangle {
             width: Theme.icon-sm;
@@ -90,6 +94,7 @@ export component SideRow inherits SideClickable {
                 viewbox-width: 640;
                 viewbox-height: 640;
                 commands: Icons.chevron-right;
+                transform-rotation: root.expanded ? 90deg : 0deg;
                 fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, Theme.text-tertiary);
             }
         }

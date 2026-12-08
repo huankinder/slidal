@@ -326,6 +326,9 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
       window_(std::move(window)),
       tokens_(),
       settings_store_(std::move(settings)),
+      sidebar_(window_, settings_store_.get().sidebar, [this](const SidebarPreferences &preferences) {
+          settings_store_.set_sidebar_preferences(preferences);
+      }),
       client_(tokens_, dispatch_to_ui, k_languages.front().tidal_locale),
       favorites_(client_),
       covers_(dispatch_to_ui),

@@ -208,6 +208,19 @@ void SettingsStore::load()
     if (sidebar_collapsed >= 0)
         settings_.sidebar_collapsed = sidebar_collapsed != 0;
 
+    settings_.sidebar.library_open = tidal::json::boolean(root, "sidebar_library_open", true);
+    auto read_keys = [&](const char *key, std::vector<std::string> &keys) {
+        if (auto rows = tidal::json::array(root, key)) {
+            for (auto item : *rows) {
+                std::string_view value;
+                if (!item.get_string().get(value) && !value.empty())
+                    keys.emplace_back(value);
+            }
+        }
+    };
+    read_keys("sidebar_order", settings_.sidebar.order);
+    read_keys("sidebar_hidden", settings_.sidebar.hidden);
+
     const auto window_maximized = tidal::json::integer(root, "window_maximized", -1);
     if (window_maximized >= 0)
         settings_.window_maximized = window_maximized != 0;
@@ -265,6 +278,15 @@ void SettingsStore::save() const
         w.kv("volume", settings_.volume);
         w.kv("theme_kind", theme_id_name(settings_.theme_kind));
         w.kv("sidebar_collapsed", settings_.sidebar_collapsed ? 1 : 0);
+        w.kv("sidebar_library_open", settings_.sidebar.library_open);
+        auto write_keys = [&](const char *key, const std::vector<std::string> &keys) {
+            w.arr(key, [&](tidal::json::Writer &rows) {
+                for (const auto &id : keys)
+                    rows.item(id);
+            });
+        };
+        write_keys("sidebar_order", settings_.sidebar.order);
+        write_keys("sidebar_hidden", settings_.sidebar.hidden);
         w.kv("window_maximized", settings_.window_maximized ? 1 : 0);
         w.kv("autoplay", settings_.autoplay ? 1 : 0);
         w.kv("show_track_analysis", settings_.show_track_analysis);
@@ -364,6 +386,12 @@ void SettingsStore::set_autoplay(bool enabled)
     if (enabled == settings_.autoplay)
         return;
     settings_.autoplay = enabled;
+    save();
+}
+
+void SettingsStore::set_sidebar_preferences(const SidebarPreferences &preferences)
+{
+    settings_.sidebar = preferences;
     save();
 }
 

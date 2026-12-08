@@ -1,0 +1,72 @@
+import { SidebarEntry, SidebarItemKind, SidebarState } from "../../states/sidebar-state.slint";
+import { Theme } from "../../theme.slint";
+import { Icons } from "../../icons.slint";
+import { IconButton } from "../primitives/icon-button.slint";
+
+export component SidebarSlot inherits Rectangle {
+    in property <SidebarEntry> entry;
+    in property <string> label;
+    in property <int> theme-parent;
+    in property <length> viewport-top;
+    in property <length> viewport-bottom;
+    callback scroll-by(length);
+    private property <length> pointer-y;
+    private property <bool> after;
+    private property <bool> editable: root.entry.kind != SidebarItemKind.status;
+
+    drop := DropArea {
+        can-drop(event) => {
+            root.after = event.position.y >= self.height / 2;
+            root.pointer-y = root.absolute-position.y + event.position.y;
+            return SidebarState.accept-drop(event, root.entry);
+        }
+        dropped(event) => {
+            SidebarState.drop-entry(event, root.entry, event.position.y >= self.height / 2);
+            return DragAction.move;
+        }
+        drag := DragArea {
+            enabled: root.editable;
+            data: SidebarState.drag-data(root.entry);
+            allow-copy: false;
+            allow-move: true;
+
+            Rectangle {
+                width: parent.width - (SidebarState.editing && root.editable ? visibility-button.width : 0px);
+                opacity: root.entry.hidden || drag.dragging ? 0.55 : 1;
+                @children
+            }
+            if SidebarState.editing && root.editable: Text {
+                x: 0px;
+                width: Theme.spacing-md;
+                height: parent.height;
+                text: "⠿";
+                font-family: Theme.font-secondary;
+                color: Theme.text-tertiary;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            visibility-button := IconButton {
+                theme-parent: root.theme-parent;
+                visible: SidebarState.editing && root.editable;
+                x: parent.width - self.width;
+                y: (parent.height - self.height) / 2;
+                label: root.entry.hidden ? @tr("Show {0}", root.label) : @tr("Hide {0}", root.label);
+                icon-commands: root.entry.hidden ? Icons.plus : Icons.check;
+                icon-viewbox: 640;
+                clicked => { SidebarState.toggle-hidden(root.entry.key); }
+            }
+        }
+        if self.has-drag: Rectangle {
+            y: root.after ? parent.height - self.height : 0px;
+            height: 2px;
+            background: Theme.accent-bright;
+        }
+        Timer {
+            private property <length> step: root.pointer-y < root.viewport-top + 24px ? 12px
+                : root.pointer-y > root.viewport-bottom - 24px ? -12px : 0px;
+            running: drop.has-drag && root.viewport-bottom > root.viewport-top && self.step != 0px;
+            interval: 40ms;
+            triggered => { root.scroll-by(self.step); }
+        }
+    }
+}

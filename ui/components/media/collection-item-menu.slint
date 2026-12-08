@@ -17,6 +17,8 @@ export component CollectionItemMenu inherits PopupWindow {
     in property <string> theme-target: ".collection-item-menu";
     in property <MediaCardRef> target;
     in property <bool> target-valid: true;
+    in property <bool> sidebar-actions;
+    callback edit-sidebar();
     in property <string> parent-folder-id;
 
     private property <bool> owns-playlist: Library.user-id != "" && root.target.owner-id == Library.user-id;
@@ -40,6 +42,17 @@ export component CollectionItemMenu inherits PopupWindow {
             alignment: Style.justify(".collection-item-menu > .menu-layout", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
             padding: Style.metric(".collection-item-menu > .menu-layout", "padding", 0, root.theme-context, Theme.spacing-sm);
             spacing: Style.metric(".collection-item-menu > .menu-layout", "gap", 0, root.theme-context, Theme.spacing-xs);
+
+            if root.sidebar-actions: MenuItem {
+                theme-parent: root.scope-menu-layout;
+                text: @tr("Edit sidebar");
+                icon-commands: Icons.edit;
+                icon-viewbox: 640;
+                clicked => {
+                    root.close();
+                    root.edit-sidebar();
+                }
+            }
 
             if root.target-valid && root.target.kind == MediaKind.playlist : VerticalLayout {
                 spacing: Style.metric(".collection-item-menu > .menu-layout", "gap", 0, root.theme-context, Theme.spacing-xs);

@@ -7,6 +7,9 @@
     --control-radius: 6px;
     --field-fill: linear-gradient(180deg, #ffffff0f, #ffffff08);
     --field-focus-outline: #ffffff99;
+    --track-title: #ffffff;
+    --track-credit: #f4f6f7;
+    --track-detail: #e8eced;
 }
 
 .app-window {
@@ -78,6 +81,55 @@
 
 .history-controls:disabled > .forward {
     icon-fill: #dbdbe265;
+}
+
+.playlist-page {
+    background: #0d111532;
+}
+
+.track-header {
+    color: var(--track-detail);
+    active-color: var(--track-title);
+}
+
+.track-row {
+    --track-link-hover: var(--track-title);
+}
+
+.track-row > .title {
+    color: var(--track-title);
+}
+
+.track-row:current > .title {
+    color: #c5f3ff;
+}
+
+.track-row > .artists {
+    color: var(--track-credit);
+}
+
+.track-row > .album {
+    color: var(--track-credit);
+}
+
+.link-text {
+    hover-color: var(--track-link-hover, initial);
+}
+
+.track-row > .number {
+    color: var(--track-detail);
+}
+
+.track-row > .date-added {
+    color: var(--track-detail);
+}
+
+.track-row > .duration {
+    color: var(--track-detail);
+}
+
+.track-row > .bpm {
+    color: var(--track-detail);
 }
 
 .playlist-page > .controls {
@@ -160,6 +212,10 @@
 
 .search-bar:focus {
     border-color: var(--field-focus-outline);
+}
+
+.playlist-page > .filter {
+    placeholder-color: var(--track-detail);
 }
 
 .search-host > .bar {

@@ -1,7 +1,18 @@
 import { MediaCardRef, RecentSearchRef, SearchHistoryRef, Song } from "../models/index.slint";
+import { MediaKind } from "../enums/index.slint";
+
+export enum ReleaseAction { play, shuffle, play-next, add-to-playlist }
 
 export global SearchView {
     callback song-for-hit(string) -> Song;
+    callback release-action(ReleaseAction, MediaCardRef);
+    callback toggle-collection(MediaKind, string);
+    callback prepare-artist-blocks();
+    callback toggle-artist-block(string);
+    callback open-artist-credits(string);
+    in-out property <int> membership-revision;
+    pure callback collection-state(MediaKind, string, int) -> int;
+    pure callback artist-block-state(string, int) -> int;
     in-out property <string> query;
     in-out property <string> results-query;
     in-out property <[SearchHistoryRef]> history;
@@ -12,6 +23,24 @@ export global SearchView {
     in-out property <bool> loading: false;
     in-out property <string> error;
     in-out property <bool> visible: false;
+
+    public pure function result-label(kind: MediaKind, detail: string) -> string {
+        let label = kind == MediaKind.track ? @tr("Track")
+            : kind == MediaKind.album ? @tr("Album")
+            : kind == MediaKind.artist ? @tr("Artist")
+            : kind == MediaKind.playlist ? @tr("Playlist")
+            : kind == MediaKind.video ? @tr("Video")
+            : kind == MediaKind.mix ? @tr("Mix")
+            : kind == MediaKind.folder ? @tr("Folder") : "";
+        if label == "" {
+            return detail;
+        }
+        if detail == "" || (kind == MediaKind.artist && detail == "Artist")
+            || (kind == MediaKind.video && detail == "Video") {
+            return label;
+        }
+        return @tr("{0} · {1}", label, detail);
+    }
 
     public function clear() {
         query = "";

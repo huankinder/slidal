@@ -30,8 +30,11 @@ std::string kind_name(tidal::MediaCardKind kind)
     case tidal::MediaCardKind::video:
         return "video";
     case tidal::MediaCardKind::track:
-    case tidal::MediaCardKind::folder:
         return "track";
+    case tidal::MediaCardKind::folder:
+        return "folder";
+    case tidal::MediaCardKind::mix:
+        return "mix";
     }
     return "track";
 }
@@ -48,6 +51,10 @@ std::optional<tidal::MediaCardKind> kind_from_name(std::string_view name)
         return tidal::MediaCardKind::video;
     if (name == "track")
         return tidal::MediaCardKind::track;
+    if (name == "folder")
+        return tidal::MediaCardKind::folder;
+    if (name == "mix")
+        return tidal::MediaCardKind::mix;
     return std::nullopt;
 }
 
@@ -92,7 +99,6 @@ void RecentSearchStore::load()
 
     for (auto item : *items) {
         RecentSearch entry;
-        entry.key = tidal::json::str(item, "key");
         entry.query = tidal::json::str(item, "query");
         entry.id = tidal::json::str(item, "id");
         entry.title = tidal::json::str(item, "title");
@@ -100,6 +106,14 @@ void RecentSearchStore::load()
         entry.cover_url = tidal::json::str(item, "cover_url");
         if (const auto kind = kind_from_name(tidal::json::str(item, "kind")))
             entry.kind = *kind;
+        if (!entry.id.empty())
+            entry.key = kind_name(entry.kind) + ":" + entry.id;
+        else if (!entry.query.empty())
+            entry.key = "query:" + entry.query;
+        if (tidal::json::str(item, "key") == entry.id
+            && ((entry.kind == tidal::MediaCardKind::track && entry.subtitle == "Song")
+                || (entry.kind == tidal::MediaCardKind::playlist && entry.subtitle == "Playlist")))
+            entry.subtitle.clear();
         if (!entry.key.empty())
             recents_.push_back(std::move(entry));
     }
@@ -142,10 +156,9 @@ void RecentSearchStore::record_term(std::string_view query)
     if (query.empty())
         return;
 
-    std::erase_if(recents_, [&](const RecentSearch &entry) { return std::string_view{entry.key} == query; });
-
     RecentSearch entry;
-    entry.key = std::string{query};
+    entry.key = "query:" + std::string{query};
+    remove_duplicates(entry.key);
     entry.query = std::string{query};
     entry.title = std::string{query};
     recents_.insert(recents_.begin(), std::move(entry));
@@ -160,10 +173,9 @@ void RecentSearchStore::record_item(const tidal::MediaCard &card)
     if (card.id.empty())
         return;
 
-    std::erase_if(recents_, [&](const RecentSearch &entry) { return std::string_view{entry.key} == card.id; });
-
     RecentSearch entry;
-    entry.key = card.id;
+    entry.key = kind_name(card.kind) + ":" + card.id;
+    remove_duplicates(entry.key);
     entry.id = card.id;
     entry.title = card.title;
     entry.subtitle = card.subtitle;
@@ -176,10 +188,15 @@ void RecentSearchStore::record_item(const tidal::MediaCard &card)
     save();
 }
 
+void RecentSearchStore::remove_duplicates(std::string_view key)
+{
+    std::erase_if(recents_, [key](const RecentSearch &entry) { return entry.key == key; });
+}
+
 void RecentSearchStore::remove(std::string_view key)
 {
     const std::size_t before = recents_.size();
-    std::erase_if(recents_, [&](const RecentSearch &entry) { return std::string_view{entry.key} == key; });
+    remove_duplicates(key);
     if (recents_.size() != before)
         save();
 }

@@ -35,6 +35,7 @@ class RecentSearchStore
     void clear();
 
   private:
+    void remove_duplicates(std::string_view key);
     void load();
     void save() const;
 

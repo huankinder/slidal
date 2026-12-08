@@ -38,5 +38,13 @@ export component ArtistBioDialogView inherits DialogShell {
                 root.bio-link(link);
             }
         }
+        if ArtistView.loading || ArtistView.error != "" || ArtistView.biography-short == "": Text {
+            x: Theme.spacing-lg;
+            width: parent.width - 2 * Theme.spacing-lg;
+            text: ArtistView.loading ? @tr("Loading biography…")
+                : ArtistView.error != "" ? ArtistView.error : @tr("No biography available");
+            color: Theme.text-secondary;
+            wrap: word-wrap;
+        }
     }
 }

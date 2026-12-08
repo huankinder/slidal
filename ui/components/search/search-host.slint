@@ -65,9 +65,6 @@ export component SearchHost inherits Rectangle {
     callback search-recent-deleted(string);
     callback search-recents-cleared();
     callback recents-requested();
-    callback play-playlist(string, string, bool);
-    callback queue-playlist(string, string);
-    callback edit-playlist(string);
 
     private property <bool> keynav: false;
 
@@ -285,8 +282,5 @@ export component SearchHost inherits Rectangle {
         see-all-activated => { root.open-results(); }
         opening-menu => { bar.focus(); }
         dismissed => { root.dismiss(); }
-        play-playlist(id, title, shuffled) => { root.play-playlist(id, title, shuffled); }
-        queue-playlist(id, title) => { root.queue-playlist(id, title); }
-        edit-playlist(id) => { root.edit-playlist(id); }
     }
 }

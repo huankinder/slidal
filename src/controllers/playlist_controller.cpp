@@ -153,7 +153,7 @@ void PlaylistController::clear()
     ++picker_generation_;
     auto &editor = window_->global<PlaylistEditor>();
     picker_model_.reset();
-    picker_radio_refs_.reset();
+    picker_song_refs_.reset();
     cancel_confirm();
     window_->global<ConfirmDialog>().set_visible(false);
     invite_share_ = {};
@@ -587,8 +587,14 @@ void PlaylistController::open_copy_playlist_picker(std::string source_id, std::s
 void PlaylistController::open_radio_copy_picker()
 {
     const auto &radio = window_->global<RadioView>();
-    const auto songs = radio.get_songs();
-    if (!radio.get_complete() || !songs)
+    if (radio.get_complete())
+        open_songs_picker(radio.get_title(), radio.get_songs());
+}
+
+void PlaylistController::open_songs_picker(const slint::SharedString &title,
+                                           const std::shared_ptr<slint::Model<Song>> &songs)
+{
+    if (!songs || songs->row_count() == 0)
         return;
 
     auto refs = std::make_shared<ItemRefs>();
@@ -602,14 +608,14 @@ void PlaylistController::open_radio_copy_picker()
     picker.set_track_id(0);
     picker.set_is_video(false);
     picker.set_copy_from(slint::SharedString{});
-    picker.set_track_title(radio.get_title());
+    picker.set_track_title(title);
     begin_picker_session(std::move(refs));
 }
 
-void PlaylistController::begin_picker_session(std::shared_ptr<ItemRefs> radio_refs)
+void PlaylistController::begin_picker_session(std::shared_ptr<ItemRefs> song_refs)
 {
     auto &picker = window_->global<PlaylistPicker>();
-    picker_radio_refs_ = std::move(radio_refs);
+    picker_song_refs_ = std::move(song_refs);
     picker.set_filter(slint::SharedString{});
     picker_model_ = std::make_shared<slint::VectorModel<PlaylistRef>>();
     picker.set_playlists(picker_model_);
@@ -721,10 +727,10 @@ void PlaylistController::choose_playlist(std::string playlist_id)
     if (playlist_id.empty())
         return;
 
-    if (picker_radio_refs_) {
+    if (picker_song_refs_) {
         picker.set_visible(false);
         prepare_playlist_copy(std::move(playlist_id), ++picker_generation_,
-                              std::exchange(picker_radio_refs_, {}));
+                              std::exchange(picker_song_refs_, {}));
         return;
     }
 

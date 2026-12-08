@@ -19,14 +19,15 @@ enum class fav_kind { track,
                       video,
                       album,
                       artist,
-                      playlist };
+                      playlist,
+                      blocked_artist };
 
 class FavoritesService
 {
   public:
     using ChangeListener = std::function<void(fav_kind kind, const std::string &id, bool favorite)>;
     using HydratedListener = std::function<void(fav_kind kind)>;
-    using HydrateFailureListener = std::function<void(const Error &)>;
+    using HydrateFailureListener = std::function<void(fav_kind, const Error &)>;
     using DoneListener = std::function<void(std::optional<Error>)>;
 
     explicit FavoritesService(TidalClient &client);
@@ -36,6 +37,7 @@ class FavoritesService
     void set_on_hydrate_failed(HydrateFailureListener listener);
 
     void hydrate();
+    void prepare_artist_blocks();
     void clear();
 
     [[nodiscard]] bool is_ready(fav_kind kind) const;
@@ -77,7 +79,8 @@ class FavoritesService
                                                                fav_kind kind);
 
     TidalClient &client_;
-    std::array<KindState, 5> kinds_;
+    static constexpr std::size_t kind_count = static_cast<std::size_t>(fav_kind::blocked_artist) + 1;
+    std::array<KindState, kind_count> kinds_;
     std::deque<std::pair<fav_kind, std::string>> pending_pages_;
     bool hydrating_{false};
     std::uint64_t generation_{0};
@@ -85,7 +88,7 @@ class FavoritesService
     ChangeListener on_change_;
     HydratedListener on_hydrated_;
     HydrateFailureListener on_hydrate_failed_;
-    std::array<bool, 5> retried_{};
+    std::array<bool, kind_count> retried_{};
 };
 
 } // namespace slidal::tidal

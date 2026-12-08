@@ -17,7 +17,7 @@ export global LinkClipboard {
 
     public function copy-with-toast(url: string) {
         if root.copy(url) {
-            Notifier.show(@tr("Link copied"), NotificationSeverity.success);
+            Notifier.confirm(@tr("Link copied"));
         }
     }
 }

@@ -43,6 +43,7 @@ class PlayerController
     ~PlayerController();
     bool disconnect_last_fm();
 
+    void queue_songs(const std::shared_ptr<slint::Model<Song>> &songs, bool play_next);
     void play_songs(std::shared_ptr<slint::Model<Song>> songs, bool shuffled,
                     const PlayContext &context);
     void play_video_solo(std::string video_id);
@@ -66,7 +67,7 @@ class PlayerController
     };
 
     void play_context(std::shared_ptr<slint::Model<Song>> songs, int index, bool shuffled_request,
-                      const PlayContext &context);
+                      const PlayContext &context, bool toggle_current = true);
     void extend_radio();
     void stop_after_queue_end();
     void play_queue_index(int position, bool open_video_page = true);

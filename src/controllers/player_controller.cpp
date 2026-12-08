@@ -449,22 +449,7 @@ PlayerController::PlayerController(tidal::TidalClient &client, tidal::FavoritesS
         });
     player.on_add_songs_to_queue(
         [this](std::shared_ptr<slint::Model<Song>> songs) {
-            if (!songs)
-                return;
-            const int count = static_cast<int>(songs->row_count());
-            invalidate_prefetch();
-            const auto index = static_cast<std::size_t>(manual_count_);
-            std::size_t inserted = 0;
-            queue_.reserve(queue_.size() + static_cast<std::size_t>(count));
-            for (int i = 0; i < count; ++i)
-                if (const auto song = songs->row_data(static_cast<std::size_t>(i))) {
-                    queue_.insert(queue_.begin() + manual_count_, song->track);
-                    ++inserted;
-                }
-            manual_count_ += static_cast<int>(inserted);
-            insert_queue_rows(index, inserted);
-            if (inserted > 0)
-                window_->global<Notifier>().invoke_tracks_added_to_queue(static_cast<int>(inserted));
+            queue_songs(songs, false);
         });
     player.on_play_history([this](int position) { play_history(position); });
     player.on_queue_jump([this](int position) { play_queue_index(position); });
@@ -501,14 +486,34 @@ bool PlayerController::disconnect_last_fm()
     return last_fm_.disconnect();
 }
 
+void PlayerController::queue_songs(const std::shared_ptr<slint::Model<Song>> &songs, bool play_next)
+{
+    if (!songs)
+        return;
+    std::vector<Track> tracks;
+    tracks.reserve(songs->row_count());
+    for (std::size_t i = 0; i < songs->row_count(); ++i) {
+        if (const auto song = songs->row_data(i))
+            tracks.push_back(song->track);
+    }
+    if (tracks.empty())
+        return;
+    invalidate_prefetch();
+    const int index = play_next ? 0 : manual_count_;
+    queue_.insert(queue_.begin() + index, tracks.begin(), tracks.end());
+    manual_count_ += static_cast<int>(tracks.size());
+    insert_queue_rows(index, tracks.size());
+    window_->global<Notifier>().invoke_tracks_added_to_queue(static_cast<int>(tracks.size()));
+}
+
 void PlayerController::play_songs(std::shared_ptr<slint::Model<Song>> songs, bool shuffled,
                                   const PlayContext &context)
 {
-    play_context(std::move(songs), 0, shuffled, context);
+    play_context(std::move(songs), 0, shuffled, context, false);
 }
 
 void PlayerController::play_context(std::shared_ptr<slint::Model<Song>> songs, int index,
-                                    bool shuffled_request, const PlayContext &context)
+                                    bool shuffled_request, const PlayContext &context, bool toggle_current)
 {
     if (!songs || index < 0 || index >= static_cast<int>(songs->row_count()))
         return;
@@ -518,7 +523,7 @@ void PlayerController::play_context(std::shared_ptr<slint::Model<Song>> songs, i
         return;
 
     auto &player = window_->global<Player>();
-    if (!shuffled_request) {
+    if (toggle_current && !shuffled_request) {
         const Track current = player.get_current_track();
         const bool same_media = current.id == clicked->track.id && current.is_video == clicked->track.is_video;
         if (same_media && (clicked->track.is_video

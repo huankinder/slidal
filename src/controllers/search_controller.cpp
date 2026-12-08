@@ -17,7 +17,6 @@ namespace slidal
 namespace
 {
 
-constexpr std::size_t k_hit_cap = 6;
 constexpr std::size_t k_query_cap = 5;
 
 std::string trimmed(std::string_view text)
@@ -78,7 +77,7 @@ void SearchController::request(std::string_view query)
         {"include",
          "directHits,directHits.coverArt,directHits.profileArt,directHits.artists,"
          "directHits.albums,directHits.albums.coverArt,directHits.videos,"
-         "directHits.videos.thumbnailArt,history"},
+         "directHits.videos.thumbnailArt,directHits.ownerProfiles,history"},
     };
 
     client_.get_json<tidal::SearchSuggestions>(
@@ -144,7 +143,8 @@ void SearchController::open_results(std::string_view query)
     tidal::Params shelf_params = {
         {"filter[query]", text},
         {"include",
-         "artists,artists.profileArt,playlists,playlists.coverArt,videos,videos.thumbnailArt"},
+         "artists,artists.profileArt,playlists,playlists.coverArt,playlists.ownerProfiles,"
+         "videos,videos.thumbnailArt"},
     };
 
     client_.get_json<tidal::SearchResults>(
@@ -308,7 +308,7 @@ void SearchController::apply(tidal::SearchSuggestions suggestions)
 
     const std::size_t query_count = suggestions.queries.size();
     hit_cards_ = suggestions.direct_hits;
-    auto hits = build_hits(std::move(suggestions.direct_hits));
+    auto hits = build_card_model(covers_, suggestions.direct_hits);
     const std::size_t hit_count = hits->row_count();
 
     hit_tracks_ = std::move(suggestions.direct_tracks);
@@ -413,14 +413,6 @@ void SearchController::set_top_result(tidal::MediaCard card, std::uint64_t gener
                                view.set_top_result(row);
                            });
     }
-}
-
-std::shared_ptr<slint::VectorModel<MediaCardRef>>
-SearchController::build_hits(std::vector<tidal::MediaCard> cards)
-{
-    if (cards.size() > k_hit_cap)
-        cards.resize(k_hit_cap);
-    return build_card_model(covers_, cards);
 }
 
 void SearchController::set_track_favorite(int track_id, bool favorite)

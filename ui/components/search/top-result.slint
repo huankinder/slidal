@@ -1,5 +1,6 @@
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
+import { SearchView } from "../../states/search-view.slint";
 import { MediaCardRef } from "../../models/index.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { CoverArt } from "../media/cover-art.slint";
@@ -8,6 +9,7 @@ import { CoverArt } from "../media/cover-art.slint";
 export component TopResult inherits Clickable {
     theme-target: ".top-result";
     in property <MediaCardRef> result;
+    private property <string> detail: SearchView.result-label(root.result.kind, root.result.subtitle);
 
     callback activated;
 
@@ -19,7 +21,7 @@ export component TopResult inherits Clickable {
     animate background { duration: Theme.duration-fast; }
 
     accessible-role: button;
-    accessible-label: @tr("Top result: {0}, {1}", root.result.title, root.result.subtitle);
+    accessible-label: @tr("Top result: {0}, {1}", root.result.title, root.detail);
     accessible-action-default => { root.activated(); }
 
     HorizontalLayout {
@@ -60,7 +62,7 @@ export component TopResult inherits Clickable {
             }
 
             Text {
-                text: root.result.subtitle;
+                text: root.detail;
                 font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
                 color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-secondary);
                 overflow: elide;

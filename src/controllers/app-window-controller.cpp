@@ -25,6 +25,9 @@
 #include <commctrl.h>
 #include <dwmapi.h>
 #include <windowsx.h>
+#include <shellapi.h>
+#else
+#include <gio/gio.h>
 #endif
 
 #include <charconv>
@@ -72,6 +75,38 @@ std::optional<int> parse_track_id(const std::string &id)
     if (result.ec != std::errc{} || result.ptr != id.data() + id.size())
         return std::nullopt;
     return value;
+}
+
+std::optional<tidal::fav_kind> collection_kind(MediaKind kind)
+{
+    switch (kind) {
+    case MediaKind::Album:
+        return tidal::fav_kind::album;
+    case MediaKind::Artist:
+        return tidal::fav_kind::artist;
+    case MediaKind::Playlist:
+        return tidal::fav_kind::playlist;
+    case MediaKind::Track:
+        return tidal::fav_kind::track;
+    case MediaKind::Video:
+        return tidal::fav_kind::video;
+    default:
+        return std::nullopt;
+    }
+}
+
+bool open_artist_credits(const std::string &id)
+{
+    if (id.empty() || id.find_first_not_of("0123456789") != std::string::npos)
+        return false;
+    const std::string url = "https://listen.tidal.com/credits/" + id;
+#ifdef _WIN32
+    const std::wstring wide_url(url.begin(), url.end());
+    return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", wide_url.c_str(),
+                                                    nullptr, nullptr, SW_SHOWNORMAL)) > 32;
+#else
+    return g_app_info_launch_default_for_uri(url.c_str(), nullptr, nullptr);
+#endif
 }
 
 class LoginService
@@ -537,7 +572,7 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         [this](const slint::SharedString &playlist_id, const slint::SharedString &title,
                bool shuffled) {
             const std::string id{playlist_id};
-            library_.with_songs(id,
+            library_.with_songs(MediaKind::Playlist, id,
                                 [this, id, title = std::string{title}, shuffled](
                                     std::shared_ptr<slint::Model<Song>> songs) {
                                     const PlayContext context{
@@ -548,7 +583,7 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         });
     window_->on_queue_playlist_card(
         [this](const slint::SharedString &playlist_id, const slint::SharedString &) {
-            library_.with_songs(std::string{playlist_id},
+            library_.with_songs(MediaKind::Playlist, std::string{playlist_id},
                                 [this](std::shared_ptr<slint::Model<Song>> songs) {
                                     window_->global<Player>().invoke_add_songs_to_queue(
                                         std::move(songs));
@@ -569,6 +604,56 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
             library_pages_.collection_page(page, reset);
         });
     auto &library_view = window_->global<Library>();
+    auto &search_view = window_->global<SearchView>();
+    search_view.on_release_action([this](ReleaseAction action, const MediaCardRef &hit) {
+        library_.with_songs(hit.kind, std::string{hit.id}, [this, action, hit](auto songs) {
+            if (!songs || songs->row_count() == 0)
+                return;
+            switch (action) {
+            case ReleaseAction::AddToPlaylist:
+                playlists_.open_songs_picker(hit.title, songs);
+                break;
+            case ReleaseAction::PlayNext:
+                player_.queue_songs(songs, true);
+                break;
+            case ReleaseAction::Play:
+            case ReleaseAction::Shuffle: {
+                const auto kind = hit.kind == MediaKind::Album ? PlaybackContext::Album : PlaybackContext::Playlist;
+                player_.play_songs(std::move(songs), action == ReleaseAction::Shuffle, {kind, hit.id, hit.title});
+                break;
+            }
+            }
+        });
+    });
+    search_view.on_collection_state([this](MediaKind kind, const slint::SharedString &id, int) {
+        const auto relation = collection_kind(kind);
+        if (!relation || !favorites_.is_ready(*relation))
+            return -1;
+        return favorites_.is_favorite(*relation, std::string_view{id}) ? 1 : 0;
+    });
+    search_view.on_toggle_collection([this](MediaKind kind, const slint::SharedString &id) {
+        if (const auto relation = collection_kind(kind))
+            toggle_favorite(*relation, std::string{id});
+    });
+    search_view.on_prepare_artist_blocks([this] { favorites_.prepare_artist_blocks(); });
+    search_view.on_artist_block_state([this](const slint::SharedString &id, int) {
+        const auto kind = tidal::fav_kind::blocked_artist;
+        if (!favorites_.is_ready(kind))
+            return -1;
+        return favorites_.is_favorite(kind, std::string_view{id}) ? 1 : 0;
+    });
+    search_view.on_toggle_artist_block([this](const slint::SharedString &id) {
+        favorites_.toggle(tidal::fav_kind::blocked_artist, std::string{id}, [this](auto error) {
+            if (error)
+                window_->global<Notifier>().invoke_show(ui_error(window_, error->message,
+                    window_->global<UiMessages>().invoke_could_not_update_block()), NotificationSeverity::Error);
+        });
+    });
+    search_view.on_open_artist_credits([this](const slint::SharedString &id) {
+        if (!open_artist_credits(std::string{id}))
+            window_->global<Notifier>().invoke_show(window_->global<UiMessages>().invoke_could_not_open_credits(),
+                                                   NotificationSeverity::Error);
+    });
     library_view.on_toggle_track_favorite([this](int track_id) {
         toggle_favorite(tidal::fav_kind::track, std::to_string(track_id));
     });
@@ -602,7 +687,11 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
 
     favorites_.set_on_change(
         [this](tidal::fav_kind kind, const std::string &id, bool favorite) {
+            auto &search = window_->global<SearchView>();
+            search.set_membership_revision(search.get_membership_revision() + 1);
             switch (kind) {
+            case tidal::fav_kind::blocked_artist:
+                break;
             case tidal::fav_kind::track: {
                 const auto track_id = parse_track_id(id);
                 if (!track_id)
@@ -640,7 +729,11 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         });
     favorites_.set_on_hydrated(
         [this](tidal::fav_kind kind) {
+            auto &search = window_->global<SearchView>();
+            search.set_membership_revision(search.get_membership_revision() + 1);
             switch (kind) {
+            case tidal::fav_kind::blocked_artist:
+                break;
             case tidal::fav_kind::track:
                 albums_.refresh_favorites(kind);
                 artists_.refresh_favorites(kind);
@@ -663,8 +756,14 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
                 break;
             }
         });
-    favorites_.set_on_hydrate_failed(
-        [this](const tidal::Error &error) { notify_favorite_error(error); });
+    favorites_.set_on_hydrate_failed([this](tidal::fav_kind kind, const tidal::Error &error) {
+        if (kind == tidal::fav_kind::blocked_artist) {
+            window_->global<Notifier>().invoke_show(ui_error(window_, error.message,
+                window_->global<UiMessages>().invoke_could_not_update_block()), NotificationSeverity::Error);
+        } else {
+            notify_favorite_error(error);
+        }
+    });
 
     using ViewKind = LibraryPagesController::ViewKind;
     const auto bind_collection_controls = [this](auto &view, ViewKind kind) {

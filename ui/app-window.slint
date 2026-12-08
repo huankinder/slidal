@@ -11,6 +11,7 @@ export { EqualizerView, EqBandRow, FilterShape } from "states/equalizer-view.sli
 import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
 import { SearchHost } from "components/search/search-host.slint";
+export { ReleaseAction } from "states/search-view.slint";
 import { Sidebar } from "components/sidebar/sidebar.slint";
 import { LibraryMenu } from "components/sidebar/library-menu.slint";
 import { CreateMenu } from "components/sidebar/create-menu.slint";
@@ -858,9 +859,6 @@ export component AppWindow inherits InspectorWindow {
             search-recent-deleted(query) => { root.search-recent-deleted(query); }
             search-recents-cleared => { root.search-recents-cleared(); }
             recents-requested => { root.search-recents-requested(); }
-            play-playlist(id, title, shuffled) => { root.play-playlist-card(id, title, shuffled); }
-            queue-playlist(id, title) => { root.queue-playlist-card(id, title); }
-            edit-playlist(id) => { root.edit-playlist-card(id); }
         }
 
         menu-backdrop := TouchArea {
@@ -913,6 +911,20 @@ export component AppWindow inherits InspectorWindow {
         theme-target: ".app-window > .rail-tooltip";
         anchor-x: sidebar.rail-edge-x + Theme.spacing-xs;
         max-y: parent.height - Theme.spacing-sm;
+    }
+
+    private property <int> confirmation-count: Notifier.confirmation-count;
+    changed confirmation-count => {
+        confirmation-timer.stop();
+        confirmation-timer.start();
+    }
+    confirmation-timer := Timer {
+        interval: 2s;
+        running: false;
+        triggered => {
+            self.stop();
+            if Notifier.brief { Notifier.dismiss(); }
+        }
     }
 
     if !(root.video-mode && Player.video-chrome-hidden): NotificationBar {

@@ -35,6 +35,7 @@ class PlaylistController
     void clear();
     void open_playlist_picker(int track_id, std::string title, bool is_video);
     void open_copy_playlist_picker(std::string source_id, std::string title);
+    void open_songs_picker(const slint::SharedString &title, const std::shared_ptr<slint::Model<Song>> &songs);
     void choose_playlist(std::string playlist_id);
     void edit_playlist_from_card(std::string playlist_id);
     void remove_track(int track_id, std::string item_id);
@@ -63,7 +64,7 @@ class PlaylistController
                          bool is_public, std::string cover_path);
     void edit_playlist(std::string playlist_id, bool was_public, std::string name,
                        std::string description, bool is_public, std::string cover_path);
-    void begin_picker_session(std::shared_ptr<ItemRefs> radio_refs = {});
+    void begin_picker_session(std::shared_ptr<ItemRefs> song_refs = {});
     void copy_playlist(std::string source_id, std::string target_id);
     void prepare_playlist_copy(std::string target_id, std::uint64_t generation,
                                std::shared_ptr<ItemRefs> refs);
@@ -113,7 +114,7 @@ class PlaylistController
     std::uint64_t picker_generation_{0};
     std::uint64_t folder_op_generation_{0};
     std::shared_ptr<slint::VectorModel<PlaylistRef>> picker_model_;
-    std::shared_ptr<ItemRefs> picker_radio_refs_;
+    std::shared_ptr<ItemRefs> picker_song_refs_;
     std::string duplicate_playlist_id_;
     int duplicate_track_id_{0};
     bool duplicate_is_video_{false};

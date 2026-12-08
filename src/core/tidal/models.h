@@ -165,6 +165,9 @@ struct MediaCard {
     int artist_id{0};
     MediaCardKind kind{MediaCardKind::album};
     std::string owner_id;
+    int item_count{-1};
+    int duration{-1};
+    bool is_explicit{false};
 };
 
 struct SearchHistoryEntry {

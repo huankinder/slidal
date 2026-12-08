@@ -50,6 +50,8 @@ MediaCard album_card(simdjson::dom::element resource, const IncludedMap &include
     if (const auto attributes = json::field(resource, "attributes")) {
         card.title = json::str(*attributes, "title");
         card.album_type = json::str(*attributes, "albumType");
+        card.item_count = static_cast<int>(json::integer(*attributes, "numberOfItems", -1));
+        card.is_explicit = json::boolean(*attributes, "explicit");
         card.release_date = json::str(*attributes, "releaseDate");
     }
 
@@ -89,12 +91,18 @@ MediaCard playlist_card(simdjson::dom::element resource, const IncludedMap &incl
     MediaCard card;
     card.id = json::str(resource, "id");
     card.kind = MediaCardKind::playlist;
-    if (const auto attributes = json::field(resource, "attributes"))
-        card.title = json::str(*attributes, "name");
-    card.cover = artwork_files(resource, "coverArt", included);
-    card.subtitle = "Playlist";
-    if (card.title.empty())
-        card.title = "Untitled Playlist";
+    auto playlist = Playlist::from_v2(resource, included);
+    card.title = std::move(playlist.title);
+    card.owner_id = std::move(playlist.owner_id);
+    card.cover = std::move(playlist.cover);
+    card.subtitle = std::move(playlist.owner_name);
+    if (card.subtitle.empty() && playlist.playlist_type == "EDITORIAL")
+        card.subtitle = "TIDAL";
+    if (const auto attributes = json::field(resource, "attributes")) {
+        card.item_count = static_cast<int>(json::integer(*attributes, "numberOfItems", -1));
+        if (!json::str(*attributes, "duration").empty())
+            card.duration = playlist.duration;
+    }
     return card;
 }
 
@@ -117,16 +125,15 @@ MediaCard track_card(simdjson::dom::element resource, const IncludedMap &include
     MediaCard card;
     card.id = json::str(resource, "id");
     card.kind = MediaCardKind::track;
-    if (const auto attributes = json::field(resource, "attributes"))
+    if (const auto attributes = json::field(resource, "attributes")) {
         card.title = json::str(*attributes, "title");
+        card.is_explicit = json::boolean(*attributes, "explicit");
+    }
 
     if (const auto artist = relationship_first(resource, "artists", included)) {
         if (const auto attributes = json::field(*artist, "attributes"))
             card.subtitle = json::str(*attributes, "name");
     }
-    if (card.subtitle.empty())
-        card.subtitle = "Song";
-
     if (const auto album = relationship_first(resource, "albums", included))
         card.cover = artwork_files(*album, "coverArt", included);
 

@@ -47,8 +47,6 @@ class SearchController
     void apply_main(tidal::SearchResults results, std::uint64_t generation);
     void apply_shelves(tidal::SearchResults results);
     void set_top_result(tidal::MediaCard card, std::uint64_t generation);
-    std::shared_ptr<slint::VectorModel<MediaCardRef>>
-    build_hits(std::vector<tidal::MediaCard> cards);
 
     tidal::TidalClient &client_;
     tidal::FavoritesService &favorites_;

@@ -40,7 +40,7 @@ class LibraryController
     void update_playlist(const tidal::Playlist &playlist);
     void remove_song(const std::string &playlist_id, const std::string &item_id);
     void reload_items(const std::string &playlist_id);
-    void with_songs(const std::string &playlist_id,
+    void with_songs(MediaKind kind, const std::string &id,
                     std::function<void(std::shared_ptr<slint::Model<Song>>)> on_ready);
     void set_track_favorite(int track_id, bool favorite);
     void set_video_favorite(int track_id, bool favorite);
@@ -61,7 +61,7 @@ class LibraryController
     void fetch_page(std::string playlist_id, std::uint64_t generation, std::string cursor,
                     std::shared_ptr<slint::VectorModel<Song>> model,
                     std::shared_ptr<std::vector<Song>> accumulated);
-    void fetch_card_songs(const std::string &playlist_id, std::uint64_t generation,
+    void fetch_card_songs(MediaKind kind, const std::string &id, std::uint64_t generation,
                           std::string cursor, std::shared_ptr<std::vector<Song>> accumulated,
                           std::function<void(std::shared_ptr<slint::Model<Song>>)> on_ready);
     void attach_covers(const std::shared_ptr<slint::VectorModel<Song>> &model, std::size_t first_row,

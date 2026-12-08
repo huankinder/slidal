@@ -39,6 +39,10 @@ MediaCardRef to_card_ref(const tidal::MediaCard &card, slint::Image cover)
         std::move(cover),
         to_media_kind(card.kind),
         slint::SharedString{card.owner_id},
+        card.artist_id,
+        card.item_count,
+        card.duration,
+        card.is_explicit,
     };
 }
 

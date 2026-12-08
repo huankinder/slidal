@@ -370,11 +370,13 @@ void LibraryController::reload_items(const std::string &playlist_id)
     fetch_playlist_detail(playlist_id, generation, true);
 }
 
-void LibraryController::with_songs(const std::string &playlist_id,
+void LibraryController::with_songs(MediaKind kind, const std::string &id,
                                    std::function<void(std::shared_ptr<slint::Model<Song>>)> on_ready)
 {
     const auto generation = ++card_songs_generation_;
-    if (const auto cached = items_cache_.find(playlist_id); cached != items_cache_.end()) {
+    if (kind != MediaKind::Playlist && kind != MediaKind::Album)
+        return;
+    if (const auto cached = items_cache_.find(id); kind == MediaKind::Playlist && cached != items_cache_.end()) {
         cached->second.last_used = ++cache_clock_;
         auto model = songs_model(cached->second.songs);
         seed_track_favorites(*model, favorites_);
@@ -382,24 +384,27 @@ void LibraryController::with_songs(const std::string &playlist_id,
         return;
     }
 
-    fetch_card_songs(playlist_id, generation, {}, std::make_shared<std::vector<Song>>(),
+    fetch_card_songs(kind, id, generation, {}, std::make_shared<std::vector<Song>>(),
                      std::move(on_ready));
 }
 
 void LibraryController::fetch_card_songs(
-    const std::string &playlist_id, std::uint64_t generation, std::string cursor,
+    MediaKind kind, const std::string &id, std::uint64_t generation, std::string cursor,
     std::shared_ptr<std::vector<Song>> accumulated,
     std::function<void(std::shared_ptr<slint::Model<Song>>)> on_ready)
 {
-    tidal::Params params = {
-        {"include", "items, items.artists, items.albums, items.albums.coverArt, items.thumbnailArt"},
-    };
+    const bool playlist = kind == MediaKind::Playlist;
+    std::string include = "items,items.artists,items.albums,items.albums.coverArt";
+    if (playlist)
+        include += ",items.thumbnailArt";
+    tidal::Params params{{"include", std::move(include)}};
     if (!cursor.empty())
         params.emplace_back("page[cursor]", std::move(cursor));
 
     client_.get_json<tidal::PlaylistItemsPage>(
-        tidal::routes::playlist_items(playlist_id), std::move(params), tidal::parse_playlist_items,
-        [this, playlist_id, generation, accumulated, on_ready](tidal::PlaylistItemsPage page) {
+        playlist ? tidal::routes::playlist_items(id) : tidal::routes::album_items(id),
+        std::move(params), tidal::parse_playlist_items,
+        [this, kind, id, generation, accumulated, on_ready](tidal::PlaylistItemsPage page) {
             if (generation != card_songs_generation_)
                 return;
 
@@ -407,22 +412,23 @@ void LibraryController::fetch_card_songs(
                 accumulated->push_back(to_song(track));
 
             if (!page.next_cursor.empty()) {
-                fetch_card_songs(playlist_id, generation, std::move(page.next_cursor),
+                fetch_card_songs(kind, id, generation, std::move(page.next_cursor),
                                  accumulated, std::move(on_ready));
                 return;
             }
 
-            if (accumulated->size() <= max_cached_rows && !items_cache_.contains(playlist_id))
-                cache_items(playlist_id, *accumulated);
+            if (kind == MediaKind::Playlist && accumulated->size() <= max_cached_rows && !items_cache_.contains(id))
+                cache_items(id, *accumulated);
             auto model = songs_model(std::move(*accumulated));
             seed_track_favorites(*model, favorites_);
             on_ready(std::move(model));
         },
-        [this, generation, on_ready](tidal::Error) {
+        [this, playlist, generation, on_ready](tidal::Error) {
             if (generation != card_songs_generation_)
                 return;
-            window_->global<Notifier>().invoke_show(
-                window_->global<UiMessages>().invoke_could_not_load_playlist(), NotificationSeverity::Error);
+            auto &messages = window_->global<UiMessages>();
+            window_->global<Notifier>().invoke_show(playlist ? messages.invoke_could_not_load_playlist()
+                : messages.invoke_could_not_load_album(), NotificationSeverity::Error);
             on_ready(std::make_shared<slint::VectorModel<Song>>(std::vector<Song>{}));
         });
 }

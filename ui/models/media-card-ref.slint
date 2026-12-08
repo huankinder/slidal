@@ -7,4 +7,8 @@ export struct MediaCardRef {
     cover: image,
     kind: MediaKind = MediaKind.none,
     owner-id: string,
+    artist-id: int,
+    item-count: int = -1,
+    duration: int = -1,
+    is-explicit: bool,
 }

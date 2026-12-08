@@ -22,6 +22,7 @@ std::string_view type_for(fav_kind kind)
     case fav_kind::album:
         return "albums";
     case fav_kind::artist:
+    case fav_kind::blocked_artist:
         return "artists";
     case fav_kind::playlist:
         return "playlists";
@@ -40,6 +41,8 @@ Route route_for(fav_kind kind)
         return routes::user_albums();
     case fav_kind::artist:
         return routes::user_artists();
+    case fav_kind::blocked_artist:
+        return routes::blocked_artists();
     case fav_kind::playlist:
         return routes::user_playlists();
     }
@@ -78,6 +81,19 @@ void FavoritesService::hydrate()
         state(kind).load = LoadState::loading;
         pending_pages_.emplace_back(kind, std::string{});
     }
+    pump();
+}
+
+void FavoritesService::prepare_artist_blocks()
+{
+    const auto kind = fav_kind::blocked_artist;
+    auto &entry = state(kind);
+    if (entry.load == LoadState::ready || entry.load == LoadState::loading)
+        return;
+    entry.ids.clear();
+    entry.load = LoadState::loading;
+    retried_[kind_index(kind)] = false;
+    pending_pages_.emplace_front(kind, std::string{});
     pump();
 }
 
@@ -217,7 +233,7 @@ void FavoritesService::pump()
             } else {
                 state(kind).load = LoadState::failed;
                 if (on_hydrate_failed_)
-                    on_hydrate_failed_(error);
+                    on_hydrate_failed_(kind, error);
             }
             pump();
         });

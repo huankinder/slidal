@@ -26,7 +26,8 @@ export component NotificationBar inherits Rectangle {
         : @tr("Information");
 
     width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Math.min(content.preferred-width, root.available-width));
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Math.max(Theme.control-xl, content.preferred-height));
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent,
+        Math.max(Notifier.brief ? Theme.control-sm : Theme.control-xl, content.preferred-height));
     border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-xl);
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.panel-bg);
     border-width: Style.metric(root.theme-target, "border-width", 0, root.theme-parent, 1px);
@@ -108,7 +109,7 @@ export component NotificationBar inherits Rectangle {
             clicked => { root.open-audio-output(); }
         }
 
-        IconButton {
+        if !Notifier.brief: IconButton {
             theme-parent: root.scope-content;
             icon-commands: Icons.cancel;
             icon-viewbox: 640;

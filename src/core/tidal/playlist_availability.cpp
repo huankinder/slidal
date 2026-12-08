@@ -85,6 +85,10 @@ std::optional<RecordingPage> parse_recording_page(simdjson::dom::element root)
         if (type == "videos") {
             CatalogueRecording video;
             video.track.is_video = true;
+            if (const auto meta = json::field(entry, "meta")) {
+                video.track.item_id = json::str(*meta, "itemId");
+                read_stored_media(video.track, entry, *meta);
+            }
             page.entries.push_back(std::move(video));
             continue;
         }
@@ -93,6 +97,9 @@ std::optional<RecordingPage> parse_recording_page(simdjson::dom::element root)
         const auto resource = resolve(included, type, json::str(entry, "id"));
         auto recording = read_recording(resource.value_or(entry), included);
         if (const auto meta = json::field(entry, "meta")) {
+            recording.track.item_id = json::str(*meta, "itemId");
+            recording.added_at = json::str(*meta, "addedAt");
+            read_stored_media(recording.track, entry, *meta);
             if (const auto replacement = json::field(*meta, "replacement"))
                 recording.relinked = json::str(*replacement, "status") == "REPLACED";
         }
@@ -109,14 +116,76 @@ std::optional<CatalogueRecording> parse_recording(simdjson::dom::element root)
     return read_recording(*data, build_included_map(root));
 }
 
+std::optional<RepairInsertion> repair_insertion_receipt(simdjson::dom::element root, int candidate)
+{
+    const auto added = parse_playlist_items_add(root);
+    if (!added)
+        return std::nullopt;
+    if (added->already_present || added->not_found)
+        return RepairInsertion{{}, true};
+    const auto data = json::array(root, "data");
+    if (!data || data->size() != 1)
+        return std::nullopt;
+    const auto entry = json::first(*data).value();
+    const auto meta = json::field(entry, "meta");
+    if (json::str(entry, "type") != "tracks" || json::str(entry, "id") != std::to_string(candidate) || !meta)
+        return std::nullopt;
+    const auto item = json::str(*meta, "itemId");
+    if (item.empty())
+        return std::nullopt;
+    return RepairInsertion{item, false};
+}
+
+std::string insert_replacement_body(int candidate, std::string_view item, std::string_view added_at)
+{
+    return json::emit([&](json::Writer &writer) {
+        writer.obj("meta", [&](auto &meta) {
+            meta.kv("onDuplicates", "ADD");
+            meta.kv("positionBefore", item);
+        });
+        writer.arr("data", [&](auto &rows) {
+            rows.obj_item([&](auto &row) {
+                row.kv("type", "tracks");
+                row.kv("id", std::to_string(candidate));
+                if (!added_at.empty())
+                    row.obj("meta", [&](auto &meta) { meta.kv("addedAt", added_at); });
+            });
+        });
+    });
+}
+
+std::string remove_occurrence_body(std::string_view stored_media, std::string_view item)
+{
+    return json::emit([&](json::Writer &writer) {
+        writer.arr("data", [&](auto &rows) {
+            rows.obj_item([&](auto &row) {
+                row.kv("type", "tracks");
+                row.kv("id", stored_media);
+                row.obj("meta", [&](auto &meta) { meta.kv("itemId", item); });
+            });
+        });
+    });
+}
+
+bool same_named_recording(const Track &original, const Track &candidate)
+{
+    if (original.id == candidate.id || original.title.empty() || original.title == "Unknown Track"
+        || original.title != candidate.title || original.version != candidate.version
+        || original.is_explicit != candidate.is_explicit || original.is_uploaded || candidate.is_uploaded
+        || original.duration <= 0 || candidate.duration <= 0 || std::abs(original.duration - candidate.duration) > 2
+        || original.artists.empty() || original.artists.size() != candidate.artists.size())
+        return false;
+    return std::ranges::equal(original.artists, candidate.artists, [](const auto &a, const auto &b) {
+        return !a.name.empty() && a.name == b.name && (a.id <= 0 || b.id <= 0 || a.id == b.id);
+    });
+}
+
 bool is_replacement(const CatalogueRecording &original, const CatalogueRecording &candidate)
 {
     const auto &a = original.track;
     const auto &b = candidate.track;
     return original.can_match && candidate.can_match && candidate.streamable == true
-        && a.id > 0 && b.id > 0 && a.id != b.id && a.isrc == b.isrc && a.title == b.title
-        && a.version == b.version && a.is_explicit == b.is_explicit && std::abs(a.duration - b.duration) <= 2
-        && std::ranges::equal(a.artists, b.artists, {}, &TrackArtist::id, &TrackArtist::id);
+        && a.id > 0 && b.id > 0 && a.isrc == b.isrc && same_named_recording(a, b);
 }
 
 } // namespace slidal::tidal

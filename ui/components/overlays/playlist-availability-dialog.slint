@@ -1,3 +1,4 @@
+import { Format } from "../../format.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Navigation, Player, PlaylistView } from "../../states/index.slint";
@@ -12,7 +13,7 @@ import { DialogShell } from "dialog-shell.slint";
 export component PlaylistAvailabilityDialog inherits DialogShell {
     theme-target: ".playlist-availability-dialog";
     open: PlaylistAvailability.visible;
-    panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, 560px);
+    panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, 640px);
     panel-label: @tr("Unavailable in Slidal");
     panel-subtitle: PlaylistView.title;
     dismissed => { PlaylistAvailability.close(); }
@@ -21,6 +22,8 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
     private property <color> title-ink: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
     private property <color> detail-ink: Style.ink(root.theme-target, "secondary-color", 0, root.theme-parent, Theme.metadata-color);
     private property <length> row-height: Style.metric(root.theme-target, "row-height", 0, root.theme-parent, 82px);
+    private property <int> selected: -1;
+    changed open => { if !root.open { root.selected = -1; } }
     changed playlist-id => { if root.open { PlaylistAvailability.close(); } }
     changed page => { if root.open && root.page != NavPage.playlist { PlaylistAvailability.close(); } }
 
@@ -51,7 +54,7 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
             ActionButton {
                 theme-parent: root.theme-context;
                 label: @tr("Retry");
-                clicked => { PlaylistAvailability.scan(); }
+                clicked => { root.selected = -1; PlaylistAvailability.scan(); }
             }
         }
         if !PlaylistAvailability.checking && !PlaylistAvailability.incomplete && PlaylistAvailability.rows.length == 0: Text {
@@ -59,11 +62,83 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
             color: root.title-ink;
             wrap: word-wrap;
         }
-        if PlaylistAvailability.rows.length > 0: ListView {
+        if PlaylistAvailability.message != "": Text {
+            text: PlaylistAvailability.message;
+            color: root.detail-ink;
+            wrap: word-wrap;
+        }
+        if root.selected < 0 && PlaylistAvailability.rows.length > 0: ActionButton {
+            theme-parent: root.theme-context;
+            label: PlaylistAvailability.matching ? @tr("Finding matches…") : @tr("Try fix");
+            is-disabled: PlaylistAvailability.checking || PlaylistAvailability.matching || PlaylistAvailability.writing
+                || PlaylistAvailability.incomplete;
+            clicked => { PlaylistAvailability.try-fix(); }
+        }
+        if root.selected >= 0 && root.selected < PlaylistAvailability.rows.length: VerticalLayout {
+            spacing: Theme.spacing-sm;
+            HorizontalLayout {
+                spacing: Theme.spacing-sm;
+                ActionButton {
+                    theme-parent: root.theme-context;
+                    label: @tr("Back");
+                    clicked => { root.selected = -1; }
+                }
+                Text {
+                    text: PlaylistAvailability.rows[root.selected].artist + " · " + PlaylistAvailability.rows[root.selected].title;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    color: root.title-ink;
+                }
+            }
+            ListView {
+                theme-parent: root.theme-context;
+                height: min(max(84px, root.height - 230px), min(380px, PlaylistAvailability.rows[root.selected].candidates.length * 64px));
+                edge-scrollbar: true;
+                for candidate in PlaylistAvailability.rows[root.selected].candidates: HorizontalLayout {
+                    width: parent.width;
+                    height: 64px;
+                    spacing: Theme.spacing-sm;
+                    padding-right: Theme.spacing-md;
+                    cross-axis-alignment: center;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        alignment: center;
+                        Text {
+                            text: candidate.track.title + (candidate.track.version == "" ? "" : " (" + candidate.track.version + ")");
+                            overflow: elide;
+                            color: root.title-ink;
+                        }
+                        Text {
+                            text: (candidate.track.artists.length > 0 ? candidate.track.artists[0].name + " · " : "")
+                                + candidate.track.album + " · " + Format.track-duration(candidate.track.duration);
+                            overflow: elide;
+                            color: root.detail-ink;
+                        }
+                    }
+                    ActionButton {
+                        theme-parent: root.theme-context;
+                        label: @tr("Play");
+                        clicked => { Player.play-context([candidate], 0, { kind: PlaybackContext.none, id: "", title: "" }); }
+                    }
+                    if PlaylistView.can-edit && PlaylistAvailability.rows[root.selected].repairable: ActionButton {
+                        theme-parent: root.theme-context;
+                        label: @tr("Replace");
+                        is-disabled: PlaylistAvailability.writing || PlaylistAvailability.matching || PlaylistAvailability.incomplete;
+                        clicked => {
+                            let row = root.selected;
+                            root.selected = -1;
+                            PlaylistAvailability.replace(row, candidate.track.id);
+                        }
+                    }
+                }
+            }
+        }
+        if root.selected < 0 && PlaylistAvailability.rows.length > 0: ListView {
             theme-parent: root.theme-context;
             edge-scrollbar: true;
             height: min(max(72px, root.height - 230px), min(380px, PlaylistAvailability.rows.length * root.row-height));
-            for entry in PlaylistAvailability.rows: Rectangle {
+            for entry[index] in PlaylistAvailability.rows: Rectangle {
                 width: parent.width;
                 height: root.row-height;
                 accessible-role: list-item;
@@ -88,9 +163,9 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
                             font-family: Theme.font-secondary;
                             overflow: elide;
                         }
-                        if entry.suggestion.track.album-id > 0 && entry.suggestion.track.album != "": LinkText {
+                        if !entry.repaired && entry.suggestion.track.album-id > 0 && entry.suggestion.track.album != "": LinkText {
                             theme-parent: root.theme-context;
-                            text: @tr("Available on {0}", entry.suggestion.track.album);
+                            text: @tr("Available on {0}", entry.suggestion.track.album) + " · " + Format.track-duration(entry.suggestion.track.duration);
                             text-color: root.detail-ink;
                             font-family: Theme.font-secondary;
                             clicked => {
@@ -98,18 +173,29 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
                                 Navigation.open-album(entry.suggestion.track.album-id);
                             }
                         }
-                        if entry.suggestion.track.album-id <= 0 || entry.suggestion.track.album == "": Text {
-                            text: entry.suggestion.track.id > 0
+                        if entry.repaired || entry.suggestion.track.album-id <= 0 || entry.suggestion.track.album == "": Text {
+                            text: entry.repaired ? @tr("Replaced") : entry.suggestion.track.id > 0
                                 ? (entry.suggestion.track.album == "" ? @tr("Available recording") : @tr("Available on {0}", entry.suggestion.track.album))
                                 : entry.looking-up ? @tr("Looking for the same recording…")
                                 : entry.lookup-failed ? @tr("Could not check for a replacement.")
-                                : @tr("No verified replacement.");
+                                : entry.searched && entry.candidates.length == 0 ? @tr("No search results.") : @tr("No verified replacement.");
                             color: root.detail-ink;
                             font-family: Theme.font-secondary;
                             overflow: elide;
                         }
                     }
-                    if entry.suggestion.track.id > 0: ActionButton {
+                    if !entry.repaired && entry.candidates.length > 0: ActionButton {
+                        theme-parent: root.theme-context;
+                        label: @tr("Results ({0})", entry.candidates.length);
+                        clicked => { root.selected = index; }
+                    }
+                    if !entry.repaired && (entry.suggestion.track.id > 0 || entry.pending-candidate > 0) && entry.repairable && PlaylistView.can-edit: ActionButton {
+                        theme-parent: root.theme-context;
+                        label: entry.pending-candidate > 0 ? @tr("Resume repair") : @tr("Replace");
+                        is-disabled: PlaylistAvailability.writing || PlaylistAvailability.matching || PlaylistAvailability.incomplete;
+                        clicked => { PlaylistAvailability.replace(index, entry.pending-candidate > 0 ? entry.pending-candidate : entry.suggestion.track.id); }
+                    }
+                    if !entry.repaired && entry.suggestion.track.id > 0: ActionButton {
                         theme-parent: root.theme-context;
                         label: @tr("Play match");
                         clicked => {

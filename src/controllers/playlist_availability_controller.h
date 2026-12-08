@@ -10,11 +10,12 @@ namespace slidal
 {
 
 class SettingsStore;
+class LibraryController;
 
 class PlaylistAvailabilityController
 {
   public:
-    PlaylistAvailabilityController(tidal::TidalClient &client, const SettingsStore &settings,
+    PlaylistAvailabilityController(tidal::TidalClient &client, SettingsStore &settings, LibraryController &library,
                                    slint::ComponentHandle<AppWindow> window);
 
   private:
@@ -33,8 +34,20 @@ class PlaylistAvailabilityController
     void stop_lookups(const Request &request);
 
     tidal::TidalClient &client_;
-    const SettingsStore &settings_;
+    void note_rate_limit(const tidal::Error &error);
+    bool cooling_down();
+    void try_fix();
+    void search_next(const Request &request);
+    bool show_candidates(const Request &request, size_t index, const std::vector<tidal::Track> &tracks);
+    void replace(int index, int candidate);
+    void write_repair(const Request &request, size_t index, int candidate);
+    void remove_original(const Request &request, size_t index);
+    void write_status(const Request &request, std::string_view message);
+
+    SettingsStore &settings_;
+    LibraryController &library_;
     slint::ComponentHandle<AppWindow> window_;
+    std::chrono::steady_clock::time_point retry_at_{};
     Request current_;
 };
 

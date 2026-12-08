@@ -220,6 +220,16 @@ void SettingsStore::load()
     };
     read_keys("sidebar_order", settings_.sidebar.order);
     read_keys("sidebar_hidden", settings_.sidebar.hidden);
+    if (auto rows = tidal::json::array(root, "pending_track_repairs")) {
+        for (auto row : *rows) {
+            const auto item = tidal::json::str(row, "item");
+            PendingTrackRepair repair{tidal::json::str(row, "user"), tidal::json::str(row, "playlist"),
+                tidal::json::str(row, "previous"), tidal::json::str(row, "request"), int(tidal::json::integer(row, "candidate")),
+                tidal::json::str(row, "inserted")};
+            if (!item.empty() && !repair.user.empty() && !repair.playlist.empty() && !repair.request_id.empty() && repair.candidate > 0)
+                settings_.pending_track_repairs.emplace(item, std::move(repair));
+        }
+    }
 
     const auto window_maximized = tidal::json::integer(root, "window_maximized", -1);
     if (window_maximized >= 0)
@@ -251,10 +261,10 @@ void SettingsStore::load()
     }
 }
 
-void SettingsStore::save() const
+bool SettingsStore::save() const
 {
     if (path_.empty())
-        return;
+        return false;
 
     const auto body = tidal::json::emit([&](tidal::json::Writer &w) {
         w.kv("version", k_version);
@@ -287,6 +297,18 @@ void SettingsStore::save() const
         };
         write_keys("sidebar_order", settings_.sidebar.order);
         write_keys("sidebar_hidden", settings_.sidebar.hidden);
+        w.arr("pending_track_repairs", [&](auto &rows) {
+            for (const auto &[item, repair] : settings_.pending_track_repairs)
+                rows.obj_item([&](auto &row) {
+                    row.kv("item", item);
+                    row.kv("user", repair.user);
+                    row.kv("playlist", repair.playlist);
+                    row.kv("previous", repair.previous_item);
+                    row.kv("request", repair.request_id);
+                    row.kv("inserted", repair.inserted_item);
+                    row.kv("candidate", repair.candidate);
+                });
+        });
         w.kv("window_maximized", settings_.window_maximized ? 1 : 0);
         w.kv("autoplay", settings_.autoplay ? 1 : 0);
         w.kv("show_track_analysis", settings_.show_track_analysis);
@@ -307,14 +329,18 @@ void SettingsStore::save() const
     const std::filesystem::path tmp = path_.string() + ".tmp";
     {
         std::ofstream stream(tmp, std::ios::binary | std::ios::trunc);
-        if (!stream)
-            return;
         stream.write(body.data(), static_cast<std::streamsize>(body.size()));
+        stream.close();
+        if (!stream)
+            return false;
     }
     std::error_code ec;
     std::filesystem::rename(tmp, path_, ec);
-    if (ec)
+    if (ec) {
         std::filesystem::remove(tmp, ec);
+        return false;
+    }
+    return true;
 }
 
 void SettingsStore::set_streaming_quality(tidal::StreamingQuality quality)
@@ -371,6 +397,18 @@ void SettingsStore::set_theme_kind(ThemeId kind)
         return;
     settings_.theme_kind = kind;
     save();
+}
+
+bool SettingsStore::set_pending_repair(const std::string &item, PendingTrackRepair repair)
+{
+    settings_.pending_track_repairs[item] = std::move(repair);
+    return save();
+}
+
+void SettingsStore::finish_repair(const std::string &item)
+{
+    if (settings_.pending_track_repairs.erase(item))
+        save();
 }
 
 void SettingsStore::set_sidebar_collapsed(bool collapsed)

@@ -4,6 +4,7 @@
 #include "core/audio/equalizer.h"
 #include "sidebar_preferences.h"
 
+#include <map>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -32,6 +33,15 @@ enum class LoudnessMode { off,
                           track,
                           album };
 
+struct PendingTrackRepair {
+    std::string user;
+    std::string playlist;
+    std::string previous_item;
+    std::string request_id;
+    int candidate = 0;
+    std::string inserted_item;
+};
+
 struct Settings {
     tidal::StreamingQuality streaming_quality{tidal::StreamingQuality::hi_res_lossless};
     VideoQualityTier video_quality{VideoQualityTier::best};
@@ -42,6 +52,7 @@ struct Settings {
     ThemeId theme_kind{ThemeId::cobalt_dark};
     bool sidebar_collapsed{false};
     SidebarPreferences sidebar;
+    std::map<std::string, PendingTrackRepair> pending_track_repairs;
     bool window_maximized{false};
     int window_x{0};
     int window_y{0};
@@ -73,6 +84,8 @@ class SettingsStore
     void set_equalizer(const audio::EqSettings &equalizer);
     void set_volume(int volume);
     void set_theme_kind(ThemeId kind);
+    bool set_pending_repair(const std::string &item, PendingTrackRepair repair);
+    void finish_repair(const std::string &item);
     void set_sidebar_collapsed(bool collapsed);
     void set_sidebar_preferences(const SidebarPreferences &preferences);
     void set_autoplay(bool enabled);
@@ -87,7 +100,7 @@ class SettingsStore
 
   private:
     void load();
-    void save() const;
+    bool save() const;
 
     Settings settings_;
     std::filesystem::path path_;

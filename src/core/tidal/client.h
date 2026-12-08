@@ -66,9 +66,10 @@ class TidalClient
 
     template <class T, class Parse>
     void mutate_json(http_method method, Route route, Params params, std::string body, Parse parse,
-                     std::function<void(T)> on_ok, std::function<void(Error)> on_err)
+                     std::function<void(T)> on_ok, std::function<void(Error)> on_err,
+                     std::string idempotency_key = generate_uuid())
     {
-        request_json(method, std::move(route), std::move(params), std::move(body), generate_uuid(),
+        request_json(method, std::move(route), std::move(params), std::move(body), std::move(idempotency_key),
                      true, std::move(parse), std::move(on_ok), std::move(on_err));
     }
 

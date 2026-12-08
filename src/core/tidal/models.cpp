@@ -11,16 +11,6 @@
 namespace slidal::tidal
 {
 
-namespace
-{
-
-int numeric_id(std::string_view text)
-{
-    int value = 0;
-    std::from_chars(text.data(), text.data() + text.size(), value);
-    return value;
-}
-
 void read_stored_media(Track &track, simdjson::dom::element entry, simdjson::dom::element meta)
 {
     auto stored = entry;
@@ -42,6 +32,17 @@ void read_stored_media(Track &track, simdjson::dom::element entry, simdjson::dom
         track.stored_is_video = type == "videos";
     }
 }
+
+namespace
+{
+
+int numeric_id(std::string_view text)
+{
+    int value = 0;
+    std::from_chars(text.data(), text.data() + text.size(), value);
+    return value;
+}
+
 
 std::string cursor_from_links(simdjson::dom::element links)
 {

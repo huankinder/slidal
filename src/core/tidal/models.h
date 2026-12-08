@@ -105,6 +105,8 @@ struct Track {
                                              const IncludedMap &included);
 };
 
+void read_stored_media(Track &track, simdjson::dom::element entry, simdjson::dom::element meta);
+
 struct Album {
     std::string id;
     std::string title;

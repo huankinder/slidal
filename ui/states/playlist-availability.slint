@@ -6,6 +6,11 @@ export struct UnavailableTrack {
     artist: string,
     album: string,
     suggestion: Song,
+    candidates: [Song],
+    searched: bool,
+    repairable: bool,
+    repaired: bool,
+    pending-candidate: int,
     looking-up: bool,
     lookup-failed: bool,
 }
@@ -18,6 +23,11 @@ export global PlaylistAvailability {
     in-out property <bool> incomplete;
     in-out property <int> unknown-count;
     in-out property <[UnavailableTrack]> rows;
+    in-out property <bool> matching;
+    in-out property <bool> writing;
+    in-out property <string> message;
+    callback try-fix();
+    callback replace(int, int);
     callback scan();
     callback close();
 }

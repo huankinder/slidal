@@ -21,6 +21,28 @@ int numeric_id(std::string_view text)
     return value;
 }
 
+void read_stored_media(Track &track, simdjson::dom::element entry, simdjson::dom::element meta)
+{
+    auto stored = entry;
+    if (const auto replacement = json::field(meta, "replacement"); replacement && !replacement->is_null()) {
+        const auto status = json::str(*replacement, "status");
+        if (status == "REPLACED") {
+            const auto original = json::field(*replacement, "original");
+            if (!original)
+                return;
+            stored = *original;
+        } else if (status != "ORIGINAL" && status != "NOT_REPLACED") {
+            return;
+        }
+    }
+
+    const auto type = json::str(stored, "type");
+    if (type == "tracks" || type == "videos") {
+        track.stored_media_id = json::str(stored, "id");
+        track.stored_is_video = type == "videos";
+    }
+}
+
 std::string cursor_from_links(simdjson::dom::element links)
 {
     const std::string next = json::str(links, "next");
@@ -494,6 +516,7 @@ std::optional<PlaylistItemsPage> parse_playlist_items(simdjson::dom::element roo
             if (const auto meta = json::field(entry, "meta")) {
                 track.added_at = iso_timestamp_seconds(json::str(*meta, "addedAt"));
                 track.item_id = json::str(*meta, "itemId");
+                read_stored_media(track, entry, *meta);
                 track.track_number = static_cast<int>(json::integer(*meta, "trackNumber"));
                 track.disc_number = static_cast<int>(json::integer(*meta, "volumeNumber", 1));
             }

@@ -13,7 +13,7 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
     theme-target: ".playlist-availability-dialog";
     open: PlaylistAvailability.visible;
     panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, 560px);
-    panel-label: @tr("Unavailable tracks");
+    panel-label: @tr("Unavailable in Slidal");
     panel-subtitle: PlaylistView.title;
     dismissed => { PlaylistAvailability.close(); }
     private property <string> playlist-id: PlaylistView.playlist-id;
@@ -30,7 +30,9 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
         padding-bottom: Theme.spacing-lg;
         spacing: Theme.spacing-sm;
         if PlaylistAvailability.checking: Text {
-            text: @tr("Checking playlist…");
+            text: PlaylistAvailability.check-count > 0
+                ? @tr("Checking playback: {0} of {1}", PlaylistAvailability.checked-count, PlaylistAvailability.check-count)
+                : @tr("Checking playlist…");
             color: root.detail-ink;
         }
         if PlaylistAvailability.unknown-count > 0: Text {
@@ -53,7 +55,7 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
             }
         }
         if !PlaylistAvailability.checking && !PlaylistAvailability.incomplete && PlaylistAvailability.rows.length == 0: Text {
-            text: PlaylistAvailability.unknown-count > 0 ? @tr("No confirmed unavailable tracks.") : @tr("No unavailable tracks found.");
+            text: @tr("No playback failures confirmed among flagged tracks.");
             color: root.title-ink;
             wrap: word-wrap;
         }

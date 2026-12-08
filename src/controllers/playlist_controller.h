@@ -38,7 +38,7 @@ class PlaylistController
     void open_songs_picker(const slint::SharedString &title, const std::shared_ptr<slint::Model<Song>> &songs);
     void choose_playlist(std::string playlist_id);
     void edit_playlist_from_card(std::string playlist_id);
-    void remove_track(int track_id, std::string item_id);
+    void remove_track(const Song &song);
     void handle_confirm();
 
   private:

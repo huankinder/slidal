@@ -9,7 +9,10 @@ struct CatalogueRecording {
     Track track;
     std::optional<bool> streamable;
     bool missing_resource = false;
+    bool relinked = false;
     bool can_match = false;
+
+    [[nodiscard]] bool needs_playback_check() const { return !track.is_video && (relinked || streamable != true); }
 };
 
 struct RecordingPage {

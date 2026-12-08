@@ -91,7 +91,12 @@ std::optional<RecordingPage> parse_recording_page(simdjson::dom::element root)
         if (type != "tracks")
             return std::nullopt;
         const auto resource = resolve(included, type, json::str(entry, "id"));
-        page.entries.push_back(read_recording(resource.value_or(entry), included));
+        auto recording = read_recording(resource.value_or(entry), included);
+        if (const auto meta = json::field(entry, "meta")) {
+            if (const auto replacement = json::field(*meta, "replacement"))
+                recording.relinked = json::str(*replacement, "status") == "REPLACED";
+        }
+        page.entries.push_back(std::move(recording));
     }
     return page;
 }

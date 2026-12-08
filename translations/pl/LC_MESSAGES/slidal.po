@@ -1176,8 +1176,11 @@ msgstr "Ten film jest chroniony i nie można go odtworzyć"
 msgid "Track unavailable"
 msgstr "Utwór jest niedostępny"
 
-msgid "Track unavailable on TIDAL"
-msgstr "Utwór niedostępny w TIDAL"
+msgid "TIDAL denied Slidal playback access for this track (403)"
+msgstr "TIDAL odmówił aplikacji Slidal dostępu do odtwarzania tego utworu (403)"
+
+msgid "TIDAL could not find a stream for this track ID"
+msgstr "TIDAL nie znalazł strumienia dla tego identyfikatora utworu"
 
 msgid "Tracks already in playlist"
 msgstr "Utwory są już na playliście"

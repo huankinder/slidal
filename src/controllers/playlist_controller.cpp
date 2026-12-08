@@ -600,9 +600,15 @@ void PlaylistController::open_songs_picker(const slint::SharedString &title,
     auto refs = std::make_shared<ItemRefs>();
     const auto count = songs->row_count();
     refs->reserve(count);
-    for (std::size_t index = 0; index < count; ++index)
-        if (const auto song = songs->row_data(index))
+    for (std::size_t index = 0; index < count; ++index) {
+        const auto song = songs->row_data(index);
+        if (!song)
+            continue;
+        if (!song->stored_media_id.empty())
+            refs->emplace_back(std::string{song->stored_media_id}, song->stored_is_video);
+        else
             refs->emplace_back(std::to_string(song->track.id), song->track.is_video);
+    }
 
     auto &picker = window_->global<PlaylistPicker>();
     picker.set_track_id(0);
@@ -823,9 +829,7 @@ void PlaylistController::fetch_playlist_refs(
     std::shared_ptr<ItemRefs> refs,
     std::function<void()> on_done)
 {
-    tidal::Params params = {{"include", "items"}};
-    if (!cursor.empty())
-        params.emplace_back("page[cursor]", std::move(cursor));
+    auto params = tidal::item_page_params("items", std::move(cursor), tidal::ItemIds::stored);
 
     client_.get_json<tidal::PlaylistItemsPage>(
         tidal::routes::playlist_items(playlist_id), std::move(params), tidal::parse_playlist_items,
@@ -1048,18 +1052,19 @@ void PlaylistController::handle_confirm()
     }
 }
 
-void PlaylistController::remove_track(int track_id, std::string item_id)
+void PlaylistController::remove_track(const Song &song)
 {
     auto &view = window_->global<PlaylistView>();
     const std::string playlist_id{view.get_playlist_id()};
-    if (playlist_id.empty() || item_id.empty())
+    const std::string item_id{song.item_id};
+    if (playlist_id.empty() || item_id.empty() || song.stored_media_id.empty())
         return;
 
     const auto body = tidal::json::emit([&](tidal::json::Writer &writer) {
         writer.arr("data", [&](tidal::json::Writer &data) {
             data.obj_item([&](tidal::json::Writer &entry) {
-                entry.kv("type", "tracks");
-                entry.kv("id", std::to_string(track_id));
+                entry.kv("type", song.stored_is_video ? "videos" : "tracks");
+                entry.kv("id", std::string_view(song.stored_media_id));
                 entry.obj("meta", [&](tidal::json::Writer &meta) { meta.kv("itemId", item_id); });
             });
         });

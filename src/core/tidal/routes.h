@@ -11,6 +11,20 @@
 namespace slidal::tidal
 {
 
+using Params = std::vector<std::pair<std::string, std::string>>;
+
+enum class ItemIds { stored, playable };
+
+inline Params item_page_params(std::string include, std::string cursor, ItemIds ids)
+{
+    Params params{{"include", std::move(include)}};
+    if (ids == ItemIds::playable)
+        params.emplace_back("replaceMedia", "items");
+    if (!cursor.empty())
+        params.emplace_back("page[cursor]", std::move(cursor));
+    return params;
+}
+
 struct Route {
     std::string_view base;
     std::string path;

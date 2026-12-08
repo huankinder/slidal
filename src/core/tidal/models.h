@@ -95,6 +95,8 @@ struct Track {
     int disc_number{1};
     bool disc_start{false};
     std::string item_id;
+    std::string stored_media_id;
+    bool stored_is_video{false};
     std::int64_t added_at{0};
 
     [[nodiscard]] static Track from_v2(simdjson::dom::element resource,

@@ -12,7 +12,7 @@ import {
     Player,
     PlaylistView,
 } from "../states/index.slint";
-import { ArtistRef } from "../models/index.slint";
+import { ArtistRef, Song } from "../models/index.slint";
 import { PlaybackContext } from "../enums/index.slint";
 import { ActionButton } from "../components/primitives/action-button.slint";
 import {
@@ -59,7 +59,7 @@ export component PlaylistPage inherits PageSurface {
     callback edit-playlist;
     callback add-to-queue;
     callback delete-playlist;
-    callback remove-track(int, string);
+    callback remove-track(Song);
     callback retry;
 
     private property <bool> compact-mode: root.width < Theme.compact-width-threshold;
@@ -485,7 +485,10 @@ export component PlaylistPage inherits PageSurface {
             }
 
             remove(index, item-id) => {
-                root.remove-track(PlaylistView.songs[index].track.id, item-id);
+                let song = PlaylistView.songs[index];
+                if song.item-id == item-id {
+                    root.remove-track(song);
+                }
             }
         }
     }

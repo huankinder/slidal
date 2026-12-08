@@ -176,6 +176,8 @@ inline Song to_song(const tidal::Track &track, bool favorited = false)
     song.track = to_track(track);
     song.track.is_uploaded = track.is_uploaded;
     song.item_id = slint::SharedString{track.item_id};
+    song.stored_media_id = slint::SharedString{track.stored_media_id};
+    song.stored_is_video = track.stored_is_video;
     song.is_favorite = favorited;
     song.added_at = static_cast<int>(track.added_at);
     if (track.added_at > 0)

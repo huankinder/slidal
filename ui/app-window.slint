@@ -72,6 +72,7 @@ import {
     HomeRowRef,
     LyricRow,
     PlaylistRef,
+    Song,
     SortOption,
     ThemeItem,
 } from "models/index.slint";
@@ -257,7 +258,7 @@ export component AppWindow inherits InspectorWindow {
     callback play-playlist-card(string, string, bool);
     callback queue-playlist-card(string, string);
     callback edit-playlist-card(string);
-    callback remove-track-from-playlist(int, string);
+    callback remove-track-from-playlist(Song);
     callback reload-playlist();
     callback open-bio-link(string);
     callback sidebar-toggle-requested();
@@ -493,9 +494,7 @@ export component AppWindow inherits InspectorWindow {
                         edit-playlist => { PlaylistEditor.start-edit(); }
                         add-to-queue => { Player.add-songs-to-queue(PlaylistView.songs); }
                         retry => { root.reload-playlist(); }
-                        remove-track(track-id, item-id) => {
-                            root.remove-track-from-playlist(track-id, item-id);
-                        }
+                        remove-track(song) => { root.remove-track-from-playlist(song); }
                         delete-playlist => { ConfirmDialog.delete-playlist(PlaylistView.playlist-id); }
                     }
 

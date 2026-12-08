@@ -203,6 +203,15 @@ TidalClient::Fetched TidalClient::fetch(cpr::Session &session, const Route &rout
     return fetched;
 }
 
+void TidalClient::get_playback_info(int track_id, StreamingQuality quality, std::function<void(std::string)> on_ok,
+                                    std::function<void(Error)> on_error)
+{
+    const std::string name{quality_name(quality)};
+    get_raw(routes::playback_info(std::to_string(track_id), name),
+            {{"audioquality", name}, {"playbackmode", "STREAM"}, {"assetpresentation", "FULL"}},
+            std::move(on_ok), std::move(on_error));
+}
+
 void TidalClient::get_raw(Route route, Params params, std::function<void(std::string)> on_ok,
                           std::function<void(Error)> on_err)
 {

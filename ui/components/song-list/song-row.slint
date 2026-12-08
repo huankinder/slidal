@@ -458,7 +458,7 @@ export component SongRow inherits Clickable {
         anchor-x: root.menu-x;
         anchor-y: root.menu-y;
         song: root.song;
-        removable: root.removable;
+        removable: root.removable && root.song.item-id != "" && root.song.stored-media-id != "";
         remove-label: root.remove-label;
 
         open-artist(artist) => { root.open-artist(artist); }

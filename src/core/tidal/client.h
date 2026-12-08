@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/dispatch.h"
+#include "playback.h"
 #include "routes.h"
 #include "token_store.h"
 
@@ -39,8 +40,6 @@ enum class http_method { get,
                          patch,
                          del };
 
-using Params = std::vector<std::pair<std::string, std::string>>;
-
 class TidalClient
 {
   public:
@@ -52,6 +51,8 @@ class TidalClient
 
     // Called on the UI thread. Requests receive a copy of the locale in their parameters.
     void set_locale(std::string_view locale);
+    void get_playback_info(int track_id, StreamingQuality quality, std::function<void(std::string)> on_ok,
+                           std::function<void(Error)> on_error);
     [[nodiscard]] Params desktop_params() const;
 
     void authenticate(std::function<void(SessionRestore)> on_done);

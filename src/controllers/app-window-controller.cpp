@@ -331,7 +331,7 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
       covers_(dispatch_to_ui),
       collator_(std::make_shared<TextCollator>("en-US")),
       library_(client_, favorites_, covers_, collator_, window_),
-      playlist_availability_(client_, window_),
+      playlist_availability_(client_, settings_store_, window_),
       library_pages_(client_, favorites_, library_, covers_, collator_, window_),
       playlists_(client_, window_, library_, library_pages_, covers_),
       albums_(client_, favorites_, covers_, window_),
@@ -595,9 +595,7 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
             playlists_.edit_playlist_from_card(std::string{playlist_id});
         });
     window_->on_remove_track_from_playlist(
-        [this](int track_id, const slint::SharedString &item_id) {
-            playlists_.remove_track(track_id, std::string{item_id});
-        });
+        [this](const Song &song) { playlists_.remove_track(song); });
     nav.on_back([this] { dismiss_search(); go_back(); });
     nav.on_forward([this] { dismiss_search(); go_forward(); });
     library_.set_on_collection_page(
@@ -607,6 +605,10 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
     auto &library_view = window_->global<Library>();
     auto &search_view = window_->global<SearchView>();
     search_view.on_release_action([this](ReleaseAction action, const MediaCardRef &hit) {
+        if (action == ReleaseAction::AddToPlaylist && hit.kind == MediaKind::Playlist) {
+            playlists_.open_copy_playlist_picker(std::string{hit.id}, std::string{hit.title});
+            return;
+        }
         library_.with_songs(hit.kind, std::string{hit.id}, [this, action, hit](auto songs) {
             if (!songs || songs->row_count() == 0)
                 return;

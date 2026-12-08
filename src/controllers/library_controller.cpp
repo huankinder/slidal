@@ -397,9 +397,8 @@ void LibraryController::fetch_card_songs(
     std::string include = "items,items.artists,items.albums,items.albums.coverArt";
     if (playlist)
         include += ",items.thumbnailArt";
-    tidal::Params params{{"include", std::move(include)}};
-    if (!cursor.empty())
-        params.emplace_back("page[cursor]", std::move(cursor));
+    auto params = tidal::item_page_params(std::move(include), std::move(cursor),
+                                          playlist ? tidal::ItemIds::playable : tidal::ItemIds::stored);
 
     client_.get_json<tidal::PlaylistItemsPage>(
         playlist ? tidal::routes::playlist_items(id) : tidal::routes::album_items(id),
@@ -473,12 +472,8 @@ void LibraryController::fetch_page(std::string playlist_id, std::uint64_t genera
                                    std::shared_ptr<slint::VectorModel<Song>> model,
                                    std::shared_ptr<std::vector<Song>> accumulated)
 {
-    tidal::Params params = {
-        {"include",
-         "items, items.artists, items.albums, items.albums.coverArt, items.thumbnailArt"},
-    };
-    if (!cursor.empty())
-        params.emplace_back("page[cursor]", std::move(cursor));
+    auto params = tidal::item_page_params("items,items.artists,items.albums,items.albums.coverArt,items.thumbnailArt",
+                                          std::move(cursor), tidal::ItemIds::playable);
 
     client_.get_json<tidal::PlaylistItemsPage>(
         tidal::routes::playlist_items(playlist_id), std::move(params), tidal::parse_playlist_items,

@@ -11,10 +11,8 @@ void fetch_radio_page(TidalClient &client, const std::string &mix_id, std::strin
                       std::function<void(PlaylistItemsPage)> on_page,
                       std::function<void(const Error &)> on_error)
 {
-    Params params{
-        {"include", "items,items.artists,items.albums,items.albums.coverArt"}};
-    if (!cursor.empty())
-        params.emplace_back("page[cursor]", std::move(cursor));
+    auto params = item_page_params("items,items.artists,items.albums,items.albums.coverArt", std::move(cursor),
+                                   ItemIds::playable);
 
     client.get_json<PlaylistItemsPage>(
         routes::playlist_items(mix_id), std::move(params), parse_playlist_items,

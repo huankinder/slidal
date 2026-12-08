@@ -13,6 +13,8 @@ export struct UnavailableTrack {
 export global PlaylistAvailability {
     in-out property <bool> visible;
     in-out property <bool> checking;
+    in-out property <int> checked-count;
+    in-out property <int> check-count;
     in-out property <bool> incomplete;
     in-out property <int> unknown-count;
     in-out property <[UnavailableTrack]> rows;

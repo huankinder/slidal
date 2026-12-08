@@ -84,8 +84,10 @@ slint::SharedString failure_reason(const slint::ComponentHandle<AppWindow> &wind
     const auto &messages = window->global<UiMessages>();
     if (error.status == 401)
         return messages.invoke_sign_in_expired();
-    if (error.status == 403 || error.status == 404)
-        return messages.invoke_track_unavailable_on_tidal();
+    if (error.status == 403)
+        return messages.invoke_playback_access_denied();
+    if (error.status == 404 || error.status == 410)
+        return messages.invoke_track_stream_missing();
     if (error.code == "parse")
         return messages.invoke_could_not_read_the_track_stream();
     return ui_error(window, error.message, messages.invoke_playback_failed());
@@ -1122,11 +1124,7 @@ Track PlayerController::current_track() const
 void PlayerController::resolve(int track_id, tidal::StreamingQuality quality,
                                std::uint64_t generation, bool next)
 {
-    client_.get_raw(
-        tidal::routes::playback_info(std::to_string(track_id), tidal::quality_name(quality)),
-        tidal::Params{{"audioquality", std::string{tidal::quality_name(quality)}},
-                      {"playbackmode", "STREAM"},
-                      {"assetpresentation", "FULL"}},
+    client_.get_playback_info(track_id, quality,
         [this, generation, track_id, quality, next](std::string body) mutable {
             if (generation_ == generation)
                 on_playback_info(std::move(body), track_id, std::move(quality), generation, next);

@@ -157,9 +157,13 @@ ArtworkPalette artwork_palette(const slint::Image &cover)
         }
         if (match)
             palette[i] = match->color;
-        else if (closest)
-            palette[i] = from_hsl(closest->hue, std::min(closest->saturation, saturation), target.lightness);
-        else
+        else if (closest) {
+            // Raising almost-black artwork to mid gray must not amplify a tiny RGB cast.
+            const float source_chroma = closest->saturation * (1.f - std::abs(2.f * closest->lightness - 1.f));
+            const float target_range = 1.f - std::abs(2.f * target.lightness - 1.f);
+            palette[i] = from_hsl(closest->hue, std::min({closest->saturation, saturation, source_chroma / target_range}),
+                                  target.lightness);
+        } else
             palette[i] = from_hsl(0, 0, target.lightness * 0.55f);
     }
     return palette;

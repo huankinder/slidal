@@ -2,6 +2,12 @@ import { Appearance, InspectPart, ThemeInspector } from "../../inspection.slint"
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 
+export global BadgeTypography {
+    public pure function cap-top(box-height: length, ascent: length, cap-height: length) -> length {
+        return (box-height + cap-height) / 2 - ascent;
+    }
+}
+
 // @theme .badge
 export component Badge inherits Rectangle {
     in property <int> theme-parent;
@@ -17,8 +23,12 @@ export component Badge inherits Rectangle {
     in property <length> badge-width: Style.metric(root.theme-target, "badge-width", root.theme-state, root.theme-parent, Theme.icon-sm);
     in property <length> badge-height: Style.metric(root.theme-target, "badge-height", root.theme-state, root.theme-parent, Theme.icon-sm);
     in property <bool> bordered: true;
-    in property <color> badge-color: Style.ink(root.theme-target, "badge-color", root.theme-state, root.theme-parent, Theme.text-tertiary);
+    in property <color> default-badge-color: Theme.text-tertiary;
+    in property <color> badge-color: Style.ink(root.theme-target, "badge-color", root.theme-state, root.theme-parent, root.default-badge-color);
     in property <bool> auto-width: false;
+    in property <bool> capital-label: false;
+    private property <length> label-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.badge-size);
+    private property <int> label-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-bold);
 
     width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, root.auto-width && root.text != ""
         ? badge-text.preferred-width + 2 * Theme.spacing-xs
@@ -30,15 +40,24 @@ export component Badge inherits Rectangle {
 
     // @theme .badge > .badge-text
     badge-text := Text {
+        private property <TextHorizontalAlignment> text-alignment: Style.text-align(
+            ".badge > .badge-text", "text-align", 0, root.theme-context, TextHorizontalAlignment.center);
+        private property <bool> center-run: root.capital-label && self.text-alignment == TextHorizontalAlignment.center;
+        private property <TextVerticalAlignment> label-alignment: Style.vertical-align(
+            ".badge > .badge-text", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
+        private property <bool> center-cap: root.capital-label && self.label-alignment == TextVerticalAlignment.center
+            && self.font-metrics.cap-height > 0px;
         visible: root.text != "";
-        width: 100%;
+        width: self.center-run ? min(root.width, self.preferred-width) : root.width;
         height: 100%;
+        x: self.center-run ? (root.width - self.width) / 2 : 0px;
+        y: self.center-cap ? BadgeTypography.cap-top(self.height, self.font-metrics.ascent, self.font-metrics.cap-height) : 0px;
         text: root.text;
-        font-size: Style.size(".badge > .badge-text", "font-size", 0, root.theme-context, Theme.badge-size);
-        font-weight: Style.weight(".badge > .badge-text", "font-weight", 0, root.theme-context, Theme.font-weight-bold);
+        font-size: Style.size(".badge > .badge-text", "font-size", 0, root.theme-context, root.label-size);
+        font-weight: Style.weight(".badge > .badge-text", "font-weight", 0, root.theme-context, root.label-weight);
         color: Style.ink(".badge > .badge-text", "color", 0, root.theme-context, root.badge-color);
-        horizontal-alignment: Style.text-align(".badge > .badge-text", "text-align", 0, root.theme-context, TextHorizontalAlignment.center);
-        vertical-alignment: Style.vertical-align(".badge > .badge-text", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
+        horizontal-alignment: self.center-run ? TextHorizontalAlignment.left : self.text-alignment;
+        vertical-alignment: self.center-cap ? TextVerticalAlignment.top : self.label-alignment;
         accessible-role: none;
     }
 
@@ -58,4 +77,11 @@ export component Badge inherits Rectangle {
         identity: root.inspection-id;
         detail: Appearance.details(root.theme-target, root.theme-state, root.theme-parent);
     }
+}
+
+// @theme .explicit-badge
+export component ExplicitBadge inherits Badge {
+    theme-target: ".explicit-badge";
+    text: "E";
+    capital-label: true;
 }

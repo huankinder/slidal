@@ -1,6 +1,7 @@
 import { Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
+import { BadgeTypography } from "../primitives/badge.slint";
 
 // @theme .collaborator-avatar
 export component CollaboratorAvatar inherits Rectangle {
@@ -19,12 +20,19 @@ export component CollaboratorAvatar inherits Rectangle {
     border-color: Style.ink(root.theme-target, "border-color", 0, root.theme-parent, Theme.border);
 
     Text {
+        private property <TextVerticalAlignment> label-alignment: Style.vertical-align(
+            root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+        private property <bool> center-cap: self.label-alignment == TextVerticalAlignment.center
+            && self.font-metrics.cap-height > 0px;
+        width: 100%;
+        height: 100%;
+        y: self.center-cap ? BadgeTypography.cap-top(self.height, self.font-metrics.ascent, self.font-metrics.cap-height) : 0px;
         text: root.initials;
         font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
         font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
         color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
         horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
-        vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+        vertical-alignment: self.center-cap ? TextVerticalAlignment.top : self.label-alignment;
         accessible-role: none;
     }
     if ThemeInspector.opened: InspectPart {

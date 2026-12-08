@@ -1,11 +1,13 @@
 import { Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Clickable } from "clickable.slint";
 
-// @theme .action-button
+// @theme .action-button | states=primary,active
 export component ActionButton inherits Clickable {
     theme-target: ".action-button";
+    theme-state: root.pointer-state + root.control-state
+        + (root.primary ? ThemeStates.primary : 0) + (root.is-active ? ThemeStates.active : 0);
     in property <string> label;
     in property <string> icon-commands: "";
     private property <image> icon-image: Style.bitmap(root.theme-target, "icon-image", root.theme-state, root.theme-parent, @image-url(""));
@@ -29,7 +31,6 @@ export component ActionButton inherits Clickable {
     private property <length> label-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
     private property <int> label-weight: Style.weight(root.theme-target, "font-weight",
         root.theme-state, root.theme-parent, Theme.font-weight-semibold);
-    private property <length> button-height: Theme.control-md;
     private property <color> content-color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, root.danger
             ? Theme.danger-bright
             : root.primary
@@ -39,8 +40,8 @@ export component ActionButton inherits Clickable {
                     : (root.has-hover ? Theme.text-primary : Theme.text-secondary));
 
     width: Style.metric(root.theme-target, "width",
-        root.theme-state, root.theme-parent, root.icon-only ? root.button-height : button-layout.preferred-width);
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, root.button-height);
+        root.theme-state, root.theme-parent, root.icon-only ? root.height : button-layout.preferred-width);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-md);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible

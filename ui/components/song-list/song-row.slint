@@ -10,7 +10,7 @@ import { ArtistLinks } from "../media/artist-links.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { CoverArt } from "../media/cover-art.slint";
 import { IconButton } from "../primitives/icon-button.slint";
-import { Badge } from "../primitives/badge.slint";
+import { Badge, ExplicitBadge } from "../primitives/badge.slint";
 import { TrackContextMenu } from "track-context-menu.slint";
 import { LinkText } from "../primitives/link-text.slint";
 
@@ -236,12 +236,11 @@ export component SongRow inherits Clickable {
                 }
 
                 // @theme .track-row > .explicit-badge | states=hover,selected,current,focus,pressed,disabled
-                if root.song.track.is-explicit: Badge {
+                if root.song.track.is-explicit: ExplicitBadge {
                     theme-parent: root.theme-context;
                     theme-target: ".track-row > .explicit-badge";
                     inspection-id: root.row-key;
                     theme-state: root.theme-state;
-                    text: "E";
                 }
 
                 // @theme .track-row > .atmos-badge | states=hover,selected,current,focus,pressed,disabled

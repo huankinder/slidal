@@ -5,7 +5,8 @@ export component Clickable inherits Rectangle {
     in property <int> theme-parent;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <string> theme-target: ".clickable";
-    in property <int> theme-state: (self.has-hover ? ThemeStates.hover : 0) + root.control-state;
+    in property <int> theme-state: root.pointer-state + root.control-state;
+    out property <int> pointer-state: self.has-hover ? ThemeStates.hover : 0;
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, transparent);
     out property <int> control-state: (self.has-focus ? ThemeStates.focus : 0)
         + (self.focus-visible ? ThemeStates.focus-visible : 0)

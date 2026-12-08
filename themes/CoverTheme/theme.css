@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Artwork palette and gradient arrangement inspired by Nick Oates' CoverTheme. */
 :root {
+    --control-height: 36px;
     --control-outline: #ffffff26;
     --control-radius: 6px;
     --field-fill: linear-gradient(180deg, #ffffff0f, #ffffff08);
@@ -76,8 +77,70 @@
     icon-fill: #dbdbe265;
 }
 
+.playlist-page > .controls {
+    align-items: center;
+    --button-height: var(--control-height);
+    --button-radius: var(--control-radius);
+    --button-outline: var(--control-outline);
+    --button-focus-outline: var(--field-focus-outline);
+    --button-fill: var(--field-fill);
+    --button-hover: #ffffff20;
+    --button-pressed: #ffffff30;
+    --button-active: #ffffff33;
+    --button-active-outline: #ffffff66;
+    --button-ink: #f3f2f5;
+    --primary-fill: linear-gradient(145deg, #fffffff2, #ffffffbf);
+    --primary-hover: #fffffff5;
+    --primary-pressed: #ffffffcf;
+    --primary-ink: #201d24;
+}
+
+.action-button {
+    height: var(--button-height, initial);
+    border-radius: var(--button-radius, initial);
+    border-color: var(--button-outline, initial);
+    background: var(--button-fill, initial);
+    color: var(--button-ink, initial);
+}
+
+.action-button:active {
+    background: var(--button-active, initial);
+    border-color: var(--button-active-outline, initial);
+}
+
+.action-button:primary {
+    background: var(--primary-fill, initial);
+    color: var(--primary-ink, initial);
+    --button-hover: var(--primary-hover, initial);
+    --button-pressed: var(--primary-pressed, initial);
+}
+
+.action-button:hover {
+    background: var(--button-hover, initial);
+}
+
+.action-button:pressed {
+    background: var(--button-pressed, initial);
+}
+
+.action-button:focus-visible {
+    border-color: var(--button-focus-outline, initial);
+}
+
+.collaborator-avatar {
+    background: #ffffff19;
+    border-color: var(--control-outline);
+    color: #f3f2f5;
+}
+
+.explicit-badge {
+    background: #ffffff13;
+    border-color: var(--control-outline);
+    badge-color: #edeaf0;
+}
+
 .search-bar {
-    height: 36px;
+    height: var(--control-height);
     background: var(--field-fill);
     border-width: 1px;
     border-color: var(--control-outline);

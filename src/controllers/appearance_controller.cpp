@@ -439,6 +439,8 @@ template <typename Computed, typename ImageLoader>
 void apply_value(const theme::Value &value, Computed &computed, ImageLoader &load_image, const Path &preview_directory)
 {
     const auto &decl = *value.source;
+    if (value.text == "initial")
+        return;
     const bool uses_palette = value.text.find("artwork(") != std::string::npos &&
         (decl.kind == theme::Property::Color || decl.kind == theme::Property::Ink ||
          decl.kind == theme::Property::Background || decl.kind == theme::Property::Paint || decl.kind == theme::Property::Layers);

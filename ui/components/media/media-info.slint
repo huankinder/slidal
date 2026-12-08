@@ -7,7 +7,7 @@ import { MediaKind } from "../../enums/index.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { CoverArt } from "cover-art.slint";
 import { ArtistLinks } from "artist-links.slint";
-import { Badge } from "../primitives/badge.slint";
+import { Badge, ExplicitBadge } from "../primitives/badge.slint";
 
 // @theme .media-info
 export component MediaInfo inherits HorizontalLayout {
@@ -132,11 +132,10 @@ export component MediaInfo inherits HorizontalLayout {
                 accessible-label: root.title;
             }
 
-            if root.is-explicit: Badge {
+            if root.is-explicit: ExplicitBadge {
                 theme-parent: root.theme-context;
                 horizontal-stretch: 0;
-                text: "E";
-                badge-color: Style.ink(root.theme-target, "badge-color", 0, root.theme-parent, root.dim ? Theme.text-tertiary : Theme.text-secondary);
+                default-badge-color: Style.ink(root.theme-target, "badge-color", 0, root.theme-parent, root.dim ? Theme.text-tertiary : Theme.text-secondary);
             }
 
             if root.is-dolby-atmos: Badge {

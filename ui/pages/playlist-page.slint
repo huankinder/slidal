@@ -242,6 +242,7 @@ export component PlaylistPage inherits PageSurface {
 
         // @theme .playlist-page > .controls
         controls := HorizontalLayout {
+            cross-axis-alignment: Style.align(".playlist-page > .controls", "align-items", 0, root.scope-page, CrossAxisAlignment.stretch);
             padding: Style.metric(".playlist-page > .controls", "padding", 0, root.scope-page, 0px);
             alignment: Style.justify(".playlist-page > .controls", "justify-content", 0, root.scope-page, LayoutAlignment.stretch);
             spacing: Style.metric(".playlist-page > .controls", "gap", 0, root.scope-page, Theme.spacing-xs);

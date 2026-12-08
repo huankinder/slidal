@@ -11,7 +11,7 @@
     --track-credit: #d3dfe4;
     --track-detail: #cbd6db;
     --rail-hover: #ffffff0f;
-    --rail-selection: #ffffff20;
+    --rail-selection: #f0f3f226;
 }
 
 .app-window {
@@ -39,16 +39,12 @@
     navigation-height: 36px;
     library-item-height: 28px;
     logo-visibility: visible;
-    background: linear-gradient(180deg, #11161b38 0%, #11161b38 82%, #232326bb 100%);
-}
-
-.sidebar > .divider {
-    background: linear-gradient(180deg, #ffffff10 0%, #ffffff10 82%, transparent 100%);
+    background: linear-gradient(180deg, #74747414 0%, #74747414 82%, #25252888 100%);
 }
 
 .title-bar {
     height: 32px;
-    background: #11161b38;
+    background: #74747414;
 }
 
 .sidebar-destination:hover { background: var(--rail-hover); }
@@ -289,7 +285,7 @@
     padding-right: 18px;
     padding-top: 6px;
     padding-bottom: 6px;
-    background: #232326bb;
+    background: #25252888;
     backdrop-filter: blur(18px);
     border-radius: 0px;
     border-width: 0px;

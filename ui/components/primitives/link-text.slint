@@ -37,6 +37,10 @@ export component LinkText inherits Clickable {
         color: Style.ink(".link-text > .label", "color",
             root.theme-state, root.theme-context,
             root.has-hover || root.focus-visible ? root.hover-color : root.text-color);
+        animate color {
+            duration: root.hover-duration;
+            easing: root.hover-easing;
+        }
         vertical-alignment: Style.vertical-align(".link-text > .label", "vertical-alignment",
             root.theme-state, root.theme-context, TextVerticalAlignment.center);
         overflow: elide;

@@ -33,6 +33,10 @@
     secondary-font-family: "Segoe UI";
     secondary-color: #ffffffaa;
     interaction-hover-color: var(--interaction-hover);
+    hover-in-duration: 50ms;
+    hover-out-duration: 90ms;
+    hover-in-timing-function: ease-out;
+    hover-out-timing-function: linear;
     background-layers:
         radial-gradient(ellipse at left top, artwork(dark-vibrant, 0.5), artwork(dark-vibrant, 0) 70%),
         radial-gradient(ellipse at left center, artwork(vibrant, 0.5), artwork(vibrant, 0) 70%),

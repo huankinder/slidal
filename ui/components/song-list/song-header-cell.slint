@@ -27,6 +27,10 @@ export component SongHeaderCell inherits Clickable {
     private property <color> label-color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, root.active || root.has-hover
         ? root.active-ink
         : root.heading-ink);
+    animate label-color {
+        duration: root.hover-duration;
+        easing: root.hover-easing;
+    }
     private property <string> cell-accessible-label: root.announce-label != ""
         ? root.announce-label
         : root.text;

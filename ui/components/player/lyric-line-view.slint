@@ -65,6 +65,10 @@ export component LyricLineView inherits Rectangle {
         color: Style.ink(".lyric-line-view > .lyric-label", "color", root.theme-state, root.theme-context, root.is-active || touch.has-hover ? Theme.text-primary
             : root.is-past ? Theme.text-secondary
             : Theme.text-tertiary);
+        animate color {
+            duration: Theme.hover-duration(touch.has-hover, 0ms);
+            easing: Theme.hover-easing(touch.has-hover);
+        }
         wrap: word-wrap;
         overflow: elide;
         horizontal-alignment: Style.text-align(".lyric-line-view > .lyric-label", "text-align",

@@ -221,6 +221,10 @@ export component QueuePanelView inherits PopupPanel {
                             color: Style.ink(".queue-panel-view > .scroll > .clear-text", "color", 0, root.scope-scroll, root.clear-armed
                                 ? Theme.danger-bright
                                 : (clear-touch.has-hover ? Theme.text-primary : Theme.text-secondary));
+                            animate color {
+                                duration: Theme.hover-duration(clear-touch.has-hover, 0ms);
+                                easing: Theme.hover-easing(clear-touch.has-hover);
+                            }
                             horizontal-alignment: Style.text-align(".queue-panel-view > .scroll > .clear-text", "text-align",
                                 0, root.scope-scroll, TextHorizontalAlignment.center);
                             vertical-alignment: Style.vertical-align(".queue-panel-view > .scroll > .clear-text", "vertical-alignment",

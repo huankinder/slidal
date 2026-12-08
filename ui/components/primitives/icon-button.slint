@@ -6,7 +6,7 @@ import { Clickable } from "clickable.slint";
 // @theme .icon-button | states=active,primary
 export component IconButton inherits Clickable {
     theme-target: ".icon-button";
-    theme-state: root.pointer-state + root.control-state + (root.is-active ? ThemeStates.active : 0)
+    theme-state: root.item-state + root.pointer-state + root.control-state + (root.is-active ? ThemeStates.active : 0)
         + (root.prominent ? ThemeStates.primary : 0);
     in property <string> inspection-id: root.label;
     in property <string> icon-commands;
@@ -46,7 +46,7 @@ export component IconButton inherits Clickable {
             : (root.is-active
                 ? Theme.selected-bg
                 : (root.is-pressed ? Theme.selected-bg : (root.has-hover ? Theme.hover-bg : transparent))));
-    animate background { duration: Theme.duration-fast; }
+    native-hover-duration: Theme.duration-fast;
 
     accessible-role: button;
     accessible-label: root.label;

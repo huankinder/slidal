@@ -60,7 +60,7 @@ export component ActionButton inherits Clickable {
                 ? Theme.selected-bg
                 : (root.is-pressed ? Theme.selected-bg : (root.has-hover ? Theme.hover-bg : Theme.card-bg))));
     opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.theme-parent, root.is-disabled ? Theme.opacity-disabled : 1);
-    animate background { duration: Theme.duration-fast; }
+    native-hover-duration: Theme.duration-fast;
 
     accessible-role: button;
     accessible-label: root.label;

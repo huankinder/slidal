@@ -23,7 +23,7 @@ export component SideIconButton inherits SideClickable {
         : (root.has-hover
         ? Theme.hover-bg
         : transparent));
-    animate background { duration: Theme.duration-fast; }
+    native-hover-duration: Theme.duration-fast;
 
     accessible-role: button;
     accessible-label: root.label;

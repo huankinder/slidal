@@ -17,8 +17,8 @@ import { LinkText } from "../primitives/link-text.slint";
 // @theme .track-row | states=hover,selected,current,focus,pressed,disabled
 export component SongRow inherits Clickable {
     theme-target: ".track-row";
-    theme-state: root.control-state + (root.selected || root.preview-selected ? ThemeStates.selected : 0)
-        + (root.hovered ? ThemeStates.hover : 0) + (root.is-current ? ThemeStates.current : 0);
+    item-state: (root.selected || root.preview-selected ? ThemeStates.selected : 0) + (root.is-current ? ThemeStates.current : 0);
+    theme-state: root.item-state + root.control-state + (root.hovered ? ThemeStates.hover : 0);
     in property <[TrackColumnSlot]> columns;
     in property <TrackMetrics> metrics;
     in property <Song> song;
@@ -76,7 +76,8 @@ export component SongRow inherits Clickable {
         : root.is-current || root.preview-selected
         ? Theme.selected-bg-dim
         : (root.alternate ? Theme.row-alt-bg : transparent));
-    animate background { duration: Theme.duration-fast; }
+    native-hover-duration: Theme.duration-fast;
+    hover-active: root.hovered;
 
     accessible-role: button;
     accessible-label: root.number + ". " + root.title-text
@@ -296,7 +297,7 @@ export component SongRow inherits Clickable {
                 height: 100%;
                 theme-target: ".track-row > .album";
                 inspection-id: root.row-key;
-                theme-state: root.theme-state;
+                item-state: root.item-state;
                 text: root.song.track.album;
                 clicked => {
                     if (root.song.track.album-id > 0) {
@@ -401,15 +402,14 @@ export component SongRow inherits Clickable {
                     theme-parent: root.theme-context;
                     theme-target: ".track-row > .favorite";
                     inspection-id: root.row-key;
-                    theme-state: root.theme-state;
+                    item-state: root.item-state;
                     x: (parent.width - self.width) / 2;
                     y: (parent.height - self.height) / 2;
                     compact: true;
                     flat: true;
-                    active-color: Style.ink(".track-row > .favorite", "active-color", root.theme-state, root.theme-context, Theme.accent);
+                    active-color: Style.ink(".track-row > .favorite", "active-color", self.theme-state, root.theme-context, Theme.accent);
                     idle-color: Style.ink(".track-row > .favorite", "idle-color",
-                        root.theme-state, root.theme-context,
-                        root.has-hover ? Theme.text-secondary : Theme.text-tertiary);
+                        self.theme-state, root.theme-context, Theme.text-tertiary);
                     icon-commands: root.song.is-favorite ? Icons.heart-filled : Icons.heart-outline;
                     icon-viewbox: 640;
                     label: root.song.is-favorite ? @tr("Remove from favorites") : @tr("Add to favorites");
@@ -429,14 +429,13 @@ export component SongRow inherits Clickable {
                     theme-parent: root.theme-context;
                     theme-target: ".track-row > .more";
                     inspection-id: root.row-key;
-                    theme-state: root.theme-state;
-                    width: Style.metric(".track-row > .more", "width", root.theme-state, root.theme-context, parent.width);
-                    height: Style.metric(".track-row > .more", "height", root.theme-state, root.theme-context, parent.height);
+                    item-state: root.item-state;
+                    width: Style.metric(".track-row > .more", "width", self.theme-state, root.theme-context, parent.width);
+                    height: Style.metric(".track-row > .more", "height", self.theme-state, root.theme-context, parent.height);
                     compact: true;
                     flat: true;
                     idle-color: Style.ink(".track-row > .more", "idle-color",
-                        root.theme-state, root.theme-context,
-                        root.has-hover ? Theme.text-secondary : Theme.text-tertiary);
+                        self.theme-state, root.theme-context, Theme.text-tertiary);
                     icon-commands: Icons.more-horizontal;
                     icon-viewbox: 640;
                     label: @tr("Track actions");

@@ -258,6 +258,10 @@ component ToolButton inherits ShortcutScope {
     Rectangle {
         background: Style.paint(".action-button", "background", root.button-state, 0,
             root.checked ? Theme.selected-bg : touch.has-hover ? Theme.hover-bg : Theme.card-bg);
+        animate background {
+            duration: Theme.hover-duration(touch.has-hover, 0ms);
+            easing: Theme.hover-easing(touch.has-hover);
+        }
         border-width: root.focus-visible ? 1px : 0px;
         border-color: Style.ink(".action-button", "border-color", root.button-state, 0, Theme.accent);
         Text {
@@ -353,7 +357,7 @@ component InspectorFilter inherits EditorInput {
     border-color: Style.ink(".search-bar", "border-color", root.state-flags, 0,
         root.has-input-focus ? Theme.accent : Theme.border);
     animate border-color {
-        duration: Style.time(".search-bar", "transition-duration", 0, 0);
+        duration: Style.time(".search-bar", "transition-duration", 0, 0, 0ms);
         easing: Appearance.resolve(".search-bar", 0, 0).ease-out-motion ? ease-out : linear;
     }
     ink: Style.ink(".search-bar", "color", root.state-flags, 0, Theme.text-primary);

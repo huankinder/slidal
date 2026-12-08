@@ -90,8 +90,17 @@ export global Style {
         return root.lookup(role, key, state, parent).layers;
     }
 
-    public pure function time(role: string, key: string, state: int, parent: int) -> duration {
-        return root.lookup(role, key, state, parent).number * 1ms;
+    public pure function time(role: string, key: string, state: int, parent: int, fallback: duration) -> duration {
+        let value = root.lookup(role, key, state, parent);
+        return value.present ? value.number * 1ms : fallback;
+    }
+
+    public pure function curve(role: string, key: string, state: int, parent: int, fallback: easing) -> easing {
+        let value = root.lookup(role, key, state, parent);
+        return value.text == "ease-out" ? ease-out
+            : value.text == "ease-in" ? ease-in
+            : value.text == "ease-in-out" ? ease-in-out
+            : value.text == "linear" ? linear : fallback;
     }
 
     public pure function player-layout(role: string, key: string, state: int, parent: int) -> string {

@@ -40,6 +40,10 @@ component MusicTabButton inherits Rectangle {
         fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, MusicView.tab == root.tab || touch.has-hover
             ? Theme.text-primary
             : Theme.text-secondary);
+        animate fill {
+            duration: Theme.hover-duration(touch.has-hover, 0ms);
+            easing: Theme.hover-easing(touch.has-hover);
+        }
     }
 
     // @theme .music-page > .music-tab-button > .label-text
@@ -53,6 +57,10 @@ component MusicTabButton inherits Rectangle {
         color: Style.ink(".music-page > .music-tab-button > .label-text", "color", root.theme-state, root.theme-context, MusicView.tab == root.tab || touch.has-hover
             ? Theme.text-primary
             : Theme.text-secondary);
+        animate color {
+            duration: Theme.hover-duration(touch.has-hover, 0ms);
+            easing: Theme.hover-easing(touch.has-hover);
+        }
     }
 
     touch := OutsideSearchArea {

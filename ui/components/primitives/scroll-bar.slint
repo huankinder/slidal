@@ -23,6 +23,10 @@ export component ScrollBar inherits Rectangle {
     in property <bool> hover-expand: false;
 
     private property <bool> expanded: !root.hover-expand || scroll-touch.has-hover || scroll-touch.pressed;
+    private property <duration> hover-duration: Style.time(root.theme-target, "hover-duration", root.theme-state, root.theme-parent,
+        Theme.hover-duration(scroll-touch.has-hover, Theme.duration-fast));
+    private property <easing> hover-easing: Style.curve(root.theme-target, "hover-timing-function", root.theme-state, root.theme-parent,
+        Theme.hover-easing(scroll-touch.has-hover));
     private property <length> idle-thickness: root.at-window-edge ? 4px : 2px;
     private property <length> expanded-thickness: root.at-window-edge ? 6px : 4px;
     private property <length> bar-thickness: Style.metric(root.theme-target, "bar-thickness",
@@ -68,7 +72,8 @@ export component ScrollBar inherits Rectangle {
         background: Theme.border-subtle;
         animate width {
             enabled: !root.horizontal;
-            duration: Theme.duration-fast;
+            duration: root.hover-duration;
+            easing: root.hover-easing;
         }
     }
 
@@ -79,10 +84,14 @@ export component ScrollBar inherits Rectangle {
         height: root.horizontal ? root.bar-thickness : root.thumb-size;
         border-radius: Theme.radius-s;
         background: scroll-touch.pressed || scroll-touch.has-hover ? Theme.text-secondary : Theme.text-tertiary;
-        animate background { duration: Theme.duration-fast; }
+        animate background {
+            duration: root.hover-duration;
+            easing: root.hover-easing;
+        }
         animate width {
             enabled: !root.horizontal;
-            duration: Theme.duration-fast;
+            duration: root.hover-duration;
+            easing: root.hover-easing;
         }
     }
 

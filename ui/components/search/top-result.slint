@@ -18,7 +18,7 @@ export component TopResult inherits Clickable {
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.cover-lg + 2 * Theme.spacing-md);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.has-hover ? Theme.hover-bg : transparent);
-    animate background { duration: Theme.duration-fast; }
+    native-hover-duration: Theme.duration-fast;
 
     accessible-role: button;
     accessible-label: @tr("Top result: {0}, {1}", root.result.title, root.detail);

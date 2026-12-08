@@ -6,6 +6,7 @@ import { Clickable } from "clickable.slint";
 // @theme .checkbox
 export component Checkbox inherits Clickable {
     theme-target: ".checkbox";
+    native-hover-duration: Theme.duration-fast;
     in property <bool> checked: false;
     in property <string> label;
     in property <bool> is-disabled: false;
@@ -42,8 +43,10 @@ export component Checkbox inherits Clickable {
         background: Style.paint(".checkbox > .box", "background", root.theme-state, root.theme-context, root.checked
             ? (root.is-pressed ? Theme.accent-dim : Theme.accent)
             : (root.is-pressed ? Theme.selected-bg : (root.has-hover ? Theme.hover-bg : transparent)));
-        animate background { duration: Theme.duration-fast; }
-        animate border-color { duration: Theme.duration-fast; }
+        animate background, border-color {
+            duration: root.hover-duration;
+            easing: root.hover-easing;
+        }
 
         if root.checked: Path {
             x: (parent.width - self.width) / 2;

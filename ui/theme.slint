@@ -16,6 +16,13 @@ import { LinenLight } from "./themes/linen-light.slint";
 import { LinenDark } from "./themes/linen-dark.slint";
 import { CobaltLight } from "./themes/cobalt-light.slint";
 
+global HoverDefaults {
+    out property <duration> enter-time: Style.time(".app-window", "hover-in-duration", 0, 0, -1ms);
+    out property <duration> exit-time: Style.time(".app-window", "hover-out-duration", 0, 0, -1ms);
+    out property <easing> enter-curve: Style.curve(".app-window", "hover-in-timing-function", 0, 0, linear);
+    out property <easing> exit-curve: Style.curve(".app-window", "hover-out-timing-function", 0, 0, linear);
+}
+
 export global Theme {
     in-out property <ThemeKind> kind: cobalt-dark;
     callback theme-changed(ThemeKind);
@@ -169,6 +176,16 @@ export global Theme {
     out property <float> opacity-tint-rest: 0.14;
 
     out property <duration> duration-fast: 120ms;
+
+    public pure function hover-duration(inside: bool, fallback: duration) -> duration {
+        let time = inside ? HoverDefaults.enter-time : HoverDefaults.exit-time;
+        return time < 0ms ? fallback : time;
+    }
+
+    public pure function hover-easing(inside: bool) -> easing {
+        return inside ? HoverDefaults.enter-curve : HoverDefaults.exit-curve;
+    }
+
     out property <duration> duration-normal: 240ms;
     out property <duration> duration-slow: 1000ms;
 

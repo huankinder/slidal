@@ -21,6 +21,8 @@ export component SideFolderRow inherits SideClickable {
 
     rail-text: root.title;
     tooltip-hover: root.row-hover;
+    native-hover-duration: Theme.duration-fast;
+    hover-active: root.row-hover;
     in property <length> cover-inset: Theme.spacing-xs;
     in property <length> row-cover-size: Theme.cover-md;
 
@@ -48,7 +50,10 @@ export component SideFolderRow inherits SideClickable {
             : (root.row-hover
             ? Theme.hover-bg
             : transparent)));
-        animate background { duration: Theme.duration-fast; }
+        animate background {
+            duration: root.hover-duration;
+            easing: root.hover-easing;
+        }
         clip: true;
 
         // Owns all pointer interaction so it stays an ancestor of the menu
@@ -114,7 +119,10 @@ export component SideFolderRow inherits SideClickable {
                         radius: Theme.radius-m;
                         opacity: Style.opacity(".side-folder-row > .tile > .menu-button", "opacity",
                             root.theme-state, root.scope-tile, interaction.has-hover ? 1 : 0);
-                        animate opacity { duration: Theme.duration-fast; }
+                        animate opacity {
+                            duration: Theme.hover-duration(interaction.has-hover, Theme.duration-fast);
+                            easing: Theme.hover-easing(interaction.has-hover);
+                        }
                         pointer-event(event) => {
                             if event.kind == PointerEventKind.down && TextInputInterface.text-input-focused {
                                 FocusCues.leave-search();

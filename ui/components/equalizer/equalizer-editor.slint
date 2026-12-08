@@ -190,6 +190,10 @@ export component EqualizerEditor inherits PopupPanel {
                     height: self.width;
                     border-radius: self.width / 2;
                     background: root.selected == i || hit.has-hover ? root.band-color(i).with-alpha(Theme.opacity-tint-hover) : transparent;
+                    animate background {
+                        duration: Theme.hover-duration(hit.has-hover, 0ms);
+                        easing: Theme.hover-easing(hit.has-hover);
+                    }
 
                     Rectangle {
                         width: Theme.icon-md;

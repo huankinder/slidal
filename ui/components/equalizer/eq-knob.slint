@@ -94,6 +94,10 @@ export component EqKnob inherits VerticalLayout {
                 background: dial.focus-visible || dial-touch.pressed
                     ? root.accent.with-alpha(Theme.opacity-tint-hover)
                     : (dial-touch.has-hover ? Theme.hover-bg : Theme.card-bg);
+                animate background {
+                    duration: Theme.hover-duration(dial-touch.has-hover, 0ms);
+                    easing: Theme.hover-easing(dial-touch.has-hover);
+                }
                 border-width: 1px;
                 border-color: dial.focus-visible ? root.accent : Theme.border;
 

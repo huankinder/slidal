@@ -35,7 +35,7 @@ export component SideRow inherits SideClickable {
         : (root.has-hover
         ? Theme.hover-bg
         : transparent)));
-    animate background { duration: Theme.duration-fast; }
+    native-hover-duration: Theme.duration-fast;
     clip: true;
 
     accessible-role: button;

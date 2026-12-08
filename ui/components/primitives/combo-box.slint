@@ -47,6 +47,12 @@ export component ComboBox inherits Rectangle {
         : trigger-touch.has-hover
         ? Theme.hover-bg
         : Theme.card-bg);
+    animate background {
+        duration: Style.time(root.theme-target, "hover-duration", root.theme-state, root.theme-parent,
+            Theme.hover-duration(trigger-touch.has-hover, 0ms));
+        easing: Style.curve(root.theme-target, "hover-timing-function", root.theme-state, root.theme-parent,
+            Theme.hover-easing(trigger-touch.has-hover));
+    }
     opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.theme-parent, root.enabled ? 1 : Theme.opacity-disabled);
     forward-focus: trigger;
 

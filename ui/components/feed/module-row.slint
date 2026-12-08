@@ -44,7 +44,8 @@ export component ModuleRow inherits Clickable {
     private property <ResolvedAppearance> surface: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent);
     // @css background
     background: root.surface.filled ? root.surface.fill : root.hovered ? Theme.hover-bg : Theme.row-alt-bg;
-    animate background { duration: Theme.duration-fast; }
+    native-hover-duration: Theme.duration-fast;
+    hover-active: root.hovered;
 
     accessible-role: button;
     accessible-label: root.item.kind == MediaKind.track

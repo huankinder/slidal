@@ -67,7 +67,8 @@ component HoverScrollBase inherits Rectangle {
             opacity: hover-capture.has-hover ? 1 : 0;
             visible: self.has-overflow;
             animate opacity {
-                duration: Theme.duration-fast;
+                duration: Theme.hover-duration(hover-capture.has-hover, Theme.duration-fast);
+                easing: Theme.hover-easing(hover-capture.has-hover);
             }
         }
     }

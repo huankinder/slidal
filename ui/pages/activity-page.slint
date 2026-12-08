@@ -35,7 +35,7 @@ component ActivityMediaRow inherits Clickable {
         : root.has-hover
         ? Theme.hover-bg
         : Theme.row-alt-bg);
-    animate background { duration: Theme.duration-fast; }
+    native-hover-duration: Theme.duration-fast;
 
     accessible-role: button;
     accessible-label: root.item.unread ? @tr("{0}, New", root.label) : root.label;

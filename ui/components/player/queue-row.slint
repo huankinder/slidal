@@ -31,7 +31,12 @@ export component QueueRow inherits Rectangle {
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, row-touch.has-hover ? Theme.hover-bg : transparent);
-    animate background { duration: Theme.duration-fast; }
+    animate background {
+        duration: Style.time(root.theme-target, "hover-duration", root.theme-state, root.theme-parent,
+            Theme.hover-duration(row-touch.has-hover, Theme.duration-fast));
+        easing: Style.curve(root.theme-target, "hover-timing-function", root.theme-state, root.theme-parent,
+            Theme.hover-easing(row-touch.has-hover));
+    }
 
     accessible-role: button;
     accessible-label: root.song.track.title

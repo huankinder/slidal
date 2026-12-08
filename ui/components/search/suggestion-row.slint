@@ -1,13 +1,12 @@
-import { Style, ThemeStates } from "../../style.slint";
+import { Style } from "../../style.slint";
+import { Clickable } from "../primitives/clickable.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 
 // @theme .suggestion-row | states=hover,pressed
-export component SuggestionRow inherits Rectangle {
-    in property <int> theme-parent;
-    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
-    in property <int> theme-state: (touch.has-hover ? ThemeStates.hover : 0) + (touch.pressed ? ThemeStates.pressed : 0);
-    in property <string> theme-target: ".suggestion-row";
+export component SuggestionRow inherits Clickable {
+    theme-target: ".suggestion-row";
+    accepts-focus: false;
     in property <string> text;
     in property <bool> is-active: false;
 
@@ -17,15 +16,12 @@ export component SuggestionRow inherits Rectangle {
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.is-active
         ? Theme.selected-bg
-        : touch.has-hover ? Theme.hover-bg : transparent);
+        : root.has-hover ? Theme.hover-bg : transparent);
 
     accessible-role: button;
     accessible-label: root.text;
 
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.activated(); }
-    }
+    clicked => { root.activated(); }
 
     HorizontalLayout {
         padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-sm);

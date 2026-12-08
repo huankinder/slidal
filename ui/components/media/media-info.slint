@@ -64,7 +64,10 @@ export component MediaInfo inherits HorizontalLayout {
             bordered: root.bordered;
             highlighted: root.highlighted;
             opacity: root.dim || video-touch.has-hover ? Theme.opacity-dim : 1.0;
-            animate opacity { duration: Theme.duration-fast; }
+            animate opacity {
+                duration: Theme.hover-duration(video-touch.has-hover, Theme.duration-fast);
+                easing: Theme.hover-easing(video-touch.has-hover);
+            }
             cover: root.cover;
         }
 
@@ -74,7 +77,10 @@ export component MediaInfo inherits HorizontalLayout {
             source: root.video-cover;
             image-fit: Style.fit(root.theme-target, "object-fit", 0, root.theme-parent, ImageFit.cover);
             opacity: video-touch.has-hover ? Theme.opacity-dim : 1.0;
-            animate opacity { duration: Theme.duration-fast; }
+            animate opacity {
+                duration: Theme.hover-duration(video-touch.has-hover, Theme.duration-fast);
+                easing: Theme.hover-easing(video-touch.has-hover);
+            }
         }
 
         // @theme .media-info > .video-touch
@@ -92,7 +98,10 @@ export component MediaInfo inherits HorizontalLayout {
                 height: 100%;
                 background: Theme.scrim;
                 opacity: video-touch.has-hover ? 1.0 : 0.0;
-                animate opacity { duration: Theme.duration-fast; }
+                animate opacity {
+                    duration: Theme.hover-duration(video-touch.has-hover, Theme.duration-fast);
+                    easing: Theme.hover-easing(video-touch.has-hover);
+                }
             }
 
             Path {
@@ -105,7 +114,10 @@ export component MediaInfo inherits HorizontalLayout {
                 y: (parent.height - self.height) / 2;
                 fill: Style.paint(".media-info > .video-touch", "icon-fill", 0, root.theme-context, Theme.text-primary);
                 opacity: video-touch.has-hover ? 1.0 : 0.0;
-                animate opacity { duration: Theme.duration-fast; }
+                animate opacity {
+                    duration: Theme.hover-duration(video-touch.has-hover, Theme.duration-fast);
+                    easing: Theme.hover-easing(video-touch.has-hover);
+                }
             }
 
             clicked => { root.open-video(); }

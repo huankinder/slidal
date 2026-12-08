@@ -22,7 +22,7 @@ export component AccountButton inherits Clickable {
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, root.bar-height);
     background: Style.paint(root.theme-target, "background",
         root.theme-state, root.theme-parent, root.has-hover || menu.is-open ? Theme.title-bar-hover : transparent);
-    animate background { duration: Theme.duration-fast; }
+    native-hover-duration: Theme.duration-fast;
 
     accessible-role: button;
     accessible-label: root.is-logged-in ? @tr("Account menu") : @tr("Sign in");

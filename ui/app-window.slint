@@ -338,7 +338,7 @@ export component AppWindow inherits InspectorWindow {
 
     ThemeBackdrop {
         layers: Style.layers(root.theme-target, "background-layers", 0, root.theme-parent);
-        motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent);
+        motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, 0ms);
         background: Theme.app-bg;
         border-width: 1px;
         border-color: Theme.border-subtle;

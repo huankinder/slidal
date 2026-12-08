@@ -23,7 +23,7 @@ export component SettingsOption inherits Clickable {
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.selected
         ? Theme.selected-bg
         : (root.is-pressed ? Theme.selected-bg : (root.has-hover ? Theme.hover-bg : Theme.page-bg-raised)));
-    animate background { duration: Theme.duration-fast; }
+    native-hover-duration: Theme.duration-fast;
 
     accessible-role: radio-button;
     accessible-checked: root.selected;

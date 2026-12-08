@@ -30,7 +30,7 @@ export component ThemeOption inherits Clickable {
         : root.has-hover
         ? Theme.hover-bg
         : Theme.page-bg-raised);
-    animate background { duration: Theme.duration-fast; }
+    native-hover-duration: Theme.duration-fast;
 
     accessible-role: radio-button;
     accessible-checked: root.selected;

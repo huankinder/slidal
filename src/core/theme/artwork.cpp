@@ -27,6 +27,9 @@ constexpr std::array<Swatch, 6> swatches{{
     {"light-muted", 0.74f, false},
 }};
 
+constexpr float swatch_lightness_tolerance = 0.18f;
+constexpr float full_range_lightness = 0.30f;
+
 struct Bucket {
     int count = 0;
     int red = 0;
@@ -71,12 +74,16 @@ Sample sample(const Bucket &bucket)
     return {hue, saturation, lightness, slint::Color::from_rgb_uint8(red, green, blue), bucket.count};
 }
 
-slint::Color from_hsl(float hue, float saturation, float lightness)
+slint::Color shade(const Sample &source, float lightness, float saturation_limit)
 {
+    // Keep a near-black sample's faint RGB cast from growing as its lightness changes.
+    const float source_half_chroma = source.saturation * std::min(source.lightness, 1.f - source.lightness);
+    const float saturation = std::min(source.saturation, saturation_limit);
+    const float half_chroma = std::min(source_half_chroma, saturation * std::min(lightness, 1.f - lightness));
     auto channel = [&](float offset) {
-        float angle = std::fmod(offset + hue * 12, 12.f);
+        float angle = std::fmod(offset + source.hue * 12, 12.f);
         float shape = std::clamp(std::min(angle - 3, 9 - angle), -1.f, 1.f);
-        return static_cast<uint8_t>(std::lround(255 * (lightness - saturation * std::min(lightness, 1 - lightness) * shape)));
+        return static_cast<uint8_t>(std::lround(255 * (lightness - half_chroma * shape)));
     };
     return slint::Color::from_rgb_uint8(channel(0), channel(8), channel(4));
 }
@@ -93,6 +100,8 @@ std::string_view trim(std::string_view value)
 ArtworkPalette artwork_palette(const slint::Image &cover)
 {
     std::vector<SampledPixel> collected;
+    unsigned visible_count = 0;
+    unsigned lightness_sum = 0;
     if (cover.size().width > 0) {
         if (auto pixels = cover.to_rgba8()) {
             const unsigned step_x = std::max(1u, (pixels->width() + 95) / 96);
@@ -105,7 +114,13 @@ ArtworkPalette artwork_palette(const slint::Image &cover)
                 const auto *row = data + size_t(y) * pixels->width();
                 for (unsigned x = step_x / 2; x < pixels->width(); x += step_x) {
                     const auto &p = row[x];
-                    if (p.a < 125 || std::min({p.r, p.g, p.b}) > 250)
+                    if (p.a < 125)
+                        continue;
+                    const auto low = std::min({p.r, p.g, p.b});
+                    ++visible_count;
+                    lightness_sum += low + std::max({p.r, p.g, p.b});
+                    // A white field counts toward the cover's brightness even though it supplies no swatch.
+                    if (low > 250)
                         continue;
                     const uint16_t key = ((p.r >> 3) << 10) | ((p.g >> 3) << 5) | (p.b >> 3);
                     collected.push_back({key, {p.r, p.g, p.b}});
@@ -133,6 +148,8 @@ ArtworkPalette artwork_palette(const slint::Image &cover)
         largest = std::max(largest, bucket.count);
     }
 
+    const float mean_lightness = visible_count ? lightness_sum / (510.f * visible_count) : 0.f;
+    const float lightness_scale = std::min(1.f, mean_lightness / full_range_lightness);
     ArtworkPalette palette;
     for (size_t i = 0; i < swatches.size(); ++i) {
         const auto &target = swatches[i];
@@ -149,22 +166,21 @@ ArtworkPalette artwork_palette(const slint::Image &cover)
                 best = score;
                 closest = &candidate;
             }
-            if (light_delta <= 0.18f && (target.vibrant ? candidate.saturation >= 0.35f : candidate.saturation <= 0.4f)
+            if (light_delta <= swatch_lightness_tolerance && (target.vibrant ? candidate.saturation >= 0.35f : candidate.saturation <= 0.4f)
                 && score > best_match) {
                 best_match = score;
                 match = &candidate;
             }
         }
-        if (match)
-            palette[i] = match->color;
-        else if (closest) {
-            // Raising almost-black artwork to mid gray must not amplify a tiny RGB cast.
-            const float source_chroma = closest->saturation * (1.f - std::abs(2.f * closest->lightness - 1.f));
-            const float target_range = 1.f - std::abs(2.f * target.lightness - 1.f);
-            palette[i] = from_hsl(closest->hue, std::min({closest->saturation, saturation, source_chroma / target_range}),
-                                  target.lightness);
-        } else
-            palette[i] = from_hsl(0, 0, target.lightness * 0.55f);
+        if (match) {
+            const float ceiling = (target.lightness + swatch_lightness_tolerance) * lightness_scale;
+            palette[i] = match->lightness <= ceiling ? match->color : shade(*match, ceiling, match->saturation);
+        } else if (closest) {
+            palette[i] = shade(*closest, target.lightness * lightness_scale, saturation);
+        } else {
+            const auto gray = static_cast<uint8_t>(std::lround(255 * (target.lightness * 0.55f)));
+            palette[i] = slint::Color::from_rgb_uint8(gray, gray, gray);
+        }
     }
     return palette;
 }

@@ -183,15 +183,18 @@ export component PlaylistPage inherits PageSurface {
                 }
             }
 
-            HorizontalLayout {
+            // Give updated totals a fresh layout when playlist pages or details arrive.
+            for totals in [{
+                count: root.track-count-text,
+                duration: Format.total-duration(PlaylistView.duration-seconds),
+            }]: HorizontalLayout {
                 alignment: Style.justify(".playlist-page > .header", "justify-content", 0, root.scope-page, LayoutAlignment.start);
                 spacing: Style.metric(".playlist-page > .header", "gap", 0, root.scope-page, Theme.spacing-xs);
 
                 // @theme .playlist-page > .track-count
                 Text {
                     private property <ResolvedAppearance> part-style: Appearance.resolve(".playlist-page > .track-count", root.theme-state, root.scope-header);
-                    text: root.track-count-text;
-                    width: self.preferred-width;
+                    text: totals.count;
                     font-family: Style.family(".playlist-page > .track-count", "font-family", 0, root.scope-header, Theme.font-secondary);
                     // @css font-size
                     font-size: self.part-style.sized ? self.part-style.size : Theme.small-size;
@@ -220,8 +223,7 @@ export component PlaylistPage inherits PageSurface {
                 // @theme .playlist-page > .duration
                 Text {
                     private property <ResolvedAppearance> part-style: Appearance.resolve(".playlist-page > .duration", root.theme-state, root.scope-header);
-                    text: Format.total-duration(PlaylistView.duration-seconds);
-                    width: self.preferred-width;
+                    text: totals.duration;
                     font-family: Style.family(".playlist-page > .duration", "font-family", 0, root.scope-header, Theme.font-mono);
                     // @css font-size
                     font-size: self.part-style.sized ? self.part-style.size : Theme.small-size;

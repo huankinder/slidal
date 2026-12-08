@@ -45,6 +45,7 @@ export component Sidebar inherits Rectangle {
     private property <length> expanded-width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.sidebar-width);
     out property <length> target-width: root.collapsed ? root.compact-width : root.expanded-width;
     private property <length> left-inset: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
+    private property <length> right-inset: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-sm);
     private property <length> rail-center: root.compact-width / 2 - root.left-inset;
     private property <length> cover-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, Theme.cover-md);
     private property <length> nav-height: Style.metric(root.theme-target, "navigation-height", 0, root.theme-parent, Theme.control-md);
@@ -73,13 +74,14 @@ export component Sidebar inherits Rectangle {
 
     VerticalLayout {
         padding-left: root.left-inset;
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-sm);
         padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-sm);
         spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
 
         header := Rectangle {
             height: Style.metric(root.theme-target, "header-height", 0, root.theme-parent, Theme.control-lg);
-            if root.show-logo: IconButton {
+            // @theme .sidebar > .logo-button
+            if root.show-logo: logo-button := IconButton {
+                theme-target: ".sidebar > .logo-button";
                 x: root.rail-center - self.width / 2;
                 y: (parent.height - self.height) / 2;
                 theme-parent: root.theme-context;
@@ -102,19 +104,23 @@ export component Sidebar inherits Rectangle {
                     image-fit: contain;
                 }
             }
-            if !root.collapsed || !root.show-logo: IconButton {
+            // @theme .sidebar > .edit-button
+            if !root.collapsed || !root.show-logo: edit-button := IconButton {
+                theme-target: ".sidebar > .edit-button";
                 theme-parent: root.theme-context;
                 x: root.collapsed ? root.rail-center - self.width / 2
-                    : parent.width - self.width - (root.show-logo ? Theme.control-md : 0px);
+                    : parent.width - root.right-inset - self.width - (root.show-logo ? Theme.control-md : 0px);
                 y: (parent.height - self.height) / 2;
                 label: SidebarState.editing ? @tr("Finish editing sidebar") : @tr("Edit sidebar");
                 icon-commands: SidebarState.editing ? Icons.check : Icons.edit;
                 icon-viewbox: 640;
                 clicked => { SidebarState.editing = !SidebarState.editing; }
             }
-            if root.show-logo && !root.collapsed: IconButton {
+            // @theme .sidebar > .collapse-button
+            if root.show-logo && !root.collapsed: collapse-button := IconButton {
+                theme-target: ".sidebar > .collapse-button";
                 theme-parent: root.theme-context;
-                x: parent.width - self.width;
+                x: parent.width - root.right-inset - self.width;
                 y: (parent.height - self.height) / 2;
                 label: @tr("Collapse sidebar");
                 icon-commands: Icons.arrow-left;
@@ -128,11 +134,13 @@ export component Sidebar inherits Rectangle {
 
         list := ListView {
             theme-parent: root.theme-context;
+            edge-scrollbar: true;
             vertical-stretch: 1;
             changed content-y => { SideRail.dismiss(); }
 
             for index in root.rows.length - (root.pinned-settings ? 1 : 0): SidebarSlot {
                 entry: root.rows[index];
+                right-inset: root.right-inset;
                 theme-parent: root.theme-context;
                 viewport-top: list.absolute-position.y;
                 viewport-bottom: self.viewport-top + list.height;
@@ -229,6 +237,7 @@ export component Sidebar inherits Rectangle {
 
         if root.pinned-settings: SidebarSlot {
             entry: root.rows[root.rows.length - 1];
+            right-inset: root.right-inset;
             label: @tr("Settings");
             theme-parent: root.theme-context;
             height: root.nav-height;

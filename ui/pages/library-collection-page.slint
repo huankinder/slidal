@@ -141,10 +141,12 @@ export component LibraryCollectionPage inherits PageSurface {
             // @theme .library-collection-page > .more-wrap
             if root.in-folder: more-wrap := Rectangle {
                 background: Style.paint(".library-collection-page > .more-wrap", "background", 0, root.theme-context, transparent);
-                width: Style.metric(".library-collection-page > .more-wrap", "width", 0, root.theme-context, Theme.control-md);
-                height: Style.metric(".library-collection-page > .more-wrap", "height", 0, root.theme-context, Theme.control-md);
+                width: Style.metric(".library-collection-page > .more-wrap", "width", 0, root.theme-context, more-button.width);
+                height: Style.metric(".library-collection-page > .more-wrap", "height", 0, root.theme-context, more-button.height);
 
-                ActionButton {
+                // @theme .library-collection-page > .more-button
+                more-button := ActionButton {
+                    theme-target: ".library-collection-page > .more-button";
                     theme-parent: root.scope-more-wrap;
                     icon-only: true;
                     label: @tr("More actions for {0}", root.page-title);
@@ -219,10 +221,12 @@ export component LibraryCollectionPage inherits PageSurface {
             // @theme .library-collection-page > .create-wrap
             if !root.in-folder && (root.show-create-playlist || root.show-create-folder || root.show-join): create-wrap := Rectangle {
                 background: Style.paint(".library-collection-page > .create-wrap", "background", 0, root.theme-context, transparent);
-                width: Style.metric(".library-collection-page > .create-wrap", "width", 0, root.theme-context, Theme.control-md);
-                height: Style.metric(".library-collection-page > .create-wrap", "height", 0, root.theme-context, Theme.control-md);
+                width: Style.metric(".library-collection-page > .create-wrap", "width", 0, root.theme-context, create-button.width);
+                height: Style.metric(".library-collection-page > .create-wrap", "height", 0, root.theme-context, create-button.height);
 
-                ActionButton {
+                // @theme .library-collection-page > .create-button
+                create-button := ActionButton {
+                    theme-target: ".library-collection-page > .create-button";
                     theme-parent: root.scope-create-wrap;
                     icon-only: true;
                     label: @tr("Create");

@@ -4,6 +4,7 @@ import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MediaKind } from "../../enums/index.slint";
 import { SideClickable } from "side-clickable.slint";
+import { IconButton } from "../primitives/icon-button.slint";
 import { MediaInfo } from "../media/media-info.slint";
 
 // @theme .side-folder-row
@@ -98,44 +99,28 @@ export component SideFolderRow inherits SideClickable {
                         fill: Style.paint(".side-folder-row > .tile", "icon-fill", root.theme-state, root.theme-context, Theme.text-tertiary);
                     }
 
-                    // Focus-less on purpose: Clickable's fs.focus() on click
-                    // gets evicted to the next row when hover drops.
-                    // @theme .side-folder-row > .tile > .menu-button
-                    menu-button := Rectangle {
-                        background: Style.paint(".side-folder-row > .tile > .menu-button", "background",
-                            root.theme-state, root.scope-tile, transparent);
-                        width: Style.metric(".side-folder-row > .tile > .menu-button", "width", root.theme-state, root.scope-tile, Theme.control-sm);
-                        height: Style.metric(".side-folder-row > .tile > .menu-button", "height",
-                            root.theme-state, root.scope-tile, Theme.control-sm);
-                        border-radius: Style.metric(".side-folder-row > .tile > .menu-button", "border-radius",
-                            root.theme-state, root.scope-tile, Theme.radius-m);
+                    // Keep the row's focus when its hover-only menu trigger disappears.
+                    // @theme .side-folder-row > .tile > .menu-button | states=selected
+                    menu-button := IconButton {
+                        theme-parent: root.scope-tile;
+                        theme-target: ".side-folder-row > .tile > .menu-button";
+                        theme-state: self.pointer-state + self.control-state + (root.is-selected ? ThemeStates.selected : 0);
+                        compact: true;
+                        accepts-focus: false;
+                        label: @tr("More actions for {0}", root.title);
+                        icon-commands: Icons.more-horizontal;
+                        icon-viewbox: 640;
+                        idle-color: Theme.text-tertiary;
+                        radius: Theme.radius-m;
                         opacity: Style.opacity(".side-folder-row > .tile > .menu-button", "opacity",
                             root.theme-state, root.scope-tile, interaction.has-hover ? 1 : 0);
                         animate opacity { duration: Theme.duration-fast; }
-                        accessible-role: button;
-                        accessible-label: @tr("More actions for {0}", root.title);
-                        accessible-action-default => { root.menu-requested(); }
-
-                        menu-touch := OutsideSearchArea {
-                            handle-pointer(event) => { FocusCues.pointer-event(event); }
-                            mouse-cursor: pointer;
-                            clicked => { root.menu-requested(); }
+                        pointer-event(event) => {
+                            if event.kind == PointerEventKind.down && TextInputInterface.text-input-focused {
+                                FocusCues.leave-search();
+                            }
                         }
-
-                        Path {
-                            y: (parent.height - self.height) / 2;
-                            x: (parent.width - self.width) / 2;
-                            width: Style.metric(".side-folder-row > .tile > .menu-button", "icon-size",
-                                root.theme-state, root.scope-tile, Theme.icon-sm);
-                            height: Style.metric(".side-folder-row > .tile > .menu-button", "icon-size",
-                                root.theme-state, root.scope-tile, Theme.icon-sm);
-                            viewbox-width: 640;
-                            viewbox-height: 640;
-                            commands: Icons.more-horizontal;
-                            fill: Style.paint(".side-folder-row > .tile > .menu-button", "icon-fill",
-                                root.theme-state, root.scope-tile,
-                                menu-touch.has-hover ? Theme.text-primary : Theme.text-secondary);
-                        }
+                        clicked => { root.menu-requested(); }
                     }
                 }
             }

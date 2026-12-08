@@ -1,11 +1,13 @@
 import { Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Clickable } from "clickable.slint";
 
-// @theme .icon-button
+// @theme .icon-button | states=active,primary
 export component IconButton inherits Clickable {
     theme-target: ".icon-button";
+    theme-state: root.pointer-state + root.control-state + (root.is-active ? ThemeStates.active : 0)
+        + (root.prominent ? ThemeStates.primary : 0);
     in property <string> inspection-id: root.label;
     in property <string> icon-commands;
     private property <image> icon-image: Style.bitmap(root.theme-target, "icon-image", root.theme-state, root.theme-parent, @image-url(""));

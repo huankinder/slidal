@@ -6,6 +6,7 @@ import { IconButton } from "../primitives/icon-button.slint";
 export component SidebarSlot inherits Rectangle {
     in property <SidebarEntry> entry;
     in property <string> label;
+    in property <length> right-inset;
     in property <int> theme-parent;
     in property <length> viewport-top;
     in property <length> viewport-bottom;
@@ -15,6 +16,8 @@ export component SidebarSlot inherits Rectangle {
     private property <bool> editable: root.entry.kind != SidebarItemKind.status;
 
     drop := DropArea {
+        x: 0px;
+        width: max(0px, parent.width - root.right-inset);
         can-drop(event) => {
             root.after = event.position.y >= self.height / 2;
             root.pointer-y = root.absolute-position.y + event.position.y;

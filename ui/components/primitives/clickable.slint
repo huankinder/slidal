@@ -17,6 +17,7 @@ export component Clickable inherits Rectangle {
     callback pointer-event(PointerEvent);
 
     in property <bool> interactive: true;
+    in property <bool> accepts-focus: true;
 
     out property <bool> has-hover: touch.has-hover;
     out property <bool> is-pressed: touch.pressed;
@@ -30,6 +31,7 @@ export component Clickable inherits Rectangle {
         y: 0;
         enabled: root.interactive;
         focus-on-click: false;
+        focus-on-tab-navigation: root.accepts-focus;
 
         key-pressed(event) => {
             if (event.text == Key.Return || event.text == " ") {
@@ -44,7 +46,7 @@ export component Clickable inherits Rectangle {
             enabled: root.interactive;
             mouse-cursor: pointer;
             clicked => {
-                fs.focus();
+                if root.accepts-focus { fs.focus(); }
                 root.clicked();
             }
             pointer-event(event) => {

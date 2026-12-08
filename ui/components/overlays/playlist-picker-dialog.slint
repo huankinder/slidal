@@ -84,14 +84,17 @@ export component PlaylistPickerDialog inherits DialogShell {
                 width: 100%;
                 height: 100%;
 
+                // @theme .playlist-picker-dialog > .item
                 for playlist in PlaylistPicker.playlists : Clickable {
+                    theme-target: ".playlist-picker-dialog > .item";
                     theme-parent: root.scope-list;
                     width: 100%;
                     height: root.matches(playlist) ? Theme.control-xl : 0px;
                     interactive: root.matches(playlist);
                     clip: true;
                     border-radius: Theme.radius-m;
-                    background: self.has-hover ? Theme.hover-bg : transparent;
+                    background: Style.paint(".playlist-picker-dialog > .item", "background", self.theme-state, root.scope-list,
+                        self.has-hover ? Theme.hover-bg : transparent);
                     accessible-role: button;
                     accessible-label: playlist.title;
 

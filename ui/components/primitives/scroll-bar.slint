@@ -34,9 +34,10 @@ export component ScrollBar inherits Rectangle {
         root.horizontal ? root.content-width : root.content-height;
     private property <length> max-scroll: Math.max(0px, root.scroll-size - root.view-size);
     out property <bool> has-overflow: root.max-scroll > 0px;
-    private property <length> track-pos: root.horizontal
-        ? (root.height - root.bar-thickness) / 2
-        : (root.edge-aligned ? root.width - root.bar-thickness : (root.width - root.bar-thickness) / 2);
+    pure function vertical-inset(thickness: length) -> length {
+        return root.edge-aligned && !root.at-window-edge
+            ? root.width - thickness : (root.width - thickness) / 2;
+    }
     private property <length> thumb-size:
         root.scroll-size <= 0px || root.view-size <= 0px
         ? 0px
@@ -59,8 +60,8 @@ export component ScrollBar inherits Rectangle {
     accessible-orientation: root.horizontal ? Orientation.horizontal : Orientation.vertical;
 
     Rectangle {
-        x: root.horizontal ? 0 : root.at-window-edge ? (root.width - self.width) / 2 : root.track-pos;
-        y: root.horizontal ? root.track-pos : 0;
+        x: root.horizontal ? 0 : root.vertical-inset(self.width);
+        y: root.horizontal ? (root.height - self.height) / 2 : 0;
         width: root.horizontal ? parent.width : root.track-thickness;
         height: root.horizontal ? root.track-thickness : parent.height;
         border-radius: Theme.radius-s;
@@ -72,8 +73,8 @@ export component ScrollBar inherits Rectangle {
     }
 
     Rectangle {
-        x: root.horizontal ? root.thumb-pos : root.at-window-edge ? (root.width - self.width) / 2 : root.track-pos;
-        y: root.horizontal ? root.track-pos : root.thumb-pos;
+        x: root.horizontal ? root.thumb-pos : root.vertical-inset(self.width);
+        y: root.horizontal ? (root.height - self.height) / 2 : root.thumb-pos;
         width: root.horizontal ? root.thumb-size : root.bar-thickness;
         height: root.horizontal ? root.bar-thickness : root.thumb-size;
         border-radius: Theme.radius-s;
@@ -89,26 +90,20 @@ export component ScrollBar inherits Rectangle {
         keep-search-focus: root.keep-search-focus;
         mouse-cursor: root.has-overflow ? pointer : default;
 
-        property <length> drag-start-pos: 0px;
         property <length> drag-start-scroll: 0px;
-        property <bool> dragging: false;
 
-        changed pressed => {
-            if (self.pressed) {
-                self.drag-start-pos = root.horizontal ? self.mouse-x : self.mouse-y;
+        handle-pointer(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
                 self.drag-start-scroll = root.scroll-offset;
-                self.dragging = true;
-            } else {
-                self.dragging = false;
             }
         }
 
         moved => {
-            if (self.dragging && root.view-size > root.thumb-size) {
+            if (self.pressed && root.view-size > root.thumb-size) {
                 if (root.horizontal) {
                     root.content-x = Math.clamp(
                         self.drag-start-scroll
-                        - (self.mouse-x - self.drag-start-pos)
+                        - (self.mouse-x - self.pressed-x)
                         * root.max-scroll
                         / (root.view-size - root.thumb-size),
                         -root.max-scroll,
@@ -116,7 +111,7 @@ export component ScrollBar inherits Rectangle {
                 } else {
                     root.content-y = Math.clamp(
                         self.drag-start-scroll
-                        - (self.mouse-y - self.drag-start-pos)
+                        - (self.mouse-y - self.pressed-y)
                         * root.max-scroll
                         / (root.view-size - root.thumb-size),
                         -root.max-scroll,

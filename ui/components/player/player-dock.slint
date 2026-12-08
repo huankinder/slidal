@@ -450,13 +450,13 @@ export component PlayerDock inherits Rectangle {
                 width: self.visible ? quality-text.preferred-width + 2 * Theme.spacing-md : 0px;
                 height: Theme.control-md;
                 border-radius: self.height / 2;
-                background: Style.paint(".player-dock > .quality", "background", 0, root.theme-context, Theme.card-bg);
+                background: Style.paint(".player-dock > .quality", "background", self.theme-state, root.theme-context, Theme.card-bg);
                 clicked => { root.show-actions(self.absolute-position.x + self.width, self.absolute-position.y); }
 
                 // @theme .player-dock > .quality > .label
                 quality-text := Text {
                     text: Player.quality-label != "" ? Player.quality-label : @tr("Playback");
-                    color: Style.ink(".player-dock > .quality", "color", 0, root.theme-context, Theme.text-primary);
+                    color: Style.ink(".player-dock > .quality", "color", quality.theme-state, root.theme-context, Theme.text-primary);
                     font-size: Style.size(".player-dock > .quality > .label", "font-size", 0, root.theme-context, Theme.caption-size);
                     horizontal-alignment: center;
                     vertical-alignment: center;

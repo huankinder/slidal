@@ -85,18 +85,23 @@ export component MediaCard inherits Clickable {
         }
     }
 
-    if root.menu-enabled : Rectangle {
+    // @theme .media-card > .menu-surface
+    if root.menu-enabled : menu-surface := Rectangle {
         x: Theme.spacing-md + root.card-width - self.width - Theme.spacing-xs;
         y: Theme.spacing-md + Theme.spacing-xs;
         width: Theme.control-sm;
         height: Theme.control-sm;
-        border-radius: self.width / 2;
-        background: Theme.app-bg.with-alpha(Theme.opacity-dim);
+        border-radius: Style.metric(".media-card > .menu-surface", "border-radius", root.theme-state, root.theme-context, self.width / 2);
+        background: Style.paint(".media-card > .menu-surface", "background", root.theme-state, root.theme-context,
+            Theme.app-bg.with-alpha(Theme.opacity-dim));
 
-        IconButton {
+        // @theme .media-card > .menu-button
+        menu-button := IconButton {
             theme-parent: root.theme-context;
+            theme-target: ".media-card > .menu-button";
             width: 100%;
             height: 100%;
+            radius: parent.border-radius;
             compact: true;
             idle-color: Style.ink(root.theme-target, "idle-color", root.theme-state, root.theme-parent, Theme.text-primary);
             label: @tr("More actions for {0}", root.title);

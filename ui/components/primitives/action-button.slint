@@ -3,11 +3,12 @@ import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Clickable } from "clickable.slint";
 
-// @theme .action-button | states=primary,active
+// @theme .action-button | states=primary,active,danger
 export component ActionButton inherits Clickable {
     theme-target: ".action-button";
     theme-state: root.pointer-state + root.control-state
-        + (root.primary ? ThemeStates.primary : 0) + (root.is-active ? ThemeStates.active : 0);
+        + (root.primary ? ThemeStates.primary : 0) + (root.is-active ? ThemeStates.active : 0)
+        + (root.danger ? ThemeStates.danger : 0);
     in property <string> label;
     in property <string> icon-commands: "";
     private property <image> icon-image: Style.bitmap(root.theme-target, "icon-image", root.theme-state, root.theme-parent, @image-url(""));

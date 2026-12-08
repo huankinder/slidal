@@ -76,14 +76,17 @@ export component FolderPickerDialog inherits DialogShell {
                 width: 100%;
                 height: 100%;
 
+                // @theme .folder-picker-dialog > .item
                 for folder in Library.folders : Clickable {
+                    theme-target: ".folder-picker-dialog > .item";
                     theme-parent: root.scope-list;
                     width: 100%;
                     height: root.matches(folder) ? Theme.control-xl : 0px;
                     interactive: root.matches(folder);
                     clip: true;
                     border-radius: Theme.radius-m;
-                    background: self.has-hover ? Theme.hover-bg : transparent;
+                    background: Style.paint(".folder-picker-dialog > .item", "background", self.theme-state, root.scope-list,
+                        self.has-hover ? Theme.hover-bg : transparent);
                     accessible-role: button;
                     accessible-label: folder.title;
 

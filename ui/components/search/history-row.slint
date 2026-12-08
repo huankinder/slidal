@@ -1,6 +1,7 @@
 import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
+import { IconButton } from "../primitives/icon-button.slint";
 
 // @theme .history-row | states=hover,pressed
 export component HistoryRow inherits Rectangle {
@@ -58,31 +59,18 @@ export component HistoryRow inherits Rectangle {
         }
 
         // @theme .history-row > .delete
-        delete := Rectangle {
-            background: Style.paint(".history-row > .delete", "background", root.theme-state, root.theme-context, transparent);
-            width: Style.metric(".history-row > .delete", "width", root.theme-state, root.theme-context, Theme.icon-sm + Theme.spacing-xs);
-            height: Style.metric(".history-row > .delete", "height", root.theme-state, root.theme-context, Theme.icon-sm + Theme.spacing-xs);
-            accessible-role: button;
-            accessible-label: @tr("Remove recent search");
-
-            delete-touch := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { root.delete-activated(); }
-            }
-
-            Path {
-                width: Style.metric(".history-row > .delete", "icon-size", root.theme-state, root.theme-context, Theme.icon-sm);
-                height: Style.metric(".history-row > .delete", "icon-size", root.theme-state, root.theme-context, Theme.icon-sm);
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-                viewbox-width: 640;
-                viewbox-height: 640;
-                commands: Icons.cancel;
-                fill: Style.paint(".history-row > .delete", "icon-fill",
-                    root.theme-state, root.theme-context,
-                    delete-touch.has-hover ? Theme.text-primary : Theme.text-tertiary);
-                accessible-role: none;
-            }
+        delete := IconButton {
+            theme-parent: root.theme-context;
+            theme-target: ".history-row > .delete";
+            compact: true;
+            accepts-focus: false;
+            width: Style.metric(".history-row > .delete", "width", self.theme-state, root.theme-context, Theme.icon-sm + Theme.spacing-xs);
+            height: Style.metric(".history-row > .delete", "height", self.theme-state, root.theme-context, Theme.icon-sm + Theme.spacing-xs);
+            idle-color: Theme.text-tertiary;
+            label: @tr("Remove recent search");
+            icon-commands: Icons.cancel;
+            icon-viewbox: 640;
+            clicked => { root.delete-activated(); }
         }
     }
 }

@@ -7,6 +7,20 @@
     --control-radius: 6px;
     --field-fill: linear-gradient(180deg, #ffffff0f, #ffffff08);
     --field-focus-outline: #ffffff99;
+    --button-radius: var(--control-radius);
+    --button-outline: var(--control-outline);
+    --button-focus-outline: var(--field-focus-outline);
+    --button-fill: var(--field-fill);
+    --interaction-hover: #ffffff20;
+    --button-hover: var(--interaction-hover);
+    --button-pressed: #ffffff30;
+    --button-active: #ffffff33;
+    --button-active-outline: #ffffff66;
+    --button-ink: #f3f2f5;
+    --primary-fill: linear-gradient(145deg, #fffffff2, #ffffffbf);
+    --primary-hover: #fffffff5;
+    --primary-pressed: #ffffffcf;
+    --primary-ink: #201d24;
     --track-title: #e0e8ee;
     --track-credit: #d3dfe4;
     --track-detail: #cbd6db;
@@ -18,6 +32,7 @@
     font-family: "Quicksand";
     secondary-font-family: "Segoe UI";
     secondary-color: #ffffffaa;
+    interaction-hover-color: var(--interaction-hover);
     background-layers:
         radial-gradient(ellipse at left top, artwork(dark-vibrant, 0.5), artwork(dark-vibrant, 0) 70%),
         radial-gradient(ellipse at left center, artwork(vibrant, 0.5), artwork(vibrant, 0) 70%),
@@ -63,7 +78,6 @@
 .history-controls > .back {
     width: 32px;
     height: 32px;
-    background: transparent;
     border-radius: var(--control-radius);
     border-width: 1px;
     border-color: var(--control-outline);
@@ -73,7 +87,6 @@
 .history-controls > .forward {
     width: 32px;
     height: 32px;
-    background: transparent;
     border-radius: var(--control-radius);
     border-width: 1px;
     border-color: var(--control-outline);
@@ -150,19 +163,14 @@
 .playlist-page > .controls {
     align-items: center;
     --button-height: var(--control-height);
-    --button-radius: var(--control-radius);
-    --button-outline: var(--control-outline);
-    --button-focus-outline: var(--field-focus-outline);
-    --button-fill: var(--field-fill);
-    --button-hover: #ffffff20;
-    --button-pressed: #ffffff30;
-    --button-active: #ffffff33;
-    --button-active-outline: #ffffff66;
-    --button-ink: #f3f2f5;
-    --primary-fill: linear-gradient(145deg, #fffffff2, #ffffffbf);
-    --primary-hover: #fffffff5;
-    --primary-pressed: #ffffffcf;
-    --primary-ink: #201d24;
+}
+
+.library-collection-page {
+    --button-height: var(--control-height);
+}
+
+.library-tracks-page {
+    --button-height: var(--control-height);
 }
 
 .action-button {
@@ -193,8 +201,36 @@
     background: var(--button-pressed, initial);
 }
 
+.action-button:danger {
+    background: initial;
+    color: initial;
+    border-color: initial;
+    --button-hover: initial;
+    --button-pressed: initial;
+}
+
 .action-button:focus-visible {
     border-color: var(--button-focus-outline, initial);
+}
+
+.icon-button:active {
+    background: var(--button-active);
+}
+
+.icon-button:hover {
+    background: var(--button-hover);
+}
+
+.icon-button:pressed {
+    background: var(--button-pressed);
+}
+
+.icon-button:focus-visible {
+    border-color: var(--button-focus-outline);
+}
+
+.media-card > .menu-surface {
+    background: #17191c94;
 }
 
 .collaborator-avatar {
@@ -301,6 +337,14 @@
 .player-dock > .quality {
     background: linear-gradient(125deg, #101010, #24241c 40%, #0c0c0c);
     color: #ffce37;
+}
+
+.player-dock:hover > .quality {
+    background: linear-gradient(125deg, #252525, #36362e 40%, #202020);
+}
+
+.player-dock:pressed > .quality {
+    background: #171714;
 }
 
 .player-dock > .utilities {

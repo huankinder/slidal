@@ -41,12 +41,12 @@ export global Theme {
     out property <color> panel-bg:             root.current.panel-bg;
     out property <color> dialog-footer-bg:     root.current.page-bg-raised;
     out property <color> card-bg:              root.current.card-bg;
-    out property <color> hover-bg:             root.current.hover-bg;
+    out property <color> hover-bg:             Style.ink(".app-window", "interaction-hover-color", 0, 0, root.current.hover-bg);
     out property <color> selected-bg:          root.current.selected-bg;
     out property <color> selected-bg-dim:      root.current.selected-bg.with-alpha(0.45);
     out property <color> row-alt-bg:            root.current.row-alt-bg;
     out property <color> on-accent:            root.current.on-accent;
-    out property <color> title-bar-hover:      root.current.title-bar-hover;
+    out property <color> title-bar-hover:      Style.ink(".app-window", "interaction-hover-color", 0, 0, root.current.title-bar-hover);
     out property <color> title-bar-close-hover: #c42b1c;
     out property <color> border:               root.current.border;
     out property <color> border-subtle:        root.current.border-subtle;

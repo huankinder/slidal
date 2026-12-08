@@ -233,6 +233,9 @@ component ToolButton inherits ShortcutScope {
     in property <string> label;
     in property <bool> checked;
     callback clicked;
+    private property <int> button-state: (touch.has-hover ? ThemeStates.hover : 0)
+        + (touch.pressed ? ThemeStates.pressed : 0) + (root.checked ? ThemeStates.active : 0)
+        + (root.focus-visible ? ThemeStates.focus-visible : 0) + (root.enabled ? 0 : ThemeStates.disabled);
     height: 26px;
     focus-on-tab-navigation: true;
     focus-on-click: false;
@@ -253,12 +256,13 @@ component ToolButton inherits ShortcutScope {
         }
     }
     Rectangle {
-        background: root.checked ? Theme.selected-bg : touch.has-hover ? Theme.hover-bg : Theme.card-bg;
+        background: Style.paint(".action-button", "background", root.button-state, 0,
+            root.checked ? Theme.selected-bg : touch.has-hover ? Theme.hover-bg : Theme.card-bg);
         border-width: root.focus-visible ? 1px : 0px;
-        border-color: Theme.accent;
+        border-color: Style.ink(".action-button", "border-color", root.button-state, 0, Theme.accent);
         Text {
             text: root.label;
-            color: root.enabled ? Theme.text-primary : Theme.text-tertiary;
+            color: root.enabled ? Style.ink(".action-button", "color", root.button-state, 0, Theme.text-primary) : Theme.text-tertiary;
             horizontal-alignment: center;
             vertical-alignment: center;
         }

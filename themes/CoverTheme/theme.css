@@ -7,9 +7,9 @@
     --control-radius: 6px;
     --field-fill: linear-gradient(180deg, #ffffff0f, #ffffff08);
     --field-focus-outline: #ffffff99;
-    --track-title: #ffffff;
-    --track-credit: #f4f6f7;
-    --track-detail: #e8eced;
+    --track-title: #e0e8ee;
+    --track-credit: #d3dfe4;
+    --track-detail: #cbd6db;
 }
 
 .app-window {
@@ -101,7 +101,7 @@
 }
 
 .track-row:current > .title {
-    color: #c5f3ff;
+    color: #bcdfe9;
 }
 
 .track-row > .artists {

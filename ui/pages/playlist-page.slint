@@ -26,6 +26,7 @@ import { SongListView } from "../components/song-list/song-list-view.slint";
 import { PageSurface } from "../components/primitives/page-surface.slint";
 import { LoadState } from "../components/primitives/load-state.slint";
 import { DetailHeader } from "../components/media/detail-header.slint";
+import { PlaylistAvailability } from "../states/playlist-availability.slint";
 import {
     CollaboratorAvatar,
 } from "../components/media/collaborator-avatar.slint";
@@ -323,7 +324,7 @@ export component PlaylistPage inherits PageSurface {
             }
 
             // @theme .playlist-page > .controls > .more-menu-wrap
-            if PlaylistView.is-owned || PlaylistView.songs.length > 0: more-menu-wrap := Rectangle {
+            if PlaylistView.playlist-id != "" || PlaylistView.is-owned || PlaylistView.songs.length > 0: more-menu-wrap := Rectangle {
                 background: Style.paint(".playlist-page > .controls > .more-menu-wrap", "background", 0, root.scope-controls, transparent);
                 width: Style.metric(".playlist-page > .controls > .more-menu-wrap", "width", 0, root.scope-controls, more-menu.width);
                 height: Style.metric(".playlist-page > .controls > .more-menu-wrap", "height", 0, root.scope-controls, more-menu.height);
@@ -345,7 +346,8 @@ export component PlaylistPage inherits PageSurface {
                     close-policy: PopupClosePolicy.close-on-click-outside;
                     x: more-menu-wrap.width - self.width;
                     y: more-menu-wrap.height + Theme.spacing-xs;
-                    width: Style.metric(".playlist-page > .menu", "width", 0, root.scope-more-menu-wrap, Theme.menu-width);
+                    width: Style.metric(".playlist-page > .menu", "width", 0, root.scope-more-menu-wrap,
+                        min(root.width, max(Theme.menu-width, more-menu-layout.preferred-width)));
                     height: Style.metric(".playlist-page > .menu", "height", 0, root.scope-more-menu-wrap, more-menu-layout.preferred-height);
 
                     PopupPanel {
@@ -363,6 +365,7 @@ export component PlaylistPage inherits PageSurface {
                             if PlaylistView.songs.length > 0: MenuItem {
                                 theme-parent: root.scope-more-menu-layout;
                                 text: @tr("Add playlist to queue");
+                                fit-content: true;
                                 icon-commands: Icons.queue;
                                 icon-viewbox: 640;
                                 clicked => {
@@ -371,9 +374,22 @@ export component PlaylistPage inherits PageSurface {
                                 }
                             }
 
+                            if PlaylistView.playlist-id != "": MenuItem {
+                                theme-parent: root.scope-more-menu-layout;
+                                text: @tr("List unavailable tracks");
+                                fit-content: true;
+                                icon-commands: Icons.search;
+                                icon-viewbox: 640;
+                                clicked => {
+                                    more-popup.close();
+                                    PlaylistAvailability.scan();
+                                }
+                            }
+
                             if PlaylistView.is-owned: MenuItem {
                                 theme-parent: root.scope-more-menu-layout;
                                 text: @tr("Delete playlist...");
+                                fit-content: true;
                                 danger: true;
                                 icon-commands: Icons.cancel;
                                 icon-viewbox: 640;

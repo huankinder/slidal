@@ -39,6 +39,7 @@ add_executable(slidal WIN32
     src/core/tidal/url_policy.cpp
     src/core/tidal/json_api.cpp
     src/core/tidal/models.cpp
+    src/core/tidal/playlist_availability.cpp
     src/core/tidal/credits.cpp
     src/core/tidal/client.cpp
     src/core/tidal/favorites.cpp
@@ -58,6 +59,7 @@ add_executable(slidal WIN32
     src/controllers/dynamic_feed_loader.cpp
     src/controllers/personal_mixes_loader.cpp
     src/controllers/library_controller.cpp
+    src/controllers/playlist_availability_controller.cpp
     src/controllers/library_pages_controller.cpp
     src/controllers/album_controller.cpp
     src/controllers/artist_controller.cpp

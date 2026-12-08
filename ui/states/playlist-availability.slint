@@ -1,0 +1,21 @@
+import { Song } from "../models/index.slint";
+
+export struct UnavailableTrack {
+    position: int,
+    title: string,
+    artist: string,
+    album: string,
+    suggestion: Song,
+    looking-up: bool,
+    lookup-failed: bool,
+}
+
+export global PlaylistAvailability {
+    in-out property <bool> visible;
+    in-out property <bool> checking;
+    in-out property <bool> incomplete;
+    in-out property <int> unknown-count;
+    in-out property <[UnavailableTrack]> rows;
+    callback scan();
+    callback close();
+}

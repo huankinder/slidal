@@ -1,0 +1,121 @@
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { Navigation, Player, PlaylistView } from "../../states/index.slint";
+import { NavPage, PlaybackContext } from "../../enums/index.slint";
+import { PlaylistAvailability } from "../../states/playlist-availability.slint";
+import { ActionButton } from "../primitives/action-button.slint";
+import { LinkText } from "../primitives/link-text.slint";
+import { ListView } from "../primitives/list-view.slint";
+import { DialogShell } from "dialog-shell.slint";
+
+// @theme .playlist-availability-dialog
+export component PlaylistAvailabilityDialog inherits DialogShell {
+    theme-target: ".playlist-availability-dialog";
+    open: PlaylistAvailability.visible;
+    panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, 560px);
+    panel-label: @tr("Unavailable tracks");
+    panel-subtitle: PlaylistView.title;
+    dismissed => { PlaylistAvailability.close(); }
+    private property <string> playlist-id: PlaylistView.playlist-id;
+    private property <NavPage> page: Navigation.page;
+    private property <color> title-ink: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+    private property <color> detail-ink: Style.ink(root.theme-target, "secondary-color", 0, root.theme-parent, Theme.metadata-color);
+    private property <length> row-height: Style.metric(root.theme-target, "row-height", 0, root.theme-parent, 82px);
+    changed playlist-id => { if root.open { PlaylistAvailability.close(); } }
+    changed page => { if root.open && root.page != NavPage.playlist { PlaylistAvailability.close(); } }
+
+    VerticalLayout {
+        padding-left: Theme.spacing-lg;
+        padding-right: Theme.spacing-lg;
+        padding-bottom: Theme.spacing-lg;
+        spacing: Theme.spacing-sm;
+        if PlaylistAvailability.checking: Text {
+            text: @tr("Checking playlist…");
+            color: root.detail-ink;
+        }
+        if PlaylistAvailability.unknown-count > 0: Text {
+            text: @tr("Could not verify {n} track." | "Could not verify {n} tracks." % PlaylistAvailability.unknown-count);
+            color: root.detail-ink;
+            wrap: word-wrap;
+        }
+        if PlaylistAvailability.incomplete: HorizontalLayout {
+            spacing: Theme.spacing-sm;
+            Text {
+                text: @tr("The check could not finish.");
+                color: root.title-ink;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            ActionButton {
+                theme-parent: root.theme-context;
+                label: @tr("Retry");
+                clicked => { PlaylistAvailability.scan(); }
+            }
+        }
+        if !PlaylistAvailability.checking && !PlaylistAvailability.incomplete && PlaylistAvailability.rows.length == 0: Text {
+            text: PlaylistAvailability.unknown-count > 0 ? @tr("No confirmed unavailable tracks.") : @tr("No unavailable tracks found.");
+            color: root.title-ink;
+            wrap: word-wrap;
+        }
+        if PlaylistAvailability.rows.length > 0: ListView {
+            theme-parent: root.theme-context;
+            edge-scrollbar: true;
+            height: min(max(72px, root.height - 230px), min(380px, PlaylistAvailability.rows.length * root.row-height));
+            for entry in PlaylistAvailability.rows: Rectangle {
+                width: parent.width;
+                height: root.row-height;
+                accessible-role: list-item;
+                accessible-label: entry.title + ", " + entry.artist;
+                HorizontalLayout {
+                    padding-right: Theme.spacing-md;
+                    spacing: Theme.spacing-md;
+                    cross-axis-alignment: center;
+                    VerticalLayout {
+                        min-width: 0px;
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        Text {
+                            text: entry.position + ". " + entry.title;
+                            color: root.title-ink;
+                            font-weight: Theme.font-weight-semibold;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: entry.artist + (entry.artist != "" && entry.album != "" ? " · " : "") + entry.album;
+                            color: root.detail-ink;
+                            font-family: Theme.font-secondary;
+                            overflow: elide;
+                        }
+                        if entry.suggestion.track.album-id > 0 && entry.suggestion.track.album != "": LinkText {
+                            theme-parent: root.theme-context;
+                            text: @tr("Available on {0}", entry.suggestion.track.album);
+                            text-color: root.detail-ink;
+                            font-family: Theme.font-secondary;
+                            clicked => {
+                                PlaylistAvailability.close();
+                                Navigation.open-album(entry.suggestion.track.album-id);
+                            }
+                        }
+                        if entry.suggestion.track.album-id <= 0 || entry.suggestion.track.album == "": Text {
+                            text: entry.suggestion.track.id > 0
+                                ? (entry.suggestion.track.album == "" ? @tr("Available recording") : @tr("Available on {0}", entry.suggestion.track.album))
+                                : entry.looking-up ? @tr("Looking for the same recording…")
+                                : entry.lookup-failed ? @tr("Could not check for a replacement.")
+                                : @tr("No verified replacement.");
+                            color: root.detail-ink;
+                            font-family: Theme.font-secondary;
+                            overflow: elide;
+                        }
+                    }
+                    if entry.suggestion.track.id > 0: ActionButton {
+                        theme-parent: root.theme-context;
+                        label: @tr("Play match");
+                        clicked => {
+                            Player.play-context([entry.suggestion], 0, { kind: PlaybackContext.none, id: "", title: "" });
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

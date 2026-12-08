@@ -8,6 +8,7 @@
 #include "controllers/activity_controller.h"
 #include "controllers/feed_controller.h"
 #include "controllers/library_controller.h"
+#include "controllers/playlist_availability_controller.h"
 #include "controllers/library_pages_controller.h"
 #include "controllers/lyrics_controller.h"
 #include "controllers/personal_mixes_loader.h"
@@ -100,6 +101,7 @@ class AppWindowController
     CoverLoader covers_;
     std::shared_ptr<const TextCollator> collator_;
     LibraryController library_;
+    PlaylistAvailabilityController playlist_availability_;
     LibraryPagesController library_pages_;
     PlaylistController playlists_;
     AlbumController albums_;

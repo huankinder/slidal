@@ -331,6 +331,7 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
       covers_(dispatch_to_ui),
       collator_(std::make_shared<TextCollator>("en-US")),
       library_(client_, favorites_, covers_, collator_, window_),
+      playlist_availability_(client_, window_),
       library_pages_(client_, favorites_, library_, covers_, collator_, window_),
       playlists_(client_, window_, library_, library_pages_, covers_),
       albums_(client_, favorites_, covers_, window_),

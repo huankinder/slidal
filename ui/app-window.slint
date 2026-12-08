@@ -35,6 +35,8 @@ import {
     CollaboratorsDialogView,
 } from "components/overlays/collaborators-dialog.slint";
 import { InviteDialogView } from "components/overlays/invite-dialog.slint";
+import { PlaylistAvailabilityDialog } from "components/overlays/playlist-availability-dialog.slint";
+export { PlaylistAvailability, UnavailableTrack } from "states/playlist-availability.slint";
 import {
     JoinPlaylistDialogView,
 } from "components/overlays/join-playlist-dialog.slint";
@@ -974,6 +976,12 @@ export component AppWindow inherits InspectorWindow {
     collaborators-dialog := CollaboratorsDialogView {
         theme-parent: root.theme-context;
         theme-target: ".app-window > .collaborators-dialog";
+    }
+
+    // @theme .app-window > .playlist-availability-dialog
+    playlist-availability-dialog := PlaylistAvailabilityDialog {
+        theme-parent: root.theme-context;
+        theme-target: ".app-window > .playlist-availability-dialog";
     }
 
     // @theme .app-window > .invite-dialog

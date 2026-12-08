@@ -22,11 +22,13 @@ export global PlaylistView {
     in-out property <bool> is-favorite: false;
     in-out property <bool> loading: false;
     in-out property <bool> complete: false;
+    in-out property <int> cover-revision;
     in-out property <string> error;
     in-out property <SongSort> sort-column: SongSort.none;
     in-out property <bool> sort-ascending: true;
 
     callback sort-tracks(SongSort, bool);
+    callback request-cover(int, string);
 
     public function clear() {
         playlist-id = "";

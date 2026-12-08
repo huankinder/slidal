@@ -153,6 +153,8 @@ export component SongListView inherits Rectangle {
     in property <bool> is-playing: false;
     in property <length> bottom-inset: 0px;
     in property <bool> show-covers: true;
+    in property <int> cover-revision;
+    callback request-cover(int, string);
     in property <bool> show-album: true;
     in property <bool> show-artists: true;
     in property <bool> show-date-added: false;
@@ -302,6 +304,18 @@ export component SongListView inherits Rectangle {
                     edge-scrollbar: true;
 
                     for song[i] in root.visible-songs: SongListRow {
+                        private property <{ revision: int, index: int, url: string }> cover-request: {
+                            revision: root.cover-revision,
+                            index: song.order,
+                            url: root.show-covers && root.cover-layout && song.cover.width == 0 ? song.track.cover-url : "",
+                        };
+                        function load-cover() {
+                            if self.cover-request.revision > 0 && self.cover-request.url != "" {
+                                root.request-cover(self.cover-request.index, self.cover-request.url);
+                            }
+                        }
+                        init => { self.load-cover(); }
+                        changed cover-request => { self.load-cover(); }
                         theme-parent: root.scope-song-list;
                         width: max(0px, song-list.visible-width - root.gutter);
                         columns: root.columns;

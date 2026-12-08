@@ -3,6 +3,7 @@
 #include "app-window.h"
 
 #include "controllers/cover_loader.h"
+#include "controllers/playlist_rows.h"
 #include "controllers/song_rows.h"
 #include "core/text_collation.h"
 #include "core/tidal/client.h"
@@ -59,13 +60,12 @@ class LibraryController
     void publish_playlist_songs();
     void fetch_library_page(std::uint64_t generation, std::string cursor);
     void fetch_page(std::string playlist_id, std::uint64_t generation, std::string cursor,
-                    std::shared_ptr<slint::VectorModel<Song>> model,
-                    std::shared_ptr<std::vector<Song>> accumulated);
+                    std::shared_ptr<PlaylistRows> model,
+                    std::shared_ptr<std::vector<Song>> accumulated, bool can_retry = true);
     void fetch_card_songs(MediaKind kind, const std::string &id, std::uint64_t generation,
                           std::string cursor, std::shared_ptr<std::vector<Song>> accumulated,
                           std::function<void(std::shared_ptr<slint::Model<Song>>)> on_ready);
-    void attach_covers(const std::shared_ptr<slint::VectorModel<Song>> &model, std::size_t first_row,
-                       std::uint64_t generation);
+    void load_visible_covers();
 
     tidal::TidalClient &client_;
     tidal::FavoritesService &favorites_;
@@ -92,7 +92,11 @@ class LibraryController
     std::uint64_t card_songs_generation_{0};
     std::uint64_t library_generation_{0};
     std::shared_ptr<SongSortState> playlist_sort_;
-    std::shared_ptr<slint::VectorModel<Song>> playlist_songs_;
+    std::shared_ptr<PlaylistRows> playlist_songs_;
+    std::function<void()> deferred_page_;
+    slint::Timer playlist_retry_;
+    std::unordered_map<size_t, std::string> visible_cover_requests_;
+    slint::Timer cover_timer_;
     std::shared_ptr<slint::SortModel<Song>> playlist_sorted_;
 };
 

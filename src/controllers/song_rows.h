@@ -258,7 +258,7 @@ song_vector_model(std::shared_ptr<slint::Model<Song>> model)
     return std::static_pointer_cast<slint::VectorModel<Song>>(std::move(model));
 }
 
-inline void apply_track_favorite(slint::VectorModel<Song> &model, int track_id, bool favorite,
+inline void apply_track_favorite(slint::Model<Song> &model, int track_id, bool favorite,
                                  bool is_video = false)
 {
     for (std::size_t index = 0; index < model.row_count(); ++index) {
@@ -271,7 +271,8 @@ inline void apply_track_favorite(slint::VectorModel<Song> &model, int track_id, 
     }
 }
 
-inline void seed_track_favorites(slint::VectorModel<Song> &model,
+template <typename SongModel>
+void seed_track_favorites(SongModel &model,
                                  const tidal::FavoritesService &favorites,
                                  std::optional<tidal::fav_kind> only = std::nullopt)
 {

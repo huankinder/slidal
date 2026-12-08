@@ -13,7 +13,7 @@ import {
     PlaylistView,
 } from "../states/index.slint";
 import { ArtistRef, Song } from "../models/index.slint";
-import { PlaybackContext } from "../enums/index.slint";
+import { NavPage, PlaybackContext } from "../enums/index.slint";
 import { ActionButton } from "../components/primitives/action-button.slint";
 import {
     CopyLinkButton,
@@ -444,6 +444,8 @@ export component PlaylistPage inherits PageSurface {
             page-right-inset: parent.padding-right;
             vertical-stretch: 1;
             songs: PlaylistView.songs;
+            cover-revision: Navigation.page == NavPage.playlist ? PlaylistView.cover-revision : 0;
+            request-cover(index, url) => { PlaylistView.request-cover(index, url); }
             query: root.filter-text;
             compact: root.compact-mode;
             current-track-id: Player.current-track.id;

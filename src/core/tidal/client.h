@@ -8,11 +8,13 @@
 #include <simdjson.h>
 
 #include <condition_variable>
+#include <chrono>
 #include <cstddef>
 #include <deque>
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <map>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -31,6 +33,7 @@ struct Error {
     long status{0};
     std::string code;
     std::string message;
+    std::chrono::seconds retry_in{};
 };
 
 enum class SessionRestore { restored, missing, keychain_failed, expired, unreachable };
@@ -87,6 +90,7 @@ class TidalClient
         long status{0};
         std::string body;
         std::string transport_error;
+        std::chrono::seconds retry_in{};
     };
 
     [[nodiscard]] Fetched fetch(cpr::Session &session, const Route &route, const Params &params,
@@ -114,6 +118,7 @@ class TidalClient
     std::string locale_;
     std::vector<std::thread> workers_;
     std::mutex mutex_;
+    std::map<std::string, std::chrono::steady_clock::time_point, std::less<>> rate_limits_;
     std::condition_variable cv_;
     std::deque<std::function<void(cpr::Session &)>> tasks_;
     bool stopped_{false};

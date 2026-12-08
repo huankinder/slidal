@@ -2,11 +2,11 @@
 
 #include "config.h"
 #include "json.h"
+#include "retry_after.h"
 
 #include <cpr/cpr.h>
 
 #include <algorithm>
-#include <charconv>
 #include <chrono>
 #include <thread>
 
@@ -17,19 +17,6 @@ namespace
 {
 
 constexpr unsigned k_client_workers = 4;
-
-std::int64_t retry_after_seconds(const cpr::Header &headers)
-{
-    const auto entry = headers.find("Retry-After");
-    if (entry == headers.end())
-        return 2;
-    std::int64_t value = 0;
-    const auto parsed = std::from_chars(entry->second.data(),
-                                        entry->second.data() + entry->second.size(), value);
-    if (parsed.ec != std::errc{})
-        return 2;
-    return std::clamp<std::int64_t>(value, 1, 5);
-}
 
 } // namespace
 
@@ -154,7 +141,7 @@ TidalClient::Fetched TidalClient::fetch(cpr::Session &session, const Route &rout
     for (const auto &[key, value] : params)
         cpr_params.Add(cpr::Parameter{key, value});
 
-    const auto request = [&] {
+    const auto send = [&] {
         const std::string token = route.authenticated ? tokens_.access_token(auth_session)
                                                       : std::string{};
         if (route.authenticated && token.empty()) {
@@ -184,6 +171,34 @@ TidalClient::Fetched TidalClient::fetch(cpr::Session &session, const Route &rout
         return session.Get();
     };
 
+    using namespace std::chrono;
+    const auto remaining = [&] {
+        std::lock_guard lock(mutex_);
+        const auto limit = rate_limits_.find(route.base);
+        return limit == rate_limits_.end() ? seconds::zero()
+            : std::max(seconds::zero(), ceil<seconds>(limit->second - steady_clock::now()));
+    };
+    const auto request = [&] {
+        if (remaining() > seconds::zero()) {
+            cpr::Response limited;
+            limited.status_code = 429;
+            return limited;
+        }
+        auto response = send();
+        if (response.status_code == 429) {
+            const auto header = response.header.find("Retry-After");
+            auto delay = retry_after(header == response.header.end() ? std::string_view{} : std::string_view{header->second},
+                                     system_clock::now());
+            const auto now = steady_clock::now();
+            delay = std::min(delay, duration_cast<seconds>(steady_clock::time_point::max() - now));
+            std::lock_guard lock(mutex_);
+            auto &limit = rate_limits_[std::string{route.base}];
+            limit = std::max(limit, now + delay);
+        }
+        return response;
+    };
+    if (auto delay = remaining(); delay > seconds::zero())
+        return {429, {}, {}, delay};
     if (route.authenticated && tokens_.refresh(auth_session) != RefreshResult::ok)
         return {401, {}, "Not authenticated"};
 
@@ -191,12 +206,17 @@ TidalClient::Fetched TidalClient::fetch(cpr::Session &session, const Route &rout
     if (response.status_code == 401 && route.authenticated && tokens_.refresh(auth_session) == RefreshResult::ok)
         response = request();
     if (response.status_code == 429) {
-        std::this_thread::sleep_for(std::chrono::seconds(retry_after_seconds(response.header)));
-        response = request();
+        const auto delay = remaining();
+        if (delay <= seconds{5}) {
+            std::this_thread::sleep_for(delay);
+            response = request();
+        }
     }
 
     Fetched fetched;
     fetched.status = response.status_code;
+    if (fetched.status == 429)
+        fetched.retry_in = remaining();
     fetched.body = std::move(response.text);
     if (response.error.code != cpr::ErrorCode::OK)
         fetched.transport_error = response.error.message;
@@ -285,6 +305,7 @@ Error TidalClient::make_error(const Fetched &fetched)
 {
     Error error;
     error.status = fetched.status;
+    error.retry_in = fetched.retry_in;
 
     if (!fetched.transport_error.empty()) {
         error.message = fetched.transport_error;

@@ -69,6 +69,13 @@ LibraryController::LibraryController(tidal::TidalClient &client, tidal::Favorite
     : client_(client), favorites_(favorites), covers_(covers), collator_(std::move(collator)),
       window_(std::move(window)), playlist_sort_(std::make_shared<SongSortState>(collator_))
 {
+    window_->global<PlaylistView>().on_request_cover([this](int index, const slint::SharedString &url) {
+        if (index < 0 || url.empty())
+            return;
+        visible_cover_requests_.insert_or_assign(static_cast<size_t>(index), std::string{url});
+        if (!cover_timer_.running())
+            cover_timer_.start(slint::TimerMode::SingleShot, std::chrono::milliseconds(0), [this] { load_visible_covers(); });
+    });
 }
 
 void LibraryController::set_on_collection_page(
@@ -194,6 +201,13 @@ void LibraryController::append_collection(const tidal::LibrarySnapshot &page)
 void LibraryController::select(std::string_view playlist_id)
 {
     window_->global<Navigation>().set_page(NavPage::Playlist);
+    auto &view = window_->global<PlaylistView>();
+    if (playlist_songs_ && std::string_view(view.get_playlist_id()) == playlist_id && !view.get_complete()
+        && view.get_error().empty()) {
+        if (auto resume = std::exchange(deferred_page_, {}))
+            resume();
+        return;
+    }
     const std::uint64_t generation = ++request_generation_;
     const std::string id{playlist_id};
 
@@ -201,7 +215,6 @@ void LibraryController::select(std::string_view playlist_id)
     current_owner_id_.clear();
     current_collaborator_ids_.clear();
 
-    auto &view = window_->global<PlaylistView>();
     view.set_collaborator_count(0);
     view.set_is_collaborator(false);
     view.set_collaborators(
@@ -347,10 +360,9 @@ void LibraryController::remove_song(const std::string &playlist_id, const std::s
     if (std::string_view(window_->global<PlaylistView>().get_playlist_id()) != playlist_id)
         return;
 
-    playlist_songs_ = songs_model(songs);
+    playlist_songs_ = std::make_shared<PlaylistRows>(songs);
     seed_track_favorites(*playlist_songs_, favorites_);
     publish_playlist_songs();
-    attach_covers(playlist_songs_, 0, request_generation_);
 
     int duration = 0;
     for (const auto &song : songs)
@@ -434,22 +446,23 @@ void LibraryController::fetch_card_songs(
 
 void LibraryController::load_items(std::string playlist_id, std::uint64_t generation)
 {
+    deferred_page_ = {};
+    playlist_retry_.stop();
     auto &view = window_->global<PlaylistView>();
 
     if (const auto cached = items_cache_.find(playlist_id); cached != items_cache_.end()) {
         playlist_sort_->active = true;
         cached->second.last_used = ++cache_clock_;
-        playlist_songs_ = songs_model(cached->second.songs);
+        playlist_songs_ = std::make_shared<PlaylistRows>(cached->second.songs);
         seed_track_favorites(*playlist_songs_, favorites_);
         publish_playlist_songs();
         view.set_loading(false);
         view.set_complete(true);
-        attach_covers(playlist_songs_, 0, generation);
         return;
     }
 
     playlist_sort_->active = false;
-    playlist_songs_ = songs_model({});
+    playlist_songs_ = std::make_shared<PlaylistRows>();
     publish_playlist_songs();
     view.set_loading(true);
     view.set_complete(false);
@@ -458,22 +471,33 @@ void LibraryController::load_items(std::string playlist_id, std::uint64_t genera
 
 void LibraryController::publish_playlist_songs()
 {
-    playlist_sorted_ = std::make_shared<slint::SortModel<Song>>(
-        playlist_songs_, song_comparator(playlist_sort_));
-
     auto &view = window_->global<PlaylistView>();
-    view.set_songs(playlist_sorted_);
+    visible_cover_requests_.clear();
+    playlist_sorted_.reset();
+    if (playlist_sort_->active && playlist_sort_->column != SongSort::None) {
+        playlist_sorted_ = std::make_shared<slint::SortModel<Song>>(playlist_songs_, song_comparator(playlist_sort_));
+        view.set_songs(playlist_sorted_);
+    } else {
+        view.set_songs(playlist_songs_);
+    }
+    view.set_cover_revision(view.get_cover_revision() + 1);
     view.set_sort_column(playlist_sort_->column);
     view.set_sort_ascending(playlist_sort_->ascending);
 }
 
 void LibraryController::fetch_page(std::string playlist_id, std::uint64_t generation,
                                    std::string cursor,
-                                   std::shared_ptr<slint::VectorModel<Song>> model,
-                                   std::shared_ptr<std::vector<Song>> accumulated)
+                                   std::shared_ptr<PlaylistRows> model,
+                                   std::shared_ptr<std::vector<Song>> accumulated, bool can_retry)
 {
+    if (window_->global<Navigation>().get_page() != NavPage::Playlist) {
+        deferred_page_ = [this, playlist_id, generation, cursor, model, accumulated, can_retry] {
+            fetch_page(playlist_id, generation, cursor, model, accumulated, can_retry);
+        };
+        return;
+    }
     auto params = tidal::item_page_params("items,items.artists,items.albums,items.albums.coverArt,items.thumbnailArt",
-                                          std::move(cursor), tidal::ItemIds::playable);
+                                          cursor, tidal::ItemIds::playable);
 
     client_.get_json<tidal::PlaylistItemsPage>(
         tidal::routes::playlist_items(playlist_id), std::move(params), tidal::parse_playlist_items,
@@ -484,48 +508,61 @@ void LibraryController::fetch_page(std::string playlist_id, std::uint64_t genera
             const std::size_t first_row = model->row_count();
             if (accumulated && first_row + page.tracks.size() > max_cached_rows)
                 accumulated.reset();
+            const bool more_pages = !page.next_cursor.empty();
+            if (more_pages)
+                fetch_page(playlist_id, generation, std::move(page.next_cursor), model, accumulated);
+            std::vector<Song> batch;
+            batch.reserve(page.tracks.size());
             for (const auto &track : page.tracks) {
                 Song song = to_song(track);
-                song.order = static_cast<int>(model->row_count());
+                song.order = static_cast<int>(first_row + batch.size());
                 if (accumulated)
                     accumulated->push_back(song);
 
                 const auto kind = track.is_video ? tidal::fav_kind::video : tidal::fav_kind::track;
                 song.is_favorite = favorites_.is_favorite(kind, std::to_string(track.id));
-                model->push_back(song);
+                batch.push_back(std::move(song));
             }
-            attach_covers(model, first_row, generation);
+            model->append(std::move(batch));
 
             auto &view = window_->global<PlaylistView>();
             view.set_loading(false);
 
-            if (!page.next_cursor.empty()) {
-                fetch_page(playlist_id, generation, std::move(page.next_cursor), model, accumulated);
+            if (more_pages)
                 return;
-            }
 
             playlist_sort_->active = true;
-            if (playlist_sorted_)
-                playlist_sorted_->reset();
+            if (playlist_sort_->column != SongSort::None)
+                publish_playlist_songs();
             view.set_complete(true);
             if (accumulated)
                 cache_items(playlist_id, std::move(*accumulated), current_items_modified_at_);
         },
-        [this, generation, model](tidal::Error error) {
+        [this, playlist_id, generation, cursor, model, accumulated, can_retry](tidal::Error error) {
             if (generation != request_generation_)
                 return;
+            if (can_retry && error.status == 429 && error.retry_in.count() > 0) {
+                playlist_retry_.start(slint::TimerMode::SingleShot, error.retry_in,
+                                      [this, playlist_id, generation, cursor, model, accumulated] {
+                    if (generation == request_generation_)
+                        fetch_page(playlist_id, generation, cursor, model, accumulated, false);
+                });
+                return;
+            }
 
             auto &view = window_->global<PlaylistView>();
             view.set_loading(false);
-            view.set_complete(true);
-            playlist_sort_->active = true;
-            if (playlist_sorted_)
-                playlist_sorted_->reset();
-            if (model->row_count() > 0)
+            const auto message = ui_error(window_, error.message, window_->global<UiMessages>().invoke_could_not_load_playlist());
+            if (model->row_count() > 0) {
+                deferred_page_ = [this, playlist_id, generation, cursor, model, accumulated] {
+                    fetch_page(playlist_id, generation, cursor, model, accumulated);
+                };
+                if (window_->global<Navigation>().get_page() == NavPage::Playlist)
+                    window_->global<Notifier>().invoke_show(message, NotificationSeverity::Error);
                 return;
+            }
 
-            view.set_error(ui_error(window_, error.message,
-                         window_->global<UiMessages>().invoke_could_not_load_playlist()));
+            view.set_error(message);
         });
 }
 
@@ -549,26 +586,32 @@ void LibraryController::cache_items(const std::string &playlist_id, std::vector<
     }
 }
 
-void LibraryController::attach_covers(const std::shared_ptr<slint::VectorModel<Song>> &model,
-                                      std::size_t first_row, std::uint64_t generation)
+void LibraryController::load_visible_covers()
 {
-    attach_song_covers(covers_, model, first_row,
-                       [this, weak = std::weak_ptr{model}, generation](std::size_t index,
-                                                                       const Song &) {
-                           return [this, weak, index, generation](slint::Image image) {
-                               if (generation != request_generation_)
-                                   return;
-                               if (const auto rows = weak.lock()) {
-                                   auto row = rows->row_data(index).value();
-                                   row.cover = std::move(image);
-                                   rows->set_row_data(index, row);
-                               }
-                           };
-                       });
+    auto requests = std::exchange(visible_cover_requests_, {});
+    if (!playlist_songs_ || window_->global<Navigation>().get_page() != NavPage::Playlist)
+        return;
+    for (const auto &[index, url] : requests) {
+        const auto row = playlist_songs_->row_data(index);
+        if (!row || row->cover.size().width || std::string_view(row->track.cover_url) != url)
+            continue;
+        covers_.when_ready(url, [weak = std::weak_ptr{playlist_songs_}, index, url](slint::Image image) {
+            if (const auto rows = weak.lock()) {
+                if (auto row = rows->row_data(index); row && !row->cover.size().width && std::string_view(row->track.cover_url) == url) {
+                    row->cover = std::move(image);
+                    rows->set_row_data(index, *row);
+                }
+            }
+        });
+    }
 }
 
 void LibraryController::clear()
 {
+    deferred_page_ = {};
+    playlist_retry_.stop();
+    cover_timer_.stop();
+    visible_cover_requests_.clear();
     ++request_generation_;
     ++library_generation_;
     ++card_songs_generation_;
@@ -659,8 +702,12 @@ void LibraryController::sort_tracks(SongSort column, bool ascending)
     view.set_sort_column(column);
     view.set_sort_ascending(ascending);
 
-    if (playlist_sorted_)
+    if (playlist_sorted_ && column == SongSort::None)
+        publish_playlist_songs();
+    else if (playlist_sorted_)
         playlist_sorted_->reset();
+    else if (playlist_songs_ && playlist_sort_->active && column != SongSort::None)
+        publish_playlist_songs();
 }
 
 } // namespace slidal

@@ -32,7 +32,7 @@ class SearchController
     void show_recents();
     void remove_recent(std::string_view key);
     void clear_recents();
-    void save_hit(std::string_view id);
+    void save_hit(MediaKind kind, std::string_view id);
     void remove_history(std::string_view id, std::string_view query);
     void set_track_favorite(int track_id, bool favorite);
     void refresh_favorites();

@@ -1,9 +1,10 @@
-import { Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
+import { Appearance, InspectPart, ResolvedAppearance, ThemeInspector } from "../../inspection.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 
 import { MenuItem } from "../primitives/menu-item.slint";
+import { IconButton } from "../primitives/icon-button.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
 
 // @theme .search-bar > .edit-menu-item
@@ -32,9 +33,21 @@ export component SearchBar inherits Rectangle {
     in-out property <string> text <=> search-input.text;
     in property <string> placeholder-text: @tr("Search TIDAL...");
     in property <bool> enabled: true;
-    out property <bool> has-focus: search-input.has-focus || edit-menu.is-open;
+    in property <bool> results-menu-open;
+    out property <bool> has-focus: search-input.has-focus || edit-menu.is-open || root.results-menu-open;
     out property <length> anchor-x: self.absolute-position.x;
     out property <length> anchor-y: self.absolute-position.y + self.height;
+    in property <length> default-width;
+    out property <string> region: Style.toolbar-region(root.theme-target, "toolbar-region", 0, root.theme-parent);
+    out property <string> anchor: Style.anchor(root.theme-target, "justify-self", 0, root.theme-parent, "center");
+    out property <length> field-width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, root.default-width);
+    private property <bool> show-clear: Style.shown(root.theme-target, "clear-button-visibility", 0, root.theme-parent, false);
+    private property <ResolvedAppearance> motion: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent);
+    animate field-width {
+        duration: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent);
+        // @css transition-timing-function
+        easing: root.motion.ease-out-motion ? ease-out : linear;
+    }
 
     private property <length> menu-x;
     private property <length> menu-y;
@@ -46,6 +59,7 @@ export component SearchBar inherits Rectangle {
     callback focused();
     callback blurred();
     callback interacted();
+    callback result-menu-requested() -> bool;
 
     public function blur() {
         search-input.clear-focus();
@@ -131,6 +145,7 @@ export component SearchBar inherits Rectangle {
             // @theme .search-bar > .input-container > .search-input
             search-input := TextInput {
                 property <length> computed-x;
+                single-line: true;
 
                 x: min(0px, max(parent.width - self.width - self.text-cursor-width, self.computed-x));
                 width: Style.metric(".search-bar > .input-container > .search-input", "width",
@@ -165,7 +180,9 @@ export component SearchBar inherits Rectangle {
 
                 key-pressed(event) => {
                     if event.text == Key.Menu || (event.text == Key.F10 && event.modifiers.shift) {
-                        root.show-edit-menu(Theme.spacing-sm + Theme.icon-sm + Theme.spacing-sm, root.height);
+                        if !root.result-menu-requested() {
+                            root.show-edit-menu(Theme.spacing-sm + Theme.icon-sm + Theme.spacing-sm, root.height);
+                        }
                         return accept;
                     }
                     if event.text == Key.DownArrow {
@@ -182,6 +199,24 @@ export component SearchBar inherits Rectangle {
                         return accept;
                     }
                     return reject;
+                }
+            }
+        }
+        if root.show-clear && root.text != "": Rectangle {
+            width: clear.width;
+            // @theme .search-bar > .clear-button
+            clear := IconButton {
+                theme-parent: root.theme-context;
+                theme-target: ".search-bar > .clear-button";
+                y: (parent.height - self.height) / 2;
+                compact: true;
+                label: @tr("Clear search");
+                icon-commands: Icons.cancel;
+                icon-viewbox: 640;
+                clicked => {
+                    root.text = "";
+                    root.edited("");
+                    search-input.focus();
                 }
             }
         }

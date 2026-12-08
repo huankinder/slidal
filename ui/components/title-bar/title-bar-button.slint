@@ -12,9 +12,10 @@ export component TitleBarButton inherits Rectangle {
     in property <color> hover-background: Theme.title-bar-hover;
     in property <string> label;
     callback clicked;
+    in property <length> bar-height: Theme.control-xl;
 
     width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, Theme.control-xl);
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, root.bar-height);
     background: Style.paint(root.theme-target, "background",
         root.theme-state, root.theme-parent, touch.has-hover ? root.hover-background : transparent);
     animate background { duration: Theme.duration-fast; }

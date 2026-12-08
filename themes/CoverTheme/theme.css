@@ -21,7 +21,76 @@
 }
 
 .title-bar {
+    height: 32px;
     background: #2222264d;
+}
+
+.history-controls {
+    toolbar-region: content;
+    justify-self: start;
+    background: #1b1b20a8;
+    border-radius: 18px;
+    gap: 2px;
+    padding: 2px;
+}
+
+.search-bar {
+    toolbar-region: content;
+    justify-self: end;
+    width: 280px;
+    height: 36px;
+    transition-duration: 220ms;
+    transition-timing-function: ease-out;
+    background: #1b1b20b8;
+    border-width: 1px;
+    border-color: #ffffff19;
+    border-radius: 18px;
+    padding-left: 12px;
+    padding-right: 12px;
+    color: #ffffff;
+    placeholder-color: #c9c7cd;
+    icon-fill: #d7d7df;
+    clear-button-visibility: visible;
+}
+
+.search-bar:focus {
+    width: 400px;
+    border-color: #ffffff52;
+}
+
+.search-host {
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+
+.search-popup {
+    background: #191a21b8;
+    backdrop-filter: blur(18px);
+    border-color: #ffffff30;
+    border-width: 1px;
+    border-radius: 12px;
+    drop-shadow-color: #00000028;
+    drop-shadow-blur: 12px;
+}
+
+.hit-row {
+    height: 64px;
+    cover-size: 44px;
+    gap: 12px;
+    color: #f8f8fb;
+    subtitle-color: #d7d7df;
+}
+
+.suggestion-row {
+    color: #eeeef2;
+    icon-fill: #d7d7df;
+}
+
+.history-row {
+    color: #eeeef2;
+    icon-fill: #d7d7df;
 }
 
 .player-dock {

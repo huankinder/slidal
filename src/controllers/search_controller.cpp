@@ -49,6 +49,10 @@ SearchController::SearchController(tidal::TidalClient &client, tidal::FavoritesS
     : client_(client), favorites_(favorites), covers_(covers), recents_store_(recents),
       window_(std::move(window))
 {
+    window_->global<SearchView>().on_song_for_hit([this](const slint::SharedString &id) {
+        const auto track = hit_track(id);
+        return track ? to_song(*track) : Song{};
+    });
 }
 
 void SearchController::request(std::string_view query)
@@ -231,10 +235,12 @@ void SearchController::clear_recents()
     show_recents();
 }
 
-void SearchController::save_hit(std::string_view id)
+void SearchController::save_hit(MediaKind kind, std::string_view id)
 {
     const auto match = std::find_if(hit_cards_.begin(), hit_cards_.end(),
-                                    [&](const tidal::MediaCard &card) { return std::string_view{card.id} == id; });
+                                    [&](const tidal::MediaCard &card) {
+                                        return to_media_kind(card.kind) == kind && std::string_view{card.id} == id;
+                                    });
     if (match != hit_cards_.end())
         recents_store_.record_item(*match);
 }

@@ -489,7 +489,7 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
     window_->on_search_recents_cleared([this]() { search_.clear_recents(); });
     window_->on_search_recents_requested([this]() { search_.show_recents(); });
     window_->on_search_hit([this](MediaKind kind, const slint::SharedString &id) {
-        search_.save_hit(id);
+        search_.save_hit(kind, id);
         switch (kind) {
         case MediaKind::Album:
             open_entry({NavEntry::Album, std::string{id}}, true);

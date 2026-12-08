@@ -13,13 +13,15 @@ export component TitleBar inherits Rectangle {
     in property <string> theme-target: ".title-bar";
     in property <string> title;
     in property <bool> maximized: false;
-    in property <bool> can-go-back: false;
-    in property <bool> can-go-forward: false;
+    in property <length> inline-history-width;
+    out property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+    out property <length> button-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-l);
+    out property <length> inline-history-x: sidebar-toggle.x + sidebar-toggle.width + root.gap;
+    out property <length> free-start: caption.x + caption.width + root.gap;
+    out property <length> free-end: account.x - root.gap;
     in property <bool> is-logged-in: false;
 
     callback sidebar-toggled();
-    callback back();
-    callback forward();
     callback minimize();
     callback maximize-toggled();
     callback close();
@@ -27,7 +29,8 @@ export component TitleBar inherits Rectangle {
     callback open-profile();
     callback logout();
 
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-xl);
+    out property <length> bar-height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-xl);
+    height: root.bar-height;
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.app-bg);
     accessible-role: window-title-bar;
     accessible-label: root.title;
@@ -40,36 +43,21 @@ export component TitleBar inherits Rectangle {
         HorizontalLayout {
             cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
             padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+            spacing: root.gap;
 
-            IconButton {
+            sidebar-toggle := IconButton {
                 theme-parent: root.theme-context;
                 label: @tr("Toggle sidebar");
                 icon-commands: Icons.sidebar-collapse;
                 icon-viewbox: 640;
-                radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-l);
+                radius: root.button-radius;
                 clicked => { root.sidebar-toggled(); }
             }
-            IconButton {
-                theme-parent: root.theme-context;
-                label: @tr("Back");
-                icon-commands: Icons.arrow-left;
-                icon-viewbox: 640;
-                radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-l);
-                is-disabled: !root.can-go-back;
-                clicked => { root.back(); }
-            }
-            IconButton {
-                theme-parent: root.theme-context;
-                label: @tr("Forward");
-                icon-commands: Icons.arrow-right;
-                icon-viewbox: 640;
-                radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-l);
-                is-disabled: !root.can-go-forward;
-                clicked => { root.forward(); }
+            if root.inline-history-width > 0px: Rectangle {
+                width: root.inline-history-width;
             }
 
-            Text {
+            caption := Text {
                 text: root.title;
                 font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
                 font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
@@ -77,8 +65,9 @@ export component TitleBar inherits Rectangle {
                 vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
             }
             Rectangle { horizontal-stretch: 1; }
-            AccountButton {
+            account := AccountButton {
                 theme-parent: root.theme-context;
+                bar-height: root.height;
                 is-logged-in: root.is-logged-in;
                 open-login => { root.open-login(); }
                 open-profile => { root.open-profile(); }
@@ -86,18 +75,21 @@ export component TitleBar inherits Rectangle {
             }
             TitleBarButton {
                 theme-parent: root.theme-context;
+                bar-height: root.height;
                 label: @tr("Minimize");
                 icon-commands: WindowControlIcons.minimize;
                 clicked => { root.minimize(); }
             }
             TitleBarButton {
                 theme-parent: root.theme-context;
+                bar-height: root.height;
                 label: root.maximized ? @tr("Restore") : @tr("Maximize");
                 icon-commands: root.maximized ? WindowControlIcons.restore : WindowControlIcons.maximize;
                 clicked => { root.maximize-toggled(); }
             }
             TitleBarButton {
                 theme-parent: root.theme-context;
+                bar-height: root.height;
                 label: @tr("Close");
                 hover-background: Theme.title-bar-close-hover;
                 icon-commands: WindowControlIcons.close;

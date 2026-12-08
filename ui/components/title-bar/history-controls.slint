@@ -1,0 +1,55 @@
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { Icons } from "../../icons.slint";
+import { Navigation } from "../../states/index.slint";
+import { IconButton } from "../primitives/icon-button.slint";
+import { InspectPart, ThemeInspector } from "../../inspection.slint";
+
+// @theme .history-controls
+export component HistoryControls inherits Rectangle {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".history-controls";
+    in property <int> theme-state;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    out property <string> region: Style.toolbar-region(root.theme-target, "toolbar-region", 0, root.theme-parent);
+    out property <string> anchor: Style.anchor(root.theme-target, "justify-self", 0, root.theme-parent, "start");
+    in property <length> default-gap;
+    in property <length> button-radius;
+
+    width: buttons.preferred-width;
+    height: buttons.preferred-height;
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, 0px);
+
+    if ThemeInspector.opened: InspectPart {
+        selector: root.theme-target;
+        identity: @tr("Back / Forward");
+    }
+
+    buttons := HorizontalLayout {
+        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, root.default-gap);
+        padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
+        // @theme .history-controls > .back
+        back := IconButton {
+            theme-parent: root.theme-context;
+            theme-target: ".history-controls > .back";
+            label: @tr("Back");
+            icon-commands: Icons.arrow-left;
+            icon-viewbox: 640;
+            radius: root.button-radius;
+            is-disabled: !Navigation.can-go-back;
+            clicked => { Navigation.back(); }
+        }
+        // @theme .history-controls > .forward
+        forward := IconButton {
+            theme-parent: root.theme-context;
+            theme-target: ".history-controls > .forward";
+            label: @tr("Forward");
+            icon-commands: Icons.arrow-right;
+            icon-viewbox: 640;
+            radius: root.button-radius;
+            is-disabled: !Navigation.can-go-forward;
+            clicked => { Navigation.forward(); }
+        }
+    }
+}

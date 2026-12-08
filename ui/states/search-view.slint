@@ -1,6 +1,7 @@
-import { MediaCardRef, RecentSearchRef, SearchHistoryRef } from "../models/index.slint";
+import { MediaCardRef, RecentSearchRef, SearchHistoryRef, Song } from "../models/index.slint";
 
 export global SearchView {
+    callback song-for-hit(string) -> Song;
     in-out property <string> query;
     in-out property <string> results-query;
     in-out property <[SearchHistoryRef]> history;

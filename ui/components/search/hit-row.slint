@@ -3,6 +3,7 @@ import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MediaKind } from "../../enums/index.slint";
 import { MediaInfo } from "../media/media-info.slint";
+import { IconButton } from "../primitives/icon-button.slint";
 
 // @theme .hit-row | states=hover,pressed
 export component HitRow inherits Rectangle {
@@ -16,9 +17,11 @@ export component HitRow inherits Rectangle {
     in property <MediaKind> kind: MediaKind.none;
     in property <bool> is-active: false;
     in property <bool> removable: false;
+    in property <bool> has-menu: false;
 
     callback activated;
     callback delete-activated;
+    callback menu-requested(length, length);
 
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-lg);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
@@ -32,6 +35,11 @@ export component HitRow inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.activated(); }
+        pointer-event(event) => {
+            if root.has-menu && event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+                root.menu-requested(root.absolute-position.x + self.mouse-x, root.absolute-position.y + self.mouse-y);
+            }
+        }
     }
 
     HorizontalLayout {
@@ -46,12 +54,23 @@ export component HitRow inherits Rectangle {
             cover: root.cover;
             kind: root.kind;
             title: root.title;
-            title-color: root.is-active ? Theme.text-primary : Theme.text-secondary;
+            title-color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent,
+                root.is-active ? Theme.text-primary : Theme.text-secondary);
             subtitle: root.subtitle;
-            subtitle-color: Theme.text-tertiary;
+            subtitle-color: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent, Theme.text-tertiary);
             horizontal-stretch: 1;
         }
 
+        // @theme .hit-row > .more
+        if root.has-menu: more := IconButton {
+            theme-parent: root.theme-context;
+            theme-target: ".hit-row > .more";
+            compact: true;
+            label: @tr("More actions for {0}", root.title);
+            icon-commands: Icons.more-horizontal;
+            icon-viewbox: 640;
+            clicked => { root.menu-requested(self.absolute-position.x + self.width, self.absolute-position.y + self.height); }
+        }
         if root.removable: Rectangle {
             width: Theme.icon-sm + Theme.spacing-xs;
             height: Theme.icon-sm + Theme.spacing-xs;

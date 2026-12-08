@@ -11,6 +11,7 @@ export component AccountButton inherits Clickable {
     private property <int> scope-menu-layout: Style.scope(root.scope-menu, ".account-button > .menu > .menu-layout", root.theme-state);
     theme-target: ".account-button";
     in property <bool> is-logged-in: false;
+    in property <length> bar-height: Theme.control-xl;
     in property <string> icon-commands: Icons.account;
 
     callback open-login;
@@ -18,7 +19,7 @@ export component AccountButton inherits Clickable {
     callback logout;
 
     width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, Theme.control-xl);
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, root.bar-height);
     background: Style.paint(root.theme-target, "background",
         root.theme-state, root.theme-parent, root.has-hover || menu.is-open ? Theme.title-bar-hover : transparent);
     animate background { duration: Theme.duration-fast; }

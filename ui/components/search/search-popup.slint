@@ -1,7 +1,13 @@
 import { Style } from "../../style.slint";
+import { Appearance, ResolvedAppearance } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { MediaKind } from "../../enums/index.slint";
-import { SearchView } from "../../states/index.slint";
+import { MediaCardRef, Song } from "../../models/index.slint";
+import { Navigation, SearchView } from "../../states/index.slint";
+import { LinkClipboard } from "../../states/link-clipboard.slint";
+import { MenuItem } from "../primitives/menu-item.slint";
+import { CollectionItemMenu } from "../media/collection-item-menu.slint";
+import { TrackContextMenu } from "../song-list/track-context-menu.slint";
 import { ScrollArea } from "../primitives/list-view.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
 import { LinkText } from "../primitives/link-text.slint";
@@ -14,7 +20,12 @@ export component SearchPopup inherits PopupPanel {
     private property <int> scope-scroll: Style.scope(root.theme-context, ".search-popup > .scroll", root.theme-state);
     private property <int> scope-content: Style.scope(root.scope-scroll, ".search-popup > .scroll > .content", root.theme-state);
     private property <int> scope-rec-row: Style.scope(root.scope-content, ".search-popup > .scroll > .content > .rec-row", root.theme-state);
+    private property <int> scope-menu: Style.scope(root.theme-context, ".search-popup > .item-menu", root.theme-state);
+    private property <int> scope-actions: Style.scope(root.scope-menu, ".search-popup > .item-menu > .actions", root.theme-state);
     theme-target: ".search-popup";
+    private property <ResolvedAppearance> surface: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent);
+    // @css backdrop-filter
+    backdrop-blur: root.surface.blur;
     in property <length> anchor-x;
     in property <length> anchor-y;
     in property <length> popup-width: Theme.popup-width;
@@ -28,6 +39,58 @@ export component SearchPopup inherits PopupPanel {
     callback suggestion-activated(string);
     callback hit-activated(MediaKind, string);
     callback see-all-activated();
+    callback play-playlist(string, string, bool);
+    callback queue-playlist(string, string);
+    callback edit-playlist(string);
+    callback dismissed();
+    callback opening-menu();
+
+    private property <MediaCardRef> menu-target;
+    private property <Song> menu-song;
+    private property <length> menu-right;
+    private property <length> menu-y;
+    out property <bool> menu-open: track-menu.is-open || playlist-menu.is-open || item-menu.is-open;
+
+    function show-menu(hit: MediaCardRef, x: length, y: length) {
+        root.opening-menu();
+        root.menu-target = hit;
+        root.menu-right = x - root.absolute-position.x;
+        root.menu-y = y - root.absolute-position.y;
+        if hit.kind == MediaKind.track {
+            root.menu-song = SearchView.song-for-hit(hit.id);
+            if root.menu-song.track.id > 0 {
+                track-menu.show();
+                return;
+            }
+        }
+        if hit.kind == MediaKind.playlist {
+            playlist-menu.show();
+        } else {
+            item-menu.show();
+        }
+    }
+
+    public function show-selected-menu() -> bool {
+        let index = SearchView.active-index - SearchView.history.length - SearchView.suggestions.length;
+        if !root.visible || index < 0 || index >= SearchView.hits.length {
+            return false;
+        }
+        root.show-menu(SearchView.hits[index], root.absolute-position.x + root.width,
+            root.absolute-position.y + min(root.height / 2, Theme.control-xl));
+        return true;
+    }
+
+    public function close-menus() {
+        if track-menu.is-open {
+            track-menu.close();
+        }
+        if playlist-menu.is-open {
+            playlist-menu.close();
+        }
+        if item-menu.is-open {
+            item-menu.close();
+        }
+    }
 
     private property <bool> show-see-all: !SearchView.loading && SearchView.error == ""
         && SearchView.query != "" && (SearchView.suggestions.length > 0 || SearchView.hits.length > 0);
@@ -190,6 +253,8 @@ export component SearchPopup inherits PopupPanel {
                 subtitle: hit.subtitle;
                 cover: hit.cover;
                 kind: hit.kind;
+                has-menu: true;
+                menu-requested(x, y) => { root.show-menu(hit, x, y); }
                 is-active: SearchView.active-index == SearchView.history.length + SearchView.suggestions.length + index;
                 changed is-active => { if self.is-active { self.ensure-visible(ScrollBehavior.instant); } }
                 activated => { root.hit-activated(hit.kind, hit.id); }
@@ -203,6 +268,91 @@ export component SearchPopup inherits PopupPanel {
                 is-active: SearchView.active-index == root.result-count;
                 changed is-active => { if self.is-active { self.ensure-visible(ScrollBehavior.instant); } }
                 activated => { root.see-all-activated(); }
+            }
+        }
+    }
+
+    track-menu := TrackContextMenu {
+        theme-parent: root.theme-context;
+        song: root.menu-song;
+        anchor-x: max(0px, root.menu-right - self.width);
+        anchor-y: clamp(root.menu-y, 0px, max(0px, root.available-height - self.height));
+        open-artist(artist) => {
+            root.dismissed();
+            Navigation.open-artist(artist.id);
+        }
+        open-album(id) => {
+            root.dismissed();
+            Navigation.open-album(id);
+        }
+    }
+
+    playlist-menu := CollectionItemMenu {
+        theme-parent: root.theme-context;
+        target: root.menu-target;
+        x: max(0px, root.menu-right - self.width);
+        y: clamp(root.menu-y, 0px, max(0px, root.available-height - self.height));
+        play(id, title, shuffled) => {
+            self.close();
+            root.play-playlist(id, title, shuffled);
+        }
+        queue(id, title) => {
+            self.close();
+            root.queue-playlist(id, title);
+        }
+        edit-playlist(id) => {
+            root.dismissed();
+            root.edit-playlist(id);
+        }
+    }
+
+    // @theme .search-popup > .item-menu
+    item-menu := PopupWindow {
+        x: max(0px, root.menu-right - self.width);
+        y: clamp(root.menu-y, 0px, max(0px, root.available-height - self.height));
+        width: Style.metric(".search-popup > .item-menu", "width", 0, root.theme-context, Theme.menu-width);
+        height: actions.preferred-height;
+        close-policy: PopupClosePolicy.close-on-click-outside;
+        forward-focus: open-item;
+        PopupPanel {
+            theme-parent: root.scope-menu;
+            // @theme .search-popup > .item-menu > .actions
+            actions := VerticalLayout {
+                padding: Style.metric(".search-popup > .item-menu > .actions", "padding", 0, root.scope-menu, Theme.spacing-sm);
+                spacing: Style.metric(".search-popup > .item-menu > .actions", "gap", 0, root.scope-menu, Theme.spacing-xs);
+                open-item := MenuItem {
+                    theme-parent: root.scope-actions;
+                    text: root.menu-target.kind == MediaKind.track || root.menu-target.kind == MediaKind.video
+                        ? @tr("Play") : @tr("Open");
+                    clicked => { root.hit-activated(root.menu-target.kind, root.menu-target.id); }
+                }
+                if root.menu-target.kind == MediaKind.artist: MenuItem {
+                    theme-parent: root.scope-actions;
+                    text: @tr("Artist radio");
+                    clicked => {
+                        root.dismissed();
+                        Navigation.open-artist-radio(root.menu-target.id, root.menu-target.title);
+                    }
+                }
+                if root.menu-target.kind == MediaKind.album: MenuItem {
+                    theme-parent: root.scope-actions;
+                    text: @tr("View credits");
+                    clicked => {
+                        root.dismissed();
+                        Navigation.open-album-credits(root.menu-target.id, root.menu-target.title);
+                    }
+                }
+                MenuItem {
+                    theme-parent: root.scope-actions;
+                    text: @tr("Copy link");
+                    clicked => {
+                        let kind = root.menu-target.kind;
+                        let path = kind == MediaKind.artist ? "artist" : kind == MediaKind.album ? "album"
+                            : kind == MediaKind.video ? "video" : "track";
+                        LinkClipboard.copy-with-toast("https://tidal.com/" + path + "/" + root.menu-target.id);
+                        item-menu.close();
+                    }
+                }
             }
         }
     }

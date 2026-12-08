@@ -4,6 +4,7 @@ import { MediaKind } from "../../enums/index.slint";
 import { Navigation, SearchView } from "../../states/index.slint";
 import { SearchBar } from "search-bar.slint";
 import { SearchPopup } from "search-popup.slint";
+import { HistoryControls } from "../title-bar/history-controls.slint";
 
 // @theme .search-host
 export component SearchHost inherits Rectangle {
@@ -16,6 +17,47 @@ export component SearchHost inherits Rectangle {
     width: 100%;
     height: 100%;
 
+    in property <length> title-height;
+    in property <length> title-start;
+    in property <length> title-end;
+    in property <length> title-history-x;
+    in property <length> title-gap;
+    in property <length> button-radius;
+    in property <length> sidebar-width;
+    in property <length> bottom-inset;
+    in property <bool> hide-content-controls;
+    private property <bool> history-in-content: history.region == "content";
+    private property <bool> search-in-content: bar.region == "content";
+    private property <bool> inline-history: !root.history-in-content && history.anchor == "start";
+    out property <length> inline-history-width: root.inline-history ? history.width : 0px;
+    private property <length> left-inset: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-md);
+    private property <length> right-inset: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-md);
+    private property <length> top-inset: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-sm);
+    private property <length> lower-inset: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-sm);
+    private property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+    private property <length> content-start: root.sidebar-width + root.left-inset;
+    private property <length> content-end: root.width - root.right-inset;
+    private property <length> row-height: max(root.search-in-content ? bar.height : 0px,
+        root.history-in-content ? history.height : 0px);
+    out property <length> content-inset: root.row-height > 0px && !root.hide-content-controls
+        ? root.top-inset + root.row-height + root.lower-inset : 0px;
+    private property <length> content-center-y: root.title-height + root.top-inset + root.row-height / 2;
+
+    private property <length> search-start: root.search-in-content ? root.content-start : root.title-start;
+    private property <length> search-end: root.search-in-content ? root.content-end : root.title-end;
+    private property <bool> share-row: !root.inline-history && root.search-in-content == root.history-in-content;
+    private property <bool> search-after-history: history.anchor == "start"
+        || (history.anchor == "center" && bar.anchor != "start");
+    private property <length> field-start: root.share-row && root.search-after-history
+        ? max(root.search-start, history.x + history.width + root.gap) : root.search-start;
+    private property <length> field-end: root.share-row && !root.search-after-history
+        ? min(root.search-end, history.x - root.gap) : root.search-end;
+
+    pure function aligned-x(anchor: string, start: length, end: length, size: length, center: length) -> length {
+        return clamp(anchor == "start" ? start : anchor == "end" ? end - size : center - size / 2,
+            start, max(start, end - size));
+    }
+
     callback search-requested(string);
     callback search-cleared();
     callback search-hit(MediaKind, string);
@@ -23,10 +65,14 @@ export component SearchHost inherits Rectangle {
     callback search-recent-deleted(string);
     callback search-recents-cleared();
     callback recents-requested();
+    callback play-playlist(string, string, bool);
+    callback queue-playlist(string, string);
+    callback edit-playlist(string);
 
     private property <bool> keynav: false;
 
     public function dismiss() {
+        popup.close-menus();
         search-debounce.stop();
         SearchView.visible = false;
         SearchView.active-index = -1;
@@ -162,13 +208,32 @@ export component SearchHost inherits Rectangle {
         }
     }
 
+    // @theme .search-host > .history
+    history := HistoryControls {
+        theme-parent: root.theme-context;
+        theme-target: ".search-host > .history";
+        default-gap: root.title-gap;
+        button-radius: root.button-radius;
+        private property <length> start: root.history-in-content ? root.content-start : root.title-start;
+        private property <length> end: root.history-in-content ? root.content-end : root.title-end;
+        x: root.inline-history ? root.title-history-x
+            : root.aligned-x(history.anchor, self.start, self.end, self.width, (self.start + self.end) / 2);
+        y: (root.history-in-content ? root.content-center-y : root.title-height / 2) - self.height / 2;
+        visible: !root.history-in-content || !root.hide-content-controls;
+    }
+
     // @theme .search-host > .bar
     bar := SearchBar {
         theme-parent: root.theme-context;
         theme-target: ".search-host > .bar";
-        x: (root.width - self.width) / 2;
-        y: (Theme.control-xl - self.height) / 2;
-        width: Style.metric(".search-host > .bar", "width", 0, root.theme-context, root.width / 3);
+        default-width: root.width / 3;
+        results-menu-open: popup.menu-open;
+        result-menu-requested => { return root.keynav && popup.show-selected-menu(); }
+        width: min(self.field-width, max(0px, root.field-end - root.field-start));
+        x: root.aligned-x(self.anchor, root.field-start, root.field-end, self.width,
+            root.search-in-content ? (root.content-start + root.content-end) / 2 : root.width / 2);
+        y: (root.search-in-content ? root.content-center-y : root.title-height / 2) - self.height / 2;
+        visible: !root.search-in-content || !root.hide-content-controls;
 
         edited(text) => { root.queue-search(text); }
         accepted(text) => { root.activate-search(); }
@@ -177,7 +242,7 @@ export component SearchHost inherits Rectangle {
         focused() => { root.reopen-search(); }
         blurred() => { root.dismiss(); }
         interacted() => {
-            if !SearchView.visible && bar.text == SearchView.query {
+            if bar.has-focus && !SearchView.visible && bar.text == SearchView.query {
                 root.reopen-search();
             }
         }
@@ -190,8 +255,8 @@ export component SearchHost inherits Rectangle {
         anchor-x: bar.anchor-x;
         anchor-y: bar.anchor-y + Theme.spacing-xs;
         popup-width: bar.width;
-        available-height: Math.max(Theme.control-xl, root.height - (bar.anchor-y + Theme.spacing-xs) - Theme.spacing-md);
-        visible: SearchView.visible && (SearchView.query != "" || SearchView.recents.length > 0);
+        available-height: max(0px, root.height - root.bottom-inset - self.anchor-y - Theme.spacing-sm);
+        visible: bar.visible && SearchView.visible && (SearchView.query != "" || SearchView.recents.length > 0);
 
         recents-activated(query, id, kind) => {
             root.open-recent(query, id, kind);
@@ -218,5 +283,10 @@ export component SearchHost inherits Rectangle {
             root.search-hit(kind, id);
         }
         see-all-activated => { root.open-results(); }
+        opening-menu => { bar.focus(); }
+        dismissed => { root.dismiss(); }
+        play-playlist(id, title, shuffled) => { root.play-playlist(id, title, shuffled); }
+        queue-playlist(id, title) => { root.queue-playlist(id, title); }
+        edit-playlist(id) => { root.edit-playlist(id); }
     }
 }

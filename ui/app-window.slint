@@ -376,7 +376,7 @@ export component AppWindow inherits InspectorWindow {
             // @theme .app-window > .title-bar-host
             title-bar-host := Rectangle {
                 background: Style.paint(".app-window > .title-bar-host", "background", 0, root.theme-context, transparent);
-                height: Style.metric(".app-window > .title-bar-host", "height", 0, root.theme-context, Theme.control-xl);
+                height: Style.metric(".app-window > .title-bar-host", "height", 0, root.theme-context, title-bar.bar-height);
 
                 // @theme .app-window > .title-bar-host > .title-bar
                 title-bar := TitleBar {
@@ -386,8 +386,7 @@ export component AppWindow inherits InspectorWindow {
                     height: 100%;
                     title: root.title;
                     maximized: root.maximized;
-                    can-go-back: Navigation.can-go-back;
-                    can-go-forward: Navigation.can-go-forward;
+                    inline-history-width: search-host.inline-history-width;
                     is-logged-in: root.is-logged-in;
 
                     sidebar-toggled => {
@@ -395,8 +394,6 @@ export component AppWindow inherits InspectorWindow {
                         root.update-lyrics-mode(false);
                     }
 
-                    back => { Navigation.back(); }
-                    forward => { Navigation.forward(); }
                     minimize => { root.minimize-requested(); }
                     maximize-toggled => { root.maximized = !root.maximized; }
                     close => { root.close(); }
@@ -453,8 +450,8 @@ export component AppWindow inherits InspectorWindow {
                 // @theme .app-window > .shell-row > .pages-host
                 pages-host := Rectangle {
                     x: sidebar.width;
-                    y: 0;
-                    height: 100%;
+                    y: search-host.content-inset;
+                    height: max(0px, parent.height - self.y);
                     width: Style.metric(".app-window > .shell-row > .pages-host", "width", 0, root.scope-shell-row, shell-row.width - sidebar.width);
                     visible: !root.lyrics-shown || lyrics-panel.x > sidebar.width;
                     background: Style.paint(".app-window > .shell-row > .pages-host", "background", 0, root.scope-shell-row, Theme.page-bg);
@@ -753,8 +750,8 @@ export component AppWindow inherits InspectorWindow {
                 // @theme .app-window > .shell-row > .lyrics-panel
                 lyrics-panel := Rectangle {
                     background: Style.paint(".app-window > .shell-row > .lyrics-panel", "background", 0, root.scope-shell-row, transparent);
-                    y: 0;
-                    height: 100%;
+                    y: search-host.content-inset;
+                    height: max(0px, parent.height - self.y);
                     x: shell-row.width;
                     width: Style.metric(".app-window > .shell-row > .lyrics-panel", "width", 0, root.scope-shell-row, 0px);
 
@@ -845,6 +842,15 @@ export component AppWindow inherits InspectorWindow {
         search-host := SearchHost {
             theme-parent: root.theme-context;
             theme-target: ".app-window > .search-host";
+            title-height: title-bar-host.height;
+            title-start: title-bar.free-start;
+            title-end: title-bar.free-end;
+            title-history-x: title-bar.inline-history-x;
+            title-gap: title-bar.gap;
+            button-radius: title-bar.button-radius;
+            sidebar-width: sidebar.width;
+            bottom-inset: dock.docked && !(root.video-mode && Player.video-chrome-hidden) ? dock.height : 0px;
+            hide-content-controls: root.video-mode && Player.video-chrome-hidden;
             search-requested(query) => { root.search-requested(query); }
             search-cleared => { root.search-cleared(); }
             search-hit(kind, id) => { root.search-hit(kind, id); }
@@ -852,13 +858,16 @@ export component AppWindow inherits InspectorWindow {
             search-recent-deleted(query) => { root.search-recent-deleted(query); }
             search-recents-cleared => { root.search-recents-cleared(); }
             recents-requested => { root.search-recents-requested(); }
+            play-playlist(id, title, shuffled) => { root.play-playlist-card(id, title, shuffled); }
+            queue-playlist(id, title) => { root.queue-playlist-card(id, title); }
+            edit-playlist(id) => { root.edit-playlist-card(id); }
         }
 
         menu-backdrop := TouchArea {
             x: sidebar.width;
-            y: Theme.control-xl;
+            y: title-bar-host.height;
             width: parent.width - sidebar.width;
-            height: parent.height - Theme.control-xl;
+            height: parent.height - self.y;
             visible: library-menu.open || create-menu.open;
             clicked => {
                 library-menu.dismiss();

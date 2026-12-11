@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -64,7 +65,8 @@ class LibraryController
     void fetch_page(std::string playlist_id, std::uint64_t generation, std::string cursor,
                     std::shared_ptr<PlaylistRows> model,
                     std::shared_ptr<std::vector<Song>> accumulated, bool can_retry = true);
-    void fetch_card_songs(MediaKind kind, const std::string &id, std::uint64_t generation,
+    void load_next_queued_album();
+    void fetch_card_songs(MediaKind kind, const std::string &id, std::function<bool()> is_current,
                           std::string cursor, std::shared_ptr<std::vector<Song>> accumulated,
                           std::function<void(std::shared_ptr<slint::Model<Song>>)> on_ready);
     void load_visible_covers();
@@ -94,6 +96,8 @@ class LibraryController
     std::string current_owner_id_;
     std::uint64_t request_generation_{0};
     std::uint64_t card_songs_generation_{0};
+    std::uint64_t album_queue_generation_{0};
+    std::deque<std::string> pending_album_ids_;
     std::uint64_t library_generation_{0};
     std::shared_ptr<SongSortState> playlist_sort_;
     std::shared_ptr<PlaylistRows> playlist_songs_;

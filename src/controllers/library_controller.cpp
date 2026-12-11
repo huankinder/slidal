@@ -89,6 +89,13 @@ LibraryController::LibraryController(tidal::TidalClient &client, tidal::Favorite
         settings_.set_playlist_column_weights({});
         publish_weights({});
     });
+    window_->global<Player>().on_add_album_to_queue([this](const slint::SharedString &id) {
+        if (id.empty())
+            return;
+        pending_album_ids_.push_back(std::string{id});
+        if (pending_album_ids_.size() == 1)
+            load_next_queued_album();
+    });
     window_->global<PlaylistView>().on_request_cover([this](int index, const slint::SharedString &url) {
         if (index < 0 || url.empty())
             return;
@@ -428,12 +435,25 @@ void LibraryController::with_songs(MediaKind kind, const std::string &id,
         return;
     }
 
-    fetch_card_songs(kind, id, generation, {}, std::make_shared<std::vector<Song>>(),
+    auto is_current = [this, generation] { return generation == card_songs_generation_; };
+    fetch_card_songs(kind, id, std::move(is_current), {}, std::make_shared<std::vector<Song>>(),
                      std::move(on_ready));
 }
 
+void LibraryController::load_next_queued_album()
+{
+    auto is_current = [this, generation = album_queue_generation_] { return generation == album_queue_generation_; };
+    fetch_card_songs(MediaKind::Album, pending_album_ids_.front(), std::move(is_current), {},
+                     std::make_shared<std::vector<Song>>(), [this](auto songs) {
+                         window_->global<Player>().invoke_add_songs_to_queue(std::move(songs));
+                         pending_album_ids_.pop_front();
+                         if (!pending_album_ids_.empty())
+                             load_next_queued_album();
+                     });
+}
+
 void LibraryController::fetch_card_songs(
-    MediaKind kind, const std::string &id, std::uint64_t generation, std::string cursor,
+    MediaKind kind, const std::string &id, std::function<bool()> is_current, std::string cursor,
     std::shared_ptr<std::vector<Song>> accumulated,
     std::function<void(std::shared_ptr<slint::Model<Song>>)> on_ready)
 {
@@ -447,15 +467,15 @@ void LibraryController::fetch_card_songs(
     client_.get_json<tidal::PlaylistItemsPage>(
         playlist ? tidal::routes::playlist_items(id) : tidal::routes::album_items(id),
         std::move(params), tidal::parse_playlist_items,
-        [this, kind, id, generation, accumulated, on_ready](tidal::PlaylistItemsPage page) {
-            if (generation != card_songs_generation_)
+        [this, kind, id, is_current, accumulated, on_ready](tidal::PlaylistItemsPage page) {
+            if (!is_current())
                 return;
 
             for (const auto &track : page.tracks)
                 accumulated->push_back(to_song(track));
 
             if (!page.next_cursor.empty()) {
-                fetch_card_songs(kind, id, generation, std::move(page.next_cursor),
+                fetch_card_songs(kind, id, is_current, std::move(page.next_cursor),
                                  accumulated, std::move(on_ready));
                 return;
             }
@@ -466,8 +486,8 @@ void LibraryController::fetch_card_songs(
             seed_track_favorites(*model, favorites_);
             on_ready(std::move(model));
         },
-        [this, playlist, generation, on_ready](tidal::Error) {
-            if (generation != card_songs_generation_)
+        [this, playlist, is_current, on_ready](tidal::Error) {
+            if (!is_current())
                 return;
             auto &messages = window_->global<UiMessages>();
             window_->global<Notifier>().invoke_show(playlist ? messages.invoke_could_not_load_playlist()
@@ -644,6 +664,8 @@ void LibraryController::clear()
     ++request_generation_;
     ++library_generation_;
     ++card_songs_generation_;
+    ++album_queue_generation_;
+    pending_album_ids_.clear();
     items_cache_.clear();
     current_items_modified_at_.reset();
     collection_ = {};

@@ -123,14 +123,6 @@ export component SearchResultMenu inherits Rectangle {
                             item-menu.close();
                         }
                     }
-                    if root.track && root.offer-queue: MenuItem {
-                        theme-parent: root.scope-actions;
-                        text: @tr("Add to queue");
-                        clicked => {
-                            Player.add-to-queue(root.menu-song);
-                            item-menu.close();
-                        }
-                    }
                     if root.artist: MenuItem {
                         theme-parent: root.scope-actions;
                         text: @tr("Go to artist radio");
@@ -169,6 +161,18 @@ export component SearchResultMenu inherits Rectangle {
                         text: @tr("Play next");
                         clicked => {
                             SearchView.release-action(ReleaseAction.play-next, root.menu-target);
+                            item-menu.close();
+                        }
+                    }
+                    if root.album || (root.track && root.offer-queue): MenuItem {
+                        theme-parent: root.scope-actions;
+                        text: @tr("Add to queue");
+                        clicked => {
+                            if root.album {
+                                Player.add-album-to-queue(root.menu-target.id);
+                            } else {
+                                Player.add-to-queue(root.menu-song);
+                            }
                             item-menu.close();
                         }
                     }

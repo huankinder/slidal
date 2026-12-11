@@ -160,40 +160,38 @@ export component SettingsPage inherits PageSurface {
                 theme-parent: root.theme-context;
                 title: @tr("Audio quality");
 
-                SettingsOption {
+                for option in [
+                    {
+                        value: StreamingQuality.hi-res-lossless,
+                        title: @tr("Hi-Res Lossless"),
+                        description: @tr("FLAC up to 24-bit / 192 kHz"),
+                        icon: Icons.quality-hires
+                    },
+                    {
+                        value: StreamingQuality.lossless,
+                        title: @tr("Lossless"),
+                        description: @tr("FLAC 16-bit / 44.1 kHz"),
+                        icon: Icons.quality-lossless
+                    },
+                    {
+                        value: StreamingQuality.high,
+                        title: @tr("High"),
+                        description: @tr("AAC 320 kbps"),
+                        icon: Icons.quality-high
+                    },
+                    {
+                        value: StreamingQuality.low,
+                        title: @tr("Low"),
+                        description: @tr("AAC 96 kbps"),
+                        icon: Icons.quality-low
+                    }
+                ]: SettingsOption {
                     theme-parent: root.theme-context;
-                    title: @tr("Hi-Res Lossless");
-                    description: @tr("FLAC up to 24-bit / 192 kHz");
-                    icon: Icons.quality-hires;
-                    selected: SettingsView.quality == StreamingQuality.hi-res-lossless;
-                    chosen => { SettingsView.quality-changed(StreamingQuality.hi-res-lossless); }
-                }
-
-                SettingsOption {
-                    theme-parent: root.theme-context;
-                    title: @tr("Lossless");
-                    description: @tr("FLAC 16-bit / 44.1 kHz");
-                    icon: Icons.quality-lossless;
-                    selected: SettingsView.quality == StreamingQuality.lossless;
-                    chosen => { SettingsView.quality-changed(StreamingQuality.lossless); }
-                }
-
-                SettingsOption {
-                    theme-parent: root.theme-context;
-                    title: @tr("High");
-                    description: @tr("AAC 320 kbps");
-                    icon: Icons.quality-high;
-                    selected: SettingsView.quality == StreamingQuality.high;
-                    chosen => { SettingsView.quality-changed(StreamingQuality.high); }
-                }
-
-                SettingsOption {
-                    theme-parent: root.theme-context;
-                    title: @tr("Low");
-                    description: @tr("AAC 96 kbps");
-                    icon: Icons.quality-low;
-                    selected: SettingsView.quality == StreamingQuality.low;
-                    chosen => { SettingsView.quality-changed(StreamingQuality.low); }
+                    title: option.title;
+                    description: option.description;
+                    icon: option.icon;
+                    selected: SettingsView.quality == option.value;
+                    chosen => { SettingsView.quality-changed(option.value); }
                 }
 
                 Text {
@@ -341,33 +339,36 @@ export component SettingsPage inherits PageSurface {
                 theme-parent: root.theme-context;
                 title: @tr("Video");
 
-                SettingsOption {
+                for option in [
+                    {
+                        value: VideoQuality.best,
+                        title: @tr("High quality"),
+                        description: @tr("Up to 1080p (most data)"),
+                        icon: Icons.quality-video-best,
+                        icon-viewbox: 640
+                    },
+                    {
+                        value: VideoQuality.medium,
+                        title: @tr("Medium"),
+                        description: @tr("Around 720p"),
+                        icon: Icons.quality-video-hd,
+                        icon-viewbox: 24
+                    },
+                    {
+                        value: VideoQuality.data-saver,
+                        title: @tr("Data saver"),
+                        description: @tr("Around 480p (least data)"),
+                        icon: Icons.quality-video-sd,
+                        icon-viewbox: 24
+                    }
+                ]: SettingsOption {
                     theme-parent: root.theme-context;
-                    title: @tr("High quality");
-                    description: @tr("Up to 1080p (most data)");
-                    icon: Icons.quality-video-best;
-                    selected: SettingsView.video-quality == VideoQuality.best;
-                    chosen => { SettingsView.video-quality-changed(VideoQuality.best); }
-                }
-
-                SettingsOption {
-                    theme-parent: root.theme-context;
-                    title: @tr("Medium");
-                    description: @tr("Around 720p");
-                    icon: Icons.quality-video-hd;
-                    icon-viewbox: 24;
-                    selected: SettingsView.video-quality == VideoQuality.medium;
-                    chosen => { SettingsView.video-quality-changed(VideoQuality.medium); }
-                }
-
-                SettingsOption {
-                    theme-parent: root.theme-context;
-                    title: @tr("Data saver");
-                    description: @tr("Around 480p (least data)");
-                    icon: Icons.quality-video-sd;
-                    icon-viewbox: 24;
-                    selected: SettingsView.video-quality == VideoQuality.data-saver;
-                    chosen => { SettingsView.video-quality-changed(VideoQuality.data-saver); }
+                    title: option.title;
+                    description: option.description;
+                    icon: option.icon;
+                    icon-viewbox: option.icon-viewbox;
+                    selected: SettingsView.video-quality == option.value;
+                    chosen => { SettingsView.video-quality-changed(option.value); }
                 }
 
                 Text {

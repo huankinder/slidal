@@ -18,6 +18,56 @@ component EditMenuItem inherits MenuItem {
     }
 }
 
+// @theme .search-bar > .search-edit-menu-items
+component SearchEditMenuItems inherits VerticalLayout {
+    in property <int> theme-parent;
+    in property <int> theme-state;
+    in property <string> theme-target: ".search-bar > .search-edit-menu-items";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <bool> has-selection;
+    in property <bool> has-text;
+    callback cut();
+    callback copy();
+    callback paste();
+    callback select-all();
+    forward-focus: paste-item;
+
+    alignment: Style.justify(root.theme-target, "justify-content",
+        root.theme-state, root.theme-parent, LayoutAlignment.stretch);
+    padding: Style.metric(root.theme-target, "padding",
+        root.theme-state, root.theme-parent, Theme.spacing-sm);
+    spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
+
+    EditMenuItem {
+        theme-parent: root.theme-context;
+        text: @tr("Cut");
+        interactive: root.has-selection;
+        clicked => { root.cut(); }
+    }
+
+    EditMenuItem {
+        theme-parent: root.theme-context;
+        text: @tr("Copy");
+        interactive: root.has-selection;
+        clicked => { root.copy(); }
+    }
+
+    // @theme .search-bar > .edit-menu > .menu-layout > .paste-item
+    paste-item := MenuItem {
+        theme-parent: root.theme-context;
+        theme-target: ".search-bar > .edit-menu > .menu-layout > .paste-item";
+        text: @tr("Paste");
+        clicked => { root.paste(); }
+    }
+
+    EditMenuItem {
+        theme-parent: root.theme-context;
+        text: @tr("Select all");
+        interactive: root.has-text;
+        clicked => { root.select-all(); }
+    }
+}
+
 // @theme .search-bar | states=focus,focus-visible,disabled
 export component SearchBar inherits Rectangle {
     in property <int> theme-parent;
@@ -26,7 +76,6 @@ export component SearchBar inherits Rectangle {
         + (search-input.has-focus && FocusCues.keyboard ? ThemeStates.focus-visible : 0)
         + (root.enabled ? 0 : ThemeStates.disabled);
     private property <int> scope-edit-menu: Style.scope(root.theme-context, ".search-bar > .edit-menu", root.theme-state);
-    private property <int> scope-menu-layout: Style.scope(root.scope-edit-menu, ".search-bar > .edit-menu > .menu-layout", root.theme-state);
     private property <int> scope-input-container: Style.scope(root.theme-context, ".search-bar > .input-container", root.theme-state);
     in property <string> theme-target: ".search-bar";
     private property <length> input-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
@@ -238,7 +287,7 @@ export component SearchBar inherits Rectangle {
         y: root.menu-y;
         width: Style.metric(".search-bar > .edit-menu", "width", root.theme-state, root.theme-context, Theme.menu-width);
         height: Style.metric(".search-bar > .edit-menu", "height", root.theme-state, root.theme-context, menu-layout.preferred-height);
-        forward-focus: paste-item;
+        forward-focus: menu-layout;
 
         PopupPanel {
             theme-parent: root.scope-edit-menu;
@@ -256,41 +305,28 @@ export component SearchBar inherits Rectangle {
                     }
                 }
 
-                // @theme .search-bar > .edit-menu > .menu-layout
-                menu-layout := VerticalLayout {
-                    alignment: Style.justify(".search-bar > .edit-menu > .menu-layout", "justify-content",
-                        root.theme-state, root.scope-edit-menu, LayoutAlignment.stretch);
-                    padding: Style.metric(".search-bar > .edit-menu > .menu-layout", "padding",
-                        root.theme-state, root.scope-edit-menu, Theme.spacing-sm);
-                    spacing: Style.metric(".search-bar > .edit-menu > .menu-layout", "gap", root.theme-state, root.scope-edit-menu, Theme.spacing-xs);
-
-                    EditMenuItem {
-                        theme-parent: root.scope-menu-layout;
-                        text: @tr("Cut");
-                        interactive: search-input.has-selection;
-                        clicked => { search-input.cut(); edit-menu.close(); }
+                // @theme .search-bar > .edit-menu > .menu-layout | states=disabled,focus,focus-visible
+                menu-layout := SearchEditMenuItems {
+                    theme-parent: root.scope-edit-menu;
+                    theme-target: ".search-bar > .edit-menu > .menu-layout";
+                    theme-state: root.theme-state;
+                    has-selection: search-input.has-selection;
+                    has-text: !root.text.is-empty;
+                    cut => {
+                        search-input.cut();
+                        edit-menu.close();
                     }
-
-                    EditMenuItem {
-                        theme-parent: root.scope-menu-layout;
-                        text: @tr("Copy");
-                        interactive: search-input.has-selection;
-                        clicked => { search-input.copy(); edit-menu.close(); }
+                    copy => {
+                        search-input.copy();
+                        edit-menu.close();
                     }
-
-                    // @theme .search-bar > .edit-menu > .menu-layout > .paste-item
-                    paste-item := MenuItem {
-                        theme-parent: root.scope-menu-layout;
-                        theme-target: ".search-bar > .edit-menu > .menu-layout > .paste-item";
-                        text: @tr("Paste");
-                        clicked => { search-input.paste(); edit-menu.close(); }
+                    paste => {
+                        search-input.paste();
+                        edit-menu.close();
                     }
-
-                    EditMenuItem {
-                        theme-parent: root.scope-menu-layout;
-                        text: @tr("Select all");
-                        interactive: !root.text.is-empty;
-                        clicked => { search-input.select-all(); edit-menu.close(); }
+                    select-all => {
+                        search-input.select-all();
+                        edit-menu.close();
                     }
                 }
             }

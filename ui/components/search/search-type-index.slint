@@ -1,13 +1,12 @@
 import { MediaKind } from "../../enums/index.slint";
-import { Song } from "../../models/index.slint";
-import { Layout, Navigation, SearchResultsView } from "../../states/index.slint";
+import { MediaCardRef, Song } from "../../models/index.slint";
+import { Layout, SearchResultsView } from "../../states/index.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { MenuItem } from "../primitives/menu-item.slint";
 import { ListView } from "../primitives/list-view.slint";
 import { LoadState } from "../primitives/load-state.slint";
 import { LinkText } from "../primitives/link-text.slint";
-import { TrackContextMenu } from "../song-list/track-context-menu.slint";
 import { SearchIndexRow } from "search-index-row.slint";
 
 // @theme .search-type-index
@@ -17,15 +16,13 @@ export component SearchTypeIndex inherits Rectangle {
     in property <int> theme-state;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     callback search-again(string);
+    callback options(MediaCardRef, Song, length, length);
     private property <length> inset: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-xl);
     private property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
     private property <length> rail-width: Style.metric(root.theme-target, "filter-width", 0, root.theme-parent, 120px);
     private property <length> breakpoint: Style.metric(root.theme-target, "compact-width", 0, root.theme-parent, 490px);
     private property <bool> compact: stage.width < root.breakpoint;
     private property <int> focus-request;
-    private property <Song> menu-song;
-    private property <length> menu-x;
-    private property <length> menu-y;
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
 
     VerticalLayout {
@@ -126,25 +123,12 @@ export component SearchTypeIndex inherits Rectangle {
                                     root.focus-request += 1;
                                     SearchResultsView.category = kind;
                                 }
-                                options(song, ax, ay) => {
-                                    root.menu-song = song;
-                                    root.menu-x = ax - root.absolute-position.x;
-                                    root.menu-y = ay - root.absolute-position.y;
-                                    track-menu.show();
-                                }
+                                options(card, song, x, y) => { root.options(card, song, x, y); }
                             }
                         }
                     }
                 }
             }
         }
-    }
-    track-menu := TrackContextMenu {
-        theme-parent: root.theme-context;
-        song: root.menu-song;
-        anchor-x: clamp(root.menu-x, 0px, max(0px, root.width - self.width));
-        anchor-y: clamp(root.menu-y, 0px, max(0px, root.height - self.height));
-        open-artist(artist) => { Navigation.open-artist(artist.id); }
-        open-album(id) => { Navigation.open-album(id); }
     }
 }

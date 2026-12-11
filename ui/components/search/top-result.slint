@@ -12,8 +12,14 @@ export component TopResult inherits Clickable {
     private property <string> detail: SearchView.result-label(root.result.kind, root.result.subtitle);
 
     callback activated;
+    callback menu-requested(length, length);
 
     clicked => { root.activated(); }
+    pointer-event(event) => {
+        if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+            root.menu-requested(root.absolute-position.x + root.mouse-x, root.absolute-position.y + root.mouse-y);
+        }
+    }
 
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.cover-lg + 2 * Theme.spacing-md);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);

@@ -21,6 +21,8 @@ export component CardShelf inherits Rectangle {
     in property <[MediaCardRef]> items;
     in property <bool> is-loading: false;
     callback activated(int);
+    in property <bool> menu-enabled;
+    callback menu-requested(MediaCardRef, length, length);
 
     private property <length> card-width: Theme.card-width + Theme.spacing-md * 2;
     private property <length> cover-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, Theme.card-width);
@@ -127,6 +129,10 @@ export component CardShelf inherits Rectangle {
                             subtitle: item.subtitle;
                             cover: item.cover;
                             kind: item.kind;
+                            menu-enabled: root.menu-enabled;
+                            menu-requested => {
+                                root.menu-requested(item, self.absolute-position.x + self.width, self.absolute-position.y + Theme.control-md);
+                            }
                             activated => { root.activated(i); }
                         }
                     }

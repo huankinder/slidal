@@ -24,6 +24,9 @@ export component MediaInfo inherits HorizontalLayout {
     in property <bool> highlighted: false;
     in property <bool> dim: false;
     in property <string> title;
+    in property <string> title-link;
+    in property <string> title-link-target: ".link-text";
+    callback title-link-activated();
     in property <string> subtitle: "";
     in property <bool> cover-only: false;
     in property <[ArtistRef]> artists;
@@ -146,6 +149,16 @@ export component MediaInfo inherits HorizontalLayout {
                 vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
                 accessible-role: text;
                 accessible-label: root.title;
+            }
+
+            if root.title-link != "": LinkText {
+                theme-parent: root.theme-parent;
+                theme-target: root.title-link-target;
+                text: @tr("· {0}", root.title-link);
+                accessible-label: root.title-link;
+                min-width: self.preferred-width;
+                horizontal-stretch: 0;
+                clicked => { root.title-link-activated(); }
             }
 
             if root.is-explicit: ExplicitBadge {

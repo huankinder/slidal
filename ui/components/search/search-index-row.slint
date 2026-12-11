@@ -17,10 +17,11 @@ export component SearchIndexRow inherits Clickable {
     in property <bool> mixed;
     in property <bool> separated;
     callback filter(MediaKind);
-    callback options(Song, length, length);
+    callback options(MediaCardRef, Song, length, length);
     private property <MediaCardRef> card: SearchResultsView.card-at(root.location);
     private property <string> type-name: SearchView.result-label(root.card.kind, "");
     private property <bool> show-type: Style.shown(".search-index-row > .type-label", "visibility", root.theme-state, root.theme-context, true);
+    private property <bool> inline-type: Style.type-label-position(root.theme-target, "type-label-position", 0, root.theme-parent) == "title";
     private property <string> credit: (root.card.kind == MediaKind.artist && root.card.subtitle == "Artist")
         || (root.card.kind == MediaKind.video && root.card.subtitle == "Video") ? "" : root.card.subtitle;
     private property <string> detail: root.card.kind == MediaKind.album && root.card.release-year != root.credit
@@ -49,10 +50,12 @@ export component SearchIndexRow inherits Clickable {
             Navigation.open-card(root.card.kind, root.card.id);
         }
     }
+    function show-options(x: length, y: length) {
+        root.options(root.card, root.card.kind == MediaKind.track ? SearchResultsView.song-at(root.location) : {}, x, y);
+    }
     pointer-event(event) => {
-        if root.card.kind == MediaKind.track && event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
-            root.options(SearchResultsView.song-at(root.location), root.absolute-position.x + root.mouse-x,
-                root.absolute-position.y + root.mouse-y);
+        if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+            root.show-options(root.absolute-position.x + root.mouse-x, root.absolute-position.y + root.mouse-y);
         }
     }
 
@@ -75,13 +78,16 @@ export component SearchIndexRow inherits Clickable {
             kind: root.card.kind;
             bordered: false;
             title: root.card.title;
+            title-link: root.mixed && root.show-type && root.inline-type ? root.type-name : "";
+            title-link-target: ".search-index-row > .type-label";
+            title-link-activated => { root.filter(root.card.kind); }
             title-color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-primary);
             subtitle: root.credit + (root.credit != "" && root.detail != "" ? " · " : "") + root.detail;
             subtitle-color: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent, Theme.metadata-color);
             is-explicit: root.card.is-explicit;
         }
         // @theme .search-index-row > .type-label
-        if root.mixed && root.show-type: LinkText {
+        if root.mixed && root.show-type && !root.inline-type: LinkText {
             theme-parent: root.theme-context;
             theme-target: ".search-index-row > .type-label";
             text: root.type-name;
@@ -99,13 +105,15 @@ export component SearchIndexRow inherits Clickable {
             icon-viewbox: 640;
             clicked => { Library.toggle-track-favorite(SearchResultsView.song-at(root.location).track.id); }
         }
-        if !root.mixed && root.card.kind == MediaKind.track: IconButton {
+        // @theme .search-index-row > .more
+        IconButton {
             theme-parent: root.theme-context;
+            theme-target: ".search-index-row > .more";
             compact: true;
             label: @tr("More actions for {0}", root.card.title);
             icon-commands: Icons.more-horizontal;
             icon-viewbox: 640;
-            clicked => { root.options(SearchResultsView.song-at(root.location), self.absolute-position.x,
+            clicked => { root.show-options(self.absolute-position.x + self.width,
                 self.absolute-position.y + self.height); }
         }
     }

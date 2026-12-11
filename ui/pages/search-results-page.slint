@@ -18,6 +18,7 @@ import { LoadState } from "../components/primitives/load-state.slint";
 import { ScrollPage } from "../components/primitives/scroll-page.slint";
 import { TopResult } from "../components/search/top-result.slint";
 import { SearchTypeIndex } from "../components/search/search-type-index.slint";
+import { SearchResultMenu } from "../components/search/search-result-menu.slint";
 
 // @theme .search-results-page
 export component SearchResultsPage inherits PageSurface {
@@ -32,6 +33,7 @@ export component SearchResultsPage inherits PageSurface {
     if root.layout-mode == "by-type": SearchTypeIndex {
         theme-parent: root.theme-context;
         search-again(query) => { root.search-again(query); }
+        options(card, song, x, y) => { item-menu.open(card, song, x, y); }
     }
 
     if root.layout-mode != "by-type": ScrollPage {
@@ -78,6 +80,7 @@ export component SearchResultsPage inherits PageSurface {
             theme-parent: root.theme-context;
             result: SearchResultsView.top-result;
             activated => { Navigation.open-card(SearchResultsView.top-result.kind, SearchResultsView.top-result.id); }
+            menu-requested(x, y) => { item-menu.open(SearchResultsView.top-result, {}, x, y); }
         }
 
         if root.loaded && SearchResultsView.tracks.length > 0: Rectangle {
@@ -120,6 +123,8 @@ export component SearchResultsPage inherits PageSurface {
             theme-parent: root.theme-context;
             title: @tr("Videos");
             items: SearchResultsView.videos;
+            menu-enabled: true;
+            menu-requested(card, x, y) => { item-menu.open(card, {}, x, y); }
             activated(index) => { Navigation.open-card(SearchResultsView.videos[index].kind, SearchResultsView.videos[index].id); }
         }
 
@@ -130,6 +135,8 @@ export component SearchResultsPage inherits PageSurface {
             theme-parent: root.theme-context;
             title: @tr("Albums");
             items: SearchResultsView.albums;
+            menu-enabled: true;
+            menu-requested(card, x, y) => { item-menu.open(card, {}, x, y); }
             activated(index) => { Navigation.open-card(SearchResultsView.albums[index].kind, SearchResultsView.albums[index].id); }
         }
 
@@ -140,6 +147,8 @@ export component SearchResultsPage inherits PageSurface {
             theme-parent: root.theme-context;
             title: @tr("Artists");
             items: SearchResultsView.artists;
+            menu-enabled: true;
+            menu-requested(card, x, y) => { item-menu.open(card, {}, x, y); }
             activated(index) => { Navigation.open-card(SearchResultsView.artists[index].kind, SearchResultsView.artists[index].id); }
         }
 
@@ -150,7 +159,17 @@ export component SearchResultsPage inherits PageSurface {
             theme-parent: root.theme-context;
             title: @tr("Playlists");
             items: SearchResultsView.playlists;
+            menu-enabled: true;
+            menu-requested(card, x, y) => { item-menu.open(card, {}, x, y); }
             activated(index) => { Navigation.open-card(SearchResultsView.playlists[index].kind, SearchResultsView.playlists[index].id); }
         }
+    }
+
+    item-menu := SearchResultMenu {
+        theme-parent: root.theme-context;
+        available-width: root.width;
+        available-height: max(0px, root.height - Layout.page-bottom-inset);
+        offer-queue: true;
+        hit-activated(kind, id) => { Navigation.open-card(kind, id); }
     }
 }

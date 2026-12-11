@@ -1,0 +1,257 @@
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { MediaKind } from "../../enums/index.slint";
+import { MediaCardRef, Song } from "../../models/index.slint";
+import { ArtistView, Library, Navigation, Player, PlaylistPicker, SearchView } from "../../states/index.slint";
+import { LinkClipboard } from "../../states/link-clipboard.slint";
+import { MenuItem } from "../primitives/menu-item.slint";
+import { Format } from "../../format.slint";
+import { Icons } from "../../icons.slint";
+import { ReleaseAction } from "../../states/search-view.slint";
+import { MediaInfo } from "../media/media-info.slint";
+import { ScrollArea } from "../primitives/list-view.slint";
+import { PopupPanel } from "../primitives/popup-panel.slint";
+
+component ResultMenuItem inherits MenuItem {
+    accessible-enabled: root.interactive;
+    opacity: root.interactive ? 1 : Theme.opacity-disabled;
+    accessible-action-default => {
+        if root.interactive { root.clicked(); }
+    }
+}
+
+export component SearchResultMenu inherits Rectangle {
+    x: 0px;
+    y: 0px;
+    width: 0px;
+    height: 0px;
+    in property <int> theme-parent;
+    in property <length> available-width;
+    in property <length> available-height;
+    in property <bool> keep-search-focus;
+    in property <bool> offer-queue;
+    callback hit-activated(MediaKind, string);
+    callback picker-opened();
+    private property <int> scope-menu: Style.scope(root.theme-parent, ".search-popup > .item-menu", 0);
+    private property <int> scope-actions: Style.scope(root.scope-menu, ".search-popup > .item-menu > .actions", 0);
+
+    private property <MediaCardRef> menu-target;
+    private property <Song> menu-song;
+    private property <length> menu-right;
+    private property <length> menu-y;
+    out property <bool> menu-open: item-menu.is-open;
+    private property <bool> artist: root.menu-target.kind == MediaKind.artist;
+    private property <bool> album: root.menu-target.kind == MediaKind.album;
+    private property <bool> playlist: root.menu-target.kind == MediaKind.playlist;
+    private property <bool> track: root.menu-target.kind == MediaKind.track && root.menu-song.track.id > 0;
+    private property <bool> release: root.album || root.playlist;
+    private property <int> collection: SearchView.collection-state(root.menu-target.kind,
+        root.menu-target.id, SearchView.membership-revision);
+    private property <int> blocked: SearchView.artist-block-state(root.menu-target.id, SearchView.membership-revision);
+    private property <int> download-count: root.track ? 1 : root.menu-target.item-count;
+
+    pure function playlist-detail() -> string {
+        let count = root.menu-target.item-count;
+        let seconds = root.menu-target.duration;
+        let items = count < 0 ? "" : @tr("{n} item" | "{n} items" % count);
+        if seconds < 0 { return items; }
+        let time = seconds < 3600 ? Format.track-duration(seconds) : Format.total-duration(seconds);
+        return items == "" ? time : @tr("{0} ({1})", items, time);
+    }
+
+    public function open(hit: MediaCardRef, song: Song, x: length, y: length) {
+        root.menu-target = hit;
+        root.menu-song = song;
+        root.menu-right = x - root.absolute-position.x;
+        root.menu-y = y - root.absolute-position.y;
+        if hit.kind == MediaKind.artist {
+            SearchView.prepare-artist-blocks();
+        }
+        item-menu.show();
+    }
+
+    public function dismiss() {
+        if item-menu.is-open { item-menu.close(); }
+    }
+
+    // @theme .search-popup > .item-menu
+    item-menu := PopupWindow {
+        x: clamp(root.menu-right - self.width, 0px, max(0px, root.available-width - self.width));
+        y: clamp(root.menu-y, 0px, max(0px, root.available-height - self.height));
+        width: min(root.available-width, Style.metric(".search-popup > .item-menu", "width", 0, root.theme-parent, Theme.menu-width));
+        height: min(actions.preferred-height, root.available-height);
+        close-policy: PopupClosePolicy.close-on-click-outside;
+        forward-focus: first-action;
+        PopupPanel {
+            theme-parent: root.scope-menu;
+            ScrollArea {
+                theme-parent: root.scope-menu;
+                keep-search-focus: root.keep-search-focus;
+                content-width: self.width;
+                content-height: actions.preferred-height;
+                // @theme .search-popup > .item-menu > .actions
+                actions := VerticalLayout {
+                    width: parent.width;
+                    height: self.preferred-height;
+                    padding: Style.metric(".search-popup > .item-menu > .actions", "padding", 0, root.scope-menu, Theme.spacing-sm);
+                    spacing: Style.metric(".search-popup > .item-menu > .actions", "gap", 0, root.scope-menu, Theme.spacing-xs);
+
+                    if !root.artist: MediaInfo {
+                        theme-parent: root.scope-actions;
+                        title: root.menu-target.title;
+                        cover: root.menu-target.cover;
+                        cover-size: Theme.cover-sm;
+                        kind: root.menu-target.kind;
+                        subtitle: root.playlist ? root.playlist-detail() : root.menu-target.subtitle;
+                    }
+
+                    first-action := MenuItem {
+                        theme-parent: root.scope-actions;
+                        text: root.artist ? @tr("Bio") : root.track ? @tr("Play next")
+                            : root.release ? @tr("Play now") : @tr("Play");
+                        clicked => {
+                            if root.artist {
+                                Navigation.open-card(MediaKind.artist, root.menu-target.id);
+                                ArtistView.bio-dialog-visible = true;
+                            } else if root.track {
+                                Player.play-next(root.menu-song);
+                            } else if root.release {
+                                SearchView.release-action(ReleaseAction.play, root.menu-target);
+                            } else {
+                                root.hit-activated(root.menu-target.kind, root.menu-target.id);
+                            }
+                            item-menu.close();
+                        }
+                    }
+                    if root.track && root.offer-queue: MenuItem {
+                        theme-parent: root.scope-actions;
+                        text: @tr("Add to queue");
+                        clicked => {
+                            Player.add-to-queue(root.menu-song);
+                            item-menu.close();
+                        }
+                    }
+                    if root.artist: MenuItem {
+                        theme-parent: root.scope-actions;
+                        text: @tr("Go to artist radio");
+                        clicked => {
+                            Navigation.open-artist-radio(root.menu-target.id, root.menu-target.title);
+                            item-menu.close();
+                        }
+                    }
+                    if root.artist: ResultMenuItem {
+                        theme-parent: root.scope-actions;
+                        text: root.blocked == 1 ? @tr("Unblock") : @tr("Block");
+                        interactive: root.blocked >= 0;
+                        clicked => {
+                            SearchView.toggle-artist-block(root.menu-target.id);
+                            item-menu.close();
+                        }
+                    }
+                    if root.artist: MenuItem {
+                        theme-parent: root.scope-actions;
+                        text: @tr("Credits");
+                        clicked => {
+                            SearchView.open-artist-credits(root.menu-target.id);
+                            item-menu.close();
+                        }
+                    }
+                    if root.playlist: MenuItem {
+                        theme-parent: root.scope-actions;
+                        text: @tr("Shuffle");
+                        clicked => {
+                            SearchView.release-action(ReleaseAction.shuffle, root.menu-target);
+                            item-menu.close();
+                        }
+                    }
+                    if root.release: MenuItem {
+                        theme-parent: root.scope-actions;
+                        text: @tr("Play next");
+                        clicked => {
+                            SearchView.release-action(ReleaseAction.play-next, root.menu-target);
+                            item-menu.close();
+                        }
+                    }
+                    if root.track || root.release: MenuItem {
+                        theme-parent: root.scope-actions;
+                        text: @tr("Add to playlist");
+                        trailing-icon-commands: Icons.chevron-right;
+                        trailing-icon-viewbox: 640;
+                        clicked => {
+                            if root.track {
+                                PlaylistPicker.open(root.menu-song.track.id, root.menu-target.title, false);
+                            } else if root.playlist {
+                                PlaylistPicker.open-copy(root.menu-target.id, root.menu-target.title);
+                            } else {
+                                SearchView.release-action(ReleaseAction.add-to-playlist, root.menu-target);
+                            }
+                            item-menu.close();
+                            root.picker-opened();
+                        }
+                    }
+                    if (root.artist || root.track || root.release)
+                        && !(root.playlist && root.menu-target.owner-id != "" && root.menu-target.owner-id == Library.user-id): ResultMenuItem {
+                        theme-parent: root.scope-actions;
+                        interactive: root.collection >= 0;
+                        text: root.artist || root.playlist
+                            ? (root.collection == 1 ? @tr("Unfollow") : @tr("Follow"))
+                            : (root.collection == 1 ? @tr("Remove from My Collection") : @tr("Add to My Collection"));
+                        clicked => {
+                            SearchView.toggle-collection(root.menu-target.kind, root.menu-target.id);
+                            item-menu.close();
+                        }
+                    }
+                    if root.track: MenuItem {
+                        theme-parent: root.scope-actions;
+                        text: @tr("Go to track radio");
+                        clicked => {
+                            Navigation.open-track-radio(root.menu-song);
+                            item-menu.close();
+                        }
+                    }
+                    if root.track && root.menu-song.track.album-id > 0: MenuItem {
+                        theme-parent: root.scope-actions;
+                        text: @tr("Go to album");
+                        clicked => {
+                            Navigation.open-album(root.menu-song.track.album-id);
+                            item-menu.close();
+                        }
+                    }
+                    if root.track: MenuItem {
+                        theme-parent: root.scope-actions;
+                        text: @tr("Credits");
+                        clicked => {
+                            Navigation.open-track-credits(root.menu-song.track.id, root.menu-target.title);
+                            item-menu.close();
+                        }
+                    }
+                    if (root.album && root.menu-target.artist-id > 0)
+                        || (root.track && root.menu-song.track.artists.length > 0): MenuItem {
+                        theme-parent: root.scope-actions;
+                        text: @tr("Go to artist");
+                        clicked => {
+                            Navigation.open-artist(root.album ? root.menu-target.artist-id : root.menu-song.track.artists[0].id);
+                            item-menu.close();
+                        }
+                    }
+                    MenuItem {
+                        theme-parent: root.scope-actions;
+                        text: @tr("Share");
+                        clicked => {
+                            let path = root.artist ? "artist" : root.album ? "album" : root.playlist ? "playlist"
+                                : root.menu-target.kind == MediaKind.video ? "video" : "track";
+                            LinkClipboard.copy-with-toast("https://tidal.com/" + path + "/" + root.menu-target.id);
+                            item-menu.close();
+                        }
+                    }
+                    if root.track || root.release: ResultMenuItem {
+                        theme-parent: root.scope-actions;
+                        interactive: false;
+                        text: root.download-count < 0 ? @tr("Download")
+                            : @tr("Download {n} track" | "Download {n} tracks" % root.download-count);
+                    }
+                }
+            }
+        }
+    }
+}

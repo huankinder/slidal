@@ -34,7 +34,6 @@ void AppWindowController::open_home_shelf(const std::string &module_id)
         view.set_shelf_failed(false);
         view.set_shelf_has_more(!shelf_pages_.next_cursor.empty());
         navigation.set_page(NavPage::HomeShelf);
-        load_home_shelf_page();
         return;
     }
     home_.open();

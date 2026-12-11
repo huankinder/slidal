@@ -35,6 +35,11 @@ export component MediaGrid inherits Rectangle {
     private property <int> count: root.cards.length + root.more-cards.length;
     private property <int> rows: GridLayout.row-count(root.count, root.columns);
     private property <length> row-height: root.cell-width + 56px + root.row-spacing;
+    private property <length> next-card-y: floor(root.count / root.columns) * root.row-height;
+    private property <length> scroll-offset: max(0px, -grid.content-y);
+    out property <bool> needs-more-cards: grid.visible-width > 0px && grid.visible-height > root.bottom-inset
+        && root.next-card-y <= grid.visible-height - root.bottom-inset + root.scroll-offset
+            + (root.scroll-offset > 0px ? root.row-height : 0px);
 
     preferred-height: 0px;
     preferred-width: 0px;

@@ -12,6 +12,13 @@ export component HomeShelfPage inherits PageSurface {
     private property <string> module-id: HomeView.shelf.module-id;
     changed module-id => { grid.scroll-to-top(); }
 
+    Timer {
+        running: root.page-active && grid.needs-more-cards && HomeView.shelf-has-more
+            && !HomeView.shelf-loading && !HomeView.shelf-failed;
+        interval: 16ms;
+        triggered => { HomeView.load-shelf-page(); }
+    }
+
     VerticalLayout {
         padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-xl);
         spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
@@ -35,9 +42,9 @@ export component HomeShelfPage inherits PageSurface {
                 text: @tr("Couldn't load more items");
                 color: Theme.text-secondary;
             }
-            if HomeView.shelf-has-more && !HomeView.shelf-loading: LinkText {
+            if HomeView.shelf-failed: LinkText {
                 theme-parent: root.theme-context;
-                text: HomeView.shelf-failed ? @tr("Retry") : @tr("Load more");
+                text: @tr("Retry");
                 clicked => { HomeView.load-shelf-page(); }
             }
         }

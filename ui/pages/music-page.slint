@@ -82,11 +82,13 @@ component MusicTabButton inherits Rectangle {
 export component MusicPage inherits PageSurface {
     theme-target: ".music-page";
     callback tab-selected(MusicTab);
+    private property <bool> show-tabs: Style.shown(root.theme-target, "tab-bar-visibility", 0, root.theme-parent, true);
+    private property <length> top-inset: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-lg);
 
-    HorizontalLayout {
+    if root.show-tabs: HorizontalLayout {
         padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-xl);
         padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-xl);
-        padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-lg);
+        padding-top: root.top-inset;
         spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
         alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
 
@@ -125,7 +127,7 @@ export component MusicPage inherits PageSurface {
 
     FeedPage {
         theme-parent: root.theme-context;
-        y: Theme.control-md + Theme.spacing-lg;
+        y: root.top-inset + (root.show-tabs ? Theme.control-md : 0px);
         width: 100%;
         height: parent.height - self.y;
 

@@ -33,7 +33,7 @@ Groups sidebar_groups(const Folders &folders, const Playlists &playlists, std::s
     };
     // Destination indices refer to the translated entries in SidebarDestinations.
     int index = 0;
-    for (const char *id : {"home", "feed", "explore", "library", "collection"})
+    for (const char *id : {"home", "feed", "explore", "uploads", "library", "collection"})
         add(groups[0], "nav", id, SidebarItemKind::Destination, index++);
     for (const char *id : {"mixes", "playlists", "albums", "tracks", "profiles", "videos"})
         add(groups[1], "library", id, SidebarItemKind::Destination, index++);
@@ -64,6 +64,12 @@ bool valid_drop(const SidebarEntry *source, const SidebarEntry &target)
 SidebarController::SidebarController(slint::ComponentHandle<AppWindow> window, SidebarPreferences preferences, Save save)
     : window_(std::move(window)), preferences_(std::move(preferences)), save_(std::move(save))
 {
+    // Include Uploads in pre-existing custom orders before the next drag saves them.
+    auto &order = preferences_.order;
+    const auto explore = std::find(order.begin(), order.end(), "nav/explore");
+    if (explore != order.end() && std::find(order.begin(), order.end(), "nav/uploads") == order.end())
+        order.insert(std::next(explore), "nav/uploads");
+
     auto &state = window_->global<SidebarState>();
     state.set_library_open(preferences_.library_open);
     state.on_project([this](const Folders &folders, const Playlists &playlists, const slint::SharedString &user,

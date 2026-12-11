@@ -9,7 +9,7 @@ import { MediaInfo } from "../media/media-info.slint";
 import { SongInfo } from "../media/song-info.slint";
 import { TrackContextMenu } from "../song-list/track-context-menu.slint";
 
-// @theme .feed-row | states=hover preview=hover
+// @theme .feed-row | states=hover,current preview=hover
 export component ModuleRow inherits Clickable {
     theme-target: ".feed-row";
     in property <HomeRowRef> item;
@@ -39,7 +39,7 @@ export component ModuleRow inherits Clickable {
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
-    theme-state: root.control-state + (root.hovered ? ThemeStates.hover : 0);
+    theme-state: root.control-state + (root.hovered ? ThemeStates.hover : 0) + (root.is-current ? ThemeStates.current : 0);
     private property <bool> hovered: root.has-hover || inspect.pointed || inspect.forced-hover;
     private property <ResolvedAppearance> surface: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent);
     // @css background

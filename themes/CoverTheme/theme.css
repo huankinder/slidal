@@ -57,6 +57,13 @@
     background: transparent;
 }
 
+.music-page {
+    tab-bar-visibility: hidden;
+}
+
+.feed-row:hover { background: var(--row-hover-wash); }
+.feed-row:current { background: var(--row-selection-wash); }
+
 .sidebar {
     --rail-hover: var(--row-hover-wash);
     --rail-selection: var(--row-selection-wash);

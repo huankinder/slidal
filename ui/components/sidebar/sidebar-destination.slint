@@ -9,6 +9,7 @@ struct Destination {
     title: string,
     icon: string,
     page: NavPage,
+    tab: MusicTab,
     section: LibrarySection,
 }
 
@@ -16,7 +17,8 @@ export global SidebarDestinations {
     out property <[Destination]> items: [
         { title: @tr("Home"), icon: Icons.home, page: NavPage.music },
         { title: @tr("Feed"), icon: Icons.feed, page: NavPage.feed },
-        { title: @tr("Explore"), icon: Icons.explore, page: NavPage.music },
+        { title: @tr("Explore"), icon: Icons.explore, page: NavPage.music, tab: MusicTab.explore },
+        { title: @tr("Uploads"), icon: Icons.uploads, page: NavPage.music, tab: MusicTab.uploads },
         { title: @tr("Library"), icon: Icons.library },
         { title: @tr("Collection"), icon: Icons.plus },
         { title: @tr("Mixes & Radio"), icon: Icons.mixes-radio, page: NavPage.library-mixes, section: LibrarySection.mixes },
@@ -39,9 +41,10 @@ export component SidebarDestination inherits SideRow {
     label-gap: root.entry.group == "library" ? Theme.spacing-md : Theme.spacing-sm;
     show-chevron: root.entry.key == "nav/library";
     expanded: SidebarState.library-open;
-    is-selected: root.entry.key == "nav/home" ? Navigation.page == NavPage.music && MusicView.tab != MusicTab.explore
-        : root.entry.key == "nav/explore" ? Navigation.page == NavPage.music && MusicView.tab == MusicTab.explore
-        : root.entry.key != "nav/collection" && root.entry.key != "nav/library" && Navigation.page == root.destination.page;
+    is-selected: root.entry.key != "nav/collection" && root.entry.key != "nav/library"
+        && (Navigation.page == NavPage.home-shelf ? root.entry.key == "nav/home"
+            : Navigation.page == root.destination.page
+                && (Navigation.page != NavPage.music || MusicView.tab == root.destination.tab));
     rail-text: root.entry.key == "nav/collection" ? @tr("Create playlist or folder") : root.title;
     callback music-selected(MusicTab);
     callback create-requested(length);
@@ -57,10 +60,9 @@ export component SidebarDestination inherits SideRow {
         if !SidebarState.editing {
             if root.entry.group == "library" { Navigation.open-library(root.destination.section); }
             else if root.entry.key == "nav/library" { SidebarState.toggle-library(); }
-            else if root.entry.key == "nav/home" { root.music-selected(MusicTab.home); }
-            else if root.entry.key == "nav/explore" { root.music-selected(MusicTab.explore); }
             else if root.entry.key == "nav/feed" { Navigation.open-feed(); }
             else if root.entry.key == "nav/collection" { root.create-requested(root.absolute-position.y); }
+            else if root.destination.page == NavPage.music { root.music-selected(root.destination.tab); }
         }
     }
 }

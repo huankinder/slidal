@@ -87,6 +87,7 @@ if(NOT HOST_LOGICAL_CORES OR HOST_LOGICAL_CORES LESS 1)
 endif()
 
 set(SLIDAL_UI_COMPILATION_UNITS "${HOST_LOGICAL_CORES}" CACHE STRING "Number of generated Slint C++ compilation units")
+option(SLIDAL_PRECOMPILE_WINDOW_HEADER "Precompile the generated window header for multi-file UI builds" ON)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 file(GLOB_RECURSE SLIDAL_THEME_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/ui/*.slint")
 set(SLIDAL_THEME_REGISTRY "${CMAKE_CURRENT_BINARY_DIR}/theme_registry.generated.h")
@@ -99,6 +100,22 @@ add_custom_command(OUTPUT "${SLIDAL_THEME_REGISTRY}"
         src/core/theme/value-types.def
         ${SLIDAL_THEME_SOURCES}
     VERBATIM)
+add_library(slidal_window OBJECT)
+set_target_properties(slidal_window PROPERTIES
+    LINKER_LANGUAGE CXX
+    SLINT_TRANSLATION_DOMAIN slidal
+    SLINT_BUNDLE_TRANSLATIONS "${CMAKE_CURRENT_SOURCE_DIR}/translations"
+    SLINT_NO_DEFAULT_TRANSLATION_CONTEXT TRUE
+    SLINT_EMBED_RESOURCES embed-files)
+slint_target_sources(slidal_window slint-project.json COMPILATION_UNITS ${SLIDAL_UI_COMPILATION_UNITS})
+target_link_libraries(slidal_window PUBLIC Slint::Slint)
+if(SLIDAL_UI_COMPILATION_UNITS GREATER 1)
+    target_precompile_headers(slidal_window PRIVATE <slint.h>)
+    if(SLIDAL_PRECOMPILE_WINDOW_HEADER)
+        target_precompile_headers(slidal_window PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/app-window.h")
+    endif()
+endif()
+
 add_library(slidal_ui STATIC
     src/controllers/search_result_groups.cpp
     src/controllers/sidebar_controller.cpp
@@ -107,18 +124,14 @@ add_library(slidal_ui STATIC
     src/core/theme/stylesheet.cpp
     src/core/theme/registry.cpp
     "${SLIDAL_THEME_REGISTRY}")
-set_target_properties(slidal_ui PROPERTIES
-    SLINT_TRANSLATION_DOMAIN slidal
-    SLINT_BUNDLE_TRANSLATIONS "${CMAKE_CURRENT_SOURCE_DIR}/translations"
-    SLINT_NO_DEFAULT_TRANSLATION_CONTEXT TRUE
-    SLINT_EMBED_RESOURCES embed-files)
-slint_target_sources(slidal_ui slint-project.json COMPILATION_UNITS ${SLIDAL_UI_COMPILATION_UNITS})
 target_include_directories(slidal_ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(slidal_ui PUBLIC Slint::Slint PRIVATE simdjson::simdjson)
+target_link_libraries(slidal_ui PUBLIC slidal_window PRIVATE simdjson::simdjson)
 target_precompile_headers(slidal_ui PRIVATE <slint.h>)
 if(MSVC)
-    target_compile_definitions(slidal_ui PRIVATE NOMINMAX)
-    target_compile_options(slidal_ui PRIVATE /utf-8 /bigobj)
+    foreach(target IN ITEMS slidal_window slidal_ui)
+        target_compile_definitions(${target} PRIVATE NOMINMAX)
+        target_compile_options(${target} PRIVATE /utf-8 /bigobj)
+    endforeach()
 endif()
 target_link_libraries(slidal PRIVATE slidal_ui)
 

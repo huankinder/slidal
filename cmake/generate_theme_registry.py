@@ -133,6 +133,15 @@ class Inventory:
         self.state_sources = []
         self.scope_roles = {}
         self.scope_reads = []
+        self.forwarded_scopes = []
+
+    def component_symbol(self, file, name):
+        symbol = file, name
+        visited = set()
+        while symbol not in self.classes and symbol in self.imports and symbol not in visited:
+            visited.add(symbol)
+            symbol = self.imports[symbol]
+        return symbol
 
     def add(self, selector, file, line, owner, options):
         if selector in self.entries:
@@ -206,11 +215,7 @@ class Inventory:
             if entry.selector not in self.parents:
                 return
             file, parent, overrides = self.parents.pop(entry.selector)
-            symbol = file, parent
-            visited = set()
-            while symbol not in self.classes and symbol in self.imports and symbol not in visited:
-                visited.add(symbol)
-                symbol = self.imports[symbol]
+            symbol = self.component_symbol(file, parent)
             if symbol not in self.classes:
                 raise ValueError(f'{file}: unknown style base {parent}')
             base = self.classes[symbol]
@@ -243,11 +248,7 @@ class Inventory:
                 raise ValueError(f'{file}:{line} inspector advertises an unregistered part {selector}')
             self.entries[selector].pick = ', '.join(sorted(access))
         for file, component, parent, selector, kind, offset, line in self.mounts:
-            symbol = (file, kind)
-            visited = set()
-            while symbol not in self.classes and symbol in self.imports and symbol not in visited:
-                visited.add(symbol)
-                symbol = self.imports[symbol]
+            symbol = self.component_symbol(file, kind)
             cls = self.classes.get(symbol)
             base = cls
             while base:
@@ -261,11 +262,25 @@ class Inventory:
         for source, target in self.state_sources:
             states = set((self.entries[target].states + ',' + self.entries[source].states).split(','))
             self.entries[target].states = ','.join(sorted(filter(None, states)))
+        # A shared component can receive a different named parent scope at each
+        # mount or inheritance site. Compile its children in every supplied scope.
+        inputs = {}
+        for file, component, kind, prop, source in self.forwarded_scopes:
+            if source == 'theme-context':
+                parent = self.classes[file, component]
+            else:
+                parent = self.scope_roles.get((file, component, source))
+            if parent:
+                symbol = self.component_symbol(file, kind)
+                inputs.setdefault((*symbol, prop), set()).add(parent)
         for file, component, scope, child, mode in self.scope_reads:
             if scope == 'root.theme-context':
                 self.uses.append((self.classes[file, component], child, mode))
             elif scope.startswith('root.'):
-                self.uses.append((self.scope_roles.get((file, component, scope[5:])), child, mode))
+                key = file, component, scope[5:]
+                self.uses.append((self.scope_roles.get(key), child, mode))
+                for parent in inputs.get(key, ()):
+                    self.uses.append((parent, child, mode))
         for parent, child, mode in self.uses:
             if parent and parent != child and child in self.entries:
                 self.entries[parent].children.add((child, mode))
@@ -322,6 +337,10 @@ class Inventory:
                             self.parents[parent.owner] = (file, cls, parent.own_bindings)
                 end = expression_end(masked, match.end())
                 expression = text[match.end():end].strip()
+                if (parent.ui and match[2].endswith('-parent') and match[2] != 'theme-parent'
+                        and re.fullmatch(r'root\.[\w-]+', expression)):
+                    kind = supertype if parent.definition else parent.element
+                    self.forwarded_scopes.append((file, parent.component, kind, match[2], expression[5:]))
                 if match[2] == 'theme-state' and expression == 'root.theme-state':
                     self.shared_states.add((file, parent.offset))
                 branch = re.match(r'Style\.scope\((root\.[\w-]+),\s*"([^"]+)",\s*([^)]*)\)', expression)

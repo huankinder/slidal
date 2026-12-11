@@ -1,0 +1,150 @@
+import { MediaKind } from "../../enums/index.slint";
+import { Song } from "../../models/index.slint";
+import { Layout, Navigation, SearchResultsView } from "../../states/index.slint";
+import { Style, ThemeStates } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { MenuItem } from "../primitives/menu-item.slint";
+import { ListView } from "../primitives/list-view.slint";
+import { LoadState } from "../primitives/load-state.slint";
+import { LinkText } from "../primitives/link-text.slint";
+import { TrackContextMenu } from "../song-list/track-context-menu.slint";
+import { SearchIndexRow } from "search-index-row.slint";
+
+// @theme .search-type-index
+export component SearchTypeIndex inherits Rectangle {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".search-type-index";
+    in property <int> theme-state;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    callback search-again(string);
+    private property <length> inset: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-xl);
+    private property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+    private property <length> rail-width: Style.metric(root.theme-target, "filter-width", 0, root.theme-parent, 120px);
+    private property <length> breakpoint: Style.metric(root.theme-target, "compact-width", 0, root.theme-parent, 490px);
+    private property <bool> compact: stage.width < root.breakpoint;
+    private property <int> focus-request;
+    private property <Song> menu-song;
+    private property <length> menu-x;
+    private property <length> menu-y;
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+
+    VerticalLayout {
+        padding: root.inset;
+        padding-bottom: root.inset + Layout.page-bottom-inset;
+        Text {
+            text: @tr("Search results");
+            font-family: Theme.font-secondary;
+            font-size: Style.size(root.theme-target, "caption-size", 0, root.theme-parent, Theme.small-size);
+            color: Style.ink(root.theme-target, "caption-color", 0, root.theme-parent, Theme.metadata-color);
+        }
+        Text {
+            text: SearchResultsView.query;
+            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
+            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
+            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+            overflow: elide;
+        }
+        if SearchResultsView.did-you-mean != "": LinkText {
+            theme-parent: root.theme-context;
+            text: @tr("Did you mean \"{0}\"?", SearchResultsView.did-you-mean);
+            clicked => { root.search-again(SearchResultsView.did-you-mean); }
+        }
+        Rectangle { height: root.gap; }
+        if SearchResultsView.groups.length == 0 || SearchResultsView.error != "" || SearchResultsView.types-error != "": LoadState {
+            theme-parent: root.theme-context;
+            height: Theme.control-lg;
+            loading: SearchResultsView.groups.length == 0 && (SearchResultsView.loading || SearchResultsView.loading-types);
+            error: SearchResultsView.error != "" ? SearchResultsView.error : SearchResultsView.types-error;
+            empty-text: @tr("No results for \"{0}\"", SearchResultsView.query);
+        }
+        stage := Rectangle {
+            vertical-stretch: 1;
+            filters := Rectangle {
+                x: 0px;
+                y: 0px;
+                width: root.compact ? parent.width : root.rail-width;
+                private property <length> item-height: Style.metric(root.theme-target, "filter-height", 0, root.theme-parent, Theme.control-md);
+                private property <length> spacing: Style.metric(root.theme-target, "filter-gap", 0, root.theme-parent, Theme.spacing-xs);
+                private property <int> columns: root.compact ? max(1, floor((self.width + self.spacing) / (root.rail-width + self.spacing))) : 1;
+                height: root.compact ? ceil(SearchResultsView.groups.length / self.columns) * (self.item-height + self.spacing) : parent.height;
+                if !root.compact && SearchResultsView.groups.length > 0: Rectangle {
+                    x: parent.width + root.gap / 2;
+                    y: 0px;
+                    width: 1px;
+                    height: SearchResultsView.groups.length * (filters.item-height + filters.spacing) - filters.spacing;
+                    background: Style.paint(root.theme-target, "divider-color", 0, root.theme-parent, transparent);
+                }
+                // @theme .search-type-index > .filter | states=selected,hover,focus-visible,pressed
+                for group[i] in SearchResultsView.groups: MenuItem {
+                    theme-parent: root.theme-context;
+                    theme-target: ".search-type-index > .filter";
+                    private property <bool> selected: SearchResultsView.category == group.kind;
+                    theme-state: self.pointer-state + self.control-state + (self.selected ? ThemeStates.selected : 0);
+                    x: Math.mod(i, filters.columns) * (self.width + filters.spacing);
+                    y: floor(i / filters.columns) * (self.height + filters.spacing);
+                    width: (filters.width - (filters.columns - 1) * filters.spacing) / filters.columns;
+                    height: filters.item-height;
+                    text: SearchResultsView.category-label(group.kind);
+                    accessible-item-selected: self.selected;
+                    private property <int> requested: root.focus-request;
+                    changed requested => { if self.selected { self.focus(); } }
+                    clicked => { SearchResultsView.category = group.kind; }
+                    if self.selected: Rectangle {
+                        x: 0px;
+                        width: Style.metric(root.theme-target, "indicator-width", 0, root.theme-parent, 2px);
+                        height: parent.height - 2 * Theme.spacing-xs;
+                        y: Theme.spacing-xs;
+                        background: Style.paint(root.theme-target, "indicator-color", 0, root.theme-parent, Theme.accent);
+                    }
+                }
+            }
+            results := VerticalLayout {
+                x: root.compact ? 0px : filters.width + root.gap;
+                y: root.compact ? filters.height + root.gap : 0px;
+                width: max(0px, parent.width - self.x);
+                height: max(0px, parent.height - self.y);
+                spacing: Theme.spacing-sm;
+                if SearchResultsView.groups.length > 0: Text {
+                    text: SearchResultsView.category-label(SearchResultsView.category);
+                    font-size: Style.size(root.theme-target, "heading-size", 0, root.theme-parent, Theme.section-size);
+                    font-weight: Theme.font-weight-semibold;
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    for group in SearchResultsView.groups: Rectangle {
+                        if group.kind == SearchResultsView.category: ListView {
+                            theme-parent: root.theme-context;
+                            edge-scrollbar: true;
+                            for row[i] in group.rows: SearchIndexRow {
+                                theme-parent: root.theme-context;
+                                width: max(0px, results.width - Theme.spacing-sm);
+                                location: row;
+                                separated: i > 0;
+                                mixed: group.kind == MediaKind.none;
+                                filter(kind) => {
+                                    root.focus-request += 1;
+                                    SearchResultsView.category = kind;
+                                }
+                                options(song, ax, ay) => {
+                                    root.menu-song = song;
+                                    root.menu-x = ax - root.absolute-position.x;
+                                    root.menu-y = ay - root.absolute-position.y;
+                                    track-menu.show();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    track-menu := TrackContextMenu {
+        theme-parent: root.theme-context;
+        song: root.menu-song;
+        anchor-x: clamp(root.menu-x, 0px, max(0px, root.width - self.width));
+        anchor-y: clamp(root.menu-y, 0px, max(0px, root.height - self.height));
+        open-artist(artist) => { Navigation.open-artist(artist.id); }
+        open-album(id) => { Navigation.open-album(id); }
+    }
+}

@@ -186,8 +186,14 @@ struct SearchSuggestions {
     std::vector<Track> direct_tracks;
 };
 
+struct DynamicItem {
+    MediaCard card;
+    Track track;
+    bool is_track{false};
+};
+
 struct SearchResults {
-    MediaCard top_result;
+    std::vector<DynamicItem> top_hits;
     std::vector<Track> tracks;
     std::vector<MediaCard> albums;
     std::vector<MediaCard> artists;
@@ -228,12 +234,6 @@ struct ArtworkUpload {
 struct ArtworkStatus {
     std::string technical;
     std::string moderation;
-};
-
-struct DynamicItem {
-    MediaCard card;
-    Track track;
-    bool is_track{false};
 };
 
 enum class DynamicLayout : int {

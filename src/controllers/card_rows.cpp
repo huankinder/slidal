@@ -43,6 +43,7 @@ MediaCardRef to_card_ref(const tidal::MediaCard &card, slint::Image cover)
         card.item_count,
         card.duration,
         card.is_explicit,
+        slint::SharedString{card.release_date.substr(0, 4)},
     };
 }
 

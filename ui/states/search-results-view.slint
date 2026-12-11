@@ -1,28 +1,75 @@
 import { MediaCardRef, Song } from "../models/index.slint";
 import { MediaKind } from "../enums/index.slint";
 
+export struct SearchRowLocation {
+    kind: MediaKind,
+    index: int,
+    from-top: bool,
+}
+
+export struct SearchGroup {
+    kind: MediaKind,
+    rows: [SearchRowLocation],
+}
+
 export global SearchResultsView {
     in-out property <string> query;
     in-out property <string> did-you-mean;
-    in-out property <MediaCardRef> top-result;
+    in-out property <[MediaCardRef]> ranked-hits;
+    in-out property <int> lead-index: -1;
+    out property <MediaCardRef> top-result: root.ranked-hits[root.lead-index];
+    in-out property <[SearchGroup]> groups;
+    in-out property <MediaKind> category: MediaKind.none;
+    in-out property <[Song]> ranked-songs;
     in-out property <[Song]> tracks;
     in-out property <[MediaCardRef]> albums;
     in-out property <[MediaCardRef]> artists;
     in-out property <[MediaCardRef]> playlists;
     in-out property <[MediaCardRef]> videos;
     in-out property <bool> loading: false;
+    in-out property <bool> loading-types;
+    in-out property <string> types-error;
     in-out property <string> error;
+
+    public pure function song-at(row: SearchRowLocation) -> Song {
+        return row.from-top ? root.ranked-songs[row.index] : root.tracks[row.index];
+    }
+
+    public pure function card-at(row: SearchRowLocation) -> MediaCardRef {
+        if row.from-top { return root.ranked-hits[row.index]; }
+        if row.kind == MediaKind.track {
+            let song = root.tracks[row.index];
+            return { kind: MediaKind.track, id: "" + song.track.id, cover: song.cover,
+                title: song.track.title + (song.track.version == "" ? "" : " (" + song.track.version + ")"),
+                subtitle: song.track.artists[0].name, is-explicit: song.track.is-explicit };
+        }
+        return row.kind == MediaKind.album ? root.albums[row.index]
+            : row.kind == MediaKind.artist ? root.artists[row.index]
+            : row.kind == MediaKind.playlist ? root.playlists[row.index] : root.videos[row.index];
+    }
+
+    public pure function category-label(kind: MediaKind) -> string {
+        return kind == MediaKind.track ? @tr("Tracks") : kind == MediaKind.artist ? @tr("Artists")
+            : kind == MediaKind.album ? @tr("Albums") : kind == MediaKind.playlist ? @tr("Playlists")
+            : kind == MediaKind.video ? @tr("Videos") : @tr("Top results");
+    }
 
     public function clear() {
         query = "";
         did-you-mean = "";
-        top-result = { id: "", title: "", subtitle: "", cover: @image-url(""), kind: MediaKind.none };
+        lead-index = -1;
+        ranked-hits = [];
+        ranked-songs = [];
+        groups = [];
+        category = MediaKind.none;
         tracks = [];
         albums = [];
         artists = [];
         playlists = [];
         videos = [];
         loading = false;
+        loading-types = false;
+        types-error = "";
         error = "";
     }
 }

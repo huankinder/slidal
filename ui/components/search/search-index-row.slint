@@ -1,0 +1,112 @@
+import { MediaKind, PlaybackContext } from "../../enums/index.slint";
+import { MediaCardRef, Song } from "../../models/index.slint";
+import { Library, Navigation, Player, SearchView } from "../../states/index.slint";
+import { SearchResultsView, SearchRowLocation } from "../../states/search-results-view.slint";
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { Icons } from "../../icons.slint";
+import { MediaInfo } from "../media/media-info.slint";
+import { Clickable } from "../primitives/clickable.slint";
+import { IconButton } from "../primitives/icon-button.slint";
+import { LinkText } from "../primitives/link-text.slint";
+
+// @theme .search-index-row | states=hover,pressed,focus-visible
+export component SearchIndexRow inherits Clickable {
+    theme-target: ".search-index-row";
+    in property <SearchRowLocation> location;
+    in property <bool> mixed;
+    in property <bool> separated;
+    callback filter(MediaKind);
+    callback options(Song, length, length);
+    private property <MediaCardRef> card: SearchResultsView.card-at(root.location);
+    private property <string> type-name: SearchView.result-label(root.card.kind, "");
+    private property <bool> show-type: Style.shown(".search-index-row > .type-label", "visibility", root.theme-state, root.theme-context, true);
+    private property <string> credit: (root.card.kind == MediaKind.artist && root.card.subtitle == "Artist")
+        || (root.card.kind == MediaKind.video && root.card.subtitle == "Video") ? "" : root.card.subtitle;
+    private property <string> detail: root.card.kind == MediaKind.album && root.card.release-year != root.credit
+        ? root.card.release-year : root.card.kind == MediaKind.playlist && root.card.item-count >= 0
+        ? @tr("{n} track" | "{n} tracks" % root.card.item-count) : "";
+
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
+    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
+    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.has-hover ? Theme.hover-bg : transparent);
+    native-hover-duration: Theme.duration-fast;
+    accessible-role: button;
+    accessible-label: root.card.title + ", " + root.type-name + (root.credit == "" ? "" : ", " + root.credit);
+    accessible-action-default => { root.clicked(); }
+    clicked => {
+        if root.location.kind == MediaKind.track {
+            if root.location.from-top {
+                Player.play-context([SearchResultsView.song-at(root.location)], 0,
+                    { kind: PlaybackContext.search, id: "", title: SearchResultsView.query });
+            } else {
+                Player.play-context(SearchResultsView.tracks, root.location.index,
+                    { kind: PlaybackContext.search, id: "", title: SearchResultsView.query });
+            }
+        } else {
+            Navigation.open-card(root.card.kind, root.card.id);
+        }
+    }
+    pointer-event(event) => {
+        if root.card.kind == MediaKind.track && event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+            root.options(SearchResultsView.song-at(root.location), root.absolute-position.x + root.mouse-x,
+                root.absolute-position.y + root.mouse-y);
+        }
+    }
+
+    if root.separated: Rectangle {
+        y: 0px;
+        height: 1px;
+        background: Style.paint(root.theme-target, "divider-color", root.theme-state, root.theme-parent, transparent);
+    }
+    HorizontalLayout {
+        padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-xs);
+        padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        cross-axis-alignment: center;
+        MediaInfo {
+            theme-parent: root.theme-context;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            cover-size: Style.metric(root.theme-target, "cover-size", root.theme-state, root.theme-parent, Theme.cover-md);
+            cover: root.card.cover;
+            kind: root.card.kind;
+            bordered: false;
+            title: root.card.title;
+            title-color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-primary);
+            subtitle: root.credit + (root.credit != "" && root.detail != "" ? " · " : "") + root.detail;
+            subtitle-color: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent, Theme.metadata-color);
+            is-explicit: root.card.is-explicit;
+        }
+        // @theme .search-index-row > .type-label
+        if root.mixed && root.show-type: LinkText {
+            theme-parent: root.theme-context;
+            theme-target: ".search-index-row > .type-label";
+            text: root.type-name;
+            accessible-label: SearchResultsView.category-label(root.card.kind);
+            height: parent.height;
+            horizontal-stretch: 0;
+            clicked => { root.filter(root.card.kind); }
+        }
+        if !root.mixed && root.card.kind == MediaKind.track: IconButton {
+            theme-parent: root.theme-context;
+            compact: true;
+            is-active: SearchResultsView.song-at(root.location).is-favorite;
+            label: self.is-active ? @tr("Remove from favorites") : @tr("Add to favorites");
+            icon-commands: self.is-active ? Icons.heart-filled : Icons.heart-outline;
+            icon-viewbox: 640;
+            clicked => { Library.toggle-track-favorite(SearchResultsView.song-at(root.location).track.id); }
+        }
+        if !root.mixed && root.card.kind == MediaKind.track: IconButton {
+            theme-parent: root.theme-context;
+            compact: true;
+            label: @tr("More actions for {0}", root.card.title);
+            icon-commands: Icons.more-horizontal;
+            icon-viewbox: 640;
+            clicked => { root.options(SearchResultsView.song-at(root.location), self.absolute-position.x,
+                self.absolute-position.y + self.height); }
+        }
+    }
+}

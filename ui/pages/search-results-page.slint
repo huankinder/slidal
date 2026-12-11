@@ -17,17 +17,24 @@ import { PageSurface } from "../components/primitives/page-surface.slint";
 import { LoadState } from "../components/primitives/load-state.slint";
 import { ScrollPage } from "../components/primitives/scroll-page.slint";
 import { TopResult } from "../components/search/top-result.slint";
+import { SearchTypeIndex } from "../components/search/search-type-index.slint";
 
 // @theme .search-results-page
 export component SearchResultsPage inherits PageSurface {
     theme-target: ".search-results-page";
     callback search-again(string);
+    private property <string> layout-mode: Style.search-layout(root.theme-target, "search-layout", 0, root.theme-parent);
 
     private property <bool> loaded: !SearchResultsView.loading && SearchResultsView.error == "";
     private property <bool> has-results: SearchResultsView.top-result.id != "" || SearchResultsView.tracks.length > 0
         || SearchResultsView.videos.length > 0 || SearchResultsView.albums.length > 0 || SearchResultsView.artists.length > 0 || SearchResultsView.playlists.length > 0;
 
-    ScrollPage {
+    if root.layout-mode == "by-type": SearchTypeIndex {
+        theme-parent: root.theme-context;
+        search-again(query) => { root.search-again(query); }
+    }
+
+    if root.layout-mode != "by-type": ScrollPage {
         theme-parent: root.theme-context;
         bottom-inset: Layout.page-bottom-inset;
 

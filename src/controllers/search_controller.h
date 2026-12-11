@@ -46,7 +46,6 @@ class SearchController
     history_model(const std::vector<tidal::SearchHistoryEntry> &entries) const;
     void apply_main(tidal::SearchResults results, std::uint64_t generation);
     void apply_shelves(tidal::SearchResults results);
-    void set_top_result(tidal::MediaCard card, std::uint64_t generation);
 
     tidal::TidalClient &client_;
     tidal::FavoritesService &favorites_;

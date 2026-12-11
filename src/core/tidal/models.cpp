@@ -1091,6 +1091,9 @@ std::optional<SearchResults> parse_search_results(simdjson::dom::element root)
     if (const auto entries = references("topHits")) {
         for (auto reference : *entries) {
             const std::string type = json::str(reference, "type");
+            const auto resource = resolve(included, type, json::str(reference, "id"));
+            if (!resource)
+                continue;
             CardFactory make = nullptr;
             if (type == "albums")
                 make = &album_card;
@@ -1098,13 +1101,17 @@ std::optional<SearchResults> parse_search_results(simdjson::dom::element root)
                 make = &artist_card;
             else if (type == "playlists")
                 make = &playlist_card;
+            else if (type == "tracks")
+                make = &track_card;
+            else if (type == "videos")
+                make = &video_card;
             else
                 continue;
-            const auto card = resolve(included, type, json::str(reference, "id"));
-            if (card) {
-                result.top_result = make(*card, included);
-                break;
-            }
+            auto &hit = result.top_hits.emplace_back();
+            hit.card = make(*resource, included);
+            hit.is_track = type == "tracks";
+            if (hit.is_track)
+                hit.track = Track::from_v2(*resource, included);
         }
     }
 

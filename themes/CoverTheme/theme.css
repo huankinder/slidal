@@ -326,6 +326,56 @@
     drop-shadow-blur: 12px;
 }
 
+.search-results-page {
+    search-layout: by-type;
+    background: #10181524;
+}
+
+.search-type-index {
+    padding: 28px;
+    gap: 24px;
+    filter-width: 120px;
+    filter-height: 36px;
+    filter-gap: 3px;
+    compact-width: 490px;
+    font-size: 30px;
+    heading-size: 19px;
+    caption-color: var(--track-detail);
+    color: var(--track-title);
+    indicator-color: #b6d2c3;
+    divider-color: #cfe3d91f;
+}
+
+.search-type-index > .filter {
+    border-radius: 4px;
+}
+
+.search-type-index:hover > .filter {
+    background: var(--rail-hover);
+}
+
+.search-type-index:selected > .filter {
+    background: var(--rail-selection);
+}
+
+.search-index-row {
+    height: 58px;
+    divider-color: #cfe3d90e;
+    cover-size: 42px;
+    gap: 12px;
+    color: var(--track-title);
+    subtitle-color: var(--track-credit);
+}
+
+.search-index-row:hover {
+    background: var(--rail-hover);
+}
+
+.search-index-row > .type-label {
+    color: var(--track-detail);
+    hover-color: var(--track-title);
+}
+
 .hit-row {
     height: 64px;
     cover-size: 44px;

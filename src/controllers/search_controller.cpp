@@ -4,6 +4,7 @@
 
 #include "controllers/card_rows.h"
 #include "controllers/song_rows.h"
+#include "controllers/search_result_groups.h"
 #include "core/tidal/routes.h"
 
 #include <algorithm>
@@ -114,6 +115,7 @@ void SearchController::open_results(std::string_view query)
 
     recents_store_.record_term(text);
     view.set_loading(true);
+    view.set_loading_types(true);
 
     // searchResults rejects include counts over 10; the page needs more, hence the split.
     tidal::Params main_params = {
@@ -136,6 +138,7 @@ void SearchController::open_results(std::string_view query)
                 return;
             auto &view = window_->global<SearchResultsView>();
             view.set_loading(false);
+            view.set_groups(group_search_results(view));
             view.set_error(ui_error(window_, error.message,
                          window_->global<UiMessages>().invoke_search_unavailable()));
         });
@@ -154,7 +157,13 @@ void SearchController::open_results(std::string_view query)
                 return;
             apply_shelves(std::move(result));
         },
-        [](tidal::Error) {});
+        [this, generation](tidal::Error error) {
+            if (generation == results_generation_) {
+                auto &view = window_->global<SearchResultsView>();
+                view.set_loading_types(false);
+                view.set_types_error(ui_error(window_, error.message, window_->global<UiMessages>().invoke_search_unavailable()));
+            }
+        });
 }
 
 std::optional<tidal::Track> SearchController::hit_track(std::string_view id) const
@@ -372,7 +381,25 @@ void SearchController::apply_main(tidal::SearchResults results, std::uint64_t ge
     view.set_tracks(std::move(song_model));
 
     view.set_albums(build_card_model(covers_, results.albums));
-    set_top_result(std::move(results.top_result), generation);
+    std::vector<tidal::MediaCard> cards;
+    std::vector<Song> ranked_songs;
+    int lead = -1;
+    for (auto &hit : results.top_hits) {
+        Song song{};
+        if (hit.is_track) {
+            song = to_song(hit.track, favorites_.is_favorite(tidal::fav_kind::track, hit.card.id));
+            if (!hit.track.version.empty())
+                hit.card.title += " (" + hit.track.version + ")";
+        } else if (lead < 0 && hit.card.kind != tidal::MediaCardKind::video) {
+            lead = static_cast<int>(cards.size());
+        }
+        ranked_songs.push_back(std::move(song));
+        cards.push_back(std::move(hit.card));
+    }
+    view.set_ranked_songs(std::make_shared<slint::VectorModel<Song>>(std::move(ranked_songs)));
+    view.set_ranked_hits(build_card_model(covers_, cards));
+    view.set_lead_index(lead);
+    view.set_groups(group_search_results(view));
 
     view.set_did_you_mean(slint::SharedString{results.did_you_mean});
     view.set_loading(false);
@@ -385,45 +412,24 @@ void SearchController::apply_shelves(tidal::SearchResults results)
     view.set_videos(build_card_model(covers_, results.videos));
     view.set_artists(build_card_model(covers_, results.artists));
     view.set_playlists(build_card_model(covers_, results.playlists));
-}
-
-void SearchController::set_top_result(tidal::MediaCard card, std::uint64_t generation)
-{
-    auto &view = window_->global<SearchResultsView>();
-
-    if (card.id.empty()) {
-        view.set_top_result(MediaCardRef{});
-        return;
-    }
-
-    MediaCardRef row = to_card_ref(card);
-    const std::string url = tidal::cover_url(card.cover, k_card_cover_size);
-    if (!url.empty())
-        row.cover = covers_.get(url);
-    view.set_top_result(row);
-
-    if (!url.empty() && row.cover.size().width == 0) {
-        covers_.when_ready(url,
-                           [this, generation](slint::Image image) {
-                               if (generation != results_generation_)
-                                   return;
-                               auto &view = window_->global<SearchResultsView>();
-                               MediaCardRef row = view.get_top_result();
-                               row.cover = std::move(image);
-                               view.set_top_result(row);
-                           });
-    }
+    if (!view.get_loading())
+        view.set_groups(group_search_results(view));
+    view.set_loading_types(false);
 }
 
 void SearchController::set_track_favorite(int track_id, bool favorite)
 {
     if (auto model = song_vector_model(window_->global<SearchResultsView>().get_tracks()))
         apply_track_favorite(*model, track_id, favorite);
+    if (auto model = song_vector_model(window_->global<SearchResultsView>().get_ranked_songs()))
+        apply_track_favorite(*model, track_id, favorite);
 }
 
 void SearchController::refresh_favorites()
 {
     if (auto model = song_vector_model(window_->global<SearchResultsView>().get_tracks()))
+        seed_track_favorites(*model, favorites_, tidal::fav_kind::track);
+    if (auto model = song_vector_model(window_->global<SearchResultsView>().get_ranked_songs()))
         seed_track_favorites(*model, favorites_, tidal::fav_kind::track);
 }
 

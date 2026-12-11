@@ -77,7 +77,7 @@ export component Sidebar inherits Rectangle {
             vertical-stretch: 1;
             changed content-y => { SideRail.dismiss(); }
 
-            for index in root.rows.length: SidebarSlot {
+            for index in root.rows.length: slot := SidebarSlot {
                 entry: root.rows[index];
                 right-inset: root.right-inset;
                 theme-parent: root.theme-context;
@@ -99,7 +99,7 @@ export component Sidebar inherits Rectangle {
                     compact: root.collapsed;
                     icon-inset: root.rail-center - Theme.icon-sm / 2;
                     height: parent.height;
-                    width: parent.width;
+                    width: slot.row-width;
                     music-selected(tab) => { root.music-selected(tab); }
                     create-requested(y) => { root.create-menu-toggled(y); }
                     edit-requested => { SidebarState.editing = true; }
@@ -108,7 +108,7 @@ export component Sidebar inherits Rectangle {
                 if root.rows[index].kind == SidebarItemKind.folder: SideFolderRow {
                     theme-parent: root.theme-context;
                     private property <FolderRef> folder: Library.folders[root.rows[index].source-index];
-                    width: parent.width;
+                    width: slot.row-width;
                     height: parent.height;
                     title: folder.title;
                     playlist-count: folder.playlist-count;
@@ -129,7 +129,7 @@ export component Sidebar inherits Rectangle {
                 if root.rows[index].kind == SidebarItemKind.playlist: SidePlaylistRow {
                     theme-parent: root.theme-context;
                     private property <PlaylistRef> playlist: Library.playlists[root.rows[index].source-index];
-                    width: parent.width;
+                    width: slot.row-width;
                     height: parent.height;
                     title: playlist.title;
                     track-count: playlist.track-count;

@@ -7,6 +7,7 @@ export component SidebarSlot inherits Rectangle {
     in property <SidebarEntry> entry;
     in property <string> label;
     in property <length> right-inset;
+    out property <length> row-width: row-content.width;
     in property <int> theme-parent;
     in property <length> viewport-top;
     in property <length> viewport-bottom;
@@ -33,8 +34,9 @@ export component SidebarSlot inherits Rectangle {
             allow-copy: false;
             allow-move: true;
 
-            Rectangle {
-                width: parent.width - (SidebarState.editing && root.editable ? visibility-button.width : 0px);
+            row-content := Rectangle {
+                x: 0px;
+                width: max(0px, parent.width - (SidebarState.editing && root.editable ? visibility-button.width : 0px));
                 opacity: root.entry.hidden || drag.dragging ? 0.55 : 1;
                 @children
             }

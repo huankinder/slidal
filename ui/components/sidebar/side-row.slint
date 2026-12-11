@@ -26,6 +26,10 @@ export component SideRow inherits SideClickable {
 
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-md);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
+    border-top-left-radius: Style.metric(root.theme-target, "border-top-left-radius", root.theme-state, root.theme-parent, self.border-radius);
+    border-bottom-left-radius: Style.metric(root.theme-target, "border-bottom-left-radius", root.theme-state, root.theme-parent, self.border-radius);
+    border-top-right-radius: Style.metric(root.theme-target, "border-top-right-radius", root.theme-state, root.theme-parent, self.border-radius);
+    border-bottom-right-radius: Style.metric(root.theme-target, "border-bottom-right-radius", root.theme-state, root.theme-parent, self.border-radius);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.is-selected

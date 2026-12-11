@@ -32,8 +32,6 @@ namespace slidal
 namespace
 {
 
-constexpr int k_picker_cover_size = 80;
-
 constexpr std::uintmax_t k_max_cover_bytes = 20000000;
 
 struct CoverFile {
@@ -130,27 +128,38 @@ PlaylistController::PlaylistController(tidal::TidalClient &client,
     auto &picker = window_->global<PlaylistPicker>();
     picker.on_add_track([this](int track_id, const slint::SharedString &title, bool is_video,
                                const slint::SharedString &destination) {
-        if (destination.empty())
-            open_playlist_picker(track_id, std::string{title}, is_video);
-        else if (track_id > 0)
-            add_track_to_playlist(std::string{destination}, track_id, false, is_video);
+        if (track_id > 0) {
+            pick_destination(title, destination, [this, track_id, is_video](std::string target) {
+                add_track_to_playlist(std::move(target), track_id, false, is_video);
+            });
+        }
     });
     picker.on_add_playlist([this](const slint::SharedString &source_id, const slint::SharedString &title,
                                   const slint::SharedString &destination) {
-        if (destination.empty())
-            open_copy_playlist_picker(std::string{source_id}, std::string{title});
-        else
-            copy_playlist(std::string{source_id}, std::string{destination});
+        pick_destination(title, destination, [this, source_id](std::string target) {
+            copy_playlist(std::string{source_id}, std::move(target));
+        }, source_id);
     });
     picker.on_add_radio([this](const slint::SharedString &destination) {
         const auto &radio = window_->global<RadioView>();
-        if (radio.get_complete())
-            add_songs(radio.get_title(), radio.get_songs(), destination);
+        if (radio.get_complete()) {
+            pick_destination(radio.get_title(), destination, [this, songs = radio.get_songs()](std::string target) {
+                copy_songs(songs, std::move(target));
+            });
+        }
     });
     picker.on_add_release([this](const MediaCardRef &release, const slint::SharedString &destination) {
-        library_.with_songs(release.kind, std::string{release.id}, [this, title = release.title, destination](auto songs) {
-            add_songs(title, songs, destination);
+        pick_destination(release.title, destination, [this, kind = release.kind, id = release.id](std::string target) {
+            library_.with_songs(kind, std::string{id}, [this, target = std::move(target)](auto songs) {
+                copy_songs(songs, target);
+            });
         });
+    });
+    picker.on_choose([this](const slint::SharedString &id) {
+        auto action = std::exchange(pending_add_, {});
+        window_->global<PlaylistPicker>().set_visible(false);
+        if (action && !id.empty())
+            action(std::string{id});
     });
     auto &confirm = window_->global<ConfirmDialog>();
     confirm.on_skip_confirmed([this] {
@@ -158,8 +167,6 @@ PlaylistController::PlaylistController(tidal::TidalClient &client,
             finish_playlist_copy(true);
     });
     confirm.on_canceled([this] { cancel_confirm(); });
-    picker.on_choose(
-        [this](const slint::SharedString &playlist_id) { choose_playlist(std::string{playlist_id}); });
     window_->global<InviteDialog>().on_open_requested([this] { open_invite_dialog(); });
     window_->global<InviteDialog>().on_create_requested([this] { create_invite(); });
     window_->global<InviteDialog>().on_revoke_requested([this] { revoke_invite(); });
@@ -172,8 +179,7 @@ void PlaylistController::clear()
 {
     ++picker_generation_;
     auto &editor = window_->global<PlaylistEditor>();
-    picker_model_.reset();
-    picker_song_refs_.reset();
+    pending_add_ = {};
     cancel_confirm();
     window_->global<ConfirmDialog>().set_visible(false);
     invite_share_ = {};
@@ -584,29 +590,24 @@ void PlaylistController::add_to_folder(std::string playlist_id, std::string fold
         [this](tidal::Error error) { notify_failure(error, window_->global<UiMessages>().invoke_could_not_move_playlist()); });
 }
 
-void PlaylistController::open_playlist_picker(int track_id, std::string title, bool is_video)
+void PlaylistController::pick_destination(const slint::SharedString &title, const slint::SharedString &destination,
+                                          std::function<void(std::string)> action, const slint::SharedString &source)
 {
+    if (!destination.empty()) {
+        action(std::string{destination});
+        return;
+    }
+
     auto &picker = window_->global<PlaylistPicker>();
-    picker.set_track_id(track_id);
-    picker.set_is_video(is_video);
-    picker.set_copy_from(slint::SharedString{});
-    picker.set_track_title(slint::SharedString{title});
-    begin_picker_session();
+    pending_add_ = std::move(action);
+    picker.set_track_title(title);
+    picker.set_copy_from(source);
+    picker.set_filter({});
+    picker.set_visible(true);
+    library_.ensure_picker_playlists();
 }
 
-void PlaylistController::open_copy_playlist_picker(std::string source_id, std::string title)
-{
-    auto &picker = window_->global<PlaylistPicker>();
-    picker.set_track_id(0);
-    picker.set_is_video(false);
-    picker.set_copy_from(slint::SharedString{source_id});
-    picker.set_track_title(slint::SharedString{title});
-    begin_picker_session();
-}
-
-void PlaylistController::add_songs(const slint::SharedString &title,
-                                   const std::shared_ptr<slint::Model<Song>> &songs,
-                                   const slint::SharedString &destination)
+void PlaylistController::copy_songs(const std::shared_ptr<slint::Model<Song>> &songs, std::string destination)
 {
     if (!songs || songs->row_count() == 0)
         return;
@@ -624,78 +625,7 @@ void PlaylistController::add_songs(const slint::SharedString &title,
             refs->emplace_back(std::to_string(song->track.id), song->track.is_video);
     }
 
-    if (!destination.empty()) {
-        prepare_playlist_copy(std::string{destination}, ++picker_generation_, std::move(refs));
-        return;
-    }
-
-    auto &picker = window_->global<PlaylistPicker>();
-    picker.set_track_id(0);
-    picker.set_is_video(false);
-    picker.set_copy_from(slint::SharedString{});
-    picker.set_track_title(title);
-    begin_picker_session(std::move(refs));
-}
-
-void PlaylistController::begin_picker_session(std::shared_ptr<ItemRefs> song_refs)
-{
-    auto &picker = window_->global<PlaylistPicker>();
-    picker_song_refs_ = std::move(song_refs);
-    picker.set_filter(slint::SharedString{});
-    picker_model_ = std::make_shared<slint::VectorModel<PlaylistRef>>();
-    picker.set_playlists(picker_model_);
-    picker.set_loading(true);
-    picker.set_error(slint::SharedString{});
-    picker.set_visible(true);
-
-    fetch_picker_page(++picker_generation_, {});
-}
-
-void PlaylistController::fetch_picker_page(std::uint64_t generation, std::string cursor)
-{
-    tidal::Params params = {{"sort", "-lastModifiedAt"}, {"include", "items.coverArt"}};
-    if (!cursor.empty())
-        params.emplace_back("page[cursor]", std::move(cursor));
-
-    client_.get_json<tidal::LibrarySnapshot>(
-        tidal::routes::user_playlists(), std::move(params), tidal::parse_library,
-        [this, generation](tidal::LibrarySnapshot snapshot) {
-            if (generation != picker_generation_)
-                return;
-
-            for (const auto &playlist : snapshot.playlists) {
-                const std::string url = tidal::cover_url(playlist.cover, k_picker_cover_size);
-                slint::Image cover = covers_.get(url);
-                picker_model_->push_back(PlaylistRef{slint::SharedString{playlist.id},
-                                                     slint::SharedString{playlist.title},
-                                                     playlist.number_of_items,
-                                                     cover});
-                if (cover.size().width > 0 || url.empty())
-                    continue;
-                const int index = static_cast<int>(picker_model_->row_count()) - 1;
-                covers_.when_ready(url,
-                                   [this, generation, index](slint::Image image) {
-                                       if (generation != picker_generation_)
-                                           return;
-                                       if (auto row = picker_model_->row_data(index)) {
-                                           row->cover = std::move(image);
-                                           picker_model_->set_row_data(index, *row);
-                                       }
-                                   });
-            }
-            if (!snapshot.next_cursor.empty())
-                fetch_picker_page(generation, std::move(snapshot.next_cursor));
-            else
-                window_->global<PlaylistPicker>().set_loading(false);
-        },
-        [this, generation](tidal::Error error) {
-            if (generation != picker_generation_)
-                return;
-            auto &picker = window_->global<PlaylistPicker>();
-            picker.set_loading(false);
-            picker.set_error(ui_error(window_, error.message,
-                         window_->global<UiMessages>().invoke_could_not_load_playlists()));
-        });
+    prepare_playlist_copy(std::move(destination), ++picker_generation_, std::move(refs));
 }
 
 void PlaylistController::add_track_to_playlist(std::string playlist_id, int track_id,
@@ -718,8 +648,6 @@ void PlaylistController::add_track_to_playlist(std::string playlist_id, int trac
         tidal::http_method::post, tidal::routes::playlist_items(playlist_id), {}, body,
         tidal::parse_playlist_items_add,
         [this, playlist_id, track_id, is_video](tidal::PlaylistItemsAddResult result) {
-            window_->global<PlaylistPicker>().set_visible(false);
-
             if (result.already_present) {
                 duplicate_playlist_id_ = playlist_id;
                 duplicate_track_id_ = track_id;
@@ -744,35 +672,6 @@ void PlaylistController::add_track_to_playlist(std::string playlist_id, int trac
             library_pages_.refresh_current();
         },
         [this](tidal::Error error) { notify_failure(error, window_->global<UiMessages>().invoke_could_not_add_to_playlist()); });
-}
-
-void PlaylistController::choose_playlist(std::string playlist_id)
-{
-    auto &picker = window_->global<PlaylistPicker>();
-    if (playlist_id.empty())
-        return;
-
-    if (picker_song_refs_) {
-        picker.set_visible(false);
-        prepare_playlist_copy(std::move(playlist_id), ++picker_generation_,
-                              std::exchange(picker_song_refs_, {}));
-        return;
-    }
-
-    const std::string copy_from{picker.get_copy_from()};
-    if (!copy_from.empty()) {
-        picker.set_visible(false);
-        picker.set_copy_from(slint::SharedString{});
-        copy_playlist(copy_from, std::move(playlist_id));
-        return;
-    }
-
-    const int track_id = picker.get_track_id();
-    const bool is_video = picker.get_is_video();
-    if (track_id <= 0)
-        return;
-
-    add_track_to_playlist(std::move(playlist_id), track_id, false, is_video);
 }
 
 void PlaylistController::copy_playlist(std::string source_id, std::string target_id)

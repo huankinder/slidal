@@ -34,6 +34,10 @@
     --row-selection-wash: linear-gradient(90deg, #f0f3f214 0%, #f0f3f214 33%, #f0f3f200 100%);
     --menu-hover: linear-gradient(90deg, #ffffff17 0%, #ffffff12 45%, #ffffff03 100%);
     --menu-selection: linear-gradient(90deg, #ffffff26 0%, #ffffff1b 45%, #ffffff05 100%);
+    --menu-fill: linear-gradient(155deg, #202129ad, #171820c1);
+    --menu-blur: blur(20px);
+    --menu-outline: #ffffff20;
+    --menu-radius: 10px;
 }
 
 .app-window {
@@ -418,17 +422,60 @@
 }
 
 .popup-panel {
-    background: linear-gradient(155deg, #202129ad, #171820c1);
-    backdrop-filter: blur(20px);
+    background: var(--menu-fill);
+    backdrop-filter: var(--menu-blur);
     open-duration: 110ms;
     open-timing-function: ease-out;
     open-opacity: 0.6;
-    border-color: #ffffff20;
+    border-color: var(--menu-outline);
     border-width: 1px;
-    border-radius: 10px;
+    border-radius: var(--menu-radius);
     drop-shadow-color: #00000035;
     drop-shadow-blur: 16px;
     drop-shadow-offset-y: 4px;
+}
+
+.dialog-shell > .panel {
+    background: var(--dialog-fill, initial);
+    backdrop-filter: var(--dialog-blur, initial);
+    border-color: var(--dialog-outline, initial);
+    border-radius: var(--dialog-radius, initial);
+    drop-shadow-color: var(--dialog-shadow, initial);
+}
+
+.playlist-picker-dialog {
+    --dialog-fill: var(--menu-fill);
+    --dialog-blur: var(--menu-blur);
+    --dialog-outline: var(--menu-outline);
+    --dialog-radius: var(--menu-radius);
+    --dialog-shadow: #00000035;
+    background: #08090d45;
+    panel-width: 460px;
+    panel-height: 520px;
+    fade-duration: 90ms;
+    open-duration: 110ms;
+    close-duration: 90ms;
+    gap: 12px;
+    color: var(--track-detail);
+}
+
+.playlist-picker-dialog > .list {
+    cover-size: 36px;
+    padding-left: 8px;
+    padding-right: 14px;
+}
+
+.playlist-picker-dialog > .item {
+    height: 50px;
+    border-radius: var(--control-radius);
+    border-width: 1px;
+    border-color: transparent;
+}
+.playlist-picker-dialog:hover > .item { background: var(--menu-hover); }
+.playlist-picker-dialog:pressed > .item { background: var(--menu-selection); }
+.playlist-picker-dialog:focus-visible > .item {
+    background: var(--menu-selection);
+    border-color: var(--field-focus-outline);
 }
 
 .menu-item { border-radius: var(--control-radius); }

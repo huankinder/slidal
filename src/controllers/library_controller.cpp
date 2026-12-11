@@ -127,6 +127,7 @@ void LibraryController::refresh()
     library.set_playlists(playlist_refs_);
     library.set_folders(folder_refs_);
     library.set_loading(true);
+    reset_picker_playlists();
     library.set_error(slint::SharedString{});
     if (on_collection_page_)
         on_collection_page_(collection_, true);
@@ -204,8 +205,11 @@ void LibraryController::fetch_library_page(std::uint64_t generation, std::string
 
             if (!page.next_cursor.empty())
                 fetch_library_page(generation, std::move(page.next_cursor));
-            else
+            else {
+                if (window_->global<PlaylistPicker>().get_visible())
+                    ensure_picker_playlists();
                 queue_missing_snapshots();
+            }
         },
         [this, generation](tidal::Error error) {
             if (generation != library_generation_)
@@ -215,34 +219,99 @@ void LibraryController::fetch_library_page(std::uint64_t generation, std::string
             library.set_loading(false);
             library.set_error(ui_error(window_, error.message,
                          window_->global<UiMessages>().invoke_could_not_load_playlists()));
+            if (window_->global<PlaylistPicker>().get_visible())
+                ensure_picker_playlists();
             if (on_collection_page_)
                 on_collection_page_(tidal::LibrarySnapshot{}, false);
         });
 }
 
+void LibraryController::reset_picker_playlists()
+{
+    extra_playlists_.reset();
+    picker_ids_.clear();
+    auto &picker = window_->global<PlaylistPicker>();
+    picker.set_extra_playlists(std::make_shared<slint::VectorModel<PlaylistRef>>());
+    picker.set_loading(false);
+    picker.set_error({});
+}
+
+void LibraryController::ensure_picker_playlists()
+{
+    const auto &library = window_->global<Library>();
+    auto &picker = window_->global<PlaylistPicker>();
+    if (library.get_loading() || picker.get_loading())
+        return;
+    // The sidebar uses the folder view. Only fetch the flat collection if it can add missing rows.
+    if (collection_.folders.empty() && library.get_error().empty())
+        return;
+    if (extra_playlists_ && picker.get_error().empty())
+        return;
+    if (!extra_playlists_) {
+        extra_playlists_ = std::make_shared<slint::VectorModel<PlaylistRef>>();
+        picker.set_extra_playlists(extra_playlists_);
+        for (const auto &playlist : collection_.playlists)
+            picker_ids_.insert(playlist.id);
+    }
+    picker.set_loading(true);
+    picker.set_error({});
+    fetch_picker_page(library_generation_, {});
+}
+
+void LibraryController::fetch_picker_page(std::uint64_t generation, std::string cursor)
+{
+    tidal::Params params = {{"sort", "-lastModifiedAt"}, {"include", "items.coverArt"}};
+    if (!cursor.empty())
+        params.emplace_back("page[cursor]", std::move(cursor));
+    client_.get_json<tidal::LibrarySnapshot>(
+        tidal::routes::user_playlists(), std::move(params), tidal::parse_library,
+        [this, generation](tidal::LibrarySnapshot page) {
+            if (generation != library_generation_)
+                return;
+            for (const auto &playlist : page.playlists) {
+                if (!playlist.id.empty() && picker_ids_.insert(playlist.id).second)
+                    append_playlist(extra_playlists_, playlist);
+            }
+            if (!page.next_cursor.empty())
+                fetch_picker_page(generation, std::move(page.next_cursor));
+            else
+                window_->global<PlaylistPicker>().set_loading(false);
+        },
+        [this, generation](tidal::Error error) {
+            if (generation != library_generation_)
+                return;
+            auto &picker = window_->global<PlaylistPicker>();
+            picker.set_loading(false);
+            picker.set_error(ui_error(window_, error.message,
+                         window_->global<UiMessages>().invoke_could_not_load_playlists()));
+        });
+}
+
+void LibraryController::append_playlist(const std::shared_ptr<slint::VectorModel<PlaylistRef>> &rows,
+                                        const tidal::Playlist &playlist)
+{
+    const std::string url = tidal::cover_url(playlist.cover, 160);
+    auto image = covers_.get(url);
+    const bool needs_cover = !url.empty() && image.size().width == 0;
+    const auto index = rows->row_count();
+    rows->push_back(PlaylistRef{slint::SharedString{playlist.id}, slint::SharedString{playlist.title},
+                                playlist.number_of_items, std::move(image), slint::SharedString{playlist.owner_id},
+                                slint::SharedString{playlist.owner_name}});
+    if (needs_cover) {
+        covers_.when_ready(url, [model = std::weak_ptr{rows}, index](slint::Image image) {
+            if (const auto target = model.lock()) {
+                auto row = target->row_data(index).value();
+                row.cover = std::move(image);
+                target->set_row_data(index, row);
+            }
+        });
+    }
+}
+
 void LibraryController::append_collection(const tidal::LibrarySnapshot &page)
 {
-    for (const auto &playlist : page.playlists) {
-        const std::string url = tidal::cover_url(playlist.cover, 160);
-        auto image = covers_.get(url);
-        const bool needs_cover = !url.empty() && image.size().width == 0;
-        const auto index = playlist_refs_->row_count();
-        playlist_refs_->push_back(PlaylistRef{slint::SharedString{playlist.id},
-                                              slint::SharedString{playlist.title},
-                                              playlist.number_of_items, std::move(image),
-                                              slint::SharedString{playlist.owner_id},
-                                              slint::SharedString{playlist.owner_name}});
-        if (needs_cover) {
-            covers_.when_ready(url,
-                               [model = std::weak_ptr{playlist_refs_}, index](slint::Image image) {
-                                   if (const auto rows = model.lock()) {
-                                       auto row = rows->row_data(index).value();
-                                       row.cover = std::move(image);
-                                       rows->set_row_data(index, row);
-                                   }
-                               });
-        }
-    }
+    for (const auto &playlist : page.playlists)
+        append_playlist(playlist_refs_, playlist);
 
     for (const auto &folder : page.folders) {
         folder_refs_->push_back(FolderRef{slint::SharedString{folder.id},
@@ -780,6 +849,7 @@ void LibraryController::clear()
     collection_ = {};
     playlist_refs_.reset();
     folder_refs_.reset();
+    reset_picker_playlists();
     user_id_.clear();
     pending_sorts_.clear();
     current_owner_id_.clear();

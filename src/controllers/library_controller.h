@@ -36,6 +36,7 @@ class LibraryController
                       slint::ComponentHandle<AppWindow> window, SettingsStore &settings);
 
     void refresh();
+    void ensure_picker_playlists();
     [[nodiscard]] const tidal::LibrarySnapshot &collection() const { return collection_; }
     void set_on_collection_page(std::function<void(const tidal::LibrarySnapshot &, bool)> listener);
     void clear();
@@ -56,6 +57,9 @@ class LibraryController
   private:
     void restore_sort(const std::string &playlist);
     void append_collection(const tidal::LibrarySnapshot &page);
+    void append_playlist(const std::shared_ptr<slint::VectorModel<PlaylistRef>> &rows, const tidal::Playlist &playlist);
+    void reset_picker_playlists();
+    void fetch_picker_page(std::uint64_t generation, std::string cursor);
     void cache_items(const std::string &playlist_id, std::vector<Song> songs,
                      std::optional<std::int64_t> modified_at = std::nullopt);
     void apply_playlist(const tidal::Playlist &playlist, std::uint64_t generation);
@@ -90,6 +94,8 @@ class LibraryController
     tidal::LibrarySnapshot collection_;
     std::shared_ptr<slint::VectorModel<PlaylistRef>> playlist_refs_;
     std::shared_ptr<slint::VectorModel<FolderRef>> folder_refs_;
+    std::shared_ptr<slint::VectorModel<PlaylistRef>> extra_playlists_;
+    std::unordered_set<std::string> picker_ids_;
     std::function<void(const tidal::LibrarySnapshot &, bool)> on_collection_page_;
     std::unordered_map<std::string, CachedItems> items_cache_;
     PlaylistSnapshotStore snapshots_;

@@ -2,11 +2,9 @@ import { MediaCardRef, PlaylistRef } from "../models/index.slint";
 
 export global PlaylistPicker {
     in-out property <bool> visible: false;
-    in-out property <int> track-id: 0;
-    in-out property <bool> is-video: false;
     in-out property <string> track-title: "";
     in-out property <string> copy-from: "";
-    in-out property <[PlaylistRef]> playlists;
+    in-out property <[PlaylistRef]> extra-playlists;
     in-out property <string> filter: "";
     in-out property <bool> loading: false;
     in-out property <string> error: "";

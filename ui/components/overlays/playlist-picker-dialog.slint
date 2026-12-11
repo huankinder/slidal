@@ -5,7 +5,7 @@ import { Format } from "../../format.slint";
 import { DialogShell } from "./dialog-shell.slint";
 import { PlaylistRef } from "../../models/index.slint";
 import { MediaKind } from "../../enums/index.slint";
-import { PlaylistPicker } from "../../states/index.slint";
+import { Library, PlaylistPicker } from "../../states/index.slint";
 import { SearchBar } from "../search/search-bar.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { MediaInfo } from "../media/media-info.slint";
@@ -16,14 +16,26 @@ export component PlaylistPickerDialog inherits DialogShell {
     theme-target: ".playlist-picker-dialog";
     open: PlaylistPicker.visible;
     focus-target => { search.focus(); }
-    panel-height: 480px;
+    panel-height: Style.metric(root.theme-target, "panel-height", 0, root.theme-parent, 480px);
     panel-label: @tr("Add to playlist");
     panel-subtitle: PlaylistPicker.track-title;
-    dismissed => { PlaylistPicker.visible = false; }
+    dismissed => {
+        PlaylistPicker.visible = false;
+        PlaylistPicker.choose("");
+    }
+
+    private property <int> count: Library.playlists.length + PlaylistPicker.extra-playlists.length;
+    private property <bool> loading: Library.loading || PlaylistPicker.loading;
+
+    pure function playlist-at(index: int) -> PlaylistRef {
+        return index < Library.playlists.length ? Library.playlists[index]
+            : PlaylistPicker.extra-playlists[index - Library.playlists.length];
+    }
 
     pure function matches(playlist: PlaylistRef) -> bool {
         let query = PlaylistPicker.filter.to-lowercase();
-        return query == "" || Format.contains(playlist.title.to-lowercase(), query);
+        return playlist.id != "" && playlist.id != PlaylistPicker.copy-from
+            && (query == "" || Format.contains(playlist.title.to-lowercase(), query));
     }
 
     VerticalLayout {
@@ -42,40 +54,17 @@ export component PlaylistPickerDialog inherits DialogShell {
             dismissed => { root.request-dismiss(); }
         }
 
-        if PlaylistPicker.loading : Text {
-            text: @tr("Loading playlists...");
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-            horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
-            vertical-stretch: 1;
-            accessible-role: none;
-        }
-
-        if !PlaylistPicker.loading && PlaylistPicker.error != "" : Text {
+        if PlaylistPicker.error != "" : Text {
             text: PlaylistPicker.error;
             font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.danger);
-            horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
-            vertical-stretch: 1;
+            color: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.danger);
             wrap: word-wrap;
         }
 
-        if !PlaylistPicker.loading && PlaylistPicker.error == ""
-            && PlaylistPicker.playlists.length == 0 : Text {
-            text: @tr("You don't have any playlists you can edit");
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-            horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+        if root.visible : Rectangle {
             vertical-stretch: 1;
-            accessible-role: none;
-        }
-
-        if !PlaylistPicker.loading && PlaylistPicker.error == ""
-            && PlaylistPicker.playlists.length > 0 : Rectangle {
-            vertical-stretch: 1;
+            private property <string> query: PlaylistPicker.filter.to-lowercase();
+            changed query => { list.content-y = 0px; }
 
             // @theme .playlist-picker-dialog > .list
             list := ListView {
@@ -85,41 +74,49 @@ export component PlaylistPickerDialog inherits DialogShell {
                 height: 100%;
 
                 // @theme .playlist-picker-dialog > .item
-                for playlist in PlaylistPicker.playlists : Clickable {
+                for index in root.count : Clickable {
+                    private property <PlaylistRef> playlist: root.playlist-at(index);
+                    private property <bool> matches: root.matches(self.playlist);
                     theme-target: ".playlist-picker-dialog > .item";
                     theme-parent: root.scope-list;
                     width: 100%;
-                    height: root.matches(playlist) ? Theme.control-xl : 0px;
-                    interactive: root.matches(playlist);
+                    height: self.matches ? self.row-height : 0px;
+                    private property <length> row-height: Style.metric(".playlist-picker-dialog > .item", "height", 0, root.scope-list, Theme.control-xl);
+                    interactive: self.matches;
                     clip: true;
-                    border-radius: Theme.radius-m;
+                    border-radius: Style.metric(".playlist-picker-dialog > .item", "border-radius", self.theme-state, root.scope-list, Theme.radius-m);
+                    border-width: Style.metric(".playlist-picker-dialog > .item", "border-width", self.theme-state, root.scope-list, 0px);
+                    border-color: Style.ink(".playlist-picker-dialog > .item", "border-color", self.theme-state, root.scope-list, transparent);
                     background: Style.paint(".playlist-picker-dialog > .item", "background", self.theme-state, root.scope-list,
                         self.has-hover ? Theme.hover-bg : transparent);
                     accessible-role: button;
-                    accessible-label: playlist.title;
+                    accessible-label: self.playlist.title;
 
-                    clicked => { PlaylistPicker.choose(playlist.id); }
+                    clicked => { PlaylistPicker.choose(self.playlist.id); }
 
                     HorizontalLayout {
+                        private property <PlaylistRef> entry: parent.playlist;
                         padding-left: Style.metric(".playlist-picker-dialog > .list", "padding-left", 0, root.theme-context, Theme.spacing-sm);
                         padding-right: Style.metric(".playlist-picker-dialog > .list", "padding-right", 0, root.theme-context, Theme.spacing-sm);
 
                         MediaInfo {
                             theme-parent: root.scope-list;
-                            cover: playlist.cover;
+                            cover: parent.entry.cover;
                             kind: MediaKind.playlist;
                             cover-size: Style.metric(".playlist-picker-dialog > .list", "cover-size", 0, root.theme-context, Theme.cover-sm);
-                            title: playlist.title;
-                            subtitle: @tr("{n} track" | "{n} tracks" % playlist.track-count);
+                            title: parent.entry.title;
+                            subtitle: @tr("{n} track" | "{n} tracks" % parent.entry.track-count);
                         }
                     }
                 }
             }
 
-            if list.content-height <= 0 : Text {
+            if list.content-height <= 0 && PlaylistPicker.error == "" : Text {
                 width: 100%;
                 height: 100%;
-                text: @tr("No playlists match your search");
+                text: root.loading ? @tr("Loading playlists...")
+                    : PlaylistPicker.filter == "" ? @tr("You don't have any playlists you can edit")
+                    : @tr("No playlists match your search");
                 font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
                 color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
                 horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);

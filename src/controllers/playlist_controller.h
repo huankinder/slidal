@@ -33,9 +33,6 @@ class PlaylistController
     void remove_from_folder(std::string playlist_id, std::string folder_id);
     void request_delete_folder(std::string folder_id);
     void clear();
-    void open_playlist_picker(int track_id, std::string title, bool is_video);
-    void open_copy_playlist_picker(std::string source_id, std::string title);
-    void choose_playlist(std::string playlist_id);
     void edit_playlist_from_card(std::string playlist_id);
     void remove_track(const Song &song);
     void handle_confirm();
@@ -43,15 +40,15 @@ class PlaylistController
   private:
     using ItemRefs = std::vector<std::pair<std::string, bool>>;
 
-    void add_songs(const slint::SharedString &title, const std::shared_ptr<slint::Model<Song>> &songs,
-                   const slint::SharedString &destination);
+    void pick_destination(const slint::SharedString &title, const slint::SharedString &destination,
+                          std::function<void(std::string)> action, const slint::SharedString &source = {});
+    void copy_songs(const std::shared_ptr<slint::Model<Song>> &songs, std::string destination);
     void cancel_confirm();
     void open_invite_dialog();
     void create_invite();
     void revoke_invite();
     void open_join_dialog();
     void join_with_code(std::string code);
-    void fetch_picker_page(std::uint64_t generation, std::string cursor);
     void add_track_to_playlist(std::string playlist_id, int track_id, bool allow_duplicates,
                                bool is_video);
     void confirm_duplicate_add();
@@ -64,7 +61,6 @@ class PlaylistController
                          bool is_public, std::string cover_path);
     void edit_playlist(std::string playlist_id, bool was_public, std::string name,
                        std::string description, bool is_public, std::string cover_path);
-    void begin_picker_session(std::shared_ptr<ItemRefs> song_refs = {});
     void copy_playlist(std::string source_id, std::string target_id);
     void prepare_playlist_copy(std::string target_id, std::uint64_t generation,
                                std::shared_ptr<ItemRefs> refs);
@@ -113,8 +109,7 @@ class PlaylistController
     std::string collection_id_;
     std::uint64_t picker_generation_{0};
     std::uint64_t folder_op_generation_{0};
-    std::shared_ptr<slint::VectorModel<PlaylistRef>> picker_model_;
-    std::shared_ptr<ItemRefs> picker_song_refs_;
+    std::function<void(std::string)> pending_add_;
     std::string duplicate_playlist_id_;
     int duplicate_track_id_{0};
     bool duplicate_is_video_{false};

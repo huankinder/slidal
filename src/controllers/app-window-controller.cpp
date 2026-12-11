@@ -85,6 +85,7 @@ std::optional<tidal::fav_kind> collection_kind(MediaKind kind)
     case MediaKind::Artist:
         return tidal::fav_kind::artist;
     case MediaKind::Playlist:
+    case MediaKind::Mix:
         return tidal::fav_kind::playlist;
     case MediaKind::Track:
         return tidal::fav_kind::track;
@@ -422,6 +423,10 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         open_entry({NavEntry::HomeShelf, std::string{id}}, true);
     });
     window_->global<HomeView>().on_load_shelf_page([this] { load_home_shelf_page(); });
+    window_->global<HomeView>().on_shelf_song([this](const slint::SharedString &id) {
+        const auto track = shelf_pages_.tracks.find(std::string{id});
+        return track == shelf_pages_.tracks.end() ? Song{} : to_song(track->second);
+    });
     window_->global<HomeView>().on_play_shelf_track([this](const slint::SharedString &id) {
         const auto track = shelf_pages_.tracks.find(std::string{id});
         if (track != shelf_pages_.tracks.end())
@@ -625,8 +630,8 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
                 return;
             if (action == ReleaseAction::AddToPlaylist)
                 playlists_.open_songs_picker(hit.title, songs);
-            else if (action == ReleaseAction::PlayNext)
-                player_.queue_songs(songs, true);
+            else if (action == ReleaseAction::PlayNext || action == ReleaseAction::AddToQueue)
+                player_.queue_songs(songs, action == ReleaseAction::PlayNext);
         });
     });
     search_view.on_collection_state([this](MediaKind kind, const slint::SharedString &id, int) {

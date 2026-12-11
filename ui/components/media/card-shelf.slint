@@ -223,10 +223,8 @@ export component CardShelf inherits Rectangle {
                             kind: item.kind;
                             play-enabled: root.play-enabled && item.id != "";
                             play => { Player.play-card(item); }
-                            menu-enabled: root.menu-enabled;
-                            menu-requested => {
-                                root.menu-requested(item, self.absolute-position.x + self.width, self.absolute-position.y + Theme.control-md);
-                            }
+                            menu-enabled: root.menu-enabled && item.id != "";
+                            menu-requested(x, y) => { root.menu-requested(item, x, y); }
                             activated => { root.activated(i); }
                         }
                     }

@@ -4,6 +4,7 @@ import { ArtistRef, HomeModuleRef, HomeRowRef } from "../models/index.slint";
 import { MediaKind, PlaybackContext } from "../enums/index.slint";
 import { Layout, Navigation, Player } from "../states/index.slint";
 import { ModuleFeed } from "../components/feed/module-feed.slint";
+import { MediaItemMenu } from "../components/media/media-item-menu.slint";
 import { LoadState } from "../components/primitives/load-state.slint";
 import { ScrollArea } from "../components/primitives/list-view.slint";
 
@@ -57,6 +58,7 @@ export component FeedPage inherits Rectangle {
                 modules: root.modules;
                 home-feed: root.context-kind == PlaybackContext.home;
                 view-all(id) => { Navigation.open-home-shelf(id); }
+                menu-requested(card, x, y) => { item-menu.open(card, {}, x, y); }
                 current-track-id: Player.current-track.id;
 
                 card-activated(module-index, card-index) => {
@@ -81,5 +83,13 @@ export component FeedPage inherits Rectangle {
                 height: Layout.page-bottom-inset;
             }
         }
+    }
+
+    item-menu := MediaItemMenu {
+        theme-parent: root.theme-context;
+        available-width: root.width;
+        available-height: max(0px, root.height - Layout.page-bottom-inset);
+        offer-queue: true;
+        hit-activated(kind, id) => { Navigation.open-card(kind, id); }
     }
 }

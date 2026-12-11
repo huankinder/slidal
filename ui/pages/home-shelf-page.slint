@@ -3,6 +3,7 @@ import { Theme } from "../theme.slint";
 import { MediaKind } from "../enums/index.slint";
 import { HomeView, Layout, Navigation } from "../states/index.slint";
 import { MediaGrid } from "../components/media/media-grid.slint";
+import { MediaItemMenu } from "../components/media/media-item-menu.slint";
 import { PageSurface } from "../components/primitives/page-surface.slint";
 import { LinkText } from "../components/primitives/link-text.slint";
 
@@ -54,6 +55,11 @@ export component HomeShelfPage inherits PageSurface {
             theme-target: ".home-shelf-page > .cards";
             title-only: HomeView.shelf.title-only;
             play-enabled: true;
+            menu-enabled: true;
+            menu-requested(index, x, y) => {
+                let card = self.card-at(index);
+                item-menu.open(card, card.kind == MediaKind.track ? HomeView.shelf-song(card.id) : {}, x, y);
+            }
             cards: HomeView.shelf.cards;
             more-cards: HomeView.more-cards;
             bottom-inset: Layout.page-bottom-inset;
@@ -67,5 +73,12 @@ export component HomeShelfPage inherits PageSurface {
                 }
             }
         }
+    }
+    item-menu := MediaItemMenu {
+        theme-parent: root.theme-context;
+        available-width: root.width;
+        available-height: max(0px, root.height - Layout.page-bottom-inset);
+        offer-queue: true;
+        hit-activated(kind, id) => { Navigation.open-card(kind, id); }
     }
 }

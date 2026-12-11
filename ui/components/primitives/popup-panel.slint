@@ -1,5 +1,5 @@
 import { Style } from "../../style.slint";
-import { ShortcutScope } from "../../inspection.slint";
+import { Appearance, ResolvedAppearance, ShortcutScope } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 
 // @theme .popup-panel
@@ -8,13 +8,31 @@ export component PopupPanel inherits Rectangle {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state;
     in property <string> theme-target: ".popup-panel";
+    private property <ResolvedAppearance> panel-style: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent);
+    // @css backdrop-filter
+    backdrop-blur: root.panel-style.blur;
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.panel-bg);
     border-width: Style.metric(root.theme-target, "border-width", 0, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", 0, root.theme-parent, Theme.border);
     border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-l);
     drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, root.theme-parent, Theme.shadow-color);
     drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, Theme.elevation-md-blur);
-    drop-shadow-offset-y: Theme.elevation-md-offset-y;
+    drop-shadow-offset-y: Style.metric(root.theme-target, "drop-shadow-offset-y", 0, root.theme-parent, Theme.elevation-md-offset-y);
+
+    private property <duration> open-duration: Style.time(root.theme-target, "open-duration", 0, root.theme-parent, 0ms);
+    private property <float> open-opacity: Style.opacity(root.theme-target, "open-opacity", 0, root.theme-parent, 0);
+    private property <bool> entered: false;
+    changed visible => { if !root.visible { root.entered = false; } }
+    Timer {
+        running: root.visible && !root.entered && root.open-duration > 0ms;
+        interval: 1ms;
+        triggered => { root.entered = true; }
+    }
+    opacity: root.entered || root.open-duration == 0ms ? 1 : root.open-opacity;
+    animate opacity {
+        duration: root.entered ? root.open-duration : 0ms;
+        easing: Style.curve(root.theme-target, "open-timing-function", 0, root.theme-parent, ease-out);
+    }
 
     ShortcutScope {
         @children

@@ -18,7 +18,7 @@ import { LoadState } from "../components/primitives/load-state.slint";
 import { ScrollPage } from "../components/primitives/scroll-page.slint";
 import { TopResult } from "../components/search/top-result.slint";
 import { SearchTypeIndex } from "../components/search/search-type-index.slint";
-import { SearchResultMenu } from "../components/search/search-result-menu.slint";
+import { MediaItemMenu } from "../components/media/media-item-menu.slint";
 
 // @theme .search-results-page
 export component SearchResultsPage inherits PageSurface {
@@ -165,7 +165,7 @@ export component SearchResultsPage inherits PageSurface {
         }
     }
 
-    item-menu := SearchResultMenu {
+    item-menu := MediaItemMenu {
         theme-parent: root.theme-context;
         available-width: root.width;
         available-height: max(0px, root.height - Layout.page-bottom-inset);

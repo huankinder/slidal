@@ -194,8 +194,8 @@ export component ComboBox inherits Rectangle {
                         theme-parent: root.scope-option-list;
                         width: parent.width;
                         text: value;
-                        background: self.has-hover || index == root.highlighted-index ? Theme.hover-bg
-                            : index == root.current-index ? Theme.selected-bg : transparent;
+                        highlighted: index == root.highlighted-index;
+                        selected: index == root.current-index;
                         trailing-icon-commands: index == root.current-index ? Icons.check : "";
                         trailing-icon-viewbox: 640;
                         accessible-role: list-item;

@@ -350,6 +350,7 @@ export component LibraryCollectionPage inherits PageSurface {
                 for option in root.sort-options: MenuItem {
                     theme-parent: root.scope-sort-menu-layout;
                     text: option.label;
+                    selected: root.sort-field == option.field;
                     trailing-icon-viewbox: 640;
                     trailing-icon-commands: root.sort-field == option.field
                         ? (root.sort-ascending ? Icons.caret-up : Icons.caret-down)

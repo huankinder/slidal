@@ -80,15 +80,12 @@ export component MediaGrid inherits Rectangle {
                     subtitle: self.item.subtitle;
                     cover: self.item.cover;
                     kind: self.item.kind;
-                    menu-enabled: root.menu-enabled;
+                    menu-enabled: root.menu-enabled && self.item.id != "";
                     play-enabled: root.play-enabled && self.item.id != "";
                     play => { Player.play-card(self.item); }
 
                     activated => { root.activated(r * root.columns + k); }
-                    menu-requested => {
-                        root.menu-requested(r * root.columns + k, self.absolute-position.x,
-                                            self.absolute-position.y);
-                    }
+                    menu-requested(x, y) => { root.menu-requested(r * root.columns + k, x, y); }
                 }
             }
         }

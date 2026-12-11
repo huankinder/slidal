@@ -1,6 +1,6 @@
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
-import { ArtistRef, HomeModuleRef } from "../../models/index.slint";
+import { ArtistRef, HomeModuleRef, MediaCardRef } from "../../models/index.slint";
 import { ModuleLayout } from "../../enums/index.slint";
 import { CardShelf } from "../media/card-shelf.slint";
 import { ListModule } from "list-module.slint";
@@ -19,6 +19,7 @@ export component ModuleFeed inherits Rectangle {
     callback view-all(string);
 
     callback card-activated(int, int);
+    callback menu-requested(MediaCardRef, length, length);
     callback row-activated(int, int);
     callback open-artist(ArtistRef);
     callback open-album(int);
@@ -55,6 +56,8 @@ export component ModuleFeed inherits Rectangle {
                 title-only: module.title-only;
                 has-more: root.home-feed && module.module-id != "" && module.next-cursor != "";
                 play-enabled: root.home-feed;
+                menu-enabled: true;
+                menu-requested(card, x, y) => { root.menu-requested(card, x, y); }
                 view-all => { root.view-all(module.module-id); }
                 items: module.cards;
                 activated(card-index) => { root.card-activated(i, card-index); }

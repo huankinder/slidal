@@ -1,7 +1,7 @@
 import { MediaKind } from "../../enums/index.slint";
 import { MediaCardRef, Song } from "../../models/index.slint";
 import { Layout, SearchResultsView } from "../../states/index.slint";
-import { Style, ThemeStates } from "../../style.slint";
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { MenuItem } from "../primitives/menu-item.slint";
 import { ListView } from "../primitives/list-view.slint";
@@ -75,8 +75,7 @@ export component SearchTypeIndex inherits Rectangle {
                 for group[i] in SearchResultsView.groups: MenuItem {
                     theme-parent: root.theme-context;
                     theme-target: ".search-type-index > .filter";
-                    private property <bool> selected: SearchResultsView.category == group.kind;
-                    theme-state: self.pointer-state + self.control-state + (self.selected ? ThemeStates.selected : 0);
+                    selected: SearchResultsView.category == group.kind;
                     x: Math.mod(i, filters.columns) * (self.width + filters.spacing);
                     y: floor(i / filters.columns) * (self.height + filters.spacing);
                     width: (filters.width - (filters.columns - 1) * filters.spacing) / filters.columns;

@@ -32,6 +32,8 @@
     --rail-selection: #f0f3f226;
     --row-hover-wash: linear-gradient(90deg, #ffffff0a 0%, #ffffff0a 33%, #ffffff00 100%);
     --row-selection-wash: linear-gradient(90deg, #f0f3f214 0%, #f0f3f214 33%, #f0f3f200 100%);
+    --menu-hover: linear-gradient(90deg, #ffffff17 0%, #ffffff12 45%, #ffffff03 100%);
+    --menu-selection: linear-gradient(90deg, #ffffff26 0%, #ffffff1b 45%, #ffffff05 100%);
 }
 
 .app-window {
@@ -305,12 +307,18 @@
 }
 
 .module-feed > .shelf {
+    --tile-menu-idle: 0;
+    --tile-menu-inset: 8px;
+    --tile-menu-radius: var(--control-radius);
     card-hover-background: var(--shelf-card-hover);
     artwork-hover-fill: var(--shelf-artwork-hover);
     title-only-caption-height: var(--shelf-title-only-height);
 }
 
 .home-shelf-page > .cards {
+    --tile-menu-idle: 0;
+    --tile-menu-inset: 8px;
+    --tile-menu-radius: var(--control-radius);
     max-columns: var(--shelf-columns);
     card-hover-background: var(--shelf-card-hover);
     artwork-hover-fill: var(--shelf-artwork-hover);
@@ -330,6 +338,9 @@
 }
 
 .media-card > .menu-surface {
+    idle-opacity: var(--tile-menu-idle, initial);
+    inset: var(--tile-menu-inset, initial);
+    border-radius: var(--tile-menu-radius, initial);
     background: #17191c94;
 }
 
@@ -406,15 +417,33 @@
     padding-bottom: 10px;
 }
 
-.search-popup {
-    background: #191a21b8;
-    backdrop-filter: blur(18px);
-    border-color: #ffffff30;
+.popup-panel {
+    background: linear-gradient(155deg, #202129bb, #171820cf);
+    backdrop-filter: blur(20px);
+    open-duration: 110ms;
+    open-timing-function: ease-out;
+    open-opacity: 0.6;
+    border-color: #ffffff20;
     border-width: 1px;
-    border-radius: 12px;
-    drop-shadow-color: #00000028;
-    drop-shadow-blur: 12px;
+    border-radius: 10px;
+    drop-shadow-color: #00000035;
+    drop-shadow-blur: 16px;
+    drop-shadow-offset-y: 4px;
 }
+
+.menu-item { border-radius: var(--control-radius); }
+.menu-item:hover { background: var(--menu-hover); }
+.menu-item:active { background: var(--menu-hover); }
+.menu-item:selected { background: var(--menu-selection); }
+.menu-item:focus-visible { background: var(--menu-selection); }
+.menu-item:pressed { background: var(--menu-selection); }
+
+.suggestion-row:hover { background: var(--menu-hover); }
+.suggestion-row:active { background: var(--menu-selection); }
+.history-row:hover { background: var(--menu-hover); }
+.history-row:active { background: var(--menu-selection); }
+.hit-row:hover { background: var(--menu-hover); }
+.hit-row:active { background: var(--menu-selection); }
 
 .search-results-page {
     search-layout: by-type;

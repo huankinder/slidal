@@ -1151,9 +1151,12 @@ DynamicItem module_item(simdjson::dom::element reference, const IncludedMap &inc
         item.card = album_card(*resource, included);
     else if (type == "artists")
         item.card = artist_card(*resource, included);
-    else if (type == "playlists")
+    else if (type == "playlists") {
         item.card = playlist_card(*resource, included);
-    else if (type == "videos")
+        if (const auto attributes = json::field(*resource, "attributes");
+            attributes && json::str(*attributes, "playlistType") == "MIX")
+            item.card.kind = MediaCardKind::mix;
+    } else if (type == "videos")
         item.card = video_card(*resource, included);
 
     return item;

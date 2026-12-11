@@ -1,5 +1,4 @@
 import { Style } from "../../style.slint";
-import { Appearance, ResolvedAppearance } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { MediaKind } from "../../enums/index.slint";
 import { MediaCardRef } from "../../models/index.slint";
@@ -9,7 +8,7 @@ import { PopupPanel } from "../primitives/popup-panel.slint";
 import { LinkText } from "../primitives/link-text.slint";
 import { SuggestionRow } from "suggestion-row.slint";
 import { HistoryRow } from "history-row.slint";
-import { SearchResultMenu } from "search-result-menu.slint";
+import { MediaItemMenu } from "../media/media-item-menu.slint";
 import { HitRow } from "hit-row.slint";
 
 // @theme .search-popup
@@ -18,9 +17,6 @@ export component SearchPopup inherits PopupPanel {
     private property <int> scope-content: Style.scope(root.scope-scroll, ".search-popup > .scroll > .content", root.theme-state);
     private property <int> scope-rec-row: Style.scope(root.scope-content, ".search-popup > .scroll > .content > .rec-row", root.theme-state);
     theme-target: ".search-popup";
-    private property <ResolvedAppearance> surface: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent);
-    // @css backdrop-filter
-    backdrop-blur: root.surface.blur;
     in property <length> anchor-x;
     in property <length> anchor-y;
     in property <length> popup-width: Theme.popup-width;
@@ -240,7 +236,7 @@ export component SearchPopup inherits PopupPanel {
         }
     }
 
-    result-actions := SearchResultMenu {
+    result-actions := MediaItemMenu {
         theme-parent: root.theme-context;
         available-width: root.width;
         available-height: root.available-height;

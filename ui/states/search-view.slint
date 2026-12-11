@@ -1,7 +1,7 @@
 import { MediaCardRef, RecentSearchRef, SearchHistoryRef, Song } from "../models/index.slint";
 import { MediaKind } from "../enums/index.slint";
 
-export enum ReleaseAction { play, shuffle, play-next, add-to-playlist }
+export enum ReleaseAction { play, shuffle, play-next, add-to-playlist, add-to-queue }
 
 export global SearchView {
     callback song-for-hit(string) -> Song;

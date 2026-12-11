@@ -8,7 +8,7 @@ import { MenuItem } from "../primitives/menu-item.slint";
 import { Format } from "../../format.slint";
 import { Icons } from "../../icons.slint";
 import { ReleaseAction } from "../../states/search-view.slint";
-import { MediaInfo } from "../media/media-info.slint";
+import { MediaInfo } from "media-info.slint";
 import { ScrollArea } from "../primitives/list-view.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
 
@@ -20,7 +20,7 @@ component ResultMenuItem inherits MenuItem {
     }
 }
 
-export component SearchResultMenu inherits Rectangle {
+export component MediaItemMenu inherits Rectangle {
     x: 0px;
     y: 0px;
     width: 0px;
@@ -43,8 +43,9 @@ export component SearchResultMenu inherits Rectangle {
     private property <bool> artist: root.menu-target.kind == MediaKind.artist;
     private property <bool> album: root.menu-target.kind == MediaKind.album;
     private property <bool> playlist: root.menu-target.kind == MediaKind.playlist;
+    private property <bool> mix: root.menu-target.kind == MediaKind.mix;
     private property <bool> track: root.menu-target.kind == MediaKind.track && root.menu-song.track.id > 0;
-    private property <bool> release: root.album || root.playlist;
+    private property <bool> release: root.album || root.playlist || root.mix;
     private property <int> collection: SearchView.collection-state(root.menu-target.kind,
         root.menu-target.id, SearchView.membership-revision);
     private property <int> blocked: SearchView.artist-block-state(root.menu-target.id, SearchView.membership-revision);
@@ -148,7 +149,7 @@ export component SearchResultMenu inherits Rectangle {
                             item-menu.close();
                         }
                     }
-                    if root.playlist: MenuItem {
+                    if root.playlist || root.mix: MenuItem {
                         theme-parent: root.scope-actions;
                         text: @tr("Shuffle");
                         clicked => {
@@ -164,12 +165,14 @@ export component SearchResultMenu inherits Rectangle {
                             item-menu.close();
                         }
                     }
-                    if root.album || (root.track && root.offer-queue): MenuItem {
+                    if root.release || (root.track && root.offer-queue): MenuItem {
                         theme-parent: root.scope-actions;
                         text: @tr("Add to queue");
                         clicked => {
                             if root.album {
                                 Player.add-album-to-queue(root.menu-target.id);
+                            } else if root.playlist || root.mix {
+                                SearchView.release-action(ReleaseAction.add-to-queue, root.menu-target);
                             } else {
                                 Player.add-to-queue(root.menu-song);
                             }
@@ -197,7 +200,8 @@ export component SearchResultMenu inherits Rectangle {
                         && !(root.playlist && root.menu-target.owner-id != "" && root.menu-target.owner-id == Library.user-id): ResultMenuItem {
                         theme-parent: root.scope-actions;
                         interactive: root.collection >= 0;
-                        text: root.artist || root.playlist
+                        text: root.mix ? (root.collection == 1 ? @tr("Remove from favorites") : @tr("Add to favorites"))
+                            : root.artist || root.playlist
                             ? (root.collection == 1 ? @tr("Unfollow") : @tr("Follow"))
                             : (root.collection == 1 ? @tr("Remove from My Collection") : @tr("Add to My Collection"));
                         clicked => {
@@ -242,7 +246,7 @@ export component SearchResultMenu inherits Rectangle {
                         theme-parent: root.scope-actions;
                         text: @tr("Share");
                         clicked => {
-                            let path = root.artist ? "artist" : root.album ? "album" : root.playlist ? "playlist"
+                            let path = root.artist ? "artist" : root.album ? "album" : root.playlist ? "playlist" : root.mix ? "mix"
                                 : root.menu-target.kind == MediaKind.video ? "video" : "track";
                             LinkClipboard.copy-with-toast("https://tidal.com/" + path + "/" + root.menu-target.id);
                             item-menu.close();

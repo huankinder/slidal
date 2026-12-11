@@ -1,9 +1,9 @@
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Appearance, InspectPart, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Clickable } from "clickable.slint";
 
-// @theme .menu-item
+// @theme .menu-item | states=hover,selected,active,pressed,focus-visible,disabled
 export component MenuItem inherits Clickable {
     theme-target: ".menu-item";
     in property <string> text;
@@ -14,6 +14,9 @@ export component MenuItem inherits Clickable {
     in property <string> announce-label: "";
     in property <bool> danger: false;
     in property <bool> fit-content: false;
+    in property <bool> selected;
+    in property <bool> highlighted;
+    item-state: (root.selected ? ThemeStates.selected : 0) + (root.highlighted ? ThemeStates.active : 0);
 
     preferred-width: root.fit-content ? content.preferred-width : 0px;
 
@@ -22,7 +25,8 @@ export component MenuItem inherits Clickable {
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
     background: Style.paint(root.theme-target, "background",
-        root.theme-state, root.theme-parent, root.focus-visible || root.has-hover ? Theme.hover-bg : transparent);
+        root.theme-state, root.theme-parent, root.focus-visible || root.has-hover || root.highlighted
+            ? Theme.hover-bg : root.selected ? Theme.selected-bg : transparent);
     native-hover-duration: Theme.duration-fast;
 
     accessible-role: button;

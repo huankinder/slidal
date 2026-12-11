@@ -1,14 +1,15 @@
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 
-// @theme .suggestion-row | states=hover,pressed
+// @theme .suggestion-row | states=hover,pressed,active
 export component SuggestionRow inherits Clickable {
     theme-target: ".suggestion-row";
     accepts-focus: false;
     in property <string> text;
     in property <bool> is-active: false;
+    item-state: root.is-active ? ThemeStates.active : 0;
 
     callback activated;
 

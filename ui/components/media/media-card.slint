@@ -15,14 +15,21 @@ export component MediaCard inherits Clickable {
     in property <image> cover;
     in property <MediaKind> kind: MediaKind.none;
     in property <bool> menu-enabled: false;
+    in property <bool> play-enabled: false;
     in property <length> caption-height: 56px;
     in property <brush> hover-background: Theme.hover-bg;
     in property <brush> artwork-hover-fill: transparent;
 
     callback activated;
+    callback play;
     callback menu-requested;
 
     clicked => { root.activated(); }
+
+    pure function inset-position(space: length, anchor: string, inset: length) -> length {
+        return clamp(anchor == "start" ? inset : anchor == "center" ? space / 2 : space - inset,
+                     0px, max(0px, space));
+    }
 
     pointer-event(event) => {
         if (root.menu-enabled && event.kind == PointerEventKind.up && event.button == PointerEventButton.right) {
@@ -39,6 +46,8 @@ export component MediaCard inherits Clickable {
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     theme-state: root.control-state + (root.hovered ? ThemeStates.hover : 0);
     private property <bool> hovered: root.has-hover || inspect.pointed || inspect.forced-hover;
+    private property <bool> playable: root.kind == MediaKind.album || root.kind == MediaKind.playlist || root.kind == MediaKind.mix;
+    private property <bool> show-play: Style.shown(".media-card > .play-button", "visibility", 0, root.theme-context, false);
     private property <ResolvedAppearance> surface: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent);
     // @css background
     background: root.surface.filled ? root.surface.fill : root.hovered ? root.hover-background : Theme.row-alt-bg;
@@ -68,6 +77,24 @@ export component MediaCard inherits Clickable {
                 opacity: root.hovered || root.focus-visible ? 1 : 0;
                 animate opacity { duration: root.hover-duration; easing: root.hover-easing; }
                 accessible-role: none;
+            }
+            // @theme .media-card > .play-button | states=hover,pressed,focus-visible
+            if root.play-enabled && root.playable && root.show-play: play-button := IconButton {
+                theme-target: ".media-card > .play-button";
+                theme-parent: root.theme-context;
+                private property <length> inset: Style.metric(".media-card > .play-button", "inset", 0, root.theme-context, Theme.spacing-sm);
+                private property <string> horizontal-anchor: Style.anchor(".media-card > .play-button", "justify-self", 0, root.theme-context, "end");
+                private property <string> vertical-anchor: Style.anchor(".media-card > .play-button", "align-self", 0, root.theme-context, "end");
+                x: root.inset-position(parent.width - self.width, self.horizontal-anchor, self.inset);
+                y: root.inset-position(parent.height - self.height, self.vertical-anchor, self.inset);
+                private property <bool> revealed: root.hovered || root.focus-visible || self.focus-visible;
+                visible: self.revealed || self.opacity > 0;
+                opacity: self.revealed ? 1 : 0;
+                animate opacity { duration: root.hover-duration; easing: root.hover-easing; }
+                label: @tr("Play {0}", root.title);
+                icon-commands: Icons.play;
+                icon-viewbox: 640;
+                clicked => { root.play(); }
             }
         }
 

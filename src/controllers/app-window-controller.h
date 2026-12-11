@@ -86,6 +86,7 @@ class AppWindowController
     void open_profile();
     void sign_out();
     void dismiss_search();
+    void play_card(MediaKind kind, const slint::SharedString &id, const slint::SharedString &title, bool shuffled);
     void open_home_shelf(const std::string &module_id);
     void load_home_shelf_page();
     void clear_home_shelf();

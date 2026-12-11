@@ -2,6 +2,7 @@ import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MediaCardRef } from "../../models/index.slint";
+import { Player } from "../../states/player.slint";
 import { MediaCard } from "media-card.slint";
 import { ScrollBar } from "../primitives/scroll-bar.slint";
 import { IconButton } from "../primitives/icon-button.slint";
@@ -38,6 +39,7 @@ export component CardShelf inherits Rectangle {
     callback view-all();
     callback activated(int);
     in property <bool> menu-enabled;
+    in property <bool> play-enabled;
     callback menu-requested(MediaCardRef, length, length);
 
     private property <int> max-columns: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 0);
@@ -219,6 +221,8 @@ export component CardShelf inherits Rectangle {
                             subtitle: item.subtitle;
                             cover: item.cover;
                             kind: item.kind;
+                            play-enabled: root.play-enabled && item.id != "";
+                            play => { Player.play-card(item); }
                             menu-enabled: root.menu-enabled;
                             menu-requested => {
                                 root.menu-requested(item, self.absolute-position.x + self.width, self.absolute-position.y + Theme.control-md);

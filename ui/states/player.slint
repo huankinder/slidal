@@ -1,4 +1,4 @@
-import { PlayContext, Song, Track } from "../models/index.slint";
+import { MediaCardRef, PlayContext, Song, Track } from "../models/index.slint";
 import { RepeatMode } from "../enums/index.slint";
 
 export global Player {
@@ -28,6 +28,7 @@ export global Player {
     in-out property <length> video-area-height: 0px;
 
     callback play-context([Song], int, PlayContext);
+    callback play-card(MediaCardRef);
     callback play-context-shuffled([Song], int, PlayContext);
     callback toggle-play;
     callback previous;

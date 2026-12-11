@@ -581,18 +581,13 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         [this](const slint::SharedString &folder_id) {
             playlists_.request_delete_folder(std::string{folder_id});
         });
+    window_->global<Player>().on_play_card([this](const MediaCardRef &card) {
+        play_card(card.kind, card.id, card.title, false);
+    });
     window_->on_play_playlist_card(
         [this](const slint::SharedString &playlist_id, const slint::SharedString &title,
                bool shuffled) {
-            const std::string id{playlist_id};
-            library_.with_songs(MediaKind::Playlist, id,
-                                [this, id, title = std::string{title}, shuffled](
-                                    std::shared_ptr<slint::Model<Song>> songs) {
-                                    const PlayContext context{
-                                        PlaybackContext::Playlist, slint::SharedString{id},
-                                        slint::SharedString{title}};
-                                    player_.play_songs(std::move(songs), shuffled, context);
-                                });
+            play_card(MediaKind::Playlist, playlist_id, title, shuffled);
         });
     window_->on_queue_playlist_card(
         [this](const slint::SharedString &playlist_id, const slint::SharedString &) {
@@ -617,6 +612,10 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
     auto &library_view = window_->global<Library>();
     auto &search_view = window_->global<SearchView>();
     search_view.on_release_action([this](ReleaseAction action, const MediaCardRef &hit) {
+        if (action == ReleaseAction::Play || action == ReleaseAction::Shuffle) {
+            play_card(hit.kind, hit.id, hit.title, action == ReleaseAction::Shuffle);
+            return;
+        }
         if (action == ReleaseAction::AddToPlaylist && hit.kind == MediaKind::Playlist) {
             playlists_.open_copy_playlist_picker(std::string{hit.id}, std::string{hit.title});
             return;
@@ -624,20 +623,10 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         library_.with_songs(hit.kind, std::string{hit.id}, [this, action, hit](auto songs) {
             if (!songs || songs->row_count() == 0)
                 return;
-            switch (action) {
-            case ReleaseAction::AddToPlaylist:
+            if (action == ReleaseAction::AddToPlaylist)
                 playlists_.open_songs_picker(hit.title, songs);
-                break;
-            case ReleaseAction::PlayNext:
+            else if (action == ReleaseAction::PlayNext)
                 player_.queue_songs(songs, true);
-                break;
-            case ReleaseAction::Play:
-            case ReleaseAction::Shuffle: {
-                const auto kind = hit.kind == MediaKind::Album ? PlaybackContext::Album : PlaybackContext::Playlist;
-                player_.play_songs(std::move(songs), action == ReleaseAction::Shuffle, {kind, hit.id, hit.title});
-                break;
-            }
-            }
         });
     });
     search_view.on_collection_state([this](MediaKind kind, const slint::SharedString &id, int) {
@@ -1069,6 +1058,30 @@ void AppWindowController::play_video_and_open(std::string id)
 {
     player_.play_video_solo(id);
     open_entry({NavEntry::Video, std::move(id)}, true);
+}
+
+void AppWindowController::play_card(MediaKind kind, const slint::SharedString &id,
+                                    const slint::SharedString &title, bool shuffled)
+{
+    PlaybackContext source;
+    switch (kind) {
+    case MediaKind::Album:
+        source = PlaybackContext::Album;
+        break;
+    case MediaKind::Playlist:
+        source = PlaybackContext::Playlist;
+        break;
+    case MediaKind::Mix:
+        source = PlaybackContext::Radio;
+        break;
+    default:
+        return;
+    }
+    if (id.empty())
+        return;
+    library_.with_songs(kind, std::string{id}, [this, context = PlayContext{source, id, title}, shuffled](auto songs) {
+        player_.play_songs(std::move(songs), shuffled, context);
+    });
 }
 
 void AppWindowController::open_entry(const NavEntry &entry, bool push,

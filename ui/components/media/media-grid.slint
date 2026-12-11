@@ -2,6 +2,7 @@ import { Style } from "../../style.slint";
 import { ListView } from "../primitives/list-view.slint";
 import { Theme } from "../../theme.slint";
 import { MediaCardRef } from "../../models/index.slint";
+import { Player } from "../../states/player.slint";
 import { GridLayout } from "../primitives/grid-layout.slint";
 import { MediaCard } from "media-card.slint";
 
@@ -21,6 +22,7 @@ export component MediaGrid inherits Rectangle {
     public function scroll-to-top() { grid.content-y = 0px; }
     in property <length> bottom-inset: 0px;
     in property <bool> menu-enabled: false;
+    in property <bool> play-enabled;
     in property <bool> title-only;
     in property <length> cell-width: Theme.card-width + Theme.spacing-md * 2;
     in property <length> cell-spacing: Style.metric(root.theme-target, "cell-spacing", 0, root.theme-parent, Theme.spacing-md);
@@ -79,6 +81,8 @@ export component MediaGrid inherits Rectangle {
                     cover: self.item.cover;
                     kind: self.item.kind;
                     menu-enabled: root.menu-enabled;
+                    play-enabled: root.play-enabled && self.item.id != "";
+                    play => { Player.play-card(self.item); }
 
                     activated => { root.activated(r * root.columns + k); }
                     menu-requested => {

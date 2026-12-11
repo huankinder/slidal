@@ -30,6 +30,8 @@
     --track-detail: #cbd6db;
     --rail-hover: #ffffff0f;
     --rail-selection: #f0f3f226;
+    --row-hover-wash: linear-gradient(90deg, #ffffff0a 0%, #ffffff0a 33%, #ffffff00 100%);
+    --row-selection-wash: linear-gradient(90deg, #f0f3f214 0%, #f0f3f214 33%, #f0f3f200 100%);
 }
 
 .app-window {
@@ -56,8 +58,8 @@
 }
 
 .sidebar {
-    --rail-hover: linear-gradient(90deg, #ffffff0a 0%, #ffffff0a 33%, #ffffff00 100%);
-    --rail-selection: linear-gradient(90deg, #f0f3f214 0%, #f0f3f214 33%, #f0f3f200 100%);
+    --rail-hover: var(--row-hover-wash);
+    --rail-selection: var(--row-selection-wash);
     width: 240px;
     compact-width: 72px;
     cover-size: 36px;
@@ -137,6 +139,8 @@
 }
 
 .playlist-page {
+    --playlist-row-hover: var(--row-hover-wash);
+    --playlist-row-selected: var(--row-selection-wash);
     --playlist-row-height: 52px;
     --playlist-cover-size: 44px;
     --playlist-cover-slot: 48px;
@@ -172,6 +176,10 @@
     text-align: var(--playlist-title-align, initial);
     color: var(--track-title);
 }
+
+.track-row:hover { background: var(--playlist-row-hover, initial); }
+.track-row:selected { background: var(--playlist-row-selected, initial); }
+.track-row:current { background: var(--playlist-row-selected, initial); }
 
 .track-row:current > .title {
     color: #bcdfe9;
@@ -317,6 +325,20 @@
 .media-card > .menu-surface {
     background: #17191c94;
 }
+
+.media-card > .play-button {
+    visibility: visible;
+    width: 32px;
+    height: 32px;
+    inset: 8px;
+    border-radius: var(--control-radius);
+    background: #202126c9;
+    icon-size: 15px;
+    icon-fill: #f3f2f5;
+}
+
+.media-card:hover > .play-button { background: #34353be3; }
+.media-card:pressed > .play-button { background: #17181de6; }
 
 .collaborator-avatar {
     background: #ffffff19;

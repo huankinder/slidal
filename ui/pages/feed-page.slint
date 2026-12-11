@@ -55,7 +55,7 @@ export component FeedPage inherits Rectangle {
             if root.loaded: ModuleFeed {
                 theme-parent: root.scope-page-column;
                 modules: root.modules;
-                browse-shelves: root.context-kind == PlaybackContext.home;
+                home-feed: root.context-kind == PlaybackContext.home;
                 view-all(id) => { Navigation.open-home-shelf(id); }
                 current-track-id: Player.current-track.id;
 

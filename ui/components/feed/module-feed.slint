@@ -15,7 +15,7 @@ export component ModuleFeed inherits Rectangle {
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <[HomeModuleRef]> modules: [];
     in property <int> current-track-id: 0;
-    in property <bool> browse-shelves;
+    in property <bool> home-feed;
     callback view-all(string);
 
     callback card-activated(int, int);
@@ -53,7 +53,8 @@ export component ModuleFeed inherits Rectangle {
                 theme-target: ".module-feed > .shelf";
                 title: module.custom-mixes ? @tr("Custom mixes") : module.title;
                 title-only: module.title-only;
-                has-more: root.browse-shelves && module.module-id != "" && module.next-cursor != "";
+                has-more: root.home-feed && module.module-id != "" && module.next-cursor != "";
+                play-enabled: root.home-feed;
                 view-all => { root.view-all(module.module-id); }
                 items: module.cards;
                 activated(card-index) => { root.card-activated(i, card-index); }

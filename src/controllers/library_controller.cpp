@@ -495,7 +495,7 @@ void LibraryController::with_songs(MediaKind kind, const std::string &id,
                                    std::function<void(std::shared_ptr<slint::Model<Song>>)> on_ready)
 {
     const auto generation = ++card_songs_generation_;
-    if (kind != MediaKind::Playlist && kind != MediaKind::Album)
+    if (kind != MediaKind::Playlist && kind != MediaKind::Album && kind != MediaKind::Mix)
         return;
     if (const auto cached = items_cache_.find(id); kind == MediaKind::Playlist && cached != items_cache_.end()) {
         cached->second.last_used = ++cache_clock_;
@@ -503,6 +503,19 @@ void LibraryController::with_songs(MediaKind kind, const std::string &id,
         seed_track_favorites(*model, favorites_);
         on_ready(std::move(model));
         return;
+    }
+    if (kind == MediaKind::Playlist) {
+        const auto known = std::find_if(collection_.playlists.begin(), collection_.playlists.end(),
+                                        [&](const auto &playlist) { return playlist.id == id; });
+        if (known != collection_.playlists.end() && known->last_modified_at != 0) {
+            if (auto saved = snapshots_.load(user_id_, id); saved && saved->modified_at == known->last_modified_at
+                && saved->songs.size() == static_cast<std::size_t>(known->number_of_items)) {
+                auto model = songs_model(std::move(saved->songs));
+                seed_track_favorites(*model, favorites_);
+                on_ready(std::move(model));
+                return;
+            }
+        }
     }
 
     auto is_current = [this, generation] { return generation == card_songs_generation_; };
@@ -527,7 +540,7 @@ void LibraryController::fetch_card_songs(
     std::shared_ptr<std::vector<Song>> accumulated,
     std::function<void(std::shared_ptr<slint::Model<Song>>)> on_ready)
 {
-    const bool playlist = kind == MediaKind::Playlist;
+    const bool playlist = kind == MediaKind::Playlist || kind == MediaKind::Mix;
     std::string include = "items,items.artists,items.albums,items.albums.coverArt";
     if (playlist)
         include += ",items.thumbnailArt";

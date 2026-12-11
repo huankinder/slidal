@@ -3,6 +3,7 @@
 #include "controllers/ui_error.h"
 
 #include "controllers/song_rows.h"
+#include "core/app_paths.h"
 #include "core/tidal/json.h"
 #include "core/tidal/routes.h"
 
@@ -67,7 +68,8 @@ LibraryController::LibraryController(tidal::TidalClient &client, tidal::Favorite
                                      std::shared_ptr<const TextCollator> collator,
                                      slint::ComponentHandle<AppWindow> window, SettingsStore &settings)
     : client_(client), favorites_(favorites), covers_(covers), collator_(std::move(collator)),
-      window_(std::move(window)), settings_(settings), playlist_sort_(std::make_shared<SongSortState>(collator_))
+      window_(std::move(window)), snapshots_(playlist_snapshots_dir()), settings_(settings),
+      playlist_sort_(std::make_shared<SongSortState>(collator_))
 {
     auto &columns = window_->global<SongColumns>();
     auto publish_weights = [this](const std::array<int, 4> &weights) {
@@ -134,9 +136,16 @@ void LibraryController::refresh()
 
 void LibraryController::fetch_user_id()
 {
+    identifying_user_ = true;
+    const auto finish = [this] {
+        identifying_user_ = false;
+        if (auto open = std::exchange(pending_playlist_open_, {}))
+            open();
+        queue_missing_snapshots();
+    };
     client_.get_json<std::string>(
         tidal::routes::me_user(), {}, parse_user_id,
-        [this, generation = library_generation_](std::string id) {
+        [this, generation = library_generation_, finish](std::string id) {
             if (generation != library_generation_)
                 return;
             const bool received_identity = user_id_ != id;
@@ -145,7 +154,7 @@ void LibraryController::fetch_user_id()
                 for (const auto &[playlist, choice] : pending_sorts_)
                     settings_.set_playlist_sort(user_id_, playlist, choice);
                 pending_sorts_.clear();
-                if (playlist_songs_) {
+                if (playlist_songs_ && !pending_playlist_open_) {
                     restore_sort(std::string(window_->global<PlaylistView>().get_playlist_id()));
                     publish_playlist_songs();
                 }
@@ -156,8 +165,12 @@ void LibraryController::fetch_user_id()
                 view.set_is_owned(current_owner_id_ == user_id_);
                 view.set_is_collaborator(current_collaborator_ids_.count(user_id_) != 0);
             }
+            finish();
         },
-        [](tidal::Error) {});
+        [this, generation = library_generation_, finish](tidal::Error) {
+            if (generation == library_generation_)
+                finish();
+        });
 }
 
 void LibraryController::fetch_library_page(std::uint64_t generation, std::string cursor)
@@ -191,6 +204,8 @@ void LibraryController::fetch_library_page(std::uint64_t generation, std::string
 
             if (!page.next_cursor.empty())
                 fetch_library_page(generation, std::move(page.next_cursor));
+            else
+                queue_missing_snapshots();
         },
         [this, generation](tidal::Error error) {
             if (generation != library_generation_)
@@ -248,7 +263,13 @@ void LibraryController::select(std::string_view playlist_id)
     }
     const std::uint64_t generation = ++request_generation_;
     const std::string id{playlist_id};
+    if (snapshot_load_ && snapshot_load_->id == id) {
+        missing_snapshots_.emplace_front(id, snapshot_load_->modified_at);
+        snapshot_load_.reset();
+    }
 
+    pending_playlist_open_ = {};
+    validating_snapshot_ = false;
     current_items_modified_at_.reset();
     current_owner_id_.clear();
     current_collaborator_ids_.clear();
@@ -265,6 +286,7 @@ void LibraryController::select(std::string_view playlist_id)
                                     [playlist_id](const tidal::Playlist &playlist) { return playlist.id == playlist_id; });
 
     if (found != collection_.playlists.end()) {
+        current_items_modified_at_ = found->last_modified_at;
         apply_playlist(*found, generation);
     } else {
         view.invoke_clear();
@@ -272,9 +294,24 @@ void LibraryController::select(std::string_view playlist_id)
         view.set_loading(true);
     }
 
-    restore_sort(id);
-    load_items(id, generation);
-    fetch_playlist_detail(id, generation, found != collection_.playlists.end());
+    auto open = [this, id, generation, known = found != collection_.playlists.end()] {
+        if (generation != request_generation_)
+            return;
+        restore_sort(id);
+        load_items(id, generation);
+        fetch_playlist_detail(id, generation, known || validating_snapshot_);
+    };
+    if (user_id_.empty()) {
+        playlist_songs_.reset();
+        view.set_songs(std::make_shared<PlaylistRows>());
+        view.set_loading(true);
+        view.set_complete(false);
+        pending_playlist_open_ = std::move(open);
+        if (!identifying_user_)
+            fetch_user_id();
+    } else {
+        open();
+    }
 }
 
 void LibraryController::fetch_playlist_detail(std::string playlist_id, std::uint64_t generation,
@@ -288,22 +325,33 @@ void LibraryController::fetch_playlist_detail(std::string playlist_id, std::uint
             if (generation != request_generation_)
                 return;
 
-            const auto cached = items_cache_.find(playlist.id);
-            const bool stale = cached != items_cache_.end() && cached->second.modified_at && *cached->second.modified_at != playlist.last_modified_at;
+            const auto previous = current_items_modified_at_;
+            const bool stale = validating_snapshot_ && (previous.value_or(0) == 0
+                || previous != playlist.last_modified_at || playlist_songs_->row_count() != static_cast<std::size_t>(playlist.number_of_items));
+            validating_snapshot_ = false;
             current_items_modified_at_ = playlist.last_modified_at;
             apply_playlist(playlist, generation);
 
             if (stale) {
-                items_cache_.erase(cached);
-                load_items(playlist.id, generation);
-            } else if (cached != items_cache_.end()) {
+                items_cache_.erase(playlist.id);
+                load_items(playlist.id, generation, true);
+            } else if (window_->global<PlaylistView>().get_complete() && previous != current_items_modified_at_) {
+                snapshots_.save(user_id_, playlist.id, playlist.last_modified_at, playlist_songs_->rows());
+            }
+            if (auto cached = items_cache_.find(playlist.id); cached != items_cache_.end()) {
                 cached->second.modified_at = current_items_modified_at_;
             }
         },
         [this, generation, has_cached](tidal::Error error) {
-            if (generation != request_generation_ || has_cached)
+            if (generation != request_generation_)
                 return;
             auto &view = window_->global<PlaylistView>();
+            if (error.status == 403 || error.status == 404) {
+                forget_playlist(std::string{view.get_playlist_id()});
+                view.set_songs(std::make_shared<PlaylistRows>());
+                view.set_complete(false);
+            } else if (has_cached)
+                return;
             view.set_loading(false);
             view.set_error(ui_error(window_, error.message,
                          window_->global<UiMessages>().invoke_could_not_load_playlist()));
@@ -325,6 +373,7 @@ void LibraryController::apply_playlist(const tidal::Playlist &playlist, std::uin
     view.set_owner_artist_id(playlist.owner_artist_id);
     view.set_share_url(slint::SharedString{playlist.share_url});
     view.set_duration_seconds(playlist.duration);
+    view.set_total_tracks(playlist.number_of_items);
     current_owner_id_ = playlist.owner_id;
 
     if (playlist.collaborators_visible) {
@@ -385,6 +434,7 @@ void LibraryController::apply_playlist(const tidal::Playlist &playlist, std::uin
 
 void LibraryController::remove_song(const std::string &playlist_id, const std::string &item_id)
 {
+    skip_snapshot(playlist_id);
     const auto cached = items_cache_.find(playlist_id);
     if (cached == items_cache_.end()) {
         reload_items(playlist_id);
@@ -396,6 +446,8 @@ void LibraryController::remove_song(const std::string &playlist_id, const std::s
                                [&item_id](const Song &song) { return std::string_view(song.item_id) == item_id; }),
                 songs.end());
 
+    cached->second.modified_at.reset();
+    snapshots_.save(user_id_, playlist_id, 0, songs);
     if (std::string_view(window_->global<PlaylistView>().get_playlist_id()) != playlist_id)
         return;
 
@@ -407,17 +459,35 @@ void LibraryController::remove_song(const std::string &playlist_id, const std::s
     for (const auto &song : songs)
         duration += song.track.duration;
     window_->global<PlaylistView>().set_duration_seconds(duration);
-    cached->second.modified_at.reset();
+    window_->global<PlaylistView>().set_total_tracks(static_cast<int>(songs.size()));
+}
+
+void LibraryController::forget_playlist(std::string_view playlist_id)
+{
+    skip_snapshot(playlist_id);
+    snapshots_.erase(user_id_, playlist_id);
+    items_cache_.erase(std::string{playlist_id});
+    if (std::string_view(window_->global<PlaylistView>().get_playlist_id()) == playlist_id) {
+        ++request_generation_;
+        deferred_page_ = {};
+        pending_playlist_open_ = {};
+        playlist_retry_.stop();
+        validating_snapshot_ = false;
+        playlist_songs_.reset();
+        playlist_sorted_.reset();
+    }
 }
 
 void LibraryController::reload_items(const std::string &playlist_id)
 {
+    skip_snapshot(playlist_id);
+    snapshots_.erase(user_id_, playlist_id);
     items_cache_.erase(playlist_id);
     if (std::string_view(window_->global<PlaylistView>().get_playlist_id()) != playlist_id)
         return;
 
     const std::uint64_t generation = ++request_generation_;
-    load_items(playlist_id, generation);
+    load_items(playlist_id, generation, true);
     fetch_playlist_detail(playlist_id, generation, true);
 }
 
@@ -496,29 +566,44 @@ void LibraryController::fetch_card_songs(
         });
 }
 
-void LibraryController::load_items(std::string playlist_id, std::uint64_t generation)
+void LibraryController::load_items(std::string playlist_id, std::uint64_t generation, bool refresh_visible)
 {
     deferred_page_ = {};
     playlist_retry_.stop();
     auto &view = window_->global<PlaylistView>();
 
-    if (const auto cached = items_cache_.find(playlist_id); cached != items_cache_.end()) {
-        playlist_sort_->active = true;
-        cached->second.last_used = ++cache_clock_;
-        playlist_songs_ = std::make_shared<PlaylistRows>(cached->second.songs);
-        seed_track_favorites(*playlist_songs_, favorites_);
-        publish_playlist_songs();
-        view.set_loading(false);
-        view.set_complete(true);
-        return;
+    validating_snapshot_ = false;
+    if (!refresh_visible) {
+        if (const auto cached = items_cache_.find(playlist_id); cached != items_cache_.end()) {
+            cached->second.last_used = ++cache_clock_;
+            current_items_modified_at_ = cached->second.modified_at;
+            playlist_songs_ = std::make_shared<PlaylistRows>(cached->second.songs);
+            validating_snapshot_ = true;
+        } else if (auto saved = snapshots_.load(user_id_, playlist_id)) {
+            current_items_modified_at_ = saved->modified_at;
+            playlist_songs_ = std::make_shared<PlaylistRows>(std::move(saved->songs));
+            if (playlist_songs_->row_count() <= max_cached_rows)
+                cache_items(playlist_id, playlist_songs_->rows(), current_items_modified_at_);
+            validating_snapshot_ = true;
+        }
+        if (validating_snapshot_) {
+            seed_track_favorites(*playlist_songs_, favorites_);
+            publish_playlist_songs();
+            view.set_total_tracks(static_cast<int>(playlist_songs_->row_count()));
+            view.set_loading(false);
+            view.set_complete(true);
+            return;
+        }
     }
 
-    playlist_sort_->active = true;
-    playlist_songs_ = std::make_shared<PlaylistRows>();
-    publish_playlist_songs();
-    view.set_loading(true);
+    auto incoming = std::make_shared<PlaylistRows>();
+    if (!refresh_visible || !playlist_songs_) {
+        playlist_songs_ = incoming;
+        publish_playlist_songs();
+        view.set_loading(true);
+    }
     view.set_complete(false);
-    fetch_page(playlist_id, generation, {}, playlist_songs_, std::make_shared<std::vector<Song>>());
+    fetch_page(playlist_id, generation, {}, incoming);
 }
 
 void LibraryController::publish_playlist_songs()
@@ -539,12 +624,11 @@ void LibraryController::publish_playlist_songs()
 
 void LibraryController::fetch_page(std::string playlist_id, std::uint64_t generation,
                                    std::string cursor,
-                                   std::shared_ptr<PlaylistRows> model,
-                                   std::shared_ptr<std::vector<Song>> accumulated, bool can_retry)
+                                   std::shared_ptr<PlaylistRows> model, bool can_retry)
 {
     if (window_->global<Navigation>().get_page() != NavPage::Playlist) {
-        deferred_page_ = [this, playlist_id, generation, cursor, model, accumulated, can_retry] {
-            fetch_page(playlist_id, generation, cursor, model, accumulated, can_retry);
+        deferred_page_ = [this, playlist_id, generation, cursor, model, can_retry] {
+            fetch_page(playlist_id, generation, cursor, model, can_retry);
         };
         return;
     }
@@ -553,23 +637,19 @@ void LibraryController::fetch_page(std::string playlist_id, std::uint64_t genera
 
     client_.get_json<tidal::PlaylistItemsPage>(
         tidal::routes::playlist_items(playlist_id), std::move(params), tidal::parse_playlist_items,
-        [this, playlist_id, generation, model, accumulated](tidal::PlaylistItemsPage page) mutable {
+        [this, playlist_id, generation, model](tidal::PlaylistItemsPage page) {
             if (generation != request_generation_)
                 return;
 
             const std::size_t first_row = model->row_count();
-            if (accumulated && first_row + page.tracks.size() > max_cached_rows)
-                accumulated.reset();
             const bool more_pages = !page.next_cursor.empty();
             if (more_pages)
-                fetch_page(playlist_id, generation, std::move(page.next_cursor), model, accumulated);
+                fetch_page(playlist_id, generation, std::move(page.next_cursor), model);
             std::vector<Song> batch;
             batch.reserve(page.tracks.size());
             for (const auto &track : page.tracks) {
                 Song song = to_song(track);
                 song.order = static_cast<int>(first_row + batch.size());
-                if (accumulated)
-                    accumulated->push_back(song);
 
                 const auto kind = track.is_video ? tidal::fav_kind::video : tidal::fav_kind::track;
                 song.is_favorite = favorites_.is_favorite(kind, std::to_string(track.id));
@@ -583,18 +663,25 @@ void LibraryController::fetch_page(std::string playlist_id, std::uint64_t genera
             if (more_pages)
                 return;
 
+            if (model != playlist_songs_) {
+                seed_track_favorites(*model, favorites_);
+                playlist_songs_ = model;
+                publish_playlist_songs();
+            }
+            view.set_total_tracks(static_cast<int>(model->row_count()));
             view.set_complete(true);
-            if (accumulated)
-                cache_items(playlist_id, std::move(*accumulated), current_items_modified_at_);
+            snapshots_.save(user_id_, playlist_id, current_items_modified_at_.value_or(0), model->rows());
+            if (model->row_count() <= max_cached_rows)
+                cache_items(playlist_id, model->rows(), current_items_modified_at_);
         },
-        [this, playlist_id, generation, cursor, model, accumulated, can_retry](tidal::Error error) {
+        [this, playlist_id, generation, cursor, model, can_retry](tidal::Error error) {
             if (generation != request_generation_)
                 return;
             if (can_retry && error.status == 429 && error.retry_in.count() > 0) {
                 playlist_retry_.start(slint::TimerMode::SingleShot, error.retry_in,
-                                      [this, playlist_id, generation, cursor, model, accumulated] {
+                                      [this, playlist_id, generation, cursor, model] {
                     if (generation == request_generation_)
-                        fetch_page(playlist_id, generation, cursor, model, accumulated, false);
+                        fetch_page(playlist_id, generation, cursor, model, false);
                 });
                 return;
             }
@@ -602,9 +689,9 @@ void LibraryController::fetch_page(std::string playlist_id, std::uint64_t genera
             auto &view = window_->global<PlaylistView>();
             view.set_loading(false);
             const auto message = ui_error(window_, error.message, window_->global<UiMessages>().invoke_could_not_load_playlist());
-            if (model->row_count() > 0) {
-                deferred_page_ = [this, playlist_id, generation, cursor, model, accumulated] {
-                    fetch_page(playlist_id, generation, cursor, model, accumulated);
+            if (model != playlist_songs_ || model->row_count() > 0) {
+                deferred_page_ = [this, playlist_id, generation, cursor, model] {
+                    fetch_page(playlist_id, generation, cursor, model);
                 };
                 if (window_->global<Navigation>().get_page() == NavPage::Playlist)
                     window_->global<Notifier>().invoke_show(message, NotificationSeverity::Error);
@@ -618,6 +705,8 @@ void LibraryController::fetch_page(std::string playlist_id, std::uint64_t genera
 void LibraryController::cache_items(const std::string &playlist_id, std::vector<Song> songs,
                                     std::optional<std::int64_t> modified_at)
 {
+    for (auto &song : songs)
+        song.cover = {};
     items_cache_.insert_or_assign(playlist_id,
                                   CachedItems{std::move(songs), modified_at, ++cache_clock_});
     std::size_t total_rows = 0;
@@ -667,6 +756,13 @@ void LibraryController::clear()
     ++album_queue_generation_;
     pending_album_ids_.clear();
     items_cache_.clear();
+    snapshot_timer_.stop();
+    missing_snapshots_.clear();
+    snapshot_load_.reset();
+    snapshot_request_running_ = false;
+    identifying_user_ = false;
+    pending_playlist_open_ = {};
+    validating_snapshot_ = false;
     current_items_modified_at_.reset();
     collection_ = {};
     playlist_refs_.reset();

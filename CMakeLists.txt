@@ -60,6 +60,7 @@ add_executable(slidal WIN32
     src/controllers/dynamic_feed_loader.cpp
     src/controllers/personal_mixes_loader.cpp
     src/controllers/library_controller.cpp
+    src/controllers/playlist_warmup.cpp
     src/controllers/playlist_availability_controller.cpp
     src/controllers/library_pages_controller.cpp
     src/controllers/album_controller.cpp
@@ -118,6 +119,7 @@ if(SLIDAL_UI_COMPILATION_UNITS GREATER 1)
 endif()
 
 add_library(slidal_ui STATIC
+    src/controllers/playlist_snapshot.cpp
     src/controllers/search_result_groups.cpp
     src/controllers/sidebar_controller.cpp
     src/core/theme/artwork.cpp

@@ -64,7 +64,7 @@ export component PlaylistPage inherits PageSurface {
 
     private property <bool> compact-mode: root.width < Theme.compact-width-threshold;
     private property <string> track-count-text:
-        @tr("{n} track" | "{n} tracks" % PlaylistView.songs.length);
+        @tr("{n} track" | "{n} tracks" % (PlaylistView.total-tracks >= 0 ? PlaylistView.total-tracks : PlaylistView.songs.length));
 
     // @theme .playlist-page > .page
     page := VerticalLayout {
@@ -411,7 +411,7 @@ export component PlaylistPage inherits PageSurface {
         }
 
         // @theme .playlist-page > .load-state
-        if PlaylistView.loading || PlaylistView.error != "": VerticalLayout {
+        if PlaylistView.error != "": VerticalLayout {
             padding: Style.metric(".playlist-page > .load-state", "padding", 0, root.scope-page, 0px);
             vertical-stretch: 1;
             alignment: Style.justify(".playlist-page > .load-state", "justify-content", 0, root.scope-page, LayoutAlignment.center);
@@ -419,8 +419,6 @@ export component PlaylistPage inherits PageSurface {
 
             LoadState {
                 theme-parent: root.scope-load-state;
-                loading: PlaylistView.loading;
-                loading-text: @tr("Loading playlist...");
                 error: PlaylistView.error;
             }
 
@@ -438,7 +436,7 @@ export component PlaylistPage inherits PageSurface {
         }
 
         // @theme .playlist-page > .tracks
-        if !PlaylistView.loading && PlaylistView.error == "": SongListView {
+        if PlaylistView.error == "": SongListView {
             theme-parent: root.scope-page;
             theme-target: ".playlist-page > .tracks";
             width: parent.width - parent.padding-left;
@@ -447,6 +445,7 @@ export component PlaylistPage inherits PageSurface {
             window-edge-scrollbar: true;
             vertical-stretch: 1;
             songs: PlaylistView.songs;
+            empty-text: PlaylistView.loading ? @tr("Loading playlist...") : @tr("This playlist is empty");
             cover-revision: Navigation.page == NavPage.playlist ? PlaylistView.cover-revision : 0;
             request-cover(index, url) => { PlaylistView.request-cover(index, url); }
             query: root.filter-text;

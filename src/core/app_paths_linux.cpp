@@ -65,6 +65,10 @@ std::filesystem::path covers_dir()
 {
     return app_path("XDG_CACHE_HOME", ".cache", "covers");
 }
+std::filesystem::path playlist_snapshots_dir()
+{
+    return app_path("XDG_CACHE_HOME", ".cache", "playlists");
+}
 
 std::filesystem::path settings_file()
 {

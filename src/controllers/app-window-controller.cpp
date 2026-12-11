@@ -1223,6 +1223,7 @@ void AppWindowController::update_nav_flags()
 void AppWindowController::forget_playlist(const slint::SharedString &id)
 {
     const auto playlist_id = std::string_view(id);
+    library_.forget_playlist(playlist_id);
     std::erase_if(history_, [playlist_id](const NavEntry &entry) {
         return entry.kind == NavEntry::Playlist && std::string_view(entry.str_param) == playlist_id;
     });

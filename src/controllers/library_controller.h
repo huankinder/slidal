@@ -4,6 +4,7 @@
 
 #include "controllers/cover_loader.h"
 #include "controllers/playlist_rows.h"
+#include "controllers/playlist_snapshot.h"
 #include "controllers/song_rows.h"
 #include "core/text_collation.h"
 #include "core/settings/settings_store.h"
@@ -43,6 +44,7 @@ class LibraryController
     void update_playlist(const tidal::Playlist &playlist);
     void remove_song(const std::string &playlist_id, const std::string &item_id);
     void reload_items(const std::string &playlist_id);
+    void forget_playlist(std::string_view playlist_id);
     void with_songs(MediaKind kind, const std::string &id,
                     std::function<void(std::shared_ptr<slint::Model<Song>>)> on_ready);
     void set_track_favorite(int track_id, bool favorite);
@@ -59,12 +61,15 @@ class LibraryController
     void apply_playlist(const tidal::Playlist &playlist, std::uint64_t generation);
     void fetch_playlist_detail(std::string playlist_id, std::uint64_t generation, bool has_cached);
     void fetch_user_id();
-    void load_items(std::string playlist_id, std::uint64_t generation);
+    void queue_missing_snapshots();
+    void schedule_snapshot_page(std::chrono::milliseconds delay = std::chrono::milliseconds{500});
+    void fetch_snapshot_page();
+    void skip_snapshot(std::string_view playlist);
+    void load_items(std::string playlist_id, std::uint64_t generation, bool refresh_visible = false);
     void publish_playlist_songs();
     void fetch_library_page(std::uint64_t generation, std::string cursor);
     void fetch_page(std::string playlist_id, std::uint64_t generation, std::string cursor,
-                    std::shared_ptr<PlaylistRows> model,
-                    std::shared_ptr<std::vector<Song>> accumulated, bool can_retry = true);
+                    std::shared_ptr<PlaylistRows> model, bool can_retry = true);
     void load_next_queued_album();
     void fetch_card_songs(MediaKind kind, const std::string &id, std::function<bool()> is_current,
                           std::string cursor, std::shared_ptr<std::vector<Song>> accumulated,
@@ -87,6 +92,21 @@ class LibraryController
     std::shared_ptr<slint::VectorModel<FolderRef>> folder_refs_;
     std::function<void(const tidal::LibrarySnapshot &, bool)> on_collection_page_;
     std::unordered_map<std::string, CachedItems> items_cache_;
+    PlaylistSnapshotStore snapshots_;
+    struct SnapshotLoad {
+        std::string id;
+        std::int64_t modified_at{};
+        std::string cursor;
+        std::vector<Song> songs;
+        std::unordered_set<std::string> seen_cursors;
+    };
+    std::deque<std::pair<std::string, std::int64_t>> missing_snapshots_;
+    std::shared_ptr<SnapshotLoad> snapshot_load_;
+    bool snapshot_request_running_{false};
+    slint::Timer snapshot_timer_;
+    bool validating_snapshot_{false};
+    bool identifying_user_{false};
+    std::function<void()> pending_playlist_open_;
     std::optional<std::int64_t> current_items_modified_at_;
     std::uint64_t cache_clock_{0};
     std::unordered_set<std::string> current_collaborator_ids_;

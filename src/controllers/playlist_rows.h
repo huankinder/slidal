@@ -21,6 +21,8 @@ class PlaylistRows final : public slint::Model<Song>
 
     size_t row_count() const override { return rows_.size(); }
 
+    const std::vector<Song> &rows() const { return rows_; }
+
     std::optional<Song> row_data(size_t index) const override
     {
         return index < rows_.size() ? std::optional{rows_[index]} : std::nullopt;

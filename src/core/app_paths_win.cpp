@@ -31,6 +31,10 @@ std::filesystem::path covers_dir()
 {
     return app_dir() / "covers";
 }
+std::filesystem::path playlist_snapshots_dir()
+{
+    return app_dir() / "playlists";
+}
 std::filesystem::path settings_file()
 {
     return app_dir() / "settings.json";

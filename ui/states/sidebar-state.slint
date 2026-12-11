@@ -16,6 +16,7 @@ export global SidebarState {
     in-out property <bool> library-open: true;
     in-out property <int> revision;
     pure callback project([FolderRef], [PlaylistRef], string, int, bool, bool, int) -> [SidebarEntry];
+    callback playlist-targets(string) -> [PlaylistRef];
     pure callback drag-data(SidebarEntry) -> data-transfer;
     pure callback accept-drop(DropEvent, SidebarEntry) -> DragAction;
     callback drop-entry(DropEvent, SidebarEntry, bool);

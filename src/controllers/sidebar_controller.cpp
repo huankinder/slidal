@@ -97,6 +97,27 @@ SidebarController::SidebarController(slint::ComponentHandle<AppWindow> window, S
         }
         return std::make_shared<slint::VectorModel<SidebarEntry>>(std::move(rows));
     });
+    state.on_playlist_targets([this](const slint::SharedString &source_id) {
+        auto targets = std::make_shared<slint::VectorModel<PlaylistRef>>();
+        const auto &library = window_->global<Library>();
+        const auto user = library.get_user_id();
+        if (user.empty())
+            return targets;
+
+        const auto &sidebar = window_->global<SidebarState>();
+        const auto playlists = library.get_playlists();
+        const auto rows = sidebar.invoke_project(library.get_folders(), playlists, user,
+                                                  0, false, false, sidebar.get_revision());
+        for (size_t i = 0; i < rows->row_count() && targets->row_count() < 5; ++i) {
+            const auto row = rows->row_data(i);
+            if (!row || row->kind != SidebarItemKind::Playlist)
+                continue;
+            const auto playlist = playlists->row_data(row->source_index);
+            if (playlist && playlist->owner_id == user && !playlist->id.empty() && playlist->id != source_id)
+                targets->push_back(*playlist);
+        }
+        return targets;
+    });
     state.on_drag_data([](const SidebarEntry &entry) {
         slint::DataTransfer data;
         if (!entry.key.empty())

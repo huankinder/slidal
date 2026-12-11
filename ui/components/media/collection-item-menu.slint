@@ -7,9 +7,10 @@ import { ConfirmDialog, FolderEditor, FolderPicker, Library, PlaylistPicker } fr
 import { LinkClipboard } from "../primitives/copy-link-button.slint";
 import { MenuItem } from "../primitives/menu-item.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
+import { AddToPlaylistItem, PlaylistMenuPopup } from "playlist-menu.slint";
 
 // @theme .collection-item-menu
-export component CollectionItemMenu inherits PopupWindow {
+export component CollectionItemMenu inherits PlaylistMenuPopup {
     in property <int> theme-parent;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state;
@@ -28,9 +29,11 @@ export component CollectionItemMenu inherits PopupWindow {
     callback edit-playlist(string);
     callback delete-folder(string);
 
-    close-policy: PopupClosePolicy.close-on-click-outside;
-    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.menu-width);
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, menu-layout.preferred-height);
+    panel-width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.menu-width);
+    panel-height: Style.metric(root.theme-target, "height", 0, root.theme-parent, menu-layout.preferred-height);
+    source-id: root.target.id;
+    submenu-parent: root.scope-menu-layout;
+    destination(id) => { PlaylistPicker.add-playlist(root.target.id, root.target.title, id); }
 
     PopupPanel {
         theme-parent: root.theme-context;
@@ -99,16 +102,10 @@ export component CollectionItemMenu inherits PopupWindow {
                     }
                 }
 
-                MenuItem {
+                AddToPlaylistItem {
                     theme-parent: root.scope-menu-layout;
-                    text: @tr("Add to playlist...");
-                    icon-commands: Icons.plus;
-                    icon-viewbox: 640;
-                    clicked => {
-                        let item = root.target;
-                        root.close();
-                        PlaylistPicker.open-copy(item.id, item.title);
-                    }
+                    expanded: root.expanded;
+                    reveal(y, keyboard) => { root.reveal(y, keyboard); }
                 }
 
                 MenuItem {

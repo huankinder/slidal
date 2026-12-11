@@ -98,6 +98,7 @@ export component ModuleRow inherits Clickable {
 
     // @theme .feed-row > .row-menu
     row-menu := TrackContextMenu {
+        origin: root.absolute-position;
         theme-parent: root.theme-context;
         theme-target: ".feed-row > .row-menu";
         anchor-x: root.menu-x;

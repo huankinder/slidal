@@ -15,7 +15,7 @@ import { ActionButton } from "../components/primitives/action-button.slint";
 import {
     CopyLinkButton,
 } from "../components/primitives/copy-link-button.slint";
-import { MenuItem } from "../components/primitives/menu-item.slint";
+import { AddToPlaylistItem, PlaylistMenuPopup } from "../components/media/playlist-menu.slint";
 import { PopupPanel } from "../components/primitives/popup-panel.slint";
 import { SongListView } from "../components/song-list/song-list-view.slint";
 import { PageSurface } from "../components/primitives/page-surface.slint";
@@ -160,7 +160,8 @@ export component RadioPage inherits PageSurface {
             }
 
             // @theme .radio-page > .page > .controls > .more-menu-wrap
-            if RadioView.mix-id != "" && RadioView.songs.length > 0: more-menu-wrap := Rectangle {
+            more-menu-wrap := Rectangle {
+                visible: RadioView.mix-id != "" && RadioView.songs.length > 0;
                 background: Style.paint(".radio-page > .page > .controls > .more-menu-wrap", "background", 0, root.scope-controls, transparent);
                 width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap", "width", 0, root.scope-controls, Theme.control-md);
                 height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap", "height", 0, root.scope-controls, Theme.control-md);
@@ -179,14 +180,16 @@ export component RadioPage inherits PageSurface {
                 }
 
                 // @theme .radio-page > .page > .controls > .more-menu-wrap > .more-popup
-                more-popup := PopupWindow {
-                    close-policy: PopupClosePolicy.close-on-click-outside;
-                    x: more-menu-wrap.width - self.width;
-                    y: more-menu-wrap.height + Theme.spacing-xs;
-                    width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "width",
+                more-popup := PlaylistMenuPopup {
+                    origin: more-menu-wrap.absolute-position;
+                    submenu-parent: root.scope-more-menu-layout;
+                    anchor-x: more-menu-wrap.width - self.panel-width;
+                    anchor-y: more-menu-wrap.height + Theme.spacing-xs;
+                    panel-width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "width",
                         0, root.scope-more-menu-wrap, Theme.menu-width);
-                    height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "height",
+                    panel-height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "height",
                         0, root.scope-more-menu-wrap, more-menu-layout.preferred-height);
+                    destination(id) => { PlaylistPicker.add-radio(id); }
 
                     PopupPanel {
                         theme-parent: root.scope-more-popup;
@@ -202,15 +205,10 @@ export component RadioPage inherits PageSurface {
                             spacing: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "gap",
                                 0, root.scope-more-popup, Theme.spacing-xs);
 
-                            MenuItem {
+                            AddToPlaylistItem {
                                 theme-parent: root.scope-more-menu-layout;
-                                text: @tr("Add to playlist...");
-                                icon-commands: Icons.plus;
-                                icon-viewbox: 640;
-                                clicked => {
-                                    more-popup.close();
-                                    PlaylistPicker.radio-copy-opened();
-                                }
+                                expanded: more-popup.expanded;
+                                reveal(y, keyboard) => { more-popup.reveal(y, keyboard); }
                             }
                         }
                     }

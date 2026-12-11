@@ -453,9 +453,10 @@ export component SongRow inherits Clickable {
 
     // @theme .track-row > .actions-menu
     row-menu := TrackContextMenu {
+        origin: root.absolute-position;
         theme-parent: root.theme-context;
         theme-target: ".track-row > .actions-menu";
-        width: root.menu-width;
+        panel-width: root.menu-width;
         anchor-x: root.menu-x;
         anchor-y: root.menu-y;
         song: root.song;

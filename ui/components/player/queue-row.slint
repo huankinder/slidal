@@ -124,6 +124,7 @@ export component QueueRow inherits Rectangle {
 
     // @theme .queue-row > .row-menu
     row-menu := TrackContextMenu {
+        origin: root.absolute-position;
         theme-parent: root.theme-context;
         theme-target: ".queue-row > .row-menu";
         anchor-x: root.menu-x;

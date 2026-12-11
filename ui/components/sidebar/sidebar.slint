@@ -178,8 +178,9 @@ export component Sidebar inherits Rectangle {
     collection-menu := CollectionItemMenu {
         theme-parent: root.theme-context;
         theme-target: ".sidebar > .collection-menu";
-        x: Math.max(Theme.spacing-sm, root.menu-x);
-        y: Math.max(Theme.spacing-sm, Math.min(root.menu-y, root.height - self.height - Theme.spacing-sm));
+        origin: root.absolute-position;
+        anchor-x: Math.max(Theme.spacing-sm, root.menu-x);
+        anchor-y: Math.max(Theme.spacing-sm, Math.min(root.menu-y, root.height - self.panel-height - Theme.spacing-sm));
         target: root.menu-target;
         sidebar-actions: true;
         edit-sidebar => { SidebarState.editing = true; }

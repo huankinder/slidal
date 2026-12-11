@@ -1,4 +1,4 @@
-import { PlaylistRef } from "../models/index.slint";
+import { MediaCardRef, PlaylistRef } from "../models/index.slint";
 
 export global PlaylistPicker {
     in-out property <bool> visible: false;
@@ -12,22 +12,9 @@ export global PlaylistPicker {
     in-out property <string> error: "";
 
     callback choose(string);
-    callback open-requested(int, string, bool);
-    callback copy-opened(string, string);
-    callback radio-copy-opened();
-
-    public function open(track-id: int, title: string, is-video: bool) {
-        self.track-id = track-id;
-        self.is-video = is-video;
-        self.track-title = title;
-        self.open-requested(track-id, title, is-video);
-    }
-
-    public function open-copy(source-id: string, title: string) {
-        track-id = 0;
-        is-video = false;
-        copy-from = source-id;
-        track-title = title;
-        copy-opened(source-id, title);
-    }
+    // An empty destination opens the full picker.
+    callback add-track(int, string, bool, string);
+    callback add-playlist(string, string, string);
+    callback add-release(MediaCardRef, string);
+    callback add-radio(string);
 }

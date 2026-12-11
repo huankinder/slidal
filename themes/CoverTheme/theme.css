@@ -418,7 +418,7 @@
 }
 
 .popup-panel {
-    background: linear-gradient(155deg, #202129bb, #171820cf);
+    background: linear-gradient(155deg, #202129ad, #171820c1);
     backdrop-filter: blur(20px);
     open-duration: 110ms;
     open-timing-function: ease-out;

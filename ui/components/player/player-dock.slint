@@ -467,11 +467,11 @@ export component PlayerDock inherits Rectangle {
 
     // @theme .player-dock > .dock-menu
     dock-menu := TrackContextMenu {
+        origin: root.absolute-position;
         theme-parent: root.theme-context;
         theme-target: ".player-dock > .dock-menu";
         anchor-x: root.menu-x;
-        anchor-y: root.menu-y;
-        open-up: true;
+        anchor-y: root.menu-y - self.panel-height - Theme.spacing-xs;
         song: {
             track: Player.current-track,
             is-favorite: Player.is-favorite,

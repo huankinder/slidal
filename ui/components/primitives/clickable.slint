@@ -31,6 +31,7 @@ export component Clickable inherits Rectangle {
 
     in property <bool> interactive: true;
     in property <bool> accepts-focus: true;
+    in property <bool> opens-submenu;
 
     out property <bool> has-hover: touch.has-hover;
     out property <bool> is-pressed: touch.pressed;
@@ -47,7 +48,7 @@ export component Clickable inherits Rectangle {
         focus-on-tab-navigation: root.accepts-focus;
 
         key-pressed(event) => {
-            if (event.text == Key.Return || event.text == " ") {
+            if (event.text == Key.Return || event.text == " " || (root.opens-submenu && event.text == Key.RightArrow)) {
                 root.clicked();
                 accept
             } else {

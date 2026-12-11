@@ -35,7 +35,6 @@ class PlaylistController
     void clear();
     void open_playlist_picker(int track_id, std::string title, bool is_video);
     void open_copy_playlist_picker(std::string source_id, std::string title);
-    void open_songs_picker(const slint::SharedString &title, const std::shared_ptr<slint::Model<Song>> &songs);
     void choose_playlist(std::string playlist_id);
     void edit_playlist_from_card(std::string playlist_id);
     void remove_track(const Song &song);
@@ -44,7 +43,8 @@ class PlaylistController
   private:
     using ItemRefs = std::vector<std::pair<std::string, bool>>;
 
-    void open_radio_copy_picker();
+    void add_songs(const slint::SharedString &title, const std::shared_ptr<slint::Model<Song>> &songs,
+                   const slint::SharedString &destination);
     void cancel_confirm();
     void open_invite_dialog();
     void create_invite();

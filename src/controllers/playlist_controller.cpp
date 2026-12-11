@@ -127,18 +127,38 @@ PlaylistController::PlaylistController(tidal::TidalClient &client,
     window_->global<PlaylistEditor>().on_choose_cover([this] { choose_cover(); });
     window_->global<PlaylistEditor>().on_edit_opened([this] { seed_edit_cover(); });
     window_->global<FolderEditor>().on_confirmed([this] { confirm_folder_editor(); });
-    window_->global<PlaylistPicker>().on_open_requested(
-        [this](int track_id, const slint::SharedString &title, bool is_video) { open_playlist_picker(track_id, std::string{title}, is_video); });
-    window_->global<PlaylistPicker>().on_copy_opened(
-        [this](const slint::SharedString &source_id, const slint::SharedString &title) { open_copy_playlist_picker(std::string{source_id}, std::string{title}); });
-    window_->global<PlaylistPicker>().on_radio_copy_opened([this] { open_radio_copy_picker(); });
+    auto &picker = window_->global<PlaylistPicker>();
+    picker.on_add_track([this](int track_id, const slint::SharedString &title, bool is_video,
+                               const slint::SharedString &destination) {
+        if (destination.empty())
+            open_playlist_picker(track_id, std::string{title}, is_video);
+        else if (track_id > 0)
+            add_track_to_playlist(std::string{destination}, track_id, false, is_video);
+    });
+    picker.on_add_playlist([this](const slint::SharedString &source_id, const slint::SharedString &title,
+                                  const slint::SharedString &destination) {
+        if (destination.empty())
+            open_copy_playlist_picker(std::string{source_id}, std::string{title});
+        else
+            copy_playlist(std::string{source_id}, std::string{destination});
+    });
+    picker.on_add_radio([this](const slint::SharedString &destination) {
+        const auto &radio = window_->global<RadioView>();
+        if (radio.get_complete())
+            add_songs(radio.get_title(), radio.get_songs(), destination);
+    });
+    picker.on_add_release([this](const MediaCardRef &release, const slint::SharedString &destination) {
+        library_.with_songs(release.kind, std::string{release.id}, [this, title = release.title, destination](auto songs) {
+            add_songs(title, songs, destination);
+        });
+    });
     auto &confirm = window_->global<ConfirmDialog>();
     confirm.on_skip_confirmed([this] {
         if (window_->global<ConfirmDialog>().get_action() == ConfirmAction::CopyAddAll)
             finish_playlist_copy(true);
     });
     confirm.on_canceled([this] { cancel_confirm(); });
-    window_->global<PlaylistPicker>().on_choose(
+    picker.on_choose(
         [this](const slint::SharedString &playlist_id) { choose_playlist(std::string{playlist_id}); });
     window_->global<InviteDialog>().on_open_requested([this] { open_invite_dialog(); });
     window_->global<InviteDialog>().on_create_requested([this] { create_invite(); });
@@ -584,15 +604,9 @@ void PlaylistController::open_copy_playlist_picker(std::string source_id, std::s
     begin_picker_session();
 }
 
-void PlaylistController::open_radio_copy_picker()
-{
-    const auto &radio = window_->global<RadioView>();
-    if (radio.get_complete())
-        open_songs_picker(radio.get_title(), radio.get_songs());
-}
-
-void PlaylistController::open_songs_picker(const slint::SharedString &title,
-                                           const std::shared_ptr<slint::Model<Song>> &songs)
+void PlaylistController::add_songs(const slint::SharedString &title,
+                                   const std::shared_ptr<slint::Model<Song>> &songs,
+                                   const slint::SharedString &destination)
 {
     if (!songs || songs->row_count() == 0)
         return;
@@ -608,6 +622,11 @@ void PlaylistController::open_songs_picker(const slint::SharedString &title,
             refs->emplace_back(std::string{song->stored_media_id}, song->stored_is_video);
         else
             refs->emplace_back(std::to_string(song->track.id), song->track.is_video);
+    }
+
+    if (!destination.empty()) {
+        prepare_playlist_copy(std::string{destination}, ++picker_generation_, std::move(refs));
+        return;
     }
 
     auto &picker = window_->global<PlaylistPicker>();

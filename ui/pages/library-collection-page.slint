@@ -372,8 +372,9 @@ export component LibraryCollectionPage inherits PageSurface {
     card-menu := CollectionItemMenu {
         theme-parent: root.theme-context;
         theme-target: ".library-collection-page > .card-menu";
-        x: root.menu-x;
-        y: root.menu-y;
+        origin: root.page-origin;
+        anchor-x: root.menu-x;
+        anchor-y: root.menu-y;
         target: root.menu-target;
         target-valid: root.menu-target-valid;
         parent-folder-id: root.menu-folder-id;

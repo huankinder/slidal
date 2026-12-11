@@ -621,16 +621,8 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
             play_card(hit.kind, hit.id, hit.title, action == ReleaseAction::Shuffle);
             return;
         }
-        if (action == ReleaseAction::AddToPlaylist && hit.kind == MediaKind::Playlist) {
-            playlists_.open_copy_playlist_picker(std::string{hit.id}, std::string{hit.title});
-            return;
-        }
-        library_.with_songs(hit.kind, std::string{hit.id}, [this, action, hit](auto songs) {
-            if (!songs || songs->row_count() == 0)
-                return;
-            if (action == ReleaseAction::AddToPlaylist)
-                playlists_.open_songs_picker(hit.title, songs);
-            else if (action == ReleaseAction::PlayNext || action == ReleaseAction::AddToQueue)
+        library_.with_songs(hit.kind, std::string{hit.id}, [this, action](auto songs) {
+            if (songs && songs->row_count() > 0)
                 player_.queue_songs(songs, action == ReleaseAction::PlayNext);
         });
     });

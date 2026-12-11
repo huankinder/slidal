@@ -292,8 +292,10 @@ export component AppWindow inherits InspectorWindow {
 
     init => {
         Appearance.window-width = root.width;
+        Layout.window-height = root.height;
         Layout.page-bottom-inset = root.page-bottom-inset;
     }
+    changed height => { Layout.window-height = root.height; }
     changed page-bottom-inset => { Layout.page-bottom-inset = root.page-bottom-inset; }
 
     // Disarm parks the incoming page active-but-hidden for this dwell so the

@@ -1,0 +1,148 @@
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { Icons } from "../../icons.slint";
+import { PlaylistRef } from "../../models/index.slint";
+import { Layout, SidebarState } from "../../states/index.slint";
+import { MenuItem } from "../primitives/menu-item.slint";
+import { PopupPanel } from "../primitives/popup-panel.slint";
+
+// @theme .add-to-playlist-item
+export component AddToPlaylistItem inherits MenuItem {
+    theme-target: ".add-to-playlist-item";
+    in property <bool> with-icon: true;
+    in property <bool> expanded;
+    callback reveal(length, bool);
+    text: @tr("Add to playlist");
+    icon-commands: root.with-icon ? Icons.plus : "";
+    icon-viewbox: 640;
+    trailing-icon-commands: Icons.chevron-right;
+    trailing-icon-viewbox: 640;
+    highlighted: root.expanded;
+    opens-submenu: true;
+    clicked => { root.reveal(root.absolute-position.y, true); }
+    Timer {
+        interval: Style.time(".playlist-submenu", "open-delay", 0, root.theme-parent, 130ms);
+        running: root.has-hover && !root.expanded;
+        triggered => { root.reveal(root.absolute-position.y, false); }
+    }
+}
+
+// Keep both panels in one popup so moving back to another action takes just one click.
+export component PlaylistMenuPopup inherits PopupWindow {
+    in property <int> submenu-parent;
+    in property <{ x: length, y: length }> origin;
+    in property <length> anchor-x;
+    in property <length> anchor-y;
+    in property <length> panel-width;
+    in property <length> panel-height;
+    in property <string> source-id;
+    callback destination(string);
+    private property <[PlaylistRef]> choices;
+    private property <length> trigger-y;
+    private property <int> current: -1;
+    out property <bool> expanded;
+
+    private property <int> submenu-context: Style.scope(root.submenu-parent, ".playlist-submenu", 0);
+    private property <length> inset: Style.metric(".playlist-submenu", "padding", 0, root.submenu-parent, Theme.spacing-sm);
+    private property <length> flyout-width: Style.metric(".playlist-submenu", "width", 0, root.submenu-parent, Theme.menu-width + Theme.spacing-xl);
+    private property <length> panel-left: clamp(root.origin.x + root.anchor-x, 0px, max(0px, Style.window-width - root.panel-width));
+    private property <length> panel-top: clamp(root.origin.y + root.anchor-y, 0px, max(0px, Layout.window-height - root.panel-height));
+    private property <bool> flip: root.panel-left + root.panel-width + root.flyout-width > Style.window-width
+        && root.panel-left > Style.window-width - root.panel-left - root.panel-width;
+    private property <length> extra-width: min(root.flyout-width, max(0px, root.flip ? root.panel-left
+        : Style.window-width - root.panel-left - root.panel-width));
+    private property <length> panel-offset: max(0px, root.panel-top + root.height - Layout.window-height);
+
+    close-policy: PopupClosePolicy.close-on-click-outside;
+    width: root.panel-width + root.extra-width;
+    height: max(root.panel-height, root.expanded ? choices-layout.preferred-height : 0px);
+    x: root.panel-left - root.origin.x - (root.flip ? root.extra-width : 0px);
+    y: root.panel-top - root.origin.y - root.panel-offset;
+
+    public function reveal(y: length, keyboard: bool) {
+        root.choices = SidebarState.playlist-targets(root.source-id);
+        root.trigger-y = y - main.y;
+        root.current = keyboard ? 0 : -1;
+        root.expanded = true;
+    }
+
+    function choose(id: string) {
+        root.destination(id);
+        root.close();
+    }
+
+    TouchArea {
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down { root.close(); }
+        }
+    }
+
+    FocusScope {
+        capture-key-pressed(event) => {
+            if !root.expanded { return reject; }
+            if event.text == Key.LeftArrow || event.text == Key.Escape {
+                root.expanded = false;
+                return accept;
+            }
+            if event.text == Key.DownArrow || event.text == Key.UpArrow {
+                let delta = event.text == Key.DownArrow ? 1 : -1;
+                root.current = clamp(root.current + delta, 0, root.choices.length);
+                return accept;
+            }
+            if root.current >= 0 && (event.text == Key.Return || event.text == " ") {
+                root.choose(root.current == root.choices.length ? "" : root.choices[root.current].id);
+                return accept;
+            }
+            if event.text == Key.Tab || event.text == Key.Backtab { root.expanded = false; }
+            return reject;
+        }
+
+        main := TouchArea {
+            x: root.flip ? root.extra-width : 0px;
+            y: root.panel-offset;
+            width: root.panel-width;
+            height: root.panel-height;
+            @children
+        }
+        Timer {
+            interval: Style.time(".playlist-submenu", "close-delay", 0, root.submenu-parent, 180ms);
+            running: root.expanded && main.has-hover
+                && (main.mouse-y < root.trigger-y || main.mouse-y > root.trigger-y + Theme.control-md);
+            triggered => { root.expanded = false; }
+        }
+
+        // @theme .playlist-submenu
+        flyout := PopupPanel {
+            theme-target: ".playlist-submenu";
+            visible: root.expanded;
+            theme-parent: root.submenu-parent;
+            x: root.flip ? 0px : root.panel-width;
+            y: clamp(main.y + root.trigger-y - root.inset, 0px, max(0px, root.height - self.height));
+            width: root.extra-width;
+            height: choices-layout.preferred-height;
+            choices-layout := VerticalLayout {
+                padding: root.inset;
+                spacing: Style.metric(".playlist-submenu", "gap", 0, root.submenu-parent, Theme.spacing-xs);
+                for playlist[index] in root.choices: MenuItem {
+                    theme-parent: root.submenu-context;
+                    text: playlist.title;
+                    highlighted: root.current == index;
+                    changed has-hover => {
+                        if self.has-hover { root.current = index; }
+                    }
+                    clicked => { root.choose(playlist.id); }
+                }
+                MenuItem {
+                    theme-parent: root.submenu-context;
+                    text: "…";
+                    announce-label: @tr("Choose another playlist");
+                    highlighted: root.current == root.choices.length;
+                    changed has-hover => {
+                        if self.has-hover { root.current = root.choices.length; }
+                    }
+                    clicked => { root.choose(""); }
+                }
+            }
+        }
+    }
+}

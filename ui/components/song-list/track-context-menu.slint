@@ -5,33 +5,30 @@ import { Navigation, Player, PlaylistPicker } from "../../states/index.slint";
 import { Icons } from "../../icons.slint";
 import { MenuItem } from "../primitives/menu-item.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
+import { AddToPlaylistItem, PlaylistMenuPopup } from "../media/playlist-menu.slint";
 
 // @theme .track-context-menu
-export component TrackContextMenu inherits PopupWindow {
+export component TrackContextMenu inherits PlaylistMenuPopup {
     in property <int> theme-parent;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state;
     private property <int> scope-menu-layout: Style.scope(root.theme-context, ".track-context-menu > .menu-layout", root.theme-state);
     in property <string> theme-target: ".track-context-menu";
-    close-policy: PopupClosePolicy.close-on-click-outside;
+    submenu-parent: root.scope-menu-layout;
     in property <Song> song;
     in property <bool> removable: false;
     in property <string> remove-label: @tr("Remove");
-    in property <length> anchor-x: 0px;
-    in property <length> anchor-y: 0px;
-    in property <bool> open-up: false;
 
     callback open-artist(ArtistRef);
     callback open-album(int);
     callback remove;
 
-    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.menu-width);
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, menu-layout.preferred-height);
+    panel-width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.menu-width);
+    panel-height: Style.metric(root.theme-target, "height", 0, root.theme-parent, menu-layout.preferred-height);
     forward-focus: add-to-playlist-item;
-    x: root.anchor-x;
-    y: root.open-up
-        ? root.anchor-y - menu-layout.preferred-height - Theme.spacing-xs
-        : root.anchor-y;
+    destination(id) => {
+        PlaylistPicker.add-track(root.song.track.id, root.song.track.title, root.song.track.is-video, id);
+    }
 
     PopupPanel {
         theme-parent: root.theme-context;
@@ -80,16 +77,11 @@ export component TrackContextMenu inherits PopupWindow {
             }
 
             // @theme .track-context-menu > .menu-layout > .add-to-playlist-item
-            add-to-playlist-item := MenuItem {
+            add-to-playlist-item := AddToPlaylistItem {
                 theme-parent: root.scope-menu-layout;
                 theme-target: ".track-context-menu > .menu-layout > .add-to-playlist-item";
-                text: @tr("Add to playlist");
-                icon-commands: Icons.plus;
-                icon-viewbox: 640;
-                clicked => {
-                    root.close();
-                    PlaylistPicker.open(root.song.track.id, root.song.track.title, root.song.track.is-video);
-                }
+                expanded: root.expanded;
+                reveal(y, keyboard) => { root.reveal(y, keyboard); }
             }
 
             MenuItem {

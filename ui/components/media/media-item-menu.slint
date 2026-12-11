@@ -6,9 +6,9 @@ import { ArtistView, Library, Navigation, Player, PlaylistPicker, SearchView } f
 import { LinkClipboard } from "../../states/link-clipboard.slint";
 import { MenuItem } from "../primitives/menu-item.slint";
 import { Format } from "../../format.slint";
-import { Icons } from "../../icons.slint";
 import { ReleaseAction } from "../../states/search-view.slint";
 import { MediaInfo } from "media-info.slint";
+import { AddToPlaylistItem, PlaylistMenuPopup } from "playlist-menu.slint";
 import { ScrollArea } from "../primitives/list-view.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
 
@@ -76,12 +76,24 @@ export component MediaItemMenu inherits Rectangle {
     }
 
     // @theme .search-popup > .item-menu
-    item-menu := PopupWindow {
-        x: clamp(root.menu-right - self.width, 0px, max(0px, root.available-width - self.width));
-        y: clamp(root.menu-y, 0px, max(0px, root.available-height - self.height));
-        width: min(root.available-width, Style.metric(".search-popup > .item-menu", "width", 0, root.theme-parent, Theme.menu-width));
-        height: min(actions.preferred-height, root.available-height);
-        close-policy: PopupClosePolicy.close-on-click-outside;
+    item-menu := PlaylistMenuPopup {
+        origin: root.absolute-position;
+        anchor-x: clamp(root.menu-right - self.panel-width, 0px, max(0px, root.available-width - self.panel-width));
+        anchor-y: clamp(root.menu-y, 0px, max(0px, root.available-height - self.panel-height));
+        panel-width: min(root.available-width, Style.metric(".search-popup > .item-menu", "width", 0, root.theme-parent, Theme.menu-width));
+        panel-height: min(actions.preferred-height, root.available-height);
+        submenu-parent: root.scope-actions;
+        source-id: root.playlist ? root.menu-target.id : "";
+        destination(id) => {
+            if root.track {
+                PlaylistPicker.add-track(root.menu-song.track.id, root.menu-target.title, root.menu-song.track.is-video, id);
+            } else if root.playlist {
+                PlaylistPicker.add-playlist(root.menu-target.id, root.menu-target.title, id);
+            } else {
+                PlaylistPicker.add-release(root.menu-target, id);
+            }
+            if id == "" { root.picker-opened(); }
+        }
         forward-focus: first-action;
         PopupPanel {
             theme-parent: root.scope-menu;
@@ -179,22 +191,11 @@ export component MediaItemMenu inherits Rectangle {
                             item-menu.close();
                         }
                     }
-                    if root.track || root.release: MenuItem {
+                    if root.track || root.release: AddToPlaylistItem {
                         theme-parent: root.scope-actions;
-                        text: @tr("Add to playlist");
-                        trailing-icon-commands: Icons.chevron-right;
-                        trailing-icon-viewbox: 640;
-                        clicked => {
-                            if root.track {
-                                PlaylistPicker.open(root.menu-song.track.id, root.menu-target.title, false);
-                            } else if root.playlist {
-                                PlaylistPicker.open-copy(root.menu-target.id, root.menu-target.title);
-                            } else {
-                                SearchView.release-action(ReleaseAction.add-to-playlist, root.menu-target);
-                            }
-                            item-menu.close();
-                            root.picker-opened();
-                        }
+                        with-icon: false;
+                        expanded: item-menu.expanded;
+                        reveal(y, keyboard) => { item-menu.reveal(y, keyboard); }
                     }
                     if (root.artist || root.track || root.release)
                         && !(root.playlist && root.menu-target.owner-id != "" && root.menu-target.owner-id == Library.user-id): ResultMenuItem {

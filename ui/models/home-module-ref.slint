@@ -6,6 +6,9 @@ import { Song } from "./song.slint";
 export struct HomeModuleRef {
     title: string = "",
     custom-mixes: bool = false,
+    title-only: bool = false,
+    module-id: string = "",
+    next-cursor: string = "",
     layout: ModuleLayout = ModuleLayout.grid,
     cards: [MediaCardRef] = [],
     rows: [HomeRowRef] = [],

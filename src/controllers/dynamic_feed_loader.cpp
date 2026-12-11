@@ -182,8 +182,11 @@ void DynamicFeedLoader::fetch_missing_items(const std::shared_ptr<Load> &load)
                 if (load->generation != generation_)
                     return;
                 for (auto &existing : load->modules) {
-                    if (existing.id == module_id)
+                    if (existing.id == module_id) {
                         existing.items = std::move(module.items);
+                        existing.items_next_cursor = std::move(module.items_next_cursor);
+                        break;
+                    }
                 }
                 settle(load);
             },
@@ -280,6 +283,10 @@ DynamicFeedLoader::build_modules(const Load &load)
             pending.push_back({module_index, cover.index, cover.target, std::move(cover.url)});
 
         HomeModuleRef row;
+        row.module_id = slint::SharedString{module.id};
+        row.next_cursor = slint::SharedString{module.items_next_cursor};
+        row.title_only = !cards.empty() && std::none_of(cards.begin(), cards.end(),
+            [](const MediaCardRef &card) { return !card.subtitle.empty(); });
         row.title = slint::SharedString{module.title};
         row.layout = as_list ? ModuleLayout::List : ModuleLayout::Grid;
         row.cards = std::make_shared<slint::VectorModel<MediaCardRef>>(std::move(cards));

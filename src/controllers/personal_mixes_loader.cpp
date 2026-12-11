@@ -162,6 +162,8 @@ void PersonalMixesLoader::build_modules()
 
     HomeModuleRef row;
     row.custom_mixes = true;
+    row.title_only = std::none_of(cards.begin(), cards.end(),
+        [](const MediaCardRef &card) { return !card.subtitle.empty(); });
     row.cards = std::make_shared<slint::VectorModel<MediaCardRef>>(std::move(cards));
     auto card_model = std::static_pointer_cast<slint::VectorModel<MediaCardRef>>(row.cards);
     for (std::size_t c = 0; c < card_model->row_count(); ++c) {

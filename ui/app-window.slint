@@ -52,6 +52,7 @@ import {
 import { LoginOverlay } from "components/overlays/login-overlay.slint";
 import { PlaylistPage } from "pages/playlist-page.slint";
 import { MusicPage } from "pages/music-page.slint";
+import { HomeShelfPage } from "pages/home-shelf-page.slint";
 import { AlbumPage } from "pages/album-page.slint";
 import { ArtistPage } from "pages/artist-page.slint";
 import { ActivityPage } from "pages/activity-page.slint";
@@ -455,6 +456,11 @@ export component AppWindow inherits InspectorWindow {
                         theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .music-page";
                         tab-selected(tab) => { root.music-tab-selected(tab); }
+                    }
+
+                    HomeShelfPage {
+                        theme-parent: root.scope-pages-host;
+                        page: NavPage.home-shelf;
                     }
 
                     // @theme .app-window > .shell-row > .pages-host > .playlist-page

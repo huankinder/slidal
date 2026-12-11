@@ -30,6 +30,7 @@ include(third_party/CMakeLists.txt)
 add_executable(slidal WIN32
     src/main.cpp
     src/controllers/app-window-controller.cpp
+    src/controllers/home_shelf.cpp
     src/core/tidal/auth.cpp
     src/core/last_fm/auth.cpp
     src/core/last_fm/playback_reporter.cpp

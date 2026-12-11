@@ -1,7 +1,14 @@
-import { HomeModuleRef } from "../models/index.slint";
+import { HomeModuleRef, MediaCardRef } from "../models/index.slint";
 
 export global HomeView {
     in-out property <[HomeModuleRef]> modules;
     in-out property <bool> loading: false;
     in-out property <string> error;
+    in-out property <HomeModuleRef> shelf;
+    in-out property <[MediaCardRef]> more-cards;
+    in-out property <bool> shelf-loading;
+    in-out property <bool> shelf-failed;
+    in-out property <bool> shelf-has-more;
+    callback load-shelf-page();
+    callback play-shelf-track(string);
 }

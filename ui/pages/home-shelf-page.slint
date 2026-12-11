@@ -1,0 +1,60 @@
+import { Style } from "../style.slint";
+import { Theme } from "../theme.slint";
+import { MediaKind } from "../enums/index.slint";
+import { HomeView, Layout, Navigation } from "../states/index.slint";
+import { MediaGrid } from "../components/media/media-grid.slint";
+import { PageSurface } from "../components/primitives/page-surface.slint";
+import { LinkText } from "../components/primitives/link-text.slint";
+
+// @theme .home-shelf-page
+export component HomeShelfPage inherits PageSurface {
+    theme-target: ".home-shelf-page";
+    private property <string> module-id: HomeView.shelf.module-id;
+    changed module-id => { grid.scroll-to-top(); }
+
+    VerticalLayout {
+        padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-xl);
+        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+
+        HorizontalLayout {
+            spacing: Theme.spacing-md;
+            cross-axis-alignment: center;
+            Text {
+                text: HomeView.shelf.title;
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
+                font-weight: Theme.font-weight-bold;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+            if HomeView.shelf-loading: Text {
+                text: @tr("Loading…");
+                color: Theme.text-secondary;
+            }
+            if HomeView.shelf-failed: Text {
+                text: @tr("Couldn't load more items");
+                color: Theme.text-secondary;
+            }
+            if HomeView.shelf-has-more && !HomeView.shelf-loading: LinkText {
+                theme-parent: root.theme-context;
+                text: HomeView.shelf-failed ? @tr("Retry") : @tr("Load more");
+                clicked => { HomeView.load-shelf-page(); }
+            }
+        }
+        grid := MediaGrid {
+            theme-parent: root.theme-context;
+            cards: HomeView.shelf.cards;
+            more-cards: HomeView.more-cards;
+            bottom-inset: Layout.page-bottom-inset;
+            vertical-stretch: 1;
+            activated(index) => {
+                let item = self.card-at(index);
+                if item.kind == MediaKind.track {
+                    HomeView.play-shelf-track(item.id);
+                } else {
+                    Navigation.open-card(item.kind, item.id);
+                }
+            }
+        }
+    }
+}

@@ -28,7 +28,9 @@
 #include "core/tidal/favorites.h"
 #include "core/tidal/token_store.h"
 
+#include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -51,6 +53,7 @@ class AppWindowController
     struct NavEntry {
         enum Kind {
             Music,
+            HomeShelf,
             Album,
             Artist,
             ArtistTopTracks,
@@ -83,6 +86,9 @@ class AppWindowController
     void open_profile();
     void sign_out();
     void dismiss_search();
+    void open_home_shelf(const std::string &module_id);
+    void load_home_shelf_page();
+    void clear_home_shelf();
     void play_video_and_open(std::string id);
     void open_entry(const NavEntry &entry, bool push,
                     std::optional<NavTransition> forced_transition = std::nullopt);
@@ -119,6 +125,13 @@ class AppWindowController
     FeedController<HomeView> home_;
     FeedController<ExploreView> explore_;
     FeedController<UploadsView> uploads_;
+    struct ShelfPages {
+        std::shared_ptr<slint::VectorModel<MediaCardRef>> cards;
+        std::string next_cursor;
+        std::set<std::string> loaded_cursors;
+        std::set<std::pair<MediaKind, std::string>> items;
+        std::map<std::string, tidal::Track> tracks;
+    } shelf_pages_;
     SettingsController settings_;
     std::vector<NavEntry> history_;
     int history_cursor_{-1};

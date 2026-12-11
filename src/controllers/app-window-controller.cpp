@@ -418,6 +418,15 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         open_entry({NavEntry::Music, {}, tab}, true);
     });
     auto &nav = window_->global<Navigation>();
+    nav.on_open_home_shelf([this](const slint::SharedString &id) {
+        open_entry({NavEntry::HomeShelf, std::string{id}}, true);
+    });
+    window_->global<HomeView>().on_load_shelf_page([this] { load_home_shelf_page(); });
+    window_->global<HomeView>().on_play_shelf_track([this](const slint::SharedString &id) {
+        const auto track = shelf_pages_.tracks.find(std::string{id});
+        if (track != shelf_pages_.tracks.end())
+            player_.play_track(track->second);
+    });
     nav.on_open_album([this](int album_id) {
         open_entry({NavEntry::Album, std::to_string(album_id)}, true);
     });
@@ -791,6 +800,7 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         if (index == language_index(settings_store_.get().language) || !settings_.set_language(index))
             return;
         home_.clear();
+        clear_home_shelf();
         explore_.clear();
         uploads_.clear();
         activity_.clear();
@@ -1086,6 +1096,7 @@ void AppWindowController::open_entry(const NavEntry &entry, bool push,
         else {
             switch (entry.kind) {
             case NavEntry::Album:
+            case NavEntry::HomeShelf:
             case NavEntry::Artist:
             case NavEntry::ArtistTopTracks:
             case NavEntry::Radio:
@@ -1125,7 +1136,16 @@ void AppWindowController::open_entry(const NavEntry &entry, bool push,
         navigation.set_page(NavPage::Feed);
         activity_.open();
         break;
+    case NavEntry::HomeShelf:
+        open_home_shelf(entry.str_param);
+        break;
     case NavEntry::Music:
+        if (entry.tab == MusicTab::Home && navigation.get_page() == NavPage::HomeShelf
+            && window_->global<MusicView>().get_tab() == MusicTab::Home
+            && window_->global<HomeView>().get_shelf().cards) {
+            navigation.set_page(NavPage::Music);
+            break;
+        }
         window_->global<MusicView>().set_tab(entry.tab);
         switch (entry.tab) {
         case MusicTab::Home:
@@ -1229,6 +1249,7 @@ void AppWindowController::sign_out()
     mixes_.clear();
     home_.set_prefix(nullptr);
     home_.clear();
+    clear_home_shelf();
     explore_.clear();
     uploads_.clear();
     activity_.clear();

@@ -15,6 +15,8 @@ export component ModuleFeed inherits Rectangle {
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <[HomeModuleRef]> modules: [];
     in property <int> current-track-id: 0;
+    in property <bool> browse-shelves;
+    callback view-all(string);
 
     callback card-activated(int, int);
     callback row-activated(int, int);
@@ -45,9 +47,14 @@ export component ModuleFeed inherits Rectangle {
                 open-album(id) => { root.open-album(id); }
             }
 
+            // @theme .module-feed > .shelf
             if module.layout != ModuleLayout.list: CardShelf {
                 theme-parent: root.scope-feed-layout;
+                theme-target: ".module-feed > .shelf";
                 title: module.custom-mixes ? @tr("Custom mixes") : module.title;
+                title-only: module.title-only;
+                has-more: root.browse-shelves && module.module-id != "" && module.next-cursor != "";
+                view-all => { root.view-all(module.module-id); }
                 items: module.cards;
                 activated(card-index) => { root.card-activated(i, card-index); }
             }

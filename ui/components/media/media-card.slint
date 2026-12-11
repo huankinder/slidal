@@ -15,6 +15,9 @@ export component MediaCard inherits Clickable {
     in property <image> cover;
     in property <MediaKind> kind: MediaKind.none;
     in property <bool> menu-enabled: false;
+    in property <length> caption-height: 56px;
+    in property <brush> hover-background: Theme.hover-bg;
+    in property <brush> artwork-hover-fill: transparent;
 
     callback activated;
     callback menu-requested;
@@ -30,7 +33,7 @@ export component MediaCard inherits Clickable {
     private property <length> card-width: self.width > 0px ? self.width - Theme.spacing-md * 2 : Theme.card-width;
 
     preferred-width: Theme.card-width + Theme.spacing-md * 2;
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, root.card-width + 56px + Theme.spacing-md * 2);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, root.card-width + root.caption-height + Theme.spacing-md * 2);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
@@ -38,7 +41,7 @@ export component MediaCard inherits Clickable {
     private property <bool> hovered: root.has-hover || inspect.pointed || inspect.forced-hover;
     private property <ResolvedAppearance> surface: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent);
     // @css background
-    background: root.surface.filled ? root.surface.fill : root.hovered ? Theme.hover-bg : Theme.row-alt-bg;
+    background: root.surface.filled ? root.surface.fill : root.hovered ? root.hover-background : Theme.row-alt-bg;
     native-hover-duration: Theme.duration-fast;
     hover-active: root.hovered;
 
@@ -60,6 +63,12 @@ export component MediaCard inherits Clickable {
             kind: root.kind;
             highlighted: root.hovered;
             icon-size: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-lg);
+            if root.artwork-hover-fill != transparent: Rectangle {
+                background: root.artwork-hover-fill;
+                opacity: root.hovered || root.focus-visible ? 1 : 0;
+                animate opacity { duration: root.hover-duration; easing: root.hover-easing; }
+                accessible-role: none;
+            }
         }
 
         Text {

@@ -5,6 +5,7 @@ import { MediaCardRef } from "../../models/index.slint";
 import { MediaCard } from "media-card.slint";
 import { ScrollBar } from "../primitives/scroll-bar.slint";
 import { IconButton } from "../primitives/icon-button.slint";
+import { LinkText } from "../primitives/link-text.slint";
 import { GridLayout } from "../primitives/grid-layout.slint";
 
 // @theme .shelf-arrow
@@ -32,6 +33,9 @@ export component CardShelf inherits Rectangle {
     in property <string> title;
     in property <[MediaCardRef]> items;
     in property <bool> is-loading: false;
+    in property <bool> title-only;
+    in property <bool> has-more;
+    callback view-all();
     callback activated(int);
     in property <bool> menu-enabled;
     callback menu-requested(MediaCardRef, length, length);
@@ -46,7 +50,9 @@ export component CardShelf inherits Rectangle {
     private property <length> stride: root.card-width + cards.spacing;
     private property <length> cover-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent,
         max(0px, root.card-width - Theme.spacing-md * 2));
-    private property <length> row-height: root.card-width + 56px;
+    private property <length> title-only-caption-height: Style.metric(root.theme-target, "title-only-caption-height", 0, root.theme-parent, 56px);
+    private property <length> caption-height: root.title-only ? root.title-only-caption-height : 56px;
+    private property <length> row-height: root.card-width + root.caption-height;
     private property <length> bar-gap: Theme.spacing-md;
     private property <length> bar-height: 8px;
     private property <length> bar-pad: 5px;
@@ -85,7 +91,7 @@ export component CardShelf inherits Rectangle {
         spacing: Style.metric(".card-shelf > .shelf-layout", "gap", 0, root.theme-context, Theme.spacing-md);
         alignment: Style.justify(".card-shelf > .shelf-layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
 
-        if root.title != "" || root.show-arrows: HorizontalLayout {
+        if root.title != "" || root.show-arrows || root.has-more: HorizontalLayout {
             spacing: Style.metric(root.theme-target, "arrow-gap", 0, root.theme-parent, Theme.spacing-xs);
             cross-axis-alignment: center;
             Text {
@@ -111,6 +117,16 @@ export component CardShelf inherits Rectangle {
                 icon-commands: Icons.chevron-right;
                 is-disabled: root.position >= root.max-offset;
                 clicked => { root.turn-page(1); }
+            }
+            // @theme .card-shelf > .view-all
+            if root.has-more: LinkText {
+                theme-parent: root.scope-shelf-layout;
+                theme-target: ".card-shelf > .view-all";
+                text: @tr("View all");
+                accessible-label: @tr("View all items in {0}", root.title);
+                height: Theme.control-md;
+                horizontal-stretch: 0;
+                clicked => { root.view-all(); }
             }
         }
 
@@ -196,6 +212,9 @@ export component CardShelf inherits Rectangle {
                         for item[i] in (root.is-loading ? [] : root.items): MediaCard {
                             theme-parent: root.scope-cards;
                             width: root.card-width;
+                            caption-height: root.caption-height;
+                            hover-background: Style.paint(root.theme-target, "card-hover-background", 0, root.theme-parent, Theme.hover-bg);
+                            artwork-hover-fill: Style.paint(root.theme-target, "artwork-hover-fill", 0, root.theme-parent, transparent);
                             title: item.title;
                             subtitle: item.subtitle;
                             cover: item.cover;

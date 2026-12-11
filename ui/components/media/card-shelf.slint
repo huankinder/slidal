@@ -5,6 +5,7 @@ import { MediaCardRef } from "../../models/index.slint";
 import { MediaCard } from "media-card.slint";
 import { ScrollBar } from "../primitives/scroll-bar.slint";
 import { IconButton } from "../primitives/icon-button.slint";
+import { GridLayout } from "../primitives/grid-layout.slint";
 
 // @theme .shelf-arrow
 component ShelfArrow inherits IconButton {
@@ -35,33 +36,43 @@ export component CardShelf inherits Rectangle {
     in property <bool> menu-enabled;
     callback menu-requested(MediaCardRef, length, length);
 
-    private property <length> card-width: Theme.card-width + Theme.spacing-md * 2;
-    private property <length> cover-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, Theme.card-width);
+    private property <int> max-columns: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 0);
+    private property <length> natural-width: Theme.card-width + Theme.spacing-md * 2;
+    private property <length> available-width: max(0px, cards-view.width - 2 * cards.padding);
+    private property <int> columns: GridLayout.compute-columns(root.available-width, root.natural-width, cards.spacing, root.max-columns);
+    private property <length> card-width: root.columns > 0
+        ? max(1px, (root.available-width - (root.columns - 1) * cards.spacing) / root.columns)
+        : root.natural-width;
+    private property <length> stride: root.card-width + cards.spacing;
+    private property <length> cover-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent,
+        max(0px, root.card-width - Theme.spacing-md * 2));
     private property <length> row-height: root.card-width + 56px;
     private property <length> bar-gap: Theme.spacing-md;
     private property <length> bar-height: 8px;
     private property <length> bar-pad: 5px;
     private property <bool> arrow-mode: Style.shelf-navigation(root.theme-target, "shelf-navigation", 0, root.theme-parent) == "arrows";
     private property <length> max-offset: max(0px, cards-view.content-width - cards-view.width);
-    private property <bool> overflows: !root.is-loading && root.max-offset > 0px;
+    private property <bool> overflows: !root.is-loading && (root.columns > 0
+        ? root.items.length > root.columns : root.max-offset > 0px);
     private property <bool> show-arrows: root.arrow-mode && root.overflows;
     private property <length> page-target: -1px;
     private property <length> position: root.page-target >= 0px ? root.page-target : -cards-view.content-x;
-    private property <[int]> skeleton-slots: [0, 1, 2, 3, 4];
 
     width: 100%;
     height: Style.metric(root.theme-target, "height", 0, root.theme-parent, shelf-layout.preferred-height);
 
     function turn-page(direction: int) {
-        let stride = root.card-width + cards.spacing;
-        let count = floor((cards-view.width + cards.spacing) / stride);
-        let step = count > 0 ? count * stride : cards-view.width;
+        let count = root.columns > 0 ? root.columns : floor((cards-view.width + cards.spacing) / root.stride);
+        let step = count > 0 ? count * root.stride : cards-view.width;
         root.page-target = clamp(root.position + direction * step, 0px, root.max-offset);
         cards-view.scroll-to({ x: root.page-target, y: 0px }, ScrollBehavior.smooth);
     }
 
     changed max-offset => {
-        if root.page-target > root.max-offset || -cards-view.content-x > root.max-offset {
+        if root.columns > 0 {
+            let aligned = clamp(round(root.position / root.stride) * root.stride, 0px, root.max-offset);
+            cards-view.scroll-to({ x: aligned, y: 0px }, ScrollBehavior.instant);
+        } else if root.page-target > root.max-offset || -cards-view.content-x > root.max-offset {
             cards-view.scroll-to({ x: root.max-offset, y: 0px }, ScrollBehavior.instant);
         }
         root.page-target = -1px;
@@ -117,10 +128,11 @@ export component CardShelf inherits Rectangle {
                 x: 0;
                 y: 0;
                 height: root.row-height;
-                spacing: Style.metric(".card-shelf > .shelf-layout > .viewport", "gap", 0, root.scope-shelf-layout, Theme.spacing-md);
+                padding-left: cards.padding-left;
+                spacing: Style.metric(".card-shelf > .shelf-layout > .viewport", "gap", 0, root.scope-shelf-layout, cards.spacing);
                 opacity: 0.5 + 0.5 * abs(sin(180deg * animation-tick() / 1400ms));
 
-                for slot in root.skeleton-slots: Rectangle {
+                for slot in (root.columns > 0 ? root.columns : 5): Rectangle {
                     width: root.card-width;
                     height: root.row-height;
 
@@ -183,6 +195,7 @@ export component CardShelf inherits Rectangle {
 
                         for item[i] in (root.is-loading ? [] : root.items): MediaCard {
                             theme-parent: root.scope-cards;
+                            width: root.card-width;
                             title: item.title;
                             subtitle: item.subtitle;
                             cover: item.cover;

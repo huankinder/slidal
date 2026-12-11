@@ -255,6 +255,7 @@
 
 .card-shelf {
     shelf-navigation: arrows;
+    max-columns: 7;
     arrow-gap: 8px;
 }
 

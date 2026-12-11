@@ -45,7 +45,7 @@ export component CardShelf inherits Rectangle {
     private property <length> available-width: max(0px, cards-view.width - 2 * cards.padding);
     private property <int> columns: GridLayout.compute-columns(root.available-width, root.natural-width, cards.spacing, root.max-columns);
     private property <length> card-width: root.columns > 0
-        ? max(1px, (root.available-width - (root.columns - 1) * cards.spacing) / root.columns)
+        ? GridLayout.fitted-cell-width(root.available-width, root.columns, cards.spacing)
         : root.natural-width;
     private property <length> stride: root.card-width + cards.spacing;
     private property <length> cover-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent,

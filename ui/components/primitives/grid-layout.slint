@@ -1,4 +1,8 @@
 export global GridLayout {
+    public pure function fitted-cell-width(viewport: length, columns: int, spacing: length) -> length {
+        return max(1px, (viewport - (columns - 1) * spacing) / max(1, columns));
+    }
+
     public pure function compute-columns(viewport: length, cell-width: length, spacing: length, max-columns: int) -> int {
         let raw: int = Math.floor((viewport + spacing) / (cell-width + spacing));
         let fitted: int = raw < 1 ? 1 : raw;

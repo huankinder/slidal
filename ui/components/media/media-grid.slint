@@ -21,6 +21,7 @@ export component MediaGrid inherits Rectangle {
     public function scroll-to-top() { grid.content-y = 0px; }
     in property <length> bottom-inset: 0px;
     in property <bool> menu-enabled: false;
+    in property <bool> title-only;
     in property <length> cell-width: Theme.card-width + Theme.spacing-md * 2;
     in property <length> cell-spacing: Style.metric(root.theme-target, "cell-spacing", 0, root.theme-parent, Theme.spacing-md);
     in property <length> row-spacing: Theme.spacing-md;
@@ -30,11 +31,17 @@ export component MediaGrid inherits Rectangle {
     callback menu-requested(int, length, length);
 
     private property <int> columns:
-        GridLayout.compute-columns(grid.width, root.cell-width, root.cell-spacing,
-                                   root.max-columns);
+        GridLayout.compute-columns(grid.width, root.cell-width, root.column-gap,
+                                   root.fit-limit > 0 ? min(root.fit-limit, root.max-columns) : root.max-columns);
+    private property <int> fit-limit: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 0);
+    private property <length> column-gap: Style.metric(".media-grid > .grid", "gap", 0, root.theme-context, root.cell-spacing);
+    private property <length> card-width: root.fit-limit > 0
+        ? GridLayout.fitted-cell-width(grid.width, root.columns, root.column-gap) : root.cell-width;
+    private property <length> title-only-caption-height: Style.metric(root.theme-target, "title-only-caption-height", 0, root.theme-parent, 56px);
+    private property <length> caption-height: root.title-only ? root.title-only-caption-height : 56px;
     private property <int> count: root.cards.length + root.more-cards.length;
     private property <int> rows: GridLayout.row-count(root.count, root.columns);
-    private property <length> row-height: root.cell-width + 56px + root.row-spacing;
+    private property <length> row-height: root.card-width + root.caption-height + root.row-spacing;
     private property <length> next-card-y: floor(root.count / root.columns) * root.row-height;
     private property <length> scroll-offset: max(0px, -grid.content-y);
     out property <bool> needs-more-cards: grid.visible-width > 0px && grid.visible-height > root.bottom-inset
@@ -58,12 +65,15 @@ export component MediaGrid inherits Rectangle {
 
             HorizontalLayout {
                 alignment: Style.justify(".media-grid > .grid", "justify-content", 0, root.theme-context, LayoutAlignment.start);
-                spacing: Style.metric(".media-grid > .grid", "gap", 0, root.theme-context, root.cell-spacing);
+                spacing: root.column-gap;
 
                 for k in GridLayout.cols-at-row(root.count, root.columns, r): MediaCard {
                     private property <MediaCardRef> item: root.card-at(r * root.columns + k);
                     theme-parent: root.scope-grid;
-                    width: root.cell-width;
+                    width: root.card-width;
+                    caption-height: root.caption-height;
+                    hover-background: Style.paint(root.theme-target, "card-hover-background", 0, root.theme-parent, Theme.hover-bg);
+                    artwork-hover-fill: Style.paint(root.theme-target, "artwork-hover-fill", 0, root.theme-parent, transparent);
                     title: self.item.title;
                     subtitle: self.item.subtitle;
                     cover: self.item.cover;

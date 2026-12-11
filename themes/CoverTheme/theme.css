@@ -5,6 +5,10 @@
     --control-height: 36px;
     --control-outline: #ffffff26;
     --control-radius: 6px;
+    --shelf-columns: 7;
+    --shelf-card-hover: #ffffff10;
+    --shelf-artwork-hover: linear-gradient(180deg, transparent 62%, #00000048 100%);
+    --shelf-title-only-height: 30px;
     --field-fill: linear-gradient(180deg, #ffffff0f, #ffffff08);
     --field-focus-outline: #ffffff99;
     --button-radius: var(--control-radius);
@@ -272,7 +276,7 @@
 
 .card-shelf {
     shelf-navigation: arrows;
-    max-columns: 7;
+    max-columns: var(--shelf-columns);
     arrow-gap: 8px;
 }
 
@@ -286,9 +290,16 @@
 }
 
 .module-feed > .shelf {
-    card-hover-background: #ffffff10;
-    artwork-hover-fill: linear-gradient(180deg, transparent 62%, #00000048 100%);
-    title-only-caption-height: 30px;
+    card-hover-background: var(--shelf-card-hover);
+    artwork-hover-fill: var(--shelf-artwork-hover);
+    title-only-caption-height: var(--shelf-title-only-height);
+}
+
+.home-shelf-page > .cards {
+    max-columns: var(--shelf-columns);
+    card-hover-background: var(--shelf-card-hover);
+    artwork-hover-fill: var(--shelf-artwork-hover);
+    title-only-caption-height: var(--shelf-title-only-height);
 }
 
 .shelf-arrow:hover {

@@ -48,8 +48,11 @@ export component HomeShelfPage inherits PageSurface {
                 clicked => { HomeView.load-shelf-page(); }
             }
         }
+        // @theme .home-shelf-page > .cards
         grid := MediaGrid {
             theme-parent: root.theme-context;
+            theme-target: ".home-shelf-page > .cards";
+            title-only: HomeView.shelf.title-only;
             cards: HomeView.shelf.cards;
             more-cards: HomeView.more-cards;
             bottom-inset: Layout.page-bottom-inset;

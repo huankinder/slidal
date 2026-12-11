@@ -3,6 +3,8 @@
 #include "controllers/card_rows.h"
 #include "core/tidal/routes.h"
 
+#include <algorithm>
+
 namespace slidal
 {
 
@@ -85,11 +87,17 @@ void AppWindowController::load_home_shelf_page()
                 if (shelf_pages_.items.emplace(to_media_kind(card.kind), card.id).second)
                     cards.push_back(std::move(card));
             }
+            auto &view = window_->global<HomeView>();
+            auto shelf = view.get_shelf();
+            if (shelf.title_only && std::any_of(cards.begin(), cards.end(),
+                    [](const tidal::MediaCard &card) { return !card.subtitle.empty(); })) {
+                shelf.title_only = false;
+                view.set_shelf(shelf);
+            }
             append_card_rows(covers_, shelf_pages_.cards, cards, current);
             shelf_pages_.loaded_cursors.insert(std::move(shelf_pages_.next_cursor));
             shelf_pages_.next_cursor = shelf_pages_.loaded_cursors.contains(page.next_cursor)
                 ? std::string{} : std::move(page.next_cursor);
-            auto &view = window_->global<HomeView>();
             view.set_shelf_has_more(!shelf_pages_.next_cursor.empty());
             view.set_shelf_loading(false);
         },

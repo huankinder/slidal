@@ -111,6 +111,10 @@ export global Style {
         return root.lookup(role, key, state, parent).text;
     }
 
+    public pure function shelf-navigation(role: string, key: string, state: int, parent: int) -> string {
+        return root.lookup(role, key, state, parent).text;
+    }
+
     public pure function type-label-position(role: string, key: string, state: int, parent: int) -> string {
         return root.lookup(role, key, state, parent).text;
     }

@@ -253,6 +253,32 @@
     border-color: var(--button-focus-outline);
 }
 
+.card-shelf {
+    shelf-navigation: arrows;
+    arrow-gap: 8px;
+}
+
+.shelf-arrow {
+    width: 24px;
+    height: 24px;
+    icon-size: 13px;
+    border-radius: 12px;
+    background: #ffffff19;
+    idle-color: var(--track-title);
+}
+
+.shelf-arrow:hover {
+    background: var(--button-hover);
+}
+
+.shelf-arrow:pressed {
+    background: var(--button-pressed);
+}
+
+.shelf-arrow:disabled {
+    opacity: 0.4;
+}
+
 .media-card > .menu-surface {
     background: #17191c94;
 }

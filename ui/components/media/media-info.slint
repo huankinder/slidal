@@ -7,7 +7,7 @@ import { MediaKind } from "../../enums/index.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { CoverArt } from "cover-art.slint";
 import { ArtistLinks } from "artist-links.slint";
-import { UploadedBadge, Badge, ExplicitBadge } from "../primitives/badge.slint";
+import { AtmosBadge, ExplicitBadge, UploadedBadge } from "../primitives/badge.slint";
 
 // @theme .media-info
 export component MediaInfo inherits HorizontalLayout {
@@ -32,6 +32,7 @@ export component MediaInfo inherits HorizontalLayout {
     in property <[ArtistRef]> artists;
     in property <bool> is-explicit: false;
     in property <bool> is-dolby-atmos: false;
+    private property <bool> show-atmos: Style.shown(".atmos-badge", "visibility", root.theme-state, root.theme-context, true);
     in property <bool> is-uploaded: false;
     in property <bool> video-shortcut: false;
     in property <image> video-cover;
@@ -167,13 +168,11 @@ export component MediaInfo inherits HorizontalLayout {
                 default-badge-color: Style.ink(root.theme-target, "badge-color", 0, root.theme-parent, root.dim ? Theme.text-tertiary : Theme.text-secondary);
             }
 
-            if root.is-dolby-atmos: Badge {
+            if root.is-dolby-atmos && root.show-atmos: AtmosBadge {
                 theme-parent: root.theme-context;
+                theme-state: root.theme-state;
                 horizontal-stretch: 0;
-                icon-commands: Icons.dolby-atmos;
-                icon-viewbox-w: 24;
-                icon-viewbox-h: 24;
-                badge-color: Style.ink(root.theme-target, "badge-color", 0, root.theme-parent, root.dim ? Theme.text-tertiary : Theme.text-secondary);
+                default-badge-color: Style.ink(root.theme-target, "badge-color", 0, root.theme-parent, root.dim ? Theme.text-tertiary : Theme.text-secondary);
             }
 
             if root.is-uploaded: UploadedBadge {

@@ -73,6 +73,7 @@ class AppWindowController
         MusicTab tab{MusicTab::Home};
         LibrarySection section{LibrarySection::Tracks};
         std::string title{};
+        std::string module_id{};
     };
 
     void restore_session();

@@ -1,0 +1,78 @@
+import { Style } from "../../style.slint";
+import { Appearance, ResolvedAppearance } from "../../inspection.slint";
+import { Theme } from "../../theme.slint";
+import { CoverArt } from "cover-art.slint";
+import { LinkText } from "../primitives/link-text.slint";
+
+// @theme .compact-header
+export component CompactHeader inherits Rectangle {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".compact-header";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
+    in property <string> title;
+    in property <image> portrait;
+    in property <string> icon;
+    in property <bool> shown;
+    callback return-to-top();
+    callback scroll-by(length);
+
+    private property <duration> motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, 120ms);
+    private property <ResolvedAppearance> surface: Appearance.resolve(root.theme-target, 0, root.theme-parent);
+    private property <length> spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+    private property <length> inset: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-xl);
+    private property <float> progress: root.shown ? 1 : 0;
+    animate progress {
+        duration: root.motion;
+        easing: ease-out;
+    }
+    width: 100%;
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, 60px);
+    visible: root.progress > 0;
+    opacity: root.progress;
+    y: (root.progress - 1) * root.offset;
+    private property <length> offset: Style.metric(root.theme-target, "slide-offset", 0, root.theme-parent, 8px);
+    // @css backdrop-filter
+    backdrop-blur: root.surface.blur;
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.panel-bg);
+
+    TouchArea {
+        scroll-event(event) => {
+            root.scroll-by(event.delta-y);
+            return accept;
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: root.inset;
+        padding-right: root.inset;
+        spacing: root.spacing;
+        cross-axis-alignment: center;
+
+        CoverArt {
+            theme-parent: root.theme-context;
+            width: Style.metric(root.theme-target, "artwork-size", 0, root.theme-parent, 40px);
+            height: self.width;
+            radius: Style.metric(root.theme-target, "artwork-radius", 0, root.theme-parent, Theme.radius-m);
+            icon: root.icon;
+            icon-viewbox: 640;
+            cover: root.portrait;
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.return-to-top(); }
+            }
+        }
+
+        LinkText {
+            theme-parent: root.theme-context;
+            text: root.title;
+            min-width: 0px;
+            horizontal-stretch: 1;
+            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.section-size);
+            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+            text-color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+            clicked => { root.return-to-top(); }
+        }
+
+        @children
+    }
+}

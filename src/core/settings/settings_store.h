@@ -61,6 +61,7 @@ struct Settings {
     std::array<int, 4> playlist_column_weights{};
     std::map<std::string, PendingTrackRepair> pending_track_repairs;
     std::map<std::pair<std::string, std::string>, PlaylistSortPreference> playlist_sorts;
+    std::map<std::string, int> release_sorts;
     bool window_maximized{false};
     int window_x{0};
     int window_y{0};
@@ -95,6 +96,7 @@ class SettingsStore
     bool set_pending_repair(const std::string &item, PendingTrackRepair repair);
     void finish_repair(const std::string &item);
     void set_playlist_sort(std::string user, std::string playlist, PlaylistSortPreference sort);
+    void set_release_sort(const std::string &category, int order);
     void set_playlist_column_weights(std::array<int, 4> weights);
     void set_sidebar_collapsed(bool collapsed);
     void set_sidebar_preferences(const SidebarPreferences &preferences);

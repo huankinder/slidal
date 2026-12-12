@@ -339,7 +339,7 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
       library_pages_(client_, favorites_, library_, covers_, collator_, window_),
       playlists_(client_, window_, library_, library_pages_, covers_),
       albums_(client_, favorites_, covers_, window_),
-      artists_(client_, favorites_, covers_, window_),
+      artists_(client_, favorites_, covers_, window_, settings_store_, collator_),
       search_(client_, favorites_, covers_, recent_store_, window_),
       player_(client_, favorites_, covers_, dispatch_to_ui, settings_store_, window_),
       activity_(client_, covers_, window_),
@@ -440,6 +440,11 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
     });
     nav.on_open_artist_top_tracks([this] {
         open_entry({NavEntry::ArtistTopTracks, std::string{window_->global<ArtistView>().get_artist_id()}}, true);
+    });
+    nav.on_open_artist_shelf([this](const slint::SharedString &module_id) {
+        NavEntry entry{NavEntry::ArtistTopTracks, std::string{window_->global<ArtistView>().get_artist_id()}};
+        entry.module_id = std::string{module_id};
+        open_entry(entry, true);
     });
     nav.on_open_track_radio([this](const Song &song) {
         if (const std::string param = radio_.track_radio_param(song); !param.empty())
@@ -651,6 +656,11 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         });
     });
     search_view.on_open_artist_credits([this](const slint::SharedString &id) {
+        const auto &artist = window_->global<ArtistView>();
+        if (artist.get_artist_id() == id && !artist.get_credits_id().empty()) {
+            window_->global<Navigation>().invoke_open_artist_shelf(artist.get_credits_id());
+            return;
+        }
         if (!open_artist_credits(std::string{id}))
             window_->global<Notifier>().invoke_show(window_->global<UiMessages>().invoke_could_not_open_credits(),
                                                    NotificationSeverity::Error);
@@ -1062,6 +1072,9 @@ void AppWindowController::play_card(MediaKind kind, const slint::SharedString &i
 {
     PlaybackContext source;
     switch (kind) {
+    case MediaKind::Artist:
+        source = PlaybackContext::Artist;
+        break;
     case MediaKind::Album:
         source = PlaybackContext::Album;
         break;
@@ -1097,7 +1110,9 @@ void AppWindowController::open_entry(const NavEntry &entry, bool push,
     if (push) {
         if (entry.kind != NavEntry::Search && history_cursor_ >= 0) {
             const NavEntry &current_entry = history_[static_cast<size_t>(history_cursor_)];
-            if (current_entry.kind == entry.kind && current_entry.str_param == entry.str_param && current_entry.tab == entry.tab && current_entry.section == entry.section)
+            if (current_entry.kind == entry.kind && current_entry.str_param == entry.str_param
+                && current_entry.tab == entry.tab && current_entry.section == entry.section
+                && current_entry.module_id == entry.module_id)
                 return;
         }
 
@@ -1177,7 +1192,7 @@ void AppWindowController::open_entry(const NavEntry &entry, bool push,
         artists_.open(entry.str_param);
         break;
     case NavEntry::ArtistTopTracks:
-        artists_.open_top_tracks(entry.str_param);
+        artists_.open_collection(entry.str_param, entry.module_id);
         break;
     case NavEntry::Radio:
         radio_.open(entry.str_param);

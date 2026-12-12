@@ -24,6 +24,10 @@ export component MediaGrid inherits Rectangle {
     in property <bool> menu-enabled: false;
     in property <bool> play-enabled;
     in property <bool> title-only;
+    in property <bool> video;
+    private property <bool> wide: root.video && root.widescreen;
+    private property <bool> widescreen: Style.shown(root.theme-target, "widescreen-visibility", 0, root.theme-parent, false);
+    private property <bool> release-meta: Style.shown(root.theme-target, "release-visibility", 0, root.theme-parent, false);
     in property <length> cell-width: Theme.card-width + Theme.spacing-md * 2;
     in property <length> cell-spacing: Style.metric(root.theme-target, "cell-spacing", 0, root.theme-parent, Theme.spacing-md);
     in property <length> row-spacing: Theme.spacing-md;
@@ -43,7 +47,7 @@ export component MediaGrid inherits Rectangle {
     private property <length> caption-height: root.title-only ? root.title-only-caption-height : 56px;
     private property <int> count: root.cards.length + root.more-cards.length;
     private property <int> rows: GridLayout.row-count(root.count, root.columns);
-    private property <length> row-height: root.card-width + root.caption-height + root.row-spacing;
+    private property <length> row-height: (root.wide ? root.card-width * 9 / 16 : root.card-width) + root.caption-height + root.row-spacing;
     private property <length> next-card-y: floor(root.count / root.columns) * root.row-height;
     private property <length> scroll-offset: max(0px, -grid.content-y);
     out property <bool> needs-more-cards: grid.visible-width > 0px && grid.visible-height > root.bottom-inset
@@ -77,7 +81,9 @@ export component MediaGrid inherits Rectangle {
                     hover-background: Style.paint(root.theme-target, "card-hover-background", 0, root.theme-parent, Theme.hover-bg);
                     artwork-hover-fill: Style.paint(root.theme-target, "artwork-hover-fill", 0, root.theme-parent, transparent);
                     title: self.item.title;
-                    subtitle: self.item.subtitle;
+                    subtitle: root.release-meta && self.item.release-info != "" ? self.item.release-info : self.item.subtitle;
+                    collaborators: root.release-meta ? self.item.collaborators : [];
+                    wide: root.wide;
                     cover: self.item.cover;
                     kind: self.item.kind;
                     menu-enabled: root.menu-enabled && self.item.id != "";

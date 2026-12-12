@@ -10,7 +10,14 @@ export component ScrollPage inherits Rectangle {
     in property <string> theme-target: ".scroll-page";
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <length> bottom-inset: 0px;
-    out property <length> content-y;
+    in-out property <length> content-y;
+    public function scroll-to-top() {
+        root.content-y = 0px;
+    }
+
+    public function scroll-by(delta: length) {
+        root.content-y = clamp(root.content-y + delta, min(0px, root.height - page-column.height), 0px);
+    }
 
     ScrollArea {
         content-y <=> root.content-y;

@@ -564,7 +564,7 @@ void LibraryController::with_songs(MediaKind kind, const std::string &id,
                                    std::function<void(std::shared_ptr<slint::Model<Song>>)> on_ready)
 {
     const auto generation = ++card_songs_generation_;
-    if (kind != MediaKind::Playlist && kind != MediaKind::Album && kind != MediaKind::Mix)
+    if (kind != MediaKind::Playlist && kind != MediaKind::Album && kind != MediaKind::Mix && kind != MediaKind::Artist)
         return;
     if (const auto cached = items_cache_.find(id); kind == MediaKind::Playlist && cached != items_cache_.end()) {
         cached->second.last_used = ++cache_clock_;
@@ -610,23 +610,28 @@ void LibraryController::fetch_card_songs(
     std::function<void(std::shared_ptr<slint::Model<Song>>)> on_ready)
 {
     const bool playlist = kind == MediaKind::Playlist || kind == MediaKind::Mix;
+    const bool artist = kind == MediaKind::Artist;
     std::string include = "items,items.artists,items.albums,items.albums.coverArt";
     if (playlist)
         include += ",items.thumbnailArt";
     auto params = tidal::item_page_params(std::move(include), std::move(cursor),
                                           playlist ? tidal::ItemIds::playable : tidal::ItemIds::stored);
+    if (artist)
+        params = {{"collapseBy", "FINGERPRINT"}, {"include", "tracks,tracks.artists,tracks.albums,tracks.albums.coverArt"}};
 
     client_.get_json<tidal::PlaylistItemsPage>(
-        playlist ? tidal::routes::playlist_items(id) : tidal::routes::album_items(id),
+        artist ? tidal::routes::artist_tracks(id) : playlist ? tidal::routes::playlist_items(id) : tidal::routes::album_items(id),
         std::move(params), tidal::parse_playlist_items,
         [this, kind, id, is_current, accumulated, on_ready](tidal::PlaylistItemsPage page) {
             if (!is_current())
                 return;
 
+            if (kind == MediaKind::Artist && page.tracks.size() > 10)
+                page.tracks.resize(10);
             for (const auto &track : page.tracks)
                 accumulated->push_back(to_song(track));
 
-            if (!page.next_cursor.empty()) {
+            if (kind != MediaKind::Artist && !page.next_cursor.empty()) {
                 fetch_card_songs(kind, id, is_current, std::move(page.next_cursor),
                                  accumulated, std::move(on_ready));
                 return;
@@ -638,11 +643,12 @@ void LibraryController::fetch_card_songs(
             seed_track_favorites(*model, favorites_);
             on_ready(std::move(model));
         },
-        [this, playlist, is_current, on_ready](tidal::Error) {
+        [this, playlist, artist, is_current, on_ready](tidal::Error) {
             if (!is_current())
                 return;
             auto &messages = window_->global<UiMessages>();
-            window_->global<Notifier>().invoke_show(playlist ? messages.invoke_could_not_load_playlist()
+            window_->global<Notifier>().invoke_show(artist ? messages.invoke_could_not_load_top_tracks()
+                : playlist ? messages.invoke_could_not_load_playlist()
                 : messages.invoke_could_not_load_album(), NotificationSeverity::Error);
             on_ready(std::make_shared<slint::VectorModel<Song>>(std::vector<Song>{}));
         });

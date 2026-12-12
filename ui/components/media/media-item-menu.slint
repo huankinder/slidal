@@ -31,6 +31,7 @@ export component MediaItemMenu inherits Rectangle {
     in property <bool> keep-search-focus;
     in property <bool> offer-queue;
     in property <bool> album-header;
+    in property <bool> artist-header;
     callback hit-activated(MediaKind, string);
     callback picker-opened();
     private property <int> scope-menu: Style.scope(root.theme-parent, ".search-popup > .item-menu", 0);
@@ -121,10 +122,12 @@ export component MediaItemMenu inherits Rectangle {
 
                     first-action := MenuItem {
                         theme-parent: root.scope-actions;
-                        text: root.artist ? @tr("Bio") : root.track || root.album-header ? @tr("Play next")
+                        text: root.artist-header ? @tr("Credits") : root.artist ? @tr("Bio") : root.track || root.album-header ? @tr("Play next")
                             : root.release ? @tr("Play now") : @tr("Play");
                         clicked => {
-                            if root.artist {
+                            if root.artist-header {
+                                SearchView.open-artist-credits(root.menu-target.id);
+                            } else if root.artist {
                                 Navigation.open-card(MediaKind.artist, root.menu-target.id);
                                 ArtistView.bio-dialog-visible = true;
                             } else if root.track {
@@ -139,7 +142,7 @@ export component MediaItemMenu inherits Rectangle {
                             item-menu.close();
                         }
                     }
-                    if root.artist: MenuItem {
+                    if root.artist && !root.artist-header: MenuItem {
                         theme-parent: root.scope-actions;
                         text: @tr("Go to artist radio");
                         clicked => {
@@ -147,16 +150,7 @@ export component MediaItemMenu inherits Rectangle {
                             item-menu.close();
                         }
                     }
-                    if root.artist: ResultMenuItem {
-                        theme-parent: root.scope-actions;
-                        text: root.blocked == 1 ? @tr("Unblock") : @tr("Block");
-                        interactive: root.blocked >= 0;
-                        clicked => {
-                            SearchView.toggle-artist-block(root.menu-target.id);
-                            item-menu.close();
-                        }
-                    }
-                    if root.artist: MenuItem {
+                    if root.artist && !root.artist-header: MenuItem {
                         theme-parent: root.scope-actions;
                         text: @tr("Credits");
                         clicked => {
@@ -200,7 +194,7 @@ export component MediaItemMenu inherits Rectangle {
                         expanded: item-menu.expanded;
                         reveal(y, keyboard) => { item-menu.reveal(y, keyboard); }
                     }
-                    if !root.album-header && (root.artist || root.track || root.release)
+                    if !root.artist-header && !root.album-header && (root.artist || root.track || root.release)
                         && !(root.playlist && root.menu-target.owner-id != "" && root.menu-target.owner-id == Library.user-id): ResultMenuItem {
                         theme-parent: root.scope-actions;
                         interactive: root.collection >= 0;
@@ -261,6 +255,20 @@ export component MediaItemMenu inherits Rectangle {
                             let path = root.artist ? "artist" : root.album ? "album" : root.playlist ? "playlist" : root.mix ? "mix"
                                 : root.menu-target.kind == MediaKind.video ? "video" : "track";
                             LinkClipboard.copy-with-toast("https://tidal.com/" + path + "/" + root.menu-target.id);
+                            item-menu.close();
+                        }
+                    }
+                    if root.artist-header: Rectangle {
+                        height: 1px;
+                        background: Theme.border-subtle;
+                    }
+                    if root.artist: ResultMenuItem {
+                        theme-parent: root.scope-actions;
+                        text: root.blocked == 1 ? @tr("Unblock") : @tr("Block");
+                        danger: root.artist-header && root.blocked == 0;
+                        interactive: root.blocked >= 0;
+                        clicked => {
+                            SearchView.toggle-artist-block(root.menu-target.id);
                             item-menu.close();
                         }
                     }

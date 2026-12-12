@@ -30,6 +30,8 @@ export component AddToPlaylistItem inherits MenuItem {
 // Keep both panels in one popup so moving back to another action takes just one click.
 export component PlaylistMenuPopup inherits PopupWindow {
     in property <int> submenu-parent;
+    in property <bool> direct;
+    in property <[PlaylistRef]> direct-choices;
     in property <{ x: length, y: length }> origin;
     in property <length> anchor-x;
     in property <length> anchor-y;
@@ -37,10 +39,10 @@ export component PlaylistMenuPopup inherits PopupWindow {
     in property <length> panel-height;
     in property <string> source-id;
     callback destination(string);
-    private property <[PlaylistRef]> choices;
+    private property <[PlaylistRef]> choices: root.direct-choices;
     private property <length> trigger-y;
     private property <int> current: -1;
-    out property <bool> expanded;
+    out property <bool> expanded: root.direct;
 
     private property <int> submenu-context: Style.scope(root.submenu-parent, ".playlist-submenu", 0);
     private property <length> inset: Style.metric(".playlist-submenu", "padding", 0, root.submenu-parent, Theme.spacing-sm);
@@ -81,7 +83,7 @@ export component PlaylistMenuPopup inherits PopupWindow {
         capture-key-pressed(event) => {
             if !root.expanded { return reject; }
             if event.text == Key.LeftArrow || event.text == Key.Escape {
-                root.expanded = false;
+                if root.direct { root.close(); } else { root.expanded = false; }
                 return accept;
             }
             if event.text == Key.DownArrow || event.text == Key.UpArrow {
@@ -93,7 +95,9 @@ export component PlaylistMenuPopup inherits PopupWindow {
                 root.choose(root.current == root.choices.length ? "" : root.choices[root.current].id);
                 return accept;
             }
-            if event.text == Key.Tab || event.text == Key.Backtab { root.expanded = false; }
+            if event.text == Key.Tab || event.text == Key.Backtab {
+                if root.direct { root.close(); } else { root.expanded = false; }
+            }
             return reject;
         }
 
@@ -106,7 +110,7 @@ export component PlaylistMenuPopup inherits PopupWindow {
         }
         Timer {
             interval: Style.time(".playlist-submenu", "close-delay", 0, root.submenu-parent, 180ms);
-            running: root.expanded && main.has-hover
+            running: !root.direct && root.expanded && main.has-hover
                 && (main.mouse-y < root.trigger-y || main.mouse-y > root.trigger-y + Theme.control-md);
             triggered => { root.expanded = false; }
         }

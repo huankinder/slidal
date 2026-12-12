@@ -4,15 +4,43 @@ import { InspectorPart, ResolvedAppearance, Appearance, InspectPart, ThemeInspec
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { Format } from "../../format.slint";
-import { ArtistRef, Song } from "../../models/index.slint";
+import { ArtistRef, PlaylistRef, Song } from "../../models/index.slint";
 import { TrackMetrics, TrackColumn, TrackColumnSlot } from "song-columns.slint";
+import { PlaylistMenuPopup } from "../media/playlist-menu.slint";
+import { PlaylistPicker } from "../../states/playlist-picker.slint";
+import { SidebarState } from "../../states/sidebar-state.slint";
 import { ArtistLinks } from "../media/artist-links.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { CoverArt } from "../media/cover-art.slint";
 import { IconButton } from "../primitives/icon-button.slint";
-import { UploadedBadge, Badge, ExplicitBadge } from "../primitives/badge.slint";
+import { AtmosBadge, Badge, ExplicitBadge, UploadedBadge } from "../primitives/badge.slint";
 import { TrackContextMenu } from "track-context-menu.slint";
 import { LinkText } from "../primitives/link-text.slint";
+
+component QuickAddButton inherits IconButton {
+    in property <Song> song;
+    in property <string> title;
+    in property <bool> revealed;
+    private property <[PlaylistRef]> targets;
+    opacity: root.revealed || root.focus-visible || quick-menu.is-open ? 1 : 0;
+    clicked => {
+        // Slint fixes the popup hit area before the popup's init handler runs.
+        root.targets = SidebarState.playlist-targets("");
+        quick-menu.show();
+    }
+
+    quick-menu := PlaylistMenuPopup {
+        submenu-parent: root.theme-context;
+        direct: true;
+        direct-choices: root.targets;
+        origin: root.absolute-position;
+        anchor-x: root.width;
+        anchor-y: root.height;
+        destination(id) => {
+            PlaylistPicker.add-track(root.song.track.id, root.title, root.song.track.is-video, id);
+        }
+    }
+}
 
 // @theme .track-row | states=hover,selected,current,focus,pressed,disabled
 export component SongRow inherits Clickable {
@@ -32,7 +60,11 @@ export component SongRow inherits Clickable {
     private property <bool> hovered: root.has-hover || (root.inspecting-row && ThemeInspector.force-hover);
     private property <ResolvedAppearance> title-style: Appearance.resolve(".track-row > .title", root.theme-state, root.theme-context);
     private property <bool> show-credits: Style.shown(".track-row > .credits", "visibility", 0, root.theme-context, false);
+    private property <bool> default-atmos: Style.shown(".atmos-badge", "visibility", 0, root.theme-context, true);
+    private property <bool> show-atmos: Style.shown(".track-row > .atmos-badge", "visibility", root.theme-state, root.theme-context, root.default-atmos);
     private property <bool> with-credits: root.show-credits && root.song.credit-artists.length > 0;
+    private property <bool> play-on-cover: Style.shown(".track-row > .cover", "play-visibility", 0, root.theme-context, false);
+    private property <bool> quick-add: Style.shown(".track-row > .quick-add", "visibility", 0, root.theme-context, false);
     in property <int> number: 1;
     in property <bool> is-current: false;
     in property <bool> is-playing: false;
@@ -110,7 +142,7 @@ export component SongRow inherits Clickable {
 
                 // @theme .track-row > .play-icon | states=hover,selected,current,focus,pressed,disabled preview=hover,selected
                 play-icon := Path {
-                    visible: root.is-current || root.hovered || icon-pick.picked;
+                    visible: (!root.play-on-cover && (root.is-current || root.hovered)) || icon-pick.picked;
                     x: (parent.width - self.width) / 2;
                     y: (parent.height - self.height) / 2;
                     width: Style.metric(".track-row > .play-icon", "width", root.theme-state, root.theme-context, Theme.icon-sm);
@@ -183,6 +215,18 @@ export component SongRow inherits Clickable {
                     icon-size: Style.metric(".track-row > .cover", "icon-size", root.theme-state, root.theme-context, Theme.icon-sm);
                     show-placeholder: false;
                     cover: root.song.cover;
+
+                    if root.play-on-cover && (root.hovered || root.is-current): Rectangle {
+                        background: Style.paint(".track-row > .cover", "play-background", root.theme-state, root.theme-context, #0008);
+                        Path {
+                            width: Theme.icon-md;
+                            height: self.width;
+                            viewbox-width: 640;
+                            viewbox-height: 640;
+                            commands: root.is-current && root.is-playing ? Icons.pause : Icons.play;
+                            fill: Style.paint(".track-row > .play-icon", "icon-fill", root.theme-state, root.theme-context, Theme.text-primary);
+                        }
+                    }
                 }
             }
 
@@ -266,15 +310,11 @@ export component SongRow inherits Clickable {
                 }
 
                 // @theme .track-row > .atmos-badge | states=hover,selected,current,focus,pressed,disabled
-                if root.song.track.is-dolby-atmos: Badge {
+                if root.song.track.is-dolby-atmos && root.show-atmos: AtmosBadge {
                     theme-parent: root.theme-context;
                     theme-target: ".track-row > .atmos-badge";
                     inspection-id: root.row-key;
                     theme-state: root.theme-state;
-                    icon-commands: Icons.dolby-atmos;
-                    icon-viewbox-w: 24;
-                    icon-viewbox-h: 24;
-                    badge-color: Style.ink(".track-row > .atmos-badge", "badge-color", root.theme-state, root.theme-context, Theme.text-tertiary);
                 }
 
                 // @theme .track-row > .upload-badge | states=hover,selected,current,focus,pressed,disabled
@@ -415,13 +455,29 @@ export component SongRow inherits Clickable {
                 width: 100%;
                 height: 100%;
 
+                // @theme .track-row > .quick-add
+                if root.quick-add: QuickAddButton {
+                    theme-parent: root.theme-context;
+                    theme-target: ".track-row > .quick-add";
+                    x: (parent.width / 2 - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    compact: true;
+                    flat: true;
+                    revealed: root.hovered;
+                    icon-commands: Icons.plus;
+                    icon-viewbox: 640;
+                    label: @tr("Add to playlist");
+                    song: root.song;
+                    title: root.title-text;
+                }
+
                 // @theme .track-row > .favorite | states=hover,selected,current,focus,pressed,disabled
                 favorite-button := IconButton {
                     theme-parent: root.theme-context;
                     theme-target: ".track-row > .favorite";
                     inspection-id: root.row-key;
                     item-state: root.item-state;
-                    x: (parent.width - self.width) / 2;
+                    x: (parent.width - self.width) / 2 + (root.quick-add ? parent.width / 4 : 0px);
                     y: (parent.height - self.height) / 2;
                     compact: true;
                     flat: true;

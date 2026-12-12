@@ -1,7 +1,7 @@
 import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
-import { ArtistRef } from "../models/index.slint";
+import { PlayContext, Song } from "../models/index.slint";
 import { MediaKind, PlaybackContext } from "../enums/index.slint";
 import {
     Layout,
@@ -22,16 +22,176 @@ import { PageSurface } from "../components/primitives/page-surface.slint";
 import { LoadState } from "../components/primitives/load-state.slint";
 import { ScrollPage } from "../components/primitives/scroll-page.slint";
 import { DetailHeader } from "../components/media/detail-header.slint";
+import { CompactHeader } from "../components/media/compact-header.slint";
+import { MediaItemMenu } from "../components/media/media-item-menu.slint";
+
+// @theme .artist-page > .controls
+component ArtistControls inherits HorizontalLayout {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".artist-page > .controls";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
+    in property <bool> compact-mode;
+    in property <bool> menu-open;
+    callback show-menu(length, length);
+    private property <bool> more: Style.shown(root.theme-target, "more-visibility", 0, root.theme-parent, false);
+    private property <PlayContext> context: {
+        kind: PlaybackContext.artist,
+        id: ArtistView.artist-id,
+        title: ArtistView.name,
+    };
+
+    padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
+    alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.stretch);
+    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+    cross-axis-alignment: center;
+
+    ActionButton {
+        theme-parent: root.theme-context;
+        label: @tr("Play");
+        icon-commands: Icons.play;
+        icon-viewbox: 640;
+        primary: true;
+        icon-only: root.compact-mode;
+        is-disabled: ArtistView.top-tracks.length == 0;
+        clicked => { Player.play-context(ArtistView.top-tracks, 0, root.context); }
+    }
+
+    // @theme .artist-page > .controls > .artist-shuffle
+    artist-shuffle := ActionButton {
+        theme-parent: root.theme-context;
+        theme-target: ".artist-page > .controls > .artist-shuffle";
+        label: @tr("Shuffle");
+        icon-commands: Icons.shuffle;
+        icon-viewbox: 640;
+        icon-only: root.compact-mode;
+        is-disabled: ArtistView.top-tracks.length == 0;
+        clicked => { Player.play-context-shuffled(ArtistView.top-tracks, 0, root.context); }
+    }
+
+    if ArtistView.has-radio: ActionButton {
+        theme-parent: root.theme-context;
+        label: @tr("Radio");
+        icon-commands: Icons.mixes-radio;
+        icon-viewbox: 640;
+        icon-only: root.compact-mode;
+        is-disabled: ArtistView.artist-id == "";
+        clicked => { Navigation.open-artist-radio(ArtistView.artist-id, ArtistView.name); }
+    }
+
+    ActionButton {
+        theme-parent: root.theme-context;
+        label: ArtistView.is-following ? @tr("Following") : @tr("Follow");
+        icon-commands: Icons.account;
+        icon-viewbox: 640;
+        icon-only: root.compact-mode;
+        is-active: ArtistView.is-following;
+        clicked => {
+            Library.toggle-artist-follow();
+        }
+    }
+
+    if root.more: ActionButton {
+        theme-parent: root.theme-context;
+        label: @tr("More actions");
+        icon-only: true;
+        icon-commands: Icons.more-horizontal;
+        icon-viewbox: 640;
+        is-active: root.menu-open;
+        clicked => { root.show-menu(self.absolute-position.x + self.width, self.absolute-position.y + self.height + Theme.spacing-xs); }
+    }
+
+    if !root.more: Rectangle {
+        horizontal-stretch: 1;
+    }
+
+    if !root.more: CopyLinkButton {
+        theme-parent: root.theme-context;
+        copy-label: @tr("Copy artist link");
+        share-url: ArtistView.share-url;
+    }
+}
+
+// @theme .artist-tracks
+component ArtistTracks inherits VerticalLayout {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".artist-tracks";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
+    in property <[Song]> songs;
+    in property <string> title;
+    in property <string> module-id;
+    private property <bool> preview: Style.shown(root.theme-target, "preview-visibility", 0, root.theme-parent, false);
+    private property <length> minimum: Style.metric(root.theme-target, "column-min-width", 0, root.theme-parent, 460px);
+    private property <length> gutter: Style.metric(root.theme-target, "column-gap", 0, root.theme-parent, Theme.spacing-xl);
+    private property <int> max-columns: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 1);
+    private property <int> columns: root.preview && root.songs.length > 1 && root.width >= 2 * root.minimum + root.gutter
+        && root.max-columns >= 2 ? 2 : 1;
+    private property <int> per-column: ceil(root.songs.length / root.columns);
+    vertical-stretch: 0;
+    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, 0px);
+
+    SectionHeader {
+        theme-parent: root.theme-context;
+        title: root.title;
+        action-label: @tr("View all");
+        action => {
+            if root.module-id == "" {
+                Navigation.open-artist-top-tracks();
+            } else {
+                Navigation.open-artist-shelf(root.module-id);
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: root.gutter;
+        cross-axis-alignment: start;
+        for _[column] in root.columns: SongListView {
+            theme-parent: root.theme-context;
+            width: (root.width - (root.columns - 1) * root.gutter) / root.columns;
+            embedded: true;
+            preview: root.preview;
+            show-artists: !root.preview;
+            show-album: !root.preview;
+            first-row: column * root.per-column;
+            row-count: min(root.per-column, root.songs.length - self.first-row);
+            songs: root.songs;
+            current-track-id: Player.current-track.id;
+            is-playing: Player.is-playing;
+            play(index) => {
+                Player.play-context(root.songs, index, {
+                    kind: PlaybackContext.artist,
+                    id: ArtistView.artist-id,
+                    title: ArtistView.name,
+                });
+            }
+            toggle-favorite(index) => { Library.toggle-track-favorite(root.songs[index].track.id); }
+            open-artist(artist) => { Navigation.open-artist(artist.id); }
+            open-album(index) => { Navigation.open-album(root.songs[index].track.album-id); }
+        }
+    }
+}
 
 // @theme .artist-page
 export component ArtistPage inherits PageSurface {
-    private property <int> scope-controls: Style.scope(root.theme-context, ".artist-page > .controls", root.theme-state);
     theme-target: ".artist-page";
-    callback play-artist;
-    callback shuffle-artist;
-    callback radio-artist;
+    private property <length> beside-min-width: Style.metric(root.theme-target, "beside-min-width", 0, root.theme-parent, 510px);
+    private property <bool> beside: Style.control-placement(root.theme-target, "control-placement", 0, root.theme-parent) == "beside-cover"
+        && root.width >= root.beside-min-width;
+    private property <bool> compact-mode: root.width < (root.beside ? 770px : Theme.compact-width-threshold);
+    private property <bool> bio-link: Style.shown(root.theme-target, "bio-link-visibility", 0, root.theme-parent, false);
+    private property <bool> sticky: Style.shown(root.theme-target, "sticky-visibility", 0, root.theme-parent, false);
+    private property <bool> shelf-menus: Style.shown(root.theme-target, "shelf-menu-visibility", 0, root.theme-parent, false);
+    private property <bool> sorts: Style.shown(root.theme-target, "sort-visibility", 0, root.theme-parent, false);
+    private property <bool> ready: !ArtistView.loading && ArtistView.error == "";
 
-    private property <bool> compact-mode: root.width < Theme.compact-width-threshold;
+    function show-menu(x: length, y: length) {
+        artist-menu.open({
+            kind: MediaKind.artist,
+            id: ArtistView.artist-id,
+            title: ArtistView.name,
+            cover: ArtistView.portrait,
+        }, {}, x, y);
+    }
 
     pure function format-fan-count(count: int) -> string {
         if count < 1000 {
@@ -48,27 +208,43 @@ export component ArtistPage inherits PageSurface {
         return fraction == 0 ? @tr("{0}K fans", whole) : @tr("{0}.{1}K fans", whole, fraction);
     }
 
-    ScrollPage {
+    scroller := ScrollPage {
         theme-parent: root.theme-context;
         bottom-inset: Layout.page-bottom-inset;
+        content-y <=> ArtistView.scroll-position;
 
-        DetailHeader {
+        // @theme .artist-page > .header
+        header := DetailHeader {
+            theme-target: ".artist-page > .header";
             theme-parent: root.theme-context;
             vertical-stretch: 0;
             cover: ArtistView.portrait;
-            round: true;
+            round: Style.shown(root.theme-target, "round-portrait-visibility", 0, root.theme-parent, true);
             icon: Icons.account;
             icon-viewbox: 640;
             title: ArtistView.name;
 
-            if ArtistView.fan-count > 0: Text {
-                text: root.format-fan-count(ArtistView.fan-count);
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
-                accessible-role: none;
+            HorizontalLayout {
+                alignment: start;
+                spacing: Theme.spacing-sm;
+                cross-axis-alignment: center;
+                if ArtistView.fan-count > 0: Text {
+                    text: root.format-fan-count(ArtistView.fan-count);
+                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+                }
+                if root.bio-link && ArtistView.biography-short != "" && ArtistView.fan-count > 0: Text {
+                    text: "·";
+                    color: Theme.text-secondary;
+                }
+                if root.bio-link && ArtistView.biography-short != "": LinkText {
+                    theme-parent: root.theme-context;
+                    text: @tr("Biography");
+                    clicked => { ArtistView.bio-dialog-visible = true; }
+                }
             }
 
-            if ArtistView.biography-short != "": Text {
+            if !root.bio-link && ArtistView.biography-short != "": Text {
                 text: ArtistView.biography-short;
                 max-lines: 4;
                 font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
@@ -77,143 +253,116 @@ export component ArtistPage inherits PageSurface {
                 overflow: elide;
             }
 
-            if ArtistView.biography-expandable: HorizontalLayout {
-                alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
+            if !root.bio-link && ArtistView.biography-expandable: LinkText {
+                theme-parent: root.theme-context;
+                text: @tr("Read more...");
+                clicked => { ArtistView.bio-dialog-visible = true; }
+            }
 
-                LinkText {
-                    theme-parent: root.theme-context;
-                    text: @tr("Read more...");
-                    font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
-                    clicked => { ArtistView.bio-dialog-visible = true; }
-                }
+            if root.beside: ArtistControls {
+                compact-mode: root.compact-mode;
+                theme-parent: root.theme-context;
+                menu-open: artist-menu.menu-open;
+                show-menu(x, y) => { root.show-menu(x, y); }
             }
         }
 
-        Rectangle {
-            height: Theme.spacing-md;
-            vertical-stretch: 0;
-        }
-
-        // @theme .artist-page > .controls
-        controls := HorizontalLayout {
-            padding: Style.metric(".artist-page > .controls", "padding", 0, root.theme-context, 0px);
-            alignment: Style.justify(".artist-page > .controls", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
-            spacing: Style.metric(".artist-page > .controls", "gap", 0, root.theme-context, Theme.spacing-xs);
-
-            ActionButton {
-                theme-parent: root.scope-controls;
-                label: @tr("Play");
-                icon-commands: Icons.play;
-                icon-viewbox: 640;
-                primary: true;
-                icon-only: root.compact-mode;
-                is-disabled: ArtistView.top-tracks.length == 0;
-                clicked => { root.play-artist(); }
-            }
-
-            // @theme .artist-page > .controls > .artist-shuffle
-            artist-shuffle := ActionButton {
-                theme-parent: root.scope-controls;
-                theme-target: ".artist-page > .controls > .artist-shuffle";
-                label: @tr("Shuffle");
-                icon-commands: Icons.shuffle;
-                icon-viewbox: 640;
-                icon-only: root.compact-mode;
-                is-disabled: ArtistView.top-tracks.length == 0;
-                clicked => { root.shuffle-artist(); }
-            }
-
-            if ArtistView.has-radio: ActionButton {
-                theme-parent: root.scope-controls;
-                label: @tr("Radio");
-                icon-commands: Icons.mixes-radio;
-                icon-viewbox: 640;
-                icon-only: root.compact-mode;
-                is-disabled: ArtistView.artist-id == "";
-                clicked => { root.radio-artist(); }
-            }
-
-            ActionButton {
-                theme-parent: root.scope-controls;
-                label: ArtistView.is-following ? @tr("Following") : @tr("Follow");
-                icon-commands: Icons.account;
-                icon-viewbox: 640;
-                icon-only: root.compact-mode;
-                is-active: ArtistView.is-following;
-                clicked => {
-                    Library.toggle-artist-follow();
-                }
-            }
-
-            Rectangle {
-                horizontal-stretch: 1;
-            }
-
-            CopyLinkButton {
-                theme-parent: root.scope-controls;
-                copy-label: @tr("Copy artist link");
-                share-url: ArtistView.share-url;
-            }
-        }
-
-        Rectangle {
-            height: Theme.spacing-md;
-            vertical-stretch: 0;
-        }
-
-        if ArtistView.loading || ArtistView.error != "": LoadState {
+        if !root.beside: ArtistControls {
+            padding-top: Theme.spacing-md;
+            compact-mode: root.compact-mode;
             theme-parent: root.theme-context;
-            vertical-stretch: 1;
+            menu-open: artist-menu.menu-open;
+            show-menu(x, y) => { root.show-menu(x, y); }
+        }
+
+        Rectangle {
+            height: Style.metric(root.theme-target, "tracks-gap", 0, root.theme-parent, Theme.spacing-md);
+        }
+
+        if !root.ready: LoadState {
+            theme-parent: root.theme-context;
             height: 96px;
             loading: ArtistView.loading;
             loading-text: @tr("Loading artist...");
             error: ArtistView.error;
         }
 
-        if !ArtistView.loading && ArtistView.error == "" && ArtistView.top-tracks.length > 0: SectionHeader {
+        if root.ready && ArtistView.top-tracks.length > 0: ArtistTracks {
             theme-parent: root.theme-context;
             title: @tr("Top tracks");
-            action-label: @tr("View all");
-            action => { Navigation.open-artist-top-tracks(); }
-        }
-
-        if !ArtistView.loading && ArtistView.error == "" && ArtistView.top-tracks.length > 0: SongListView {
-            theme-parent: root.theme-context;
-            embedded: true;
             songs: ArtistView.top-tracks;
-            current-track-id: Player.current-track.id;
-            is-playing: Player.is-playing;
-            empty-text: @tr("No top tracks listed");
-
-            play(index) => {
-                Player.play-context(ArtistView.top-tracks, index, { kind: PlaybackContext.artist, id: ArtistView.artist-id, title: ArtistView.name });
-            }
-
-            toggle-favorite(index) => {
-                Library.toggle-track-favorite(ArtistView.top-tracks[index].track.id);
-            }
-
-            open-artist(artist) => {
-                Navigation.open-artist(artist.id);
-            }
-
-            open-album(index) => {
-                Navigation.open-album(ArtistView.top-tracks[index].track.album-id);
-            }
         }
 
-        for shelf[i] in ArtistView.discography: VerticalLayout {
+        for shelf in ArtistView.discography: VerticalLayout {
             vertical-stretch: 0;
             padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-lg);
+            if shelf.credits: ArtistTracks {
+                theme-parent: root.theme-context;
+                title: shelf.title;
+                songs: shelf.tracks;
+                module-id: shelf.module-id;
+            }
 
-            CardShelf {
+            // @theme .artist-page > .shelf
+            if !shelf.credits: CardShelf {
+                theme-target: ".artist-page > .shelf";
                 theme-parent: root.theme-context;
                 title: shelf.title;
                 items: shelf.items;
+                video: shelf.video;
+                has-more: Style.shown(root.theme-target, "view-all-visibility", 0, root.theme-parent, true);
+                view-all => { Navigation.open-artist-shelf(shelf.module-id); }
+                sortable: shelf.sortable && root.sorts;
+                sort-order: shelf.order;
+                sorting: shelf.sorting;
+                failed: shelf.failed;
+                change-order(index) => { ArtistView.sort-releases(shelf.module-id, index); }
+                can-extend: root.page-active && shelf.more;
+                extend => { ArtistView.more-items(shelf.module-id); }
+                play-enabled: true;
+                menu-enabled: root.shelf-menus;
+                menu-requested(card, x, y) => { shelf-menu.open(card, {}, x, y); }
                 activated(index) => {
                     Navigation.open-card(shelf.items[index].kind, shelf.items[index].id);
                 }
             }
         }
+
+        if ArtistView.sections-failed: LinkText {
+            theme-parent: root.theme-context;
+            text: @tr("Couldn't load artist sections. Retry");
+            clicked => { ArtistView.retry-sections(); }
+        }
+    }
+
+    if root.sticky: CompactHeader {
+        theme-parent: root.theme-context;
+        title: ArtistView.name;
+        portrait: ArtistView.portrait;
+        icon: Icons.account;
+        shown: root.ready && -scroller.content-y >= header.y + header.height;
+        return-to-top => { scroller.scroll-to-top(); }
+        scroll-by(delta) => { scroller.scroll-by(delta); }
+        ArtistControls {
+            compact-mode: root.compact-mode;
+            theme-parent: root.theme-context;
+            menu-open: artist-menu.menu-open;
+            show-menu(x, y) => { root.show-menu(x, y); }
+        }
+    }
+
+    artist-menu := MediaItemMenu {
+        theme-parent: root.theme-context;
+        artist-header: true;
+        available-width: root.width;
+        available-height: max(0px, root.height - Layout.page-bottom-inset);
+    }
+
+    shelf-menu := MediaItemMenu {
+        theme-parent: root.theme-context;
+        offer-queue: true;
+        available-width: root.width;
+        available-height: max(0px, root.height - Layout.page-bottom-inset);
+        hit-activated(kind, id) => { Navigation.open-card(kind, id); }
     }
 }

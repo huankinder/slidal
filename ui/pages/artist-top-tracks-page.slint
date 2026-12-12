@@ -1,12 +1,13 @@
 import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
-import { ArtistRef } from "../models/index.slint";
+import { DiscographyShelfRef } from "../models/index.slint";
 import { PlaybackContext } from "../enums/index.slint";
 import {
     Layout,
     Library,
     Player,
     ArtistTopTracksView,
+    ArtistView,
     Navigation,
 } from "../states/index.slint";
 import { LinkText } from "../components/primitives/link-text.slint";
@@ -14,64 +15,151 @@ import { PageSurface } from "../components/primitives/page-surface.slint";
 import { LoadState } from "../components/primitives/load-state.slint";
 import { SongListView } from "../components/song-list/song-list-view.slint";
 
+import { MediaGrid } from "../components/media/media-grid.slint";
+import { MediaItemMenu } from "../components/media/media-item-menu.slint";
+import { ReleaseSort } from "../components/media/release-sort.slint";
+import { ComboBox } from "../components/primitives/combo-box.slint";
+import { SearchBar } from "../components/search/search-bar.slint";
+
 // @theme .artist-top-tracks-page
 export component ArtistTopTracksPage inherits PageSurface {
     theme-target: ".artist-top-tracks-page";
-    private property <bool> loaded: !ArtistTopTracksView.loading && ArtistTopTracksView.error == "";
+    private property <DiscographyShelfRef> shelf: ArtistTopTracksView.shelf;
+    private property <bool> tracks: ArtistTopTracksView.module-id == "" || root.shelf.credits;
+    private property <string> identity: ArtistTopTracksView.artist-id + "/" + ArtistTopTracksView.module-id;
+    private property <string> filter;
+    private property <bool> sorts: Style.shown(root.theme-target, "sort-visibility", 0, root.theme-parent, true);
+    private property <bool> failed: ArtistTopTracksView.error != "" || root.shelf.failed;
+    changed identity => {
+        root.filter = "";
+        grid.scroll-to-top();
+    }
+
+    Timer {
+        running: root.page-active && !root.tracks && !root.failed && grid.needs-more-cards && ArtistTopTracksView.more;
+        interval: 50ms;
+        triggered => { ArtistTopTracksView.load-more(); }
+    }
 
     VerticalLayout {
         padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-xl);
         padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-xl);
         padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-xl);
+        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
 
         HorizontalLayout {
-            alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+            spacing: Theme.spacing-sm;
+            cross-axis-alignment: center;
             vertical-stretch: 0;
-
             Text {
-                text: @tr("Top tracks for");
+                text: ArtistTopTracksView.module-id == "" ? @tr("Top tracks for") : root.shelf.title + " ·";
                 font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
+                font-weight: Theme.font-weight-bold;
                 color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+                overflow: elide;
+                horizontal-stretch: 0;
             }
-
             LinkText {
                 theme-parent: root.theme-context;
                 text: ArtistTopTracksView.artist-name;
                 font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
-                text-color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+                font-weight: Theme.font-weight-bold;
+                min-width: 0px;
                 clicked => { Navigation.back(); }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+
+            if root.shelf.sortable && root.sorts: ReleaseSort {
+                theme-parent: root.theme-context;
+                order: root.shelf.order;
+                sorting: root.shelf.sorting;
+                changed-order(order) => {
+                    grid.scroll-to-top();
+                    ArtistView.sort-releases(root.shelf.module-id, order);
+                }
+            }
+
+            if root.shelf.credits && ArtistTopTracksView.roles.length > 0: ComboBox {
+                theme-parent: root.theme-context;
+                width: min(164px, root.width / 4);
+                model: ArtistTopTracksView.roles;
+                private property <string> role: ArtistTopTracksView.active-role;
+                changed role => { self.current-index = -1; }
+                placeholder: self.role != "" ? self.role : @tr("All roles");
+                selected(index, role) => { ArtistTopTracksView.filter-role(role); }
+            }
+            if ArtistTopTracksView.active-role != "": LinkText {
+                theme-parent: root.theme-context;
+                text: @tr("Clear");
+                clicked => { ArtistTopTracksView.filter-role(""); }
+            }
+
+            // @theme .artist-top-tracks-page > .filter
+            if root.tracks: SearchBar {
+                theme-parent: root.theme-context;
+                theme-target: ".artist-top-tracks-page > .filter";
+                width: Style.metric(".artist-top-tracks-page > .filter", "width", 0, root.theme-context, min(224px, root.width / 3));
+                horizontal-stretch: 0;
+                placeholder-text: @tr("Search tracks...");
+                text <=> root.filter;
             }
         }
 
-        Rectangle {
-            height: Theme.spacing-md;
-            vertical-stretch: 0;
+        if root.failed: HorizontalLayout {
+            spacing: Theme.spacing-md;
+            alignment: start;
+            Text {
+                text: ArtistTopTracksView.error != "" ? ArtistTopTracksView.error : @tr("Couldn't load more items");
+                color: Theme.text-secondary;
+            }
+            LinkText {
+                theme-parent: root.theme-context;
+                text: @tr("Retry");
+                clicked => { ArtistTopTracksView.load-more(); }
+            }
         }
 
-        if ArtistTopTracksView.loading || ArtistTopTracksView.error != "": LoadState {
+        if ArtistTopTracksView.loading: LoadState {
             theme-parent: root.theme-context;
-            vertical-stretch: 1;
-            loading: ArtistTopTracksView.loading;
-            loading-text: @tr("Loading tracks...");
-            error: ArtistTopTracksView.error;
+            loading: true;
+            loading-text: @tr("Loading…");
         }
 
-        if root.loaded: SongListView {
+        // @theme .artist-top-tracks-page > .cards
+        grid := MediaGrid {
+            theme-target: ".artist-top-tracks-page > .cards";
+            theme-parent: root.theme-context;
+            visible: !root.tracks && !ArtistTopTracksView.loading;
+            cards: root.shelf.items;
+            video: root.shelf.video;
+            play-enabled: true;
+            menu-enabled: true;
+            bottom-inset: Layout.page-bottom-inset;
+            vertical-stretch: 1;
+            menu-requested(index, x, y) => { item-menu.open(self.card-at(index), {}, x, y); }
+            activated(index) => {
+                let item = self.card-at(index);
+                Navigation.open-card(item.kind, item.id);
+            }
+        }
+
+        if root.tracks && !ArtistTopTracksView.loading: SongListView {
             theme-parent: root.theme-context;
             width: parent.width - parent.padding-left;
             cross-axis-self-alignment: start;
             page-right-inset: parent.padding-right;
             vertical-stretch: 1;
             songs: ArtistTopTracksView.songs;
+            query: root.filter;
+            resizable-columns: true;
+            can-load-more: root.page-active && !root.failed && ArtistTopTracksView.more;
+            load-more => { ArtistTopTracksView.load-more(); }
             current-track-id: Player.current-track.id;
             is-playing: Player.is-playing;
             bottom-inset: Layout.page-bottom-inset;
-            empty-text: @tr("No top tracks listed");
-
+            empty-text: @tr("No tracks listed");
             play(index) => {
                 Player.play-context(ArtistTopTracksView.songs, index, {
                     kind: PlaybackContext.artist,
@@ -79,18 +167,17 @@ export component ArtistTopTracksPage inherits PageSurface {
                     title: ArtistTopTracksView.artist-name
                 });
             }
-
-            toggle-favorite(index) => {
-                Library.toggle-track-favorite(ArtistTopTracksView.songs[index].track.id);
-            }
-
-            open-artist(artist) => {
-                Navigation.open-artist(artist.id);
-            }
-
-            open-album(index) => {
-                Navigation.open-album(ArtistTopTracksView.songs[index].track.album-id);
-            }
+            toggle-favorite(index) => { Library.toggle-track-favorite(ArtistTopTracksView.songs[index].track.id); }
+            open-artist(artist) => { Navigation.open-artist(artist.id); }
+            open-album(index) => { Navigation.open-album(ArtistTopTracksView.songs[index].track.album-id); }
         }
+    }
+
+    item-menu := MediaItemMenu {
+        theme-parent: root.theme-context;
+        available-width: root.width;
+        available-height: max(0px, root.height - Layout.page-bottom-inset);
+        offer-queue: true;
+        hit-activated(kind, id) => { Navigation.open-card(kind, id); }
     }
 }

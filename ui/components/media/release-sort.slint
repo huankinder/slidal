@@ -1,0 +1,62 @@
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { MenuItem } from "../primitives/menu-item.slint";
+import { Icons } from "../../icons.slint";
+import { Clickable } from "../primitives/clickable.slint";
+import { PopupPanel } from "../primitives/popup-panel.slint";
+
+// @theme .release-sort
+export component ReleaseSort inherits Clickable {
+    theme-target: ".release-sort";
+    in property <int> order;
+    in property <bool> sorting;
+    in property <[string]> choices: [@tr("Newest first"), @tr("Oldest first"), @tr("A–Z"), @tr("Z–A")];
+    callback changed-order(int);
+    horizontal-stretch: 0;
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-md);
+    preferred-width: label.preferred-width + indicator.width + Theme.spacing-md;
+    accessible-role: button;
+    accessible-label: @tr("Sort releases") + " · " + root.choices[root.order];
+    accessible-action-default => { root.clicked(); }
+    private property <color> ink: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent,
+        root.has-hover || root.focus-visible ? Theme.text-primary : Theme.text-secondary);
+    label := Text {
+        x: 0;
+        text: root.choices[root.order] + (root.sorting ? " …" : "");
+        font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
+        color: root.ink;
+    }
+    indicator := Path {
+        x: label.width + Theme.spacing-xs;
+        width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+        height: self.width;
+        viewbox-width: 640;
+        viewbox-height: 640;
+        commands: Icons.caret-down;
+        fill: root.ink;
+    }
+    clicked => { menu.show(); }
+
+    menu := PopupWindow {
+        x: root.width - self.width;
+        y: root.height + Theme.spacing-xs;
+        width: Style.metric(root.theme-target, "menu-width", 0, root.theme-parent, 168px);
+        height: options.preferred-height;
+        PopupPanel {
+            theme-parent: root.theme-context;
+            options := VerticalLayout {
+                padding: Theme.spacing-sm;
+                spacing: Theme.spacing-xs;
+                for choice[i] in root.choices: MenuItem {
+                    theme-parent: root.theme-context;
+                    text: choice;
+                    selected: i == root.order;
+                    clicked => {
+                        root.changed-order(i);
+                        menu.close();
+                    }
+                }
+            }
+        }
+    }
+}

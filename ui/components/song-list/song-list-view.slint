@@ -173,6 +173,11 @@ export component SongListView inherits Rectangle {
     in property <bool> show-disc-headers: false;
     in property <string> empty-text: @tr("This playlist is empty");
     in property <bool> embedded: false;
+    in property <bool> preview;
+    in property <int> first-row;
+    in property <int> row-count: root.visible-songs.length;
+    in property <bool> can-load-more;
+    callback load-more();
     in property <bool> compact: false;
     in property <bool> sortable: false;
     in property <bool> removable: false;
@@ -245,7 +250,7 @@ export component SongListView inherits Rectangle {
         root.table-width >= root.wide-columns-threshold + root.column-bpm + root.key-width + 2 * root.column-spacing);
     private property <bool> cover-layout: Style.shown(".track-row > .cover", "visibility", 0, root.scope-track-metrics, true);
     // @theme-group .track-row > .analysis
-    private property <bool> track-analysis-visible: SettingsView.show-track-analysis && root.analysis-layout;
+    private property <bool> track-analysis-visible: !root.preview && SettingsView.show-track-analysis && root.analysis-layout;
 
     private property <[Song]> filtered-songs:
         root.query == "" ? [] : SongFilter.project(root.songs, root.query);
@@ -257,7 +262,7 @@ export component SongListView inherits Rectangle {
     }
 
     pure function row-number(song: Song, index: int) -> int {
-        return song.track.track-number > 0 ? song.track.track-number : index + 1;
+        return !root.preview && song.track.track-number > 0 ? song.track.track-number : index + 1;
     }
 
     preferred-height: root.embedded ? content-layout.preferred-height : 0px;
@@ -306,6 +311,14 @@ export component SongListView inherits Rectangle {
                 private property <[Song]> songs <=> root.songs;
                 private property <string> query <=> root.query;
                 changed songs => { song-list.content-y = 0px; }
+
+                Timer {
+                    running: root.can-load-more && song-list.visible-height > 0px
+                        && (root.query != "" || song-list.content-height + song-list.content-y
+                            <= song-list.visible-height + 3 * root.metrics.row-height + root.bottom-inset);
+                    interval: root.query == "" ? 120ms : 400ms;
+                    triggered => { root.load-more(); }
+                }
                 changed query => { song-list.content-y = 0px; }
 
                 // @theme .song-list-view > .content-layout > .body > .song-list
@@ -376,7 +389,7 @@ export component SongListView inherits Rectangle {
         }
 
         if root.embedded: VerticalLayout {
-            SongTableHeader {
+            if !root.preview: SongTableHeader {
                 theme-parent: root.scope-content-layout;
                 columns: root.columns;
                 resizable: root.resizable-columns;
@@ -388,7 +401,7 @@ export component SongListView inherits Rectangle {
                 sort-ascending: root.sort-ascending;
                 sort-requested(column, ascending) => { root.sort-changed(column, ascending); }
             }
-            if root.header-gap > 0px: Rectangle {
+            if !root.preview && root.header-gap > 0px: Rectangle {
                 height: root.header-gap;
             }
 
@@ -403,18 +416,19 @@ export component SongListView inherits Rectangle {
                     0, root.theme-context, TextVerticalAlignment.center);
             }
 
-            for song[i] in root.visible-songs: SongListRow {
+            for _[i] in root.row-count: SongListRow {
+                private property <Song> entry: root.visible-songs[root.first-row + i];
                 theme-parent: root.scope-content-layout;
                 columns: root.columns;
                 metrics: root.metrics;
-                song: song;
-                source-index: root.source-index(i);
-                row-key: root.row-key(song, self.source-index);
+                song: self.entry;
+                source-index: root.source-index(root.first-row + i);
+                row-key: root.row-key(self.entry, self.source-index);
                 selected: self.row-key == root.selected-key;
                 hidden-parts: root.hidden-parts;
-                number: root.row-number(song, self.source-index);
-                alternate: Math.mod(i, 2) == 1;
-                is-current: root.current-track-id > 0 && song.track.id == root.current-track-id;
+                number: root.row-number(self.entry, self.source-index);
+                alternate: !root.preview && Math.mod(i, 2) == 1;
+                is-current: root.current-track-id > 0 && self.entry.track.id == root.current-track-id;
                 is-playing: root.is-playing;
                 shows-track-analysis: root.track-analysis-visible;
                 shows-disc-header: root.show-disc-headers;

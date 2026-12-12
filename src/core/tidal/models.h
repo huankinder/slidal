@@ -172,6 +172,7 @@ struct MediaCard {
     int item_count{-1};
     int duration{-1};
     bool is_explicit{false};
+    std::vector<TrackArtist> release_artists;
 };
 
 struct SearchHistoryEntry {

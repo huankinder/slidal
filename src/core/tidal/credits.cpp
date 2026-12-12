@@ -60,7 +60,9 @@ std::optional<CreditsPage> parse_album_credits(simdjson::dom::element root)
 
         TrackCredits track;
         track.id = json::str(reference, "id");
-        const auto resource = resolve(included, "tracks", track.id);
+        auto resource = resolve(included, "tracks", track.id);
+        if (!resource && json::field(reference, "attributes"))
+            resource = reference;
         if (!resource)
             return std::nullopt;
 

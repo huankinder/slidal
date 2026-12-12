@@ -495,10 +495,6 @@ export component AppWindow inherits InspectorWindow {
                         theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .artist-page";
                         page: NavPage.artist;
-
-                        play-artist => { Player.play-context(ArtistView.top-tracks, 0, { kind: PlaybackContext.artist, id: ArtistView.artist-id, title: ArtistView.name }); }
-                        shuffle-artist => { Player.play-context-shuffled(ArtistView.top-tracks, 0, { kind: PlaybackContext.artist, id: ArtistView.artist-id, title: ArtistView.name }); }
-                        radio-artist => { Navigation.open-artist-radio(ArtistView.artist-id, ArtistView.name); }
                     }
 
                     // @theme .app-window > .shell-row > .pages-host > .artist-top-tracks-page

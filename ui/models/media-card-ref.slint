@@ -1,4 +1,5 @@
 import { MediaKind } from "../enums/media-kind.slint";
+import { ArtistRef } from "./artist-ref.slint";
 
 export struct MediaCardRef {
     id: string = "",
@@ -12,4 +13,6 @@ export struct MediaCardRef {
     duration: int = -1,
     is-explicit: bool,
     release-year: string,
+    release-info: string,
+    collaborators: [ArtistRef],
 }

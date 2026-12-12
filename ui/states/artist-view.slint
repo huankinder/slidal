@@ -12,6 +12,12 @@ export global ArtistView {
     in-out property <string> share-url;
     in-out property <[Song]> top-tracks;
     in-out property <[DiscographyShelfRef]> discography;
+    in-out property <string> credits-id;
+    in-out property <length> scroll-position;
+    in-out property <bool> sections-failed;
+    callback sort-releases(string, int);
+    callback more-items(string);
+    callback retry-sections();
     in-out property <bool> is-following: false;
     in-out property <bool> has-radio: false;
     in-out property <bool> loading: false;
@@ -29,6 +35,9 @@ export global ArtistView {
         share-url = "";
         top-tracks = [];
         discography = [];
+        credits-id = "";
+        scroll-position = 0px;
+        sections-failed = false;
         is-following = false;
         has-radio = false;
         loading = false;

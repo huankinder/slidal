@@ -3,6 +3,7 @@ import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MediaCardRef } from "../../models/index.slint";
 import { Player } from "../../states/player.slint";
+import { ReleaseSort } from "release-sort.slint";
 import { MediaCard } from "media-card.slint";
 import { ScrollBar } from "../primitives/scroll-bar.slint";
 import { IconButton } from "../primitives/icon-button.slint";
@@ -35,7 +36,18 @@ export component CardShelf inherits Rectangle {
     in property <[MediaCardRef]> items;
     in property <bool> is-loading: false;
     in property <bool> title-only;
+    in property <bool> video;
+    private property <bool> wide: root.video && root.widescreen;
+    private property <bool> widescreen: Style.shown(root.theme-target, "widescreen-visibility", 0, root.theme-parent, false);
+    private property <bool> release-meta: Style.shown(root.theme-target, "release-visibility", 0, root.theme-parent, false);
     in property <bool> has-more;
+    in property <bool> sortable;
+    in property <int> sort-order;
+    in property <bool> sorting;
+    in property <bool> can-extend;
+    in property <bool> failed;
+    callback extend();
+    callback change-order(int);
     callback view-all();
     callback activated(int);
     in property <bool> menu-enabled;
@@ -54,7 +66,7 @@ export component CardShelf inherits Rectangle {
         max(0px, root.card-width - Theme.spacing-md * 2));
     private property <length> title-only-caption-height: Style.metric(root.theme-target, "title-only-caption-height", 0, root.theme-parent, 56px);
     private property <length> caption-height: root.title-only ? root.title-only-caption-height : 56px;
-    private property <length> row-height: root.card-width + root.caption-height;
+    private property <length> row-height: (root.wide ? root.card-width * 9 / 16 : root.card-width) + root.caption-height;
     private property <length> bar-gap: Theme.spacing-md;
     private property <length> bar-height: 8px;
     private property <length> bar-pad: 5px;
@@ -74,6 +86,13 @@ export component CardShelf inherits Rectangle {
         let step = count > 0 ? count * root.stride : cards-view.width;
         root.page-target = clamp(root.position + direction * step, 0px, root.max-offset);
         cards-view.scroll-to({ x: root.page-target, y: 0px }, ScrollBehavior.smooth);
+    }
+
+    Timer {
+        interval: 80ms;
+        running: root.can-extend && !root.failed && root.width > 0px
+            && root.position + root.stride * 2 >= root.max-offset;
+        triggered => { root.extend(); }
     }
 
     changed max-offset => {
@@ -105,6 +124,18 @@ export component CardShelf inherits Rectangle {
                 min-width: 0px;
                 overflow: elide;
                 accessible-role: none;
+            }
+            if root.failed: LinkText {
+                theme-parent: root.scope-shelf-layout;
+                horizontal-stretch: 0;
+                text: @tr("Retry");
+                clicked => { root.extend(); }
+            }
+            if root.sortable: ReleaseSort {
+                theme-parent: root.scope-shelf-layout;
+                order: root.sort-order;
+                sorting: root.sorting;
+                changed-order(index) => { root.change-order(index); }
             }
             if root.show-arrows: ShelfArrow {
                 theme-parent: root.scope-shelf-layout;
@@ -218,7 +249,9 @@ export component CardShelf inherits Rectangle {
                             hover-background: Style.paint(root.theme-target, "card-hover-background", 0, root.theme-parent, Theme.hover-bg);
                             artwork-hover-fill: Style.paint(root.theme-target, "artwork-hover-fill", 0, root.theme-parent, transparent);
                             title: item.title;
-                            subtitle: item.subtitle;
+                            subtitle: root.release-meta && item.release-info != "" ? item.release-info : item.subtitle;
+                            collaborators: root.release-meta ? item.collaborators : [];
+                            wide: root.wide;
                             cover: item.cover;
                             kind: item.kind;
                             play-enabled: root.play-enabled && item.id != "";

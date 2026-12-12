@@ -3,6 +3,9 @@ import { Appearance, InspectPart, ResolvedAppearance, ThemeInspector } from "../
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MediaKind } from "../../enums/index.slint";
+import { ArtistRef } from "../../models/index.slint";
+import { Navigation } from "../../states/navigation.slint";
+import { ArtistLinks } from "artist-links.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { CoverArt } from "cover-art.slint";
 import { IconButton } from "../primitives/icon-button.slint";
@@ -12,6 +15,8 @@ export component MediaCard inherits Clickable {
     theme-target: ".media-card";
     in property <string> title;
     in property <string> subtitle: "";
+    in property <[ArtistRef]> collaborators;
+    in property <bool> wide;
     in property <image> cover;
     in property <MediaKind> kind: MediaKind.none;
     in property <bool> menu-enabled: false;
@@ -40,14 +45,17 @@ export component MediaCard inherits Clickable {
     private property <length> card-padding: Style.metric(root.theme-target, "padding", root.theme-state, root.theme-parent, Theme.spacing-md);
     private property <length> card-width: self.width > 0px ? max(0px, self.width - root.card-padding * 2) : Theme.card-width;
 
+    private property <length> artwork-height: root.wide ? root.width * 9 / 16 - 2 * root.card-padding : root.card-width;
     preferred-width: Theme.card-width + root.card-padding * 2;
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, root.card-width + root.caption-height + root.card-padding * 2);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, root.artwork-height + root.caption-height + root.card-padding * 2);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     theme-state: root.control-state + (root.hovered ? ThemeStates.hover : 0);
     private property <bool> hovered: root.has-hover || inspect.pointed || inspect.forced-hover;
-    private property <bool> playable: root.kind == MediaKind.album || root.kind == MediaKind.playlist || root.kind == MediaKind.mix;
+    private property <bool> artist-play: Style.shown(".media-card > .play-button", "artist-visibility", 0, root.theme-context, false);
+    private property <bool> playable: root.kind == MediaKind.album || root.kind == MediaKind.playlist || root.kind == MediaKind.mix
+        || (root.kind == MediaKind.artist && root.artist-play);
     private property <bool> show-play: Style.shown(".media-card > .play-button", "visibility", 0, root.theme-context, false);
     private property <bool> show-menu: Style.shown(".media-card > .menu-surface", "visibility", 0, root.theme-context, true);
     private property <ResolvedAppearance> surface: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent);
@@ -69,7 +77,7 @@ export component MediaCard inherits Clickable {
         CoverArt {
             theme-parent: root.theme-context;
             width: 100%;
-            height: root.card-width;
+            height: root.artwork-height;
             cover: root.cover;
             kind: root.kind;
             highlighted: root.hovered;
@@ -87,8 +95,8 @@ export component MediaCard inherits Clickable {
                 private property <length> inset: Style.metric(".media-card > .play-button", "inset", 0, root.theme-context, Theme.spacing-sm);
                 private property <string> horizontal-anchor: Style.anchor(".media-card > .play-button", "justify-self", 0, root.theme-context, "end");
                 private property <string> vertical-anchor: Style.anchor(".media-card > .play-button", "align-self", 0, root.theme-context, "end");
-                x: root.inset-position(parent.width - self.width, self.horizontal-anchor, self.inset);
-                y: root.inset-position(parent.height - self.height, self.vertical-anchor, self.inset);
+                x: root.inset-position(parent.width - self.width, root.kind == MediaKind.artist ? "center" : self.horizontal-anchor, self.inset);
+                y: root.inset-position(parent.height - self.height, root.kind == MediaKind.artist ? "center" : self.vertical-anchor, self.inset);
                 private property <bool> revealed: root.hovered || root.focus-visible || self.focus-visible;
                 visible: self.revealed || self.opacity > 0;
                 opacity: self.revealed ? 1 : 0;
@@ -112,7 +120,32 @@ export component MediaCard inherits Clickable {
             accessible-role: none;
         }
 
-        if root.subtitle != "" : Text {
+        if root.collaborators.length > 0: HorizontalLayout {
+            alignment: start;
+            spacing: 3px;
+            prefix := Text {
+                text: root.subtitle + " (" + @tr("with");
+                horizontal-stretch: 0;
+                font-size: Theme.caption-size;
+                color: Theme.muted-metadata-color;
+            }
+            ArtistLinks {
+                theme-parent: root.theme-context;
+                font-size: Theme.caption-size;
+                artists: root.collaborators;
+                min-width: 0px;
+                max-width: max(0px, root.card-width - prefix.preferred-width - suffix.preferred-width - 2 * parent.spacing);
+                open-artist(artist) => { Navigation.open-artist(artist.id); }
+            }
+            suffix := Text {
+                text: ")";
+                horizontal-stretch: 0;
+                font-size: Theme.caption-size;
+                color: Theme.muted-metadata-color;
+            }
+        }
+
+        if root.subtitle != "" && root.collaborators.length == 0: Text {
             text: root.subtitle;
             font-family: Style.family(root.theme-target, "secondary-font-family", root.theme-state, root.theme-parent, Theme.font-secondary);
             font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);

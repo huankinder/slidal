@@ -1,9 +1,16 @@
-import { Song } from "../models/index.slint";
+import { Song, DiscographyShelfRef } from "../models/index.slint";
 
 export global ArtistTopTracksView {
     in-out property <string> artist-id;
     in-out property <string> artist-name;
     in-out property <[Song]> songs;
+    in-out property <string> module-id;
+    in-out property <DiscographyShelfRef> shelf;
+    in-out property <bool> more;
+    in-out property <[string]> roles;
+    in-out property <string> active-role;
+    callback filter-role(string);
+    callback load-more();
     in-out property <bool> loading: false;
     in-out property <string> error;
 
@@ -11,6 +18,11 @@ export global ArtistTopTracksView {
         artist-id = "";
         artist-name = "";
         songs = [];
+        module-id = "";
+        shelf = {};
+        more = false;
+        roles = [];
+        active-role = "";
         loading = false;
         error = "";
     }

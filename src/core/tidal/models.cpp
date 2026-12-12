@@ -80,7 +80,8 @@ MediaCard album_card(simdjson::dom::element resource, const IncludedMap &include
 
     card.cover = artwork_files(resource, "coverArt", included);
 
-    const std::vector<TrackArtist> artists = parse_artists(resource, included);
+    card.release_artists = parse_artists(resource, included);
+    const auto &artists = card.release_artists;
     for (const auto &artist : artists)
         card.artist_names.push_back(artist.name);
     if (!artists.empty()) {

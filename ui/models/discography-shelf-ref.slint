@@ -1,6 +1,16 @@
 import { MediaCardRef } from "./media-card-ref.slint";
+import { Song } from "./song.slint";
 
 export struct DiscographyShelfRef {
     title: string = "",
     items: [MediaCardRef] = [],
+    module-id: string,
+    tracks: [Song],
+    sortable: bool,
+    order: int,
+    sorting: bool,
+    more: bool,
+    failed: bool,
+    credits: bool,
+    video: bool,
 }

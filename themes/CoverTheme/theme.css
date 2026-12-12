@@ -164,6 +164,92 @@
     background: #0d111532;
 }
 
+.artist-page {
+    --related-play: visible;
+    control-placement: beside-cover;
+    beside-min-width: 520px;
+    bio-link-visibility: visible;
+    sticky-visibility: visible;
+    round-portrait-visibility: hidden;
+    shelf-menu-visibility: visible;
+    sort-visibility: visible;
+    view-all-visibility: visible;
+    tracks-gap: 22px;
+    background: #0d111525;
+    color: var(--track-detail);
+}
+
+.artist-page > .header {
+    artwork-size: 180px;
+    artwork-radius: var(--control-radius);
+    title-size: 46px;
+    title-color: var(--track-title);
+    gap: 23px;
+}
+
+.artist-page > .controls {
+    --button-height: var(--control-height);
+    more-visibility: visible;
+    justify-content: start;
+    gap: 5px;
+}
+
+.compact-header {
+    height: 60px;
+    artwork-size: 40px;
+    artwork-radius: var(--control-radius);
+    background: linear-gradient(160deg, #171922ac, #12161bbd);
+    backdrop-filter: var(--menu-blur);
+    transition-duration: 115ms;
+    slide-offset: 7px;
+    color: var(--track-title);
+}
+
+.artist-bio-dialog-view {
+    --dialog-fill: var(--menu-fill);
+    --dialog-blur: var(--menu-blur);
+    --dialog-outline: var(--menu-outline);
+    --dialog-radius: var(--menu-radius);
+    --dialog-shadow: #00000035;
+    background: #08090d45;
+}
+
+.artist-tracks {
+    --playlist-row-hover: var(--row-hover-wash);
+    --playlist-row-selected: var(--row-selection-wash);
+    --playlist-row-height: 54px;
+    --playlist-cover-size: 42px;
+    --playlist-cover-slot: 42px;
+    --playlist-title-align: left;
+    --track-credits: visible;
+    --track-add: visible;
+    --track-actions-width: 58px;
+    --track-cover-play: visible;
+    --track-gap: 9px;
+    --rank-width: 26px;
+    preview-visibility: visible;
+    max-columns: 2;
+    column-min-width: 455px;
+    column-gap: 36px;
+    gap: 10px;
+}
+
+.artist-top-tracks-page {
+    --related-play: visible;
+    --playlist-row-hover: var(--row-hover-wash);
+    --playlist-row-selected: var(--row-selection-wash);
+    --playlist-row-height: 52px;
+    --playlist-cover-size: 44px;
+    --playlist-cover-slot: 48px;
+    --playlist-title-align: left;
+    --playlist-rule-height: 1px;
+    --playlist-rule: linear-gradient(90deg, transparent 0%, #ffffff16 10%, #ffffff16 90%, transparent 100%);
+    --track-add: visible;
+    --track-actions-width: 58px;
+    sort-visibility: visible;
+    background: #0d111532;
+}
+
 .album-page {
     --playlist-row-hover: var(--row-hover-wash);
     --playlist-row-selected: var(--row-selection-wash);
@@ -214,13 +300,24 @@
     background: var(--playlist-rule, initial);
 }
 
+.track-row > .quick-add {
+    visibility: var(--track-add, initial);
+}
+
+.track-row > .favorite {
+    column-width: var(--track-actions-width, initial);
+}
+
 .track-row > .cover {
+    play-visibility: var(--track-cover-play, initial);
+    play-background: #0b0c1290;
     width: var(--playlist-cover-size, initial);
     column-width: var(--playlist-cover-slot, initial);
     justify-content: var(--playlist-alignment, initial);
 }
 
 .track-row {
+    gap: var(--track-gap, initial);
     height: var(--playlist-row-height, initial);
     --track-link-hover: var(--track-title);
 }
@@ -259,6 +356,7 @@
 }
 
 .track-row > .number {
+    width: var(--rank-width, initial);
     color: var(--track-detail);
 }
 
@@ -367,6 +465,31 @@
     title-only-caption-height: var(--shelf-title-only-height);
 }
 
+.artist-page > .shelf {
+    --tile-menu-idle: 0;
+    --tile-menu-inset: 8px;
+    --tile-menu-radius: var(--control-radius);
+    --tile-background: transparent;
+    --tile-padding: 0px;
+    release-visibility: visible;
+    widescreen-visibility: visible;
+    card-hover-background: var(--shelf-card-hover);
+    artwork-hover-fill: var(--shelf-artwork-hover);
+}
+
+.artist-top-tracks-page > .cards {
+    --tile-menu-idle: 0;
+    --tile-menu-inset: 8px;
+    --tile-menu-radius: var(--control-radius);
+    --tile-background: transparent;
+    --tile-padding: 0px;
+    release-visibility: visible;
+    widescreen-visibility: visible;
+    max-columns: var(--shelf-columns);
+    card-hover-background: var(--shelf-card-hover);
+    artwork-hover-fill: var(--shelf-artwork-hover);
+}
+
 .album-page > .shelf {
     --tile-menu-idle: 0;
     --tile-menu-inset: 8px;
@@ -413,6 +536,7 @@
 }
 
 .media-card > .play-button {
+    artist-visibility: var(--related-play, initial);
     visibility: visible;
     width: 32px;
     height: 32px;
@@ -430,6 +554,10 @@
     background: #ffffff19;
     border-color: var(--control-outline);
     color: #f3f2f5;
+}
+
+.atmos-badge {
+    visibility: hidden;
 }
 
 .explicit-badge {

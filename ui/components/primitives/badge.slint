@@ -87,6 +87,16 @@ export component ExplicitBadge inherits Badge {
     capital-label: true;
 }
 
+// @theme .atmos-badge
+export component AtmosBadge inherits Badge {
+    theme-target: ".atmos-badge";
+    accessible-role: text;
+    accessible-label: "Dolby Atmos";
+    icon-viewbox-w: 24;
+    icon-viewbox-h: 24;
+    icon-commands: Icons.dolby-atmos;
+}
+
 // @theme .uploaded-badge
 export component UploadedBadge inherits Badge {
     theme-target: ".uploaded-badge";

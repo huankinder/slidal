@@ -1015,6 +1015,22 @@
     icon-fill: #d7d7df;
 }
 
+.now-playing {
+    visibility: visible;
+    artwork-height: 0.72;
+    artwork-size: 1040px;
+    artwork-radius: 2px;
+    transition-duration: 320ms;
+    background: linear-gradient(180deg, #00000000 60%, #12101545);
+}
+.now-playing > .tab {
+    background: transparent;
+    border-width: 0px;
+    color: var(--track-credit);
+}
+.now-playing:hover > .tab { background: var(--button-hover); }
+.now-playing:active > .tab { background: var(--button-active); color: var(--track-title); }
+
 .listening-panel {
     visibility: visible;
     width: 384px;

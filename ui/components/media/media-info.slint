@@ -30,6 +30,7 @@ export component MediaInfo inherits HorizontalLayout {
     in property <string> subtitle: "";
     in property <bool> cover-only: false;
     in property <bool> widescreen;
+    in property <bool> hide-cover;
     in property <[ArtistRef]> artists;
     in property <bool> is-explicit: false;
     in property <bool> is-dolby-atmos: false;
@@ -51,7 +52,8 @@ export component MediaInfo inherits HorizontalLayout {
     cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
 
     Rectangle {
-        width: root.video-shortcut && root.video-cover.width > 0
+        visible: !root.hide-cover;
+        width: root.hide-cover ? 0px : root.video-shortcut && root.video-cover.width > 0
             ? root.cover-size * 2
             : root.widescreen ? root.cover-size * 16 / 9 : root.cover-size;
         height: root.cover-size;

@@ -102,7 +102,15 @@ export component PlayerDock inherits Rectangle {
     drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, Theme.elevation-lg-blur);
     drop-shadow-offset-y: Theme.elevation-lg-offset-y;
 
-    OutsideSearchArea { }
+    function toggle-now-playing() {
+        if ListeningView.expanded { ListeningView.collapse(); }
+        else { ListeningView.expand(); }
+    }
+
+    OutsideSearchArea {
+        mouse-cursor: ListeningView.can-expand ? pointer : default;
+        clicked => { root.toggle-now-playing(); }
+    }
 
     private property <length> control-gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
     private property <length> section-gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
@@ -202,6 +210,8 @@ export component PlayerDock inherits Rectangle {
             height: root.docked ? parent.height : self.preferred-height;
             background: Style.paint(".player-dock > .info-row", "background", 0, root.theme-context, transparent);
             info-touch := OutsideSearchArea {
+                mouse-cursor: ListeningView.can-expand ? pointer : default;
+                clicked => { root.toggle-now-playing(); }
                 handle-pointer(event) => {
                     if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right && Player.has-track) {
                         root.menu-x = Math.max(0px, Math.min(
@@ -223,6 +233,19 @@ export component PlayerDock inherits Rectangle {
                     theme-target: ".player-dock > .info-row > .song-info";
                     cover-size: Style.metric(".player-dock > .info-row > .song-info", "cover-size", 0, root.scope-info-row, root.docked ? 52px : Theme.cover-sm);
                     cover: Player.cover;
+                    hide-cover: ListeningView.expanded;
+                    if ListeningView.can-expand && !ListeningView.expanded: IconButton {
+                        theme-parent: root.scope-info-row;
+                        label: @tr("Open Now Playing");
+                        width: parent.width;
+                        height: parent.height;
+                        icon-commands: Icons.expand;
+                        icon-viewbox: 640;
+                        background: #10121880;
+                        opacity: self.has-hover || self.focus-visible ? 1 : 0;
+                        animate opacity { duration: Theme.duration-fast; }
+                        clicked => { ListeningView.expand(); }
+                    }
                     track: Player.current-track;
                     album-label: root.docked ? Player.current-track.album : "";
                     album-activated => { root.open-album(Player.current-track.album-id); }

@@ -141,9 +141,8 @@ void CreditsController::fail(Request request)
     load_next();
 }
 
-void CreditsController::publish(std::size_t index, bool incomplete)
+std::shared_ptr<slint::Model<CreditRole>> credit_roles(const tidal::TrackCredits &track)
 {
-    const auto &track = tracks_[index];
     std::map<std::string_view, std::vector<CreditPerson>> names_by_role;
     for (const auto &credit : track.credits) {
         auto &people = names_by_role[credit.role.empty() ? std::string_view{"Other"} : credit.role];
@@ -156,9 +155,15 @@ void CreditsController::publish(std::size_t index, bool incomplete)
         roles.push_back({.title = slint::SharedString{role},
                          .people = std::make_shared<slint::VectorModel<CreditPerson>>(std::move(people))});
 
+    return std::make_shared<slint::VectorModel<CreditRole>>(std::move(roles));
+}
+
+void CreditsController::publish(std::size_t index, bool incomplete)
+{
+    const auto &track = tracks_[index];
     CreditSection section{
         slint::SharedString{track.title}, track.disc, track.number,
-        std::make_shared<slint::VectorModel<CreditRole>>(std::move(roles)), incomplete,
+        credit_roles(track), incomplete,
     };
     if (index == sections_->row_count())
         sections_->push_back(section);

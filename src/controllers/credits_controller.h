@@ -9,6 +9,8 @@
 namespace slidal
 {
 
+std::shared_ptr<slint::Model<CreditRole>> credit_roles(const tidal::TrackCredits &track);
+
 class CreditsController
 {
   public:

@@ -21,6 +21,7 @@ import { RailTooltip } from "components/sidebar/rail-tooltip.slint";
 import { PlayerDock } from "components/player/player-dock.slint";
 import { LyricsPanel } from "components/player/lyrics-panel.slint";
 import { ListeningPanel } from "components/player/listening-panel.slint";
+import { NowPlaying } from "components/player/now-playing.slint";
 import { ListeningView } from "states/listening-view.slint";
 export { ListeningView } from "states/listening-view.slint";
 import { TitleBar } from "components/title-bar/title-bar.slint";
@@ -309,6 +310,7 @@ export component AppWindow inherits InspectorWindow {
     // mid-dwell still gets a full dwell instead of a stale-pose animation.
     private property <int> nav-tick: Navigation.tick;
     changed nav-tick => {
+        if ListeningView.expanded { ListeningView.collapse(); }
         if ListeningView.open && !listening.attached { ListeningView.close(); }
         library-menu.dismiss();
         page-arm-timer.stop();
@@ -446,7 +448,7 @@ export component AppWindow inherits InspectorWindow {
                     y: search-host.content-inset;
                     height: max(0px, parent.height - self.y);
                     width: Style.metric(".app-window > .shell-row > .pages-host", "width", 0, root.scope-shell-row, shell-row.width - sidebar.width);
-                    visible: !root.lyrics-shown || lyrics-panel.x > sidebar.width;
+                    visible: !ListeningView.expanded && (!root.lyrics-shown || lyrics-panel.x > sidebar.width);
                     background: Style.paint(".app-window > .shell-row > .pages-host", "background", 0, root.scope-shell-row, Theme.page-bg);
                     border-top-left-radius: Style.metric(".app-window > .shell-row > .pages-host", "border-top-left-radius",
                         0, root.scope-shell-row, Theme.radius-xl);
@@ -797,7 +799,14 @@ export component AppWindow inherits InspectorWindow {
                     }
                 }
 
-                if ListeningView.open && !listening.attached: OutsideSearchArea {
+                now-playing := NowPlaying {
+                    theme-parent: root.scope-shell-row;
+                    y: 0px;
+                    width: parent.width;
+                    height: max(0px, parent.height - dock.height);
+                    live-resize: root.live-resize;
+                }
+                if ListeningView.open && !ListeningView.expanded && !listening.attached: OutsideSearchArea {
                     x: sidebar.width;
                     y: search-host.content-inset;
                     width: parent.width - self.x;
@@ -806,10 +815,11 @@ export component AppWindow inherits InspectorWindow {
                 }
                 listening := ListeningPanel {
                     theme-parent: root.scope-shell-row;
-                    y: search-host.content-inset;
+                    y: ListeningView.expanded ? now-playing.panel-top : search-host.content-inset;
                     height: max(0px, parent.height - self.y - root.page-bottom-inset);
                     available-width: max(0px, shell-row.width - sidebar.width);
-                    right-edge: shell-row.width;
+                    right-edge: ListeningView.expanded ? now-playing.panel-right : shell-row.width;
+                    expanded-width: now-playing.panel-width;
                     live-resize: root.live-resize;
                 }
 
@@ -849,6 +859,7 @@ export component AppWindow inherits InspectorWindow {
                 // the join, before the sidebar tint and its controls are painted.
                 // @theme .app-window > .shell-row > .sidebar
                 sidebar := Sidebar {
+                    visible: !ListeningView.expanded;
                     theme-parent: root.scope-shell-row;
                     theme-target: ".app-window > .shell-row > .sidebar";
                     x: 0;
@@ -899,6 +910,7 @@ export component AppWindow inherits InspectorWindow {
 
         // @theme .app-window > .search-host
         search-host := SearchHost {
+            visible: !ListeningView.expanded;
             theme-parent: root.theme-context;
             theme-target: ".app-window > .search-host";
             title-height: title-bar-host.height;

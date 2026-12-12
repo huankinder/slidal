@@ -345,6 +345,7 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
       activity_(client_, covers_, window_),
       radio_(client_, favorites_, covers_, window_),
       credits_(client_, window_),
+      now_playing_(client_, covers_, window_),
       lyrics_(client_, window_),
       mixes_(client_, covers_),
       home_(client_, covers_, window_, "HOME_STATIC", NavPage::Music),

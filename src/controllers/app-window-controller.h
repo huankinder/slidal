@@ -18,6 +18,7 @@
 #include "controllers/playlist_controller.h"
 #include "controllers/radio_controller.h"
 #include "controllers/credits_controller.h"
+#include "controllers/now_playing_controller.h"
 #include "controllers/search_controller.h"
 #include "controllers/settings_controller.h"
 #include "core/recents_store.h"
@@ -122,6 +123,7 @@ class AppWindowController
     ActivityController activity_;
     RadioController radio_;
     CreditsController credits_;
+    NowPlayingController now_playing_;
     LyricsController lyrics_;
     PersonalMixesLoader mixes_;
     FeedController<HomeView> home_;

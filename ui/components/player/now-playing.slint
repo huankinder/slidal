@@ -1,0 +1,92 @@
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { Icons } from "../../icons.slint";
+import { ListeningView } from "../../states/listening-view.slint";
+import { Player } from "../../states/player.slint";
+import { OutsideSearchArea } from "../../focus-cues.slint";
+import { ActionButton } from "../primitives/action-button.slint";
+import { IconButton } from "../primitives/icon-button.slint";
+import { CoverArt } from "../media/cover-art.slint";
+
+// @theme .now-playing
+export component NowPlaying inherits Rectangle {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".now-playing";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
+    in property <bool> live-resize;
+    private property <bool> split: ListeningView.tab != "";
+    private property <length> threshold: Style.metric(root.theme-target, "compact-width", 0, root.theme-parent, 780px);
+    private property <bool> compact: root.width < root.threshold;
+    private property <length> max-inset: Style.metric(root.theme-target, "max-inset", 0, root.theme-parent, 144px);
+    private property <length> inset: min(root.width * 0.075, root.max-inset);
+    private property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, 64px);
+    private property <length> limit: Style.metric(root.theme-target, "artwork-size", 0, root.theme-parent, 1040px);
+    private property <float> proportion: Style.opacity(root.theme-target, "artwork-height", 0, root.theme-parent, 0.72);
+    private property <duration> motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, 320ms);
+    out property <length> panel-top: tabs.height;
+    out property <length> panel-width: root.compact ? root.width - 2 * Theme.spacing-md : root.width / 2 - root.inset - root.gap / 2;
+    out property <length> panel-right: root.width - (root.compact ? Theme.spacing-md : root.inset);
+    private property <bool> active: ListeningView.expanded;
+    visible: root.active;
+    clip: true;
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    changed active => { if root.active { keys.focus(); } }
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            if event.text == Key.Escape && root.active {
+                ListeningView.collapse();
+                return accept;
+            }
+            return reject;
+        }
+        OutsideSearchArea { }
+        art := Rectangle {
+            visible: !root.compact || !root.split;
+            width: max(1px, min(root.limit, root.height * root.proportion, root.height - tabs.height - 16px,
+                root.split && !root.compact ? root.panel-width : root.width - 2 * root.inset));
+            height: self.width;
+            x: (root.split && !root.compact ? root.inset + root.panel-width / 2 : root.width / 2) - self.width / 2;
+            y: tabs.height + (root.height - tabs.height - self.height) / 2;
+            animate x, width { duration: root.live-resize ? 0ms : root.motion; easing: ease-out; }
+            background: Theme.card-bg;
+            drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, root.theme-parent, #0003);
+            drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, 32px);
+            drop-shadow-offset-y: 10px;
+            CoverArt {
+                theme-parent: root.theme-context;
+                cover: Player.cover;
+                kind: album;
+                radius: Style.metric(root.theme-target, "artwork-radius", 0, root.theme-parent, 2px);
+                bordered: false;
+            }
+        }
+
+        tabs := HorizontalLayout {
+            y: 0px;
+            height: self.preferred-height;
+            padding: Theme.spacing-md;
+            spacing: Theme.spacing-xs;
+            cross-axis-alignment: center;
+            Rectangle { horizontal-stretch: 1; }
+            // @theme .now-playing > .tab | states=hover,active,pressed
+            for name in ["similar", "credits", "lyrics", "queue"]: ActionButton {
+                theme-parent: root.theme-context;
+                theme-target: ".now-playing > .tab";
+                label: name == "similar" ? @tr("Similar tracks") : name == "credits" ? @tr("Credits")
+                    : name == "lyrics" ? @tr("Lyrics") : @tr("Queue");
+                is-active: ListeningView.tab == name;
+                clicked => { ListeningView.toggle(name); }
+            }
+            IconButton {
+                theme-parent: root.theme-context;
+                label: @tr("Back to browsing");
+                icon-commands: Icons.chevron-right;
+                icon-viewbox: 640;
+                transform-rotation: 90deg;
+                flat: true;
+                clicked => { ListeningView.collapse(); }
+            }
+        }
+    }
+}

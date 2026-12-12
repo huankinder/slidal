@@ -63,6 +63,8 @@ struct Settings {
     std::map<std::pair<std::string, std::string>, PlaylistSortPreference> playlist_sorts;
     std::map<std::string, int> release_sorts;
     std::map<std::string, std::string> library_views;
+    std::string now_playing_tab;
+    bool player_panel_pinned{false};
     bool window_maximized{false};
     int window_x{0};
     int window_y{0};
@@ -99,6 +101,7 @@ class SettingsStore
     void set_playlist_sort(std::string user, std::string playlist, PlaylistSortPreference sort);
     void set_release_sort(const std::string &category, int order);
     void set_library_view(const std::string &category, const std::string &mode);
+    void set_player_panel(std::string tab, bool pinned);
     void set_playlist_column_weights(std::array<int, 4> weights);
     void set_sidebar_collapsed(bool collapsed);
     void set_sidebar_preferences(const SidebarPreferences &preferences);

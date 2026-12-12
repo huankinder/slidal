@@ -21,6 +21,7 @@ export component QueueRow inherits Rectangle {
     in property <bool> is-history: false;
     in property <bool> dim: false;
     in property <bool> detailed;
+    in property <bool> similar;
 
     private property <length> menu-x;
     private property <length> menu-y;
@@ -99,7 +100,7 @@ export component QueueRow inherits Rectangle {
                             icon-viewbox: 640;
                         }
 
-                        IconButton {
+                        if !root.similar: IconButton {
                             theme-parent: root.scope-actions;
                             compact: true;
                             flat: true;
@@ -144,7 +145,7 @@ export component QueueRow inherits Rectangle {
         anchor-x: root.menu-x;
         anchor-y: root.menu-y;
         song: root.song;
-        removable: true;
+        removable: !root.similar;
         remove-label: root.is-history ? @tr("Remove from history") : @tr("Remove from queue");
 
         open-artist(artist) => { root.open-artist(artist); }

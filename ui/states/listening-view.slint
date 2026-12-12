@@ -1,18 +1,64 @@
 import { Lyrics } from "lyrics.slint";
 import { Player } from "player.slint";
 import { Style } from "../style.slint";
+import { CreditRole } from "credits-view.slint";
+import { Song } from "../models/index.slint";
 
 export global ListeningView {
     out property <bool> enabled: Style.shown(".listening-panel", "visibility", 0, 0, false);
     in-out property <bool> pinned;
     in-out property <string> tab;
+    in-out property <string> last-tab;
+    in-out property <bool> expanded;
+    private property <string> previous-tab;
+    private property <bool> immersive-enabled: Style.shown(".now-playing", "visibility", 0, 0, false);
+    out property <bool> immersive: root.enabled && root.immersive-enabled;
+    out property <bool> can-expand: root.immersive && Player.has-track && !Player.is-video;
+    callback remember(string, bool);
+    in property <[CreditRole]> credits;
+    in property <[Song]> similar;
+    in property <bool> loading;
+    in property <bool> failed;
+    callback request-details(int, string, bool);
+    private property <int> track-id: Player.current-track.id;
+    private property <string> detail-key: root.expanded && (root.tab == "similar" || root.tab == "credits")
+        ? root.tab + root.track-id : "";
+    changed detail-key => { if self.detail-key != "" { self.request-details(self.track-id, self.tab, false); } }
+    changed can-expand => { if !self.can-expand && self.expanded { self.collapse(); } }
     out property <bool> open: root.enabled && root.tab != "" && !Player.is-video;
     private property <bool> video: Player.is-video;
-    changed video => { if root.video && root.tab != "" { root.close(); } }
-    changed enabled => { if !root.enabled && root.tab != "" { root.close(); } }
+    changed video => { if root.video && (root.expanded || root.tab != "") { root.dismiss(); } }
+    changed enabled => { if !root.enabled && (root.expanded || root.tab != "") { root.dismiss(); } }
+
+    public function toggle-pin() {
+        root.pinned = !root.pinned;
+        root.remember(root.last-tab, root.pinned);
+    }
+
+    public function expand() {
+        if !root.can-expand || root.expanded { return; }
+        root.previous-tab = root.tab;
+        root.expanded = true;
+        root.select-tab(root.tab == "" ? root.last-tab : root.tab);
+    }
+
+    public function collapse() {
+        if !root.expanded { return; }
+        root.expanded = false;
+        root.select-tab(root.previous-tab);
+    }
+
+    public function dismiss() {
+        root.expanded = false;
+        root.select-tab("");
+    }
 
     public function select-tab(name: string) {
         root.tab = name;
+        if root.expanded && root.last-tab != name {
+            root.last-tab = name;
+            root.remember(name, root.pinned);
+        }
         if Lyrics.visible != (name == "lyrics") {
             Lyrics.visible = name == "lyrics";
             Lyrics.toggled();

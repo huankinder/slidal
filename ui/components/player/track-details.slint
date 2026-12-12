@@ -1,0 +1,84 @@
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { ListeningView } from "../../states/listening-view.slint";
+import { Navigation, Player } from "../../states/index.slint";
+import { ActionButton } from "../primitives/action-button.slint";
+import { LinkText } from "../primitives/link-text.slint";
+import { ListView } from "../primitives/list-view.slint";
+import { QueueRow } from "queue-row.slint";
+
+// @theme .track-details
+export component TrackDetails inherits Rectangle {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".track-details";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
+    private property <bool> credits: ListeningView.tab == "credits";
+    private property <bool> empty: root.credits ? ListeningView.credits.length == 0 : ListeningView.similar.length == 0;
+    private property <color> detail: Style.ink(root.theme-target, "subtitle-color", 0, root.theme-parent, Theme.metadata-color);
+
+    if ListeningView.loading || ListeningView.failed || root.empty: VerticalLayout {
+        alignment: center;
+        spacing: Theme.spacing-md;
+        Text {
+            text: ListeningView.loading ? @tr("Loading…") : ListeningView.failed ? @tr("Couldn’t load track details")
+                : root.credits ? @tr("No credits listed") : @tr("No similar tracks found");
+            color: root.detail;
+            horizontal-alignment: center;
+        }
+        if ListeningView.failed: ActionButton {
+            theme-parent: root.theme-context;
+            cross-axis-self-alignment: center;
+            label: @tr("Retry");
+            clicked => { ListeningView.request-details(Player.current-track.id, ListeningView.tab, true); }
+        }
+    }
+
+    if root.credits && !ListeningView.loading && !ListeningView.failed: ListView {
+        theme-parent: root.theme-context;
+        for role in ListeningView.credits: VerticalLayout {
+            padding-top: Theme.spacing-sm;
+            padding-bottom: Theme.spacing-md;
+            padding-right: Theme.spacing-lg;
+            spacing: Theme.spacing-xs;
+            Text {
+                text: role.title;
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                font-weight: Theme.font-weight-bold;
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+                wrap: word-wrap;
+            }
+            for person in role.people: Rectangle {
+                height: Theme.control-sm;
+                if person.artist-id != "": LinkText {
+                    theme-parent: root.theme-context;
+                    text: person.name;
+                    text-color: root.detail;
+                    hover-color: Theme.text-primary;
+                    clicked => { Navigation.open-card(artist, person.artist-id); }
+                }
+                if person.artist-id == "": Text {
+                    text: person.name;
+                    color: root.detail;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+    }
+
+    if !root.credits && !ListeningView.loading && !ListeningView.failed: ListView {
+        theme-parent: root.theme-context;
+        for song[index] in ListeningView.similar: QueueRow {
+            theme-parent: root.theme-context;
+            width: parent.width - Theme.spacing-md;
+            song: song;
+            detailed: true;
+            similar: true;
+            activated => {
+                Player.play-context(ListeningView.similar, index, { kind: none, id: "", title: @tr("Similar tracks") });
+            }
+            open-artist(artist) => { Navigation.open-artist(artist.id); }
+            open-album(id) => { Navigation.open-album(id); }
+        }
+    }
+}

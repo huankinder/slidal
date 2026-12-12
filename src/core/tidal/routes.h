@@ -192,6 +192,11 @@ inline Route artist_tracks(std::string_view id)
             jsonapi_accept, true};
 }
 
+inline Route similar_tracks(std::string_view id)
+{
+    return {openapi_base, "tracks/" + std::string{id} + "/relationships/similarTracks", jsonapi_accept, true};
+}
+
 inline Route track_credits(std::string_view id)
 {
     return {openapi_base, "tracks/" + std::string{id} + "/relationships/credits", jsonapi_accept, true};

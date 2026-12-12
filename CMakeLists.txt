@@ -73,6 +73,7 @@ add_executable(slidal WIN32
     src/controllers/activity_controller.cpp
     src/controllers/radio_controller.cpp
     src/controllers/credits_controller.cpp
+    src/controllers/now_playing_controller.cpp
     src/controllers/lyrics_controller.cpp
     src/controllers/playlist_controller.cpp
     src/controllers/settings_controller.cpp

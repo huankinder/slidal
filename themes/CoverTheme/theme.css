@@ -551,6 +551,186 @@
 .media-card:hover > .play-button { background: #34353be3; }
 .media-card:pressed > .play-button { background: #17181de6; }
 
+.settings-page {
+    --setting-surface: transparent;
+    --setting-hover: var(--row-hover-wash);
+    --setting-title: var(--track-title);
+    --setting-icon: var(--track-credit);
+    --setting-description: var(--track-credit);
+    --setting-radius: var(--control-radius);
+    --setting-inset: 8px;
+    --setting-weight: 600;
+    --setting-font: "Segoe UI";
+    --setting-size: 12px;
+    --rule-height: 1px;
+    --rule-fill: linear-gradient(90deg, transparent 0%, #ffffff15 10%, #ffffff15 90%, transparent 100%);
+    --button-height: var(--control-height);
+    background: #0d11152c;
+    search-visibility: visible;
+    index-visibility: visible;
+    index-width: 168px;
+    index-gap: 26px;
+    index-min-width: 810px;
+    heading-height: var(--control-height);
+    gap: 24px;
+    color: var(--track-title);
+}
+
+.settings-index-link {
+    height: 36px;
+    padding-left: 10px;
+    font-weight: 600;
+    color: var(--track-credit);
+    border-radius: var(--control-radius);
+}
+
+.settings-index-link:hover { background: var(--row-hover-wash); }
+.settings-index-link:selected {
+    background: var(--row-selection-wash);
+    color: var(--track-title);
+}
+
+.settings-section {
+    gap: 0px;
+    header-gap: 12px;
+    note-color: var(--track-detail);
+    note-size: 12px;
+    note-font-family: "Segoe UI";
+}
+
+.settings-divider {
+    height: var(--rule-height, initial);
+    background: var(--rule-fill, initial);
+}
+
+.settings-control-row {
+    background: var(--setting-surface, initial);
+    border-radius: var(--setting-radius, initial);
+    padding-left: var(--setting-inset, initial);
+    padding-right: var(--setting-inset, initial);
+    font-weight: var(--setting-weight, initial);
+    color: var(--setting-title, initial);
+    icon-fill: var(--setting-icon, initial);
+    description-font-family: var(--setting-font, initial);
+    description-size: var(--setting-size, initial);
+    description-color: var(--setting-description, initial);
+}
+.settings-control-row:hover { background: var(--setting-hover, initial); }
+
+.settings-option {
+    background: var(--setting-surface, initial);
+    border-radius: var(--setting-radius, initial);
+    padding-left: var(--setting-inset, initial);
+    padding-right: var(--setting-inset, initial);
+    font-weight: var(--setting-weight, initial);
+    color: var(--setting-title, initial);
+    icon-fill: var(--setting-icon, initial);
+    description-font-family: var(--setting-font, initial);
+    description-size: var(--setting-size, initial);
+    description-color: var(--setting-description, initial);
+}
+.settings-option:hover { background: var(--setting-hover, initial); }
+
+.settings-action {
+    background: var(--setting-surface, initial);
+    border-radius: var(--setting-radius, initial);
+    padding-left: var(--setting-inset, initial);
+    padding-right: var(--setting-inset, initial);
+    font-weight: var(--setting-weight, initial);
+    color: var(--setting-title, initial);
+    icon-fill: var(--setting-icon, initial);
+    description-font-family: var(--setting-font, initial);
+    description-size: var(--setting-size, initial);
+    description-color: var(--setting-description, initial);
+}
+.settings-action:hover { background: var(--setting-hover, initial); }
+
+.settings-slider {
+    background: var(--setting-surface, initial);
+    border-radius: var(--setting-radius, initial);
+    padding-left: var(--setting-inset, initial);
+    padding-right: var(--setting-inset, initial);
+    font-weight: var(--setting-weight, initial);
+    color: var(--setting-title, initial);
+    icon-fill: var(--setting-icon, initial);
+    --slider-track: #ffffff24;
+    --slider-knob: #e2edf9;
+    --slider-fill: #dce8f4ce;
+    knob-visibility: visible;
+}
+.settings-slider:hover { background: var(--setting-hover, initial); }
+
+.settings-option:selected { background: var(--row-selection-wash); }
+.settings-option:selected:hover {
+    background: linear-gradient(90deg, #f1f8ff20, #f1f8ff13 52%, transparent);
+}
+.settings-action:danger { color: #ffb6b5; icon-fill: #ffb6b5; }
+
+.settings-toggle {
+    toggle-style: switch;
+    --switch-track: #10132040;
+    --switch-hover: #f0f7ff82;
+    --switch-focus: var(--field-focus-outline);
+    --switch-outline: #f0f7ff42;
+    --switch-on: #c4def85c;
+    --switch-thumb: #d0dce8c0;
+    --switch-thumb-on: #e3eefb;
+}
+.settings-toggle:disabled { opacity: 0.48; }
+
+.checkbox > .box {
+    background: var(--switch-track, initial);
+    border-color: var(--switch-outline, initial);
+}
+.checkbox:selected > .box { background: var(--switch-on, initial); }
+.checkbox:hover > .box { border-color: var(--switch-hover, initial); }
+.checkbox:focus-visible > .box { border-color: var(--switch-focus, initial); }
+.checkbox > .thumb {
+    background: var(--switch-thumb, initial);
+    transition-duration: 140ms;
+}
+.checkbox:selected > .thumb { background: var(--switch-thumb-on, initial); }
+
+.settings-combo-box > .combo-box {
+    height: var(--control-height);
+    background: var(--button-fill);
+    border-radius: var(--control-radius);
+    border-color: var(--control-outline);
+}
+.settings-combo-box:hover > .combo-box { background: var(--button-hover); }
+.settings-combo-box:focus > .combo-box { border-color: var(--field-focus-outline); }
+.settings-combo-box:pressed > .combo-box { background: var(--button-pressed); }
+
+.player-slider { fill-color: var(--slider-fill, initial); }
+.player-slider > .track { background: var(--slider-track, initial); }
+.player-slider > .knob { background: var(--slider-knob, initial); }
+
+.theme-grid {
+    max-columns: 5;
+    cell-width: 218px;
+}
+.theme-grid > .layout { padding-top: 14px; }
+.theme-option {
+    preview-fit: contain;
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    border-radius: var(--control-radius);
+    background: #ffffff06;
+    border-color: transparent;
+    font-weight: 600;
+    description-font-family: "Segoe UI";
+    description-size: 12px;
+    description-color: var(--track-credit);
+    checkmark-visibility: visible;
+    checkmark-background: #d9e7f7;
+    checkmark-color: #1b2029;
+}
+.theme-option:hover { background: #ffffff12; }
+.theme-option:selected { background: var(--row-selection-wash); }
+.theme-option:focus-visible { border-color: var(--field-focus-outline); }
+
 .collaborator-avatar {
     background: #ffffff19;
     border-color: var(--control-outline);

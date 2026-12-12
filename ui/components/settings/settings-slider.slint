@@ -1,14 +1,20 @@
-import { Style } from "../../style.slint";
+import { Format } from "../../format.slint";
+import { SettingsDivider } from "settings-divider.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { PlayerSlider } from "../player/player-slider.slint";
 
-// @theme .settings-slider
+// @theme .settings-slider | states=hover
 export component SettingsSlider inherits Rectangle {
     in property <int> theme-parent;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
-    in property <int> theme-state;
+    in property <int> theme-state: touch.has-hover ? ThemeStates.hover : 0;
     in property <string> theme-target: ".settings-slider";
+    in property <string> query;
+    private property <bool> matches: root.query == "" || Format.contains(root.title.to-lowercase(), root.query)
+        || Format.contains(root.description.to-lowercase(), root.query);
+    visible: root.matches;
     in property <string> title;
     in property <string> description;
     in property <string> icon;
@@ -18,61 +24,74 @@ export component SettingsSlider inherits Rectangle {
 
     callback changed(float);
 
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-xl + Theme.spacing-sm);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-m);
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.page-bg-raised);
+    height: root.matches ? root.row-height : 0px;
+    private property <length> row-height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl + Theme.spacing-sm);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, Theme.page-bg-raised);
     accessible-role: slider;
     accessible-label: root.title + ". " + root.description;
     accessible-value: root.value;
 
-    HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-md);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-md);
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
+    animate background {
+        duration: Theme.hover-duration(touch.has-hover, Theme.duration-fast);
+        easing: Theme.hover-easing(touch.has-hover);
+    }
 
-        Path {
-            width: Style.metric(root.theme-target, "icon-size", 0, root.theme-parent, Theme.icon-md);
-            height: Style.metric(root.theme-target, "icon-size", 0, root.theme-parent, Theme.icon-md);
-            viewbox-width: root.icon-viewbox;
-            viewbox-height: root.icon-viewbox;
-            commands: root.icon;
-            fill: Style.paint(root.theme-target, "icon-fill", 0, root.theme-parent, Theme.text-tertiary);
-            accessible-role: none;
-        }
+    if root.y > 0px: SettingsDivider {
+        theme-parent: root.theme-context;
+    }
 
-        VerticalLayout {
-            horizontal-stretch: 1;
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+    touch := TouchArea {
+        HorizontalLayout {
+            padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-md);
+            padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-md);
+            spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-md);
+            cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
 
-            HorizontalLayout {
-                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
-
-                Text {
-                    text: root.title;
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-                    font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-medium);
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
-                    overflow: elide;
-                    horizontal-stretch: 1;
-                    accessible-role: none;
-                }
-
-                Text {
-                    text: root.value-text;
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-                    font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-medium);
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                    horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.right);
-                    accessible-role: none;
-                }
+            Path {
+                width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-md);
+                height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-md);
+                viewbox-width: root.icon-viewbox;
+                viewbox-height: root.icon-viewbox;
+                commands: root.icon;
+                fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, Theme.text-tertiary);
+                accessible-role: none;
             }
 
-            PlayerSlider {
-                theme-parent: root.theme-context;
-                value: root.value;
-                label: root.title;
-                changed(value) => { root.changed(value); }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
+
+                HorizontalLayout {
+                    spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
+
+                    Text {
+                        text: root.title;
+                        font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
+                        font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-medium);
+                        color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-secondary);
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                        accessible-role: none;
+                    }
+
+                    Text {
+                        text: root.value-text;
+                        font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
+                        font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-medium);
+                        color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary);
+                        horizontal-alignment: Style.text-align(root.theme-target, "text-align", root.theme-state, root.theme-parent, TextHorizontalAlignment.right);
+                        accessible-role: none;
+                    }
+                }
+
+                PlayerSlider {
+                    show-knob: Style.shown(root.theme-target, "knob-visibility", 0, root.theme-parent, false);
+                    theme-parent: root.theme-context;
+                    value: root.value;
+                    label: root.title;
+                    changed(value) => { root.changed(value); }
+                }
             }
         }
     }

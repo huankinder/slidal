@@ -1,59 +1,91 @@
-import { Style } from "../../style.slint";
+import { Format } from "../../format.slint";
+import { SettingsDivider } from "settings-divider.slint";
+import { HistoryPointerArea, FocusCues } from "../../focus-cues.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 
-// @theme .settings-control-row
+// @theme .settings-control-row | states=hover,disabled,pressed
 export component SettingsControlRow inherits Rectangle {
     in property <int> theme-parent;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
-    in property <int> theme-state;
+    in property <bool> is-disabled;
+    in property <bool> row-clickable;
+    callback activate();
+    in property <int> theme-state: root.is-disabled ? ThemeStates.disabled
+        : (touch.has-hover ? ThemeStates.hover : 0) + (touch.pressed && root.row-clickable ? ThemeStates.pressed : 0);
     in property <string> theme-target: ".settings-control-row";
+    in property <string> query;
+    private property <bool> matches: root.query == "" || Format.contains(root.title.to-lowercase(), root.query)
+        || Format.contains(root.description.to-lowercase(), root.query);
+    visible: root.matches;
     in property <string> title;
     in property <string> description;
     in property <string> icon;
     in property <int> icon-viewbox: 16;
 
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-xl + Theme.spacing-sm);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-m);
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.page-bg-raised);
+    height: root.matches ? root.row-height : 0px;
+    private property <length> row-height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl + Theme.spacing-sm);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, Theme.page-bg-raised);
 
-    HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-md);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-md);
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
+    animate background {
+        duration: Theme.hover-duration(touch.has-hover, Theme.duration-fast);
+        easing: Theme.hover-easing(touch.has-hover);
+    }
 
-        Path {
-            width: Style.metric(root.theme-target, "icon-size", 0, root.theme-parent, Theme.icon-md);
-            height: Style.metric(root.theme-target, "icon-size", 0, root.theme-parent, Theme.icon-md);
-            viewbox-width: root.icon-viewbox;
-            viewbox-height: root.icon-viewbox;
-            commands: root.icon;
-            fill: Style.paint(root.theme-target, "icon-fill", 0, root.theme-parent, Theme.text-tertiary);
-            accessible-role: none;
+    if root.y > 0px: SettingsDivider {
+        theme-parent: root.theme-context;
+    }
+
+    touch := HistoryPointerArea {
+        mouse-cursor: root.row-clickable && !root.is-disabled ? pointer : default;
+        ordinary-pointer(event) => { FocusCues.pointer-event(event); }
+        clicked => {
+            if root.row-clickable && !root.is-disabled { root.activate(); }
         }
 
-        VerticalLayout {
-            horizontal-stretch: 1;
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+        HorizontalLayout {
+            padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-md);
+            padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-md);
+            spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-md);
+            cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
 
-            Text {
-                text: root.title;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-medium);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
-                overflow: elide;
+            Path {
+                width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-md);
+                height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-md);
+                viewbox-width: root.icon-viewbox;
+                viewbox-height: root.icon-viewbox;
+                commands: root.icon;
+                fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, Theme.text-tertiary);
                 accessible-role: none;
             }
 
-            Text {
-                text: root.description;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                overflow: elide;
-                accessible-role: none;
-            }
-        }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
 
-        @children
+                Text {
+                    text: root.title;
+                    font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
+                    font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-medium);
+                    color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-secondary);
+                    overflow: elide;
+                    accessible-role: none;
+                }
+
+                if root.description != "": Text {
+                    text: root.description;
+                    font-family: Style.family(root.theme-target, "description-font-family", root.theme-state, root.theme-parent, Theme.font-primary);
+                    font-size: Style.size(root.theme-target, "description-size", root.theme-state, root.theme-parent,
+                        Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size));
+                    color: Style.ink(root.theme-target, "description-color", root.theme-state, root.theme-parent,
+                        Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary));
+                    overflow: elide;
+                    accessible-role: none;
+                }
+            }
+
+            @children
+        }
     }
 }

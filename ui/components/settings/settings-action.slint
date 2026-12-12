@@ -1,21 +1,30 @@
-import { Style } from "../../style.slint";
+import { Format } from "../../format.slint";
+import { SettingsDivider } from "settings-divider.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
-import { Icons } from "../../icons.slint";
 import { Clickable } from "../primitives/clickable.slint";
 
-// @theme .settings-action
+// @theme .settings-action | states=danger
 export component SettingsAction inherits Clickable {
     theme-target: ".settings-action";
+    in property <string> query;
+    private property <bool> matches: root.query == "" || Format.contains(root.title.to-lowercase(), root.query)
+        || Format.contains(root.description.to-lowercase(), root.query);
+    visible: root.matches;
     in property <string> title;
     in property <string> description;
     in property <string> icon;
     in property <int> icon-viewbox: 16;
 
+    in property <bool> danger;
+    item-state: root.danger ? ThemeStates.danger : 0;
+
     callback chosen;
 
     clicked => { root.chosen(); }
 
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl + Theme.spacing-sm);
+    height: root.matches ? root.row-height : 0px;
+    private property <length> row-height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl + Theme.spacing-sm);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
@@ -29,6 +38,10 @@ export component SettingsAction inherits Clickable {
     accessible-role: button;
     accessible-label: root.title + ". " + root.description;
     accessible-action-default => { root.chosen(); }
+
+    if root.y > 0px: SettingsDivider {
+        theme-parent: root.theme-context;
+    }
 
     HorizontalLayout {
         padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-md);
@@ -59,10 +72,13 @@ export component SettingsAction inherits Clickable {
                 accessible-role: none;
             }
 
-            Text {
+            if root.description != "": Text {
                 text: root.description;
-                font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary);
+                font-family: Style.family(root.theme-target, "description-font-family", root.theme-state, root.theme-parent, Theme.font-primary);
+                font-size: Style.size(root.theme-target, "description-size", root.theme-state, root.theme-parent,
+                    Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size));
+                color: Style.ink(root.theme-target, "description-color", root.theme-state, root.theme-parent,
+                    Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary));
                 overflow: elide;
                 accessible-role: none;
             }

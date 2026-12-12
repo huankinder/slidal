@@ -124,6 +124,10 @@ export global Style {
         return root.lookup(role, key, state, parent).text;
     }
 
+    public pure function toggle-style(role: string, key: string, state: int, parent: int) -> string {
+        return root.lookup(role, key, state, parent).text;
+    }
+
     public pure function search-layout(role: string, key: string, state: int, parent: int) -> string {
         return root.lookup(role, key, state, parent).text;
     }

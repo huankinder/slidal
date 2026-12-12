@@ -14,23 +14,28 @@ export component ThemeGrid inherits Rectangle {
     in property <string> theme-target: ".theme-grid";
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <[ThemeItem]> items;
-    in property <length> cell-width: Theme.theme-card-width;
+    in property <string> query;
+    private property <[ThemeItem]> matches: root.query == "" ? [] : SettingsView.filter-themes(SettingsView.installed-themes, root.items, root.query);
+    in property <length> cell-width: Style.metric(root.theme-target, "cell-width", 0, root.theme-parent, Theme.theme-card-width);
+    private property <int> fit-limit: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 0);
     in property <length> cell-spacing: Style.metric(root.theme-target, "cell-spacing", 0, root.theme-parent, Theme.spacing-md);
     in property <length> row-spacing: Theme.spacing-md;
     in property <int> max-columns: 99;
 
     private property <int> columns:
         GridLayout.compute-columns(self.width, root.cell-width, root.cell-spacing,
-                                   root.max-columns);
-    private property <int> count: SettingsView.installed-themes.length + root.items.length;
+                                   root.fit-limit > 0 ? min(root.max-columns, root.fit-limit) : root.max-columns);
+    private property <int> count: root.query == "" ? SettingsView.installed-themes.length + root.items.length : root.matches.length;
     private property <int> rows: GridLayout.row-count(root.count, root.columns);
 
     width: 100%;
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, layout.preferred-height);
+    private property <length> grid-height: Style.metric(root.theme-target, "height", 0, root.theme-parent, layout.preferred-height);
+    height: root.count == 0 ? 0px : root.grid-height;
 
     // @theme .theme-grid > .layout
     layout := VerticalLayout {
         padding: Style.metric(".theme-grid > .layout", "padding", 0, root.theme-context, 0px);
+        padding-top: Style.metric(".theme-grid > .layout", "padding-top", 0, root.theme-context, self.padding);
         alignment: Style.justify(".theme-grid > .layout", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
         width: 100%;
         spacing: Style.metric(".theme-grid > .layout", "gap", 0, root.theme-context, root.row-spacing);
@@ -41,13 +46,16 @@ export component ThemeGrid inherits Rectangle {
 
             for k in GridLayout.cols-at-row(root.count, root.columns, r): ThemeOption {
                 private property <int> item-index: r * root.columns + k;
-                private property <ThemeItem> item: self.item-index < SettingsView.installed-themes.length
+                private property <ThemeItem> item: root.query != "" ? root.matches[self.item-index] : self.item-index < SettingsView.installed-themes.length
                     ? SettingsView.installed-themes[self.item-index]
                     : root.items[self.item-index - SettingsView.installed-themes.length];
                 theme-parent: root.scope-layout;
-                width: root.cell-width;
+                width: root.fit-limit > 0 ? GridLayout.fitted-cell-width(root.width, root.columns, root.cell-spacing) : min(root.width, root.cell-width);
+                fitted: root.fit-limit > 0;
                 title: self.item.title;
-                description: self.installed ? self.item.stylesheet : self.item.description;
+                description: self.item.description != "" ? self.item.description : self.item.stylesheet;
+                author: self.item.author;
+                preview-image: self.item.preview-image;
                 preview: self.item.preview;
                 installed: self.item.stylesheet != "";
                 selected: self.item.stylesheet == SettingsView.active-stylesheet

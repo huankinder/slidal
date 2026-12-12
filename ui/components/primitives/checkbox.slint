@@ -1,22 +1,24 @@
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { Clickable } from "clickable.slint";
 
-// @theme .checkbox
+// @theme .checkbox | states=selected
 export component Checkbox inherits Clickable {
     theme-target: ".checkbox";
     native-hover-duration: Theme.duration-fast;
     in property <bool> checked: false;
     in property <string> label;
     in property <bool> is-disabled: false;
+    in property <bool> use-switch: Style.toggle-style(root.theme-target, "toggle-style", 0, root.theme-parent) == "switch";
+    item-state: root.checked ? ThemeStates.selected : 0;
 
     callback toggled(bool);
 
     interactive: !root.is-disabled;
     opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.theme-parent, root.is-disabled ? Theme.opacity-disabled : 1);
 
-    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, Theme.control-md);
+    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, root.use-switch ? 36px : Theme.control-md);
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-md);
 
     clicked => { root.toggled(!root.checked); }
@@ -25,16 +27,16 @@ export component Checkbox inherits Clickable {
     accessible-checked: root.checked;
     accessible-enabled: !root.is-disabled;
     accessible-label: root.label;
-    accessible-action-default => { root.toggled(!root.checked); }
+    accessible-action-default => { if root.interactive { root.toggled(!root.checked); } }
 
     // @theme .checkbox > .box
     box := Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        width: Style.metric(".checkbox > .box", "width", root.theme-state, root.theme-context, Theme.control-sm);
-        height: Style.metric(".checkbox > .box", "height", root.theme-state, root.theme-context, Theme.control-sm);
+        width: Style.metric(".checkbox > .box", "width", root.theme-state, root.theme-context, root.use-switch ? root.width : Theme.control-sm);
+        height: Style.metric(".checkbox > .box", "height", root.theme-state, root.theme-context, root.use-switch ? 20px : Theme.control-sm);
         border-width: Style.metric(".checkbox > .box", "border-width", root.theme-state, root.theme-context, root.focus-visible ? 2px : 1px);
-        border-radius: Style.metric(".checkbox > .box", "border-radius", root.theme-state, root.theme-context, Theme.radius-s);
+        border-radius: Style.metric(".checkbox > .box", "border-radius", root.theme-state, root.theme-context, root.use-switch ? self.height / 2 : Theme.radius-s);
         border-color: Style.ink(".checkbox > .box", "border-color", root.theme-state, root.theme-context, root.focus-visible
             ? Theme.accent-bright
             : (root.checked
@@ -48,7 +50,22 @@ export component Checkbox inherits Clickable {
             easing: root.hover-easing;
         }
 
-        if root.checked: Path {
+        // @theme .checkbox > .thumb
+        if root.use-switch: Rectangle {
+            width: Style.metric(".checkbox > .thumb", "width", root.theme-state, root.theme-context, parent.height - 6px);
+            height: self.width;
+            border-radius: self.width / 2;
+            y: (parent.height - self.height) / 2;
+            x: root.checked ? parent.width - self.width - self.y : self.y;
+            background: Style.paint(".checkbox > .thumb", "background", root.theme-state, root.theme-context,
+                root.checked ? Theme.on-accent : Theme.text-secondary);
+            animate x, background {
+                duration: Style.time(".checkbox > .thumb", "transition-duration", 0, root.theme-context, 140ms);
+                easing: ease-out;
+            }
+        }
+
+        if root.checked && !root.use-switch: Path {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             width: Style.metric(".checkbox > .box", "icon-size", root.theme-state, root.theme-context, Theme.icon-sm);

@@ -8,6 +8,7 @@ export component LinkText inherits Clickable {
     theme-target: ".link-text";
     in property <string> inspection-id: root.text;
     in property <string> text;
+    in property <length> text-inset;
     in property <string> font-family: Style.family(root.theme-target, "font-family", root.theme-state, root.theme-parent, Theme.font-primary);
     in property <length> font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
     in property <int> font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-medium);
@@ -15,7 +16,7 @@ export component LinkText inherits Clickable {
     in property <color> hover-color: Style.ink(root.theme-target, "hover-color", root.theme-state, root.theme-parent, Theme.text-primary);
 
     min-width: Style.metric(root.theme-target, "min-width", root.theme-state, root.theme-parent, 0);
-    preferred-width: label.preferred-width;
+    preferred-width: label.preferred-width + root.text-inset;
     min-height: Style.metric(root.theme-target, "min-height", root.theme-state, root.theme-parent, 0);
     preferred-height: label.preferred-height;
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
@@ -28,7 +29,8 @@ export component LinkText inherits Clickable {
 
     // @theme .link-text > .label
     label := Text {
-        width: 100%;
+        x: root.text-inset;
+        width: max(0px, root.width - root.text-inset);
         height: 100%;
         text: root.text;
         font-family: root.font-family;

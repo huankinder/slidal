@@ -75,12 +75,14 @@ class AppearanceController
     void publish();
     bool reload(std::optional<std::string_view> selection = std::nullopt);
     void refresh_theme_list();
+    void read_theme_metadata(const Path &relative_folder, ThemeItem &item);
     const Styles &styles(float width) const;
     static Stamp stamp(const Path &path);
 
     slint::ComponentHandle<AppWindow> window_;
     Path directory_;
     std::vector<std::string> listed_themes_;
+    Files theme_metadata_;
     Files watched_;
     Files active_;
     const ComputedStyle *computed_style(std::string_view role, int parent, unsigned state, float width);

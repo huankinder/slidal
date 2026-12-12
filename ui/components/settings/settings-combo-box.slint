@@ -1,77 +1,24 @@
-import { Style } from "../../style.slint";
-import { Theme } from "../../theme.slint";
 import { ComboBox } from "../primitives/combo-box.slint";
+import { SettingsControlRow } from "settings-control-row.slint";
 
 // @theme .settings-combo-box
-export component SettingsComboBox inherits Rectangle {
-    in property <int> theme-parent;
-    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
-    in property <int> theme-state;
-    in property <string> theme-target: ".settings-combo-box";
-    in property <string> title;
-    in property <string> description;
-    in property <string> icon;
-    in property <int> icon-viewbox: 16;
+export component SettingsComboBox inherits SettingsControlRow {
+    theme-target: ".settings-combo-box";
     in property <[string]> model;
     in property <string> placeholder: @tr("Select an option");
     in-out property <int> current-index <=> combo-box.current-index;
     out property <string> current-value: combo-box.current-value;
-    in property <bool> is-disabled: false;
-
     callback selected(int, string);
-
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-xl + Theme.spacing-sm);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-m);
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.page-bg-raised);
     forward-focus: combo-box;
 
-    HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-md);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-md);
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
-
-        Path {
-            width: Style.metric(root.theme-target, "icon-size", 0, root.theme-parent, Theme.icon-md);
-            height: Style.metric(root.theme-target, "icon-size", 0, root.theme-parent, Theme.icon-md);
-            viewbox-width: root.icon-viewbox;
-            viewbox-height: root.icon-viewbox;
-            commands: root.icon;
-            fill: Style.paint(root.theme-target, "icon-fill", 0, root.theme-parent, Theme.text-tertiary);
-            accessible-role: none;
-        }
-
-        VerticalLayout {
-            horizontal-stretch: 1;
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
-
-            Text {
-                text: root.title;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-medium);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
-                overflow: elide;
-                accessible-role: none;
-            }
-
-            Text {
-                text: root.description;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                overflow: elide;
-                accessible-role: none;
-            }
-        }
-
-        // @theme .settings-combo-box > .combo-box
-        combo-box := ComboBox {
-            theme-parent: root.theme-context;
-            theme-target: ".settings-combo-box > .combo-box";
-            model: root.model;
-            placeholder: root.placeholder;
-            enabled: !root.is-disabled;
-            label: root.description == "" ? root.title : root.title + ". " + root.description;
-            selected(index, value) => { root.selected(index, value); }
-        }
+    // @theme .settings-combo-box > .combo-box
+    combo-box := ComboBox {
+        theme-parent: root.theme-context;
+        theme-target: ".settings-combo-box > .combo-box";
+        model: root.model;
+        placeholder: root.placeholder;
+        enabled: !root.is-disabled;
+        label: root.description == "" ? root.title : root.title + ". " + root.description;
+        selected(index, value) => { root.selected(index, value); }
     }
 }

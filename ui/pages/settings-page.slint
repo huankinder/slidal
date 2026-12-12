@@ -1,6 +1,8 @@
 import { SongColumns } from "../components/song-list/song-columns.slint";
 import { SidebarState } from "../states/sidebar-state.slint";
-import { Style } from "../style.slint";
+import { Format } from "../format.slint";
+import { Appearance, ResolvedAppearance } from "../inspection.slint";
+import { Style, ThemeStates } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { AudioOutputView } from "../states/audio-output-view.slint";
 import { PlumDark } from "../themes/plum-dark.slint";
@@ -28,7 +30,9 @@ import {
     Notifier,
 } from "../states/index.slint";
 import { PageSurface } from "../components/primitives/page-surface.slint";
-import { ScrollPage } from "../components/primitives/scroll-page.slint";
+import { ScrollArea } from "../components/primitives/list-view.slint";
+import { LinkText } from "../components/primitives/link-text.slint";
+import { SearchBar } from "../components/search/search-bar.slint";
 import { SectionHeader } from "../components/primitives/section-header.slint";
 import { SettingsButton } from "../components/settings/settings-button.slint";
 import { SettingsAction } from "../components/settings/settings-action.slint";
@@ -41,29 +45,70 @@ import {
 import { ThemeGrid } from "../components/settings/theme-grid.slint";
 
 // @theme .settings-section
-export component SettingsSection {
+export component SettingsSection inherits Rectangle {
     in property <int> theme-parent;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state;
     in property <string> theme-target: ".settings-section";
     in property <string> title;
+    in property <string> query;
+    in property <string> note;
+    in property <length> bottom-gap;
+    out property <string> filter: Format.contains(root.title.to-lowercase(), root.query) ? "" : root.query;
+    out property <bool> has-content: items.preferred-height > 0px;
+    private property <length> row-gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+    private property <length> header-gap: Style.metric(root.theme-target, "header-gap", 0, root.theme-parent, Theme.spacing-md);
+    private property <ResolvedAppearance> surface: Appearance.resolve(".settings-section > .surface", 0, root.theme-context);
 
-    VerticalLayout {
+    height: root.has-content ? layout.preferred-height + root.bottom-gap : 0px;
+    visible: root.has-content;
+
+    layout := VerticalLayout {
+        y: 0px;
+        width: 100%;
+        height: self.preferred-height;
         SectionHeader {
             theme-parent: root.theme-context;
-            title: title;
+            title: root.title;
         }
-
         Rectangle {
-            height: Theme.spacing-md;
+            height: root.header-gap;
         }
-
-        VerticalLayout {
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
-
-            @children
+        // @theme .settings-section > .surface
+        Rectangle {
+            height: items.preferred-height;
+            background: Style.paint(".settings-section > .surface", "background", 0, root.theme-context, transparent);
+            border-radius: Style.metric(".settings-section > .surface", "border-radius", 0, root.theme-context, 0px);
+            // @css backdrop-filter
+            backdrop-blur: root.surface.blur;
+            clip: true;
+            items := VerticalLayout {
+                width: 100%;
+                height: self.preferred-height;
+                spacing: root.filter == "" ? root.row-gap : 0px;
+                @children
+            }
+        }
+        if root.note != "": Text {
+            text: root.note;
+            height: self.preferred-height + Theme.spacing-sm;
+            vertical-alignment: bottom;
+            font-size: Style.size(root.theme-target, "note-size", 0, root.theme-parent, Theme.small-size);
+            font-family: Style.family(root.theme-target, "note-font-family", 0, root.theme-parent, Theme.font-primary);
+            color: Style.ink(root.theme-target, "note-color", 0, root.theme-parent, Theme.text-tertiary);
+            overflow: elide;
         }
     }
+}
+
+// @theme .settings-index-link | states=selected
+component SettingsIndexLink inherits LinkText {
+    theme-target: ".settings-index-link";
+    in property <bool> selected;
+    item-state: root.selected ? ThemeStates.selected : 0;
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-md);
+    text-inset: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
+    native-hover-duration: Theme.duration-fast;
 }
 
 // @theme .settings-page
@@ -74,29 +119,136 @@ export component SettingsPage inherits PageSurface {
     public function focus-audio-output() { audio-output-action.focus(); }
     callback open-about();
 
-    ScrollPage {
+    private property <bool> search-enabled: Style.shown(root.theme-target, "search-visibility", 0, root.theme-parent, false);
+    private property <bool> index-enabled: Style.shown(root.theme-target, "index-visibility", 0, root.theme-parent, false);
+    private property <length> index-width: Style.metric(root.theme-target, "index-width", 0, root.theme-parent, 172px);
+    private property <length> index-gap: Style.metric(root.theme-target, "index-gap", 0, root.theme-parent, Theme.spacing-lg);
+    private property <length> index-minimum: Style.metric(root.theme-target, "index-min-width", 0, root.theme-parent, 820px);
+    private property <length> inset: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-xl);
+    private property <length> section-gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xl);
+    private property <bool> with-index: root.index-enabled && root.width >= root.index-minimum;
+    private property <bool> fixed-heading: root.with-index || root.search-enabled;
+    private property <string> search-text;
+    private property <string> query: root.search-enabled ? root.search-text.to-lowercase() : "";
+    changed query => { scroller.content-y = 0px; }
+    private property <length> scroll-top: -scroller.content-y;
+    private property <[{ label: string, offset: length, enabled: bool }]> sections: [
+        { label: general.title, offset: general.y, enabled: general.has-content },
+        { label: interface-section.title, offset: interface-section.y, enabled: interface-section.has-content },
+        { label: audio.title, offset: audio.y, enabled: audio.has-content },
+        { label: integrations.title, offset: integrations.y, enabled: integrations.has-content },
+        { label: playback.title, offset: playback.y, enabled: playback.has-content },
+        { label: video.title, offset: video.y, enabled: video.has-content },
+        { label: appearance.title, offset: appearance.y, enabled: appearance.has-content },
+        { label: about.title, offset: about.y, enabled: about.has-content },
+    ];
+    private property <int> active-section:
+        about.has-content && about.y <= root.scroll-top + 1px ? 7
+        :         appearance.has-content && appearance.y <= root.scroll-top + 1px ? 6
+        :         video.has-content && video.y <= root.scroll-top + 1px ? 5
+        :         playback.has-content && playback.y <= root.scroll-top + 1px ? 4
+        :         integrations.has-content && integrations.y <= root.scroll-top + 1px ? 3
+        :         audio.has-content && audio.y <= root.scroll-top + 1px ? 2
+        :         interface-section.has-content && interface-section.y <= root.scroll-top + 1px ? 1
+        :         general.has-content && general.y <= root.scroll-top + 1px ? 0
+        : -1;
+    private property <length> last-height: about.has-content ? about.height
+        : appearance.has-content ? appearance.height
+        : video.has-content ? video.height
+        : playback.has-content ? playback.height
+        : integrations.has-content ? integrations.height
+        : audio.has-content ? audio.height
+        : interface-section.has-content ? interface-section.height : general.height;
+    private property <bool> empty: root.last-height == 0px;
+
+    if root.fixed-heading: HorizontalLayout {
+        x: root.inset;
+        y: root.inset;
+        width: max(0px, root.width - 2 * root.inset);
+        height: root.heading-height;
+        cross-axis-alignment: center;
+        spacing: Theme.spacing-md;
+        Text {
+            text: @tr("Settings");
+            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
+            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
+            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        // @theme .settings-page > .filter
+        if root.search-enabled: SearchBar {
+            theme-parent: root.theme-context;
+            theme-target: ".settings-page > .filter";
+            width: Style.metric(".settings-page > .filter", "width", 0, root.theme-context, min(224px, root.width * 0.44));
+            placeholder-text: @tr("Search settings…");
+            text <=> root.search-text;
+        }
+    }
+
+    private property <length> heading-height: Style.metric(root.theme-target, "heading-height", 0, root.theme-parent, 36px);
+    private property <length> start: root.fixed-heading ? root.inset + root.heading-height + root.section-gap : 0px;
+
+    if root.with-index: ScrollArea {
         theme-parent: root.theme-context;
-        width: 100%;
-        height: 100%;
-        bottom-inset: Layout.page-bottom-inset;
+        x: root.inset;
+        y: root.start;
+        width: root.index-width;
+        height: max(0px, root.height - root.start - Layout.page-bottom-inset);
+        content-width: self.width;
+        content-height: links.preferred-height;
+        links := VerticalLayout {
+            width: parent.width;
+            height: self.preferred-height;
+            spacing: Theme.spacing-xs;
+            for section[i] in root.sections: VerticalLayout {
+                if section.enabled: SettingsIndexLink {
+                    theme-parent: root.theme-context;
+                    text: section.label;
+                    selected: root.active-section == i;
+                    clicked => { scroller.scroll-to-y(section.offset); }
+                }
+            }
+        }
+    }
 
-        VerticalLayout {
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xl);
+    scroller := ScrollArea {
+        theme-parent: root.theme-context;
+        x: root.with-index ? root.inset + root.index-width + root.index-gap : 0px;
+        y: root.start;
+        width: max(0px, root.width - self.x);
+        height: max(0px, root.height - self.y);
+        content-width: self.width;
+        content-height: content.preferred-height;
+        edge-scrollbar: true;
 
-            Text {
+        content := VerticalLayout {
+            width: scroller.visible-width;
+            height: self.preferred-height;
+            padding-left: root.with-index ? 0px : root.inset;
+            padding-right: root.inset;
+            padding-top: root.fixed-heading ? 0px : root.inset;
+            if !root.fixed-heading: Text {
                 text: @tr("Settings");
                 font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
                 font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
                 color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                vertical-alignment: top;
+                height: self.preferred-height + root.section-gap;
                 overflow: elide;
             }
 
-            SettingsSection {
+            // @theme .settings-page > .general
+            general := SettingsSection {
+                theme-target: ".settings-page > .general";
                 theme-parent: root.theme-context;
+                query: root.query;
+                bottom-gap: root.section-gap;
                 title: @tr("General");
 
                 SettingsComboBox {
-                    theme-parent: root.theme-context;
+                    theme-parent: general.theme-context;
+                    query: general.filter;
                     title: @tr("App language");
                     description: @tr("Choose the language for Slidal and TIDAL content where available");
                     icon: Icons.language;
@@ -107,7 +259,8 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsToggle {
-                    theme-parent: root.theme-context;
+                    theme-parent: general.theme-context;
+                    query: general.filter;
                     title: @tr("Open at login");
                     description: SettingsView.launch-at-login-pending ? @tr("Saving startup preference...")
                         : SettingsView.launch-at-login-failed ? @tr("Couldn't save your startup preference")
@@ -120,7 +273,8 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsToggle {
-                    theme-parent: root.theme-context;
+                    theme-parent: general.theme-context;
+                    query: general.filter;
                     title: @tr("Hardware acceleration");
                     description: @tr("Use your GPU for rendering. Restart Slidal to apply");
                     icon: Icons.hardware-acceleration;
@@ -130,12 +284,17 @@ export component SettingsPage inherits PageSurface {
                 }
             }
 
-            SettingsSection {
+            // @theme .settings-page > .interface-section
+            interface-section := SettingsSection {
+                theme-target: ".settings-page > .interface-section";
                 theme-parent: root.theme-context;
+                query: root.query;
+                bottom-gap: root.section-gap;
                 title: @tr("Interface");
 
                 SettingsToggle {
-                    theme-parent: root.theme-context;
+                    theme-parent: interface-section.theme-context;
+                    query: interface-section.filter;
                     title: @tr("Show BPM and key");
                     description: @tr("Show the tempo and key of each track in the list");
                     icon: Icons.drum;
@@ -145,7 +304,8 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsToggle {
-                    theme-parent: root.theme-context;
+                    theme-parent: interface-section.theme-context;
+                    query: interface-section.filter;
                     title: @tr("Use Camelot notation");
                     description: @tr("Show Camelot codes such as 8A and 8B");
                     icon: Icons.camelot-key;
@@ -156,9 +316,14 @@ export component SettingsPage inherits PageSurface {
                 }
             }
 
-            SettingsSection {
+            // @theme .settings-page > .audio
+            audio := SettingsSection {
+                theme-target: ".settings-page > .audio";
                 theme-parent: root.theme-context;
+                query: root.query;
+                bottom-gap: root.section-gap;
                 title: @tr("Audio quality");
+                note: @tr("The new quality setting takes effect on the next track.");
 
                 for option in [
                     {
@@ -186,28 +351,27 @@ export component SettingsPage inherits PageSurface {
                         icon: Icons.quality-low
                     }
                 ]: SettingsOption {
-                    theme-parent: root.theme-context;
+                    theme-parent: audio.theme-context;
+                    query: audio.filter;
                     title: option.title;
                     description: option.description;
                     icon: option.icon;
                     selected: SettingsView.quality == option.value;
                     chosen => { SettingsView.quality-changed(option.value); }
                 }
-
-                Text {
-                    text: @tr("The new quality setting takes effect on the next track.");
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                    overflow: elide;
-                }
             }
 
-            SettingsSection {
+            // @theme .settings-page > .integrations
+            integrations := SettingsSection {
+                theme-target: ".settings-page > .integrations";
                 theme-parent: root.theme-context;
+                query: root.query;
+                bottom-gap: root.section-gap;
                 title: @tr("Integrations");
 
                 SettingsButton {
-                    theme-parent: root.theme-context;
+                    theme-parent: integrations.theme-context;
+                    query: integrations.filter;
                     private property <bool> is-linked: SettingsView.last-fm-state == linked
                         || SettingsView.last-fm-state == unlink-failed;
 
@@ -235,13 +399,18 @@ export component SettingsPage inherits PageSurface {
                 }
             }
 
-            SettingsSection {
+            // @theme .settings-page > .playback
+            playback := SettingsSection {
+                theme-target: ".settings-page > .playback";
                 theme-parent: root.theme-context;
+                query: root.query;
+                bottom-gap: root.section-gap;
                 title: @tr("Playback");
 
                 // @theme .settings-page > .audio-output-action
                 audio-output-action := SettingsAction {
-                    theme-parent: root.theme-context;
+                    theme-parent: playback.theme-context;
+                    query: playback.filter;
                     theme-target: ".settings-page > .audio-output-action";
                     title: @tr("Audio output");
                     description: AudioOutputView.fallback
@@ -256,7 +425,8 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsAction {
-                    theme-parent: root.theme-context;
+                    theme-parent: playback.theme-context;
+                    query: playback.filter;
                     title: @tr("Equalizer");
                     description: @tr("Adjust frequency bands and overall volume");
                     icon: Icons.sliders;
@@ -265,7 +435,8 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsToggle {
-                    theme-parent: root.theme-context;
+                    theme-parent: playback.theme-context;
+                    query: playback.filter;
                     title: @tr("Autoplay");
                     description: @tr("Keep playing similar tracks when the queue ends");
                     icon: Icons.mixes-radio;
@@ -275,7 +446,8 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsComboBox {
-                    theme-parent: root.theme-context;
+                    theme-parent: playback.theme-context;
+                    query: playback.filter;
                     private property <[{
                         mode: NormalizationMode,
                         label: string,
@@ -321,7 +493,8 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 if SettingsView.normalization-mode != NormalizationMode.off: SettingsSlider {
-                    theme-parent: root.theme-context;
+                    theme-parent: playback.theme-context;
+                    query: playback.filter;
                     title: @tr("Target loudness");
                     description: @tr("Recommended: -16 LUFS");
                     icon: Icons.volume;
@@ -335,9 +508,14 @@ export component SettingsPage inherits PageSurface {
                 }
             }
 
-            SettingsSection {
+            // @theme .settings-page > .video
+            video := SettingsSection {
+                theme-target: ".settings-page > .video";
                 theme-parent: root.theme-context;
+                query: root.query;
+                bottom-gap: root.section-gap;
                 title: @tr("Video");
+                note: @tr("The next video will play at the closest available resolution.");
 
                 for option in [
                     {
@@ -362,7 +540,8 @@ export component SettingsPage inherits PageSurface {
                         icon-viewbox: 24
                     }
                 ]: SettingsOption {
-                    theme-parent: root.theme-context;
+                    theme-parent: video.theme-context;
+                    query: video.filter;
                     title: option.title;
                     description: option.description;
                     icon: option.icon;
@@ -370,36 +549,40 @@ export component SettingsPage inherits PageSurface {
                     selected: SettingsView.video-quality == option.value;
                     chosen => { SettingsView.video-quality-changed(option.value); }
                 }
-
-                Text {
-                    text: @tr("The next video will play at the closest available resolution.");
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                    overflow: elide;
-                }
             }
 
-            SettingsSection {
+            // @theme .settings-page > .appearance
+            appearance := SettingsSection {
+                theme-target: ".settings-page > .appearance";
                 theme-parent: root.theme-context;
+                query: root.query;
+                bottom-gap: root.section-gap;
                 title: @tr("Theme");
 
                 SettingsButton {
-                    theme-parent: root.theme-context;
+                    theme-parent: appearance.theme-context;
+                    query: appearance.filter;
                     title: @tr("Sidebar");
+                    icon: Icons.edit;
+                    icon-viewbox: 640;
                     button-label: @tr("Edit sidebar");
                     chosen => { SidebarState.editing = true; }
                 }
 
                 SettingsButton {
-                    theme-parent: root.theme-context;
+                    theme-parent: appearance.theme-context;
+                    query: appearance.filter;
                     title: @tr("Playlist column widths");
+                    icon: Icons.playlists;
+                    icon-viewbox: 640;
                     description: @tr("Drag the dividers between column headings to resize them.");
                     button-label: @tr("Reset widths");
                     chosen => { SongColumns.reset-widths(); }
                 }
 
                 ThemeGrid {
-                    theme-parent: root.theme-context;
+                    theme-parent: appearance.theme-context;
+                    query: appearance.filter;
                     items: [
                         {
                             title: @tr("Cobalt Dark"),
@@ -465,12 +648,17 @@ export component SettingsPage inherits PageSurface {
                 }
             }
 
-            SettingsSection {
+            // @theme .settings-page > .about
+            about := SettingsSection {
+                theme-target: ".settings-page > .about";
                 theme-parent: root.theme-context;
+                query: root.query;
+                bottom-gap: root.section-gap;
                 title: @tr("App info and storage");
 
                 SettingsAction {
-                    theme-parent: root.theme-context;
+                    theme-parent: about.theme-context;
+                    query: about.filter;
                     title: @tr("About Slidal");
                     description: @tr("Version, source code, and licenses");
                     icon: Icons.circle-info;
@@ -479,7 +667,8 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsAction {
-                    theme-parent: root.theme-context;
+                    theme-parent: about.theme-context;
+                    query: about.filter;
                     title: @tr("Report a bug");
                     description: @tr("Opens in your browser");
                     icon: Icons.bug;
@@ -492,7 +681,9 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsAction {
-                    theme-parent: root.theme-context;
+                    theme-parent: about.theme-context;
+                    query: about.filter;
+                    danger: true;
                     title: @tr("Clear cover cache");
                     description: @tr("Remove downloaded cover art to free up space");
                     icon: Icons.trash;
@@ -508,7 +699,8 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsAction {
-                    theme-parent: root.theme-context;
+                    theme-parent: about.theme-context;
+                    query: about.filter;
                     title: @tr("TIDAL Privacy Notice");
                     description: @tr("Opens in your browser");
                     icon: Icons.lock-closed;
@@ -521,7 +713,8 @@ export component SettingsPage inherits PageSurface {
                 }
 
                 SettingsAction {
-                    theme-parent: root.theme-context;
+                    theme-parent: about.theme-context;
+                    query: about.filter;
                     title: @tr("TIDAL Terms & Conditions");
                     description: @tr("Opens in your browser");
                     icon: Icons.lyrics;
@@ -532,6 +725,19 @@ export component SettingsPage inherits PageSurface {
                         }
                     }
                 }
+            }
+
+            if root.empty: Text {
+                text: @tr("No settings match your search");
+                color: Theme.text-secondary;
+                horizontal-alignment: center;
+                height: Theme.control-xl;
+            }
+
+            Rectangle {
+                height: root.with-index && !root.empty
+                    ? max(Layout.page-bottom-inset, scroller.visible-height - root.last-height)
+                    : Layout.page-bottom-inset;
             }
         }
     }

@@ -1,3 +1,5 @@
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
 import { Checkbox } from "../primitives/checkbox.slint";
 import { SettingsControlRow } from "settings-control-row.slint";
 
@@ -5,19 +7,19 @@ import { SettingsControlRow } from "settings-control-row.slint";
 export component SettingsToggle inherits SettingsControlRow {
     theme-target: ".settings-toggle";
     in property <bool> checked: false;
-    in property <bool> is-disabled: false;
+    row-clickable: Style.toggle-style(root.theme-target, "toggle-style", 0, root.theme-parent) == "switch";
+    opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.theme-parent, 1);
+    activate => { root.toggled(!root.checked); }
 
     callback toggled(bool);
 
-    accessible-role: checkbox;
-    accessible-label: root.title + ". " + root.description;
-    accessible-checked: root.checked;
-
     Checkbox {
         theme-parent: root.theme-context;
+        use-switch: root.row-clickable;
         checked: root.checked;
+        opacity: root.is-disabled && !root.row-clickable ? Theme.opacity-disabled : 1;
         is-disabled: root.is-disabled;
-        label: root.title;
+        label: root.description == "" ? root.title : root.title + ". " + root.description;
         toggled(enabled) => { root.toggled(enabled); }
     }
 }

@@ -1,0 +1,13 @@
+import { Style } from "../../style.slint";
+
+// @theme .settings-divider
+export component SettingsDivider inherits Rectangle {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".settings-divider";
+    x: 0px;
+    y: 0px;
+    width: 100%;
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, 0px);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    accessible-role: none;
+}

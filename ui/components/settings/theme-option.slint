@@ -1,23 +1,29 @@
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { ThemeColors } from "../../themes/types.slint";
 import { Icons } from "../../icons.slint";
 import { Clickable } from "../primitives/clickable.slint";
 
-// @theme .theme-option
+// @theme .theme-option | states=selected
 export component ThemeOption inherits Clickable {
     theme-target: ".theme-option";
     in property <string> title;
     in property <string> description;
+    in property <string> author;
+    in property <image> preview-image;
+    private property <bool> checkmark: Style.shown(root.theme-target, "checkmark-visibility", 0, root.theme-parent, false);
+    item-state: root.selected ? ThemeStates.selected : 0;
     in property <bool> selected: false;
     in property <ThemeColors> preview;
     in property <bool> installed;
+    in property <bool> fitted;
 
     callback chosen;
 
     clicked => { root.chosen(); }
 
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, 200px);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent,
+        root.fitted ? root.width * 5 / 9 + 56px : 200px);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible
@@ -34,7 +40,7 @@ export component ThemeOption inherits Clickable {
 
     accessible-role: radio-button;
     accessible-checked: root.selected;
-    accessible-label: root.title + ". " + root.description;
+    accessible-label: root.title + ". " + root.description + (root.author == "" ? "" : ". " + root.author);
     accessible-action-default => { root.chosen(); }
 
     VerticalLayout {
@@ -53,7 +59,13 @@ export component ThemeOption inherits Clickable {
             border-color: Theme.border;
             clip: true;
 
-            if root.installed: Path {
+            if root.installed && root.preview-image.width > 0: Image {
+                width: 100%;
+                height: 100%;
+                source: root.preview-image;
+                image-fit: Style.fit(root.theme-target, "preview-fit", 0, root.theme-parent, ImageFit.contain);
+            }
+            if root.installed && root.preview-image.width == 0: Path {
                 width: Theme.icon-xl;
                 height: self.width;
                 x: (parent.width - self.width) / 2;
@@ -265,7 +277,7 @@ export component ThemeOption inherits Clickable {
             spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
 
             Text {
-                text: root.title;
+                text: root.author == "" ? root.title : root.title + " · " + root.author;
                 font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
                 font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-medium);
                 color: Style.ink(root.theme-target, "color",
@@ -275,10 +287,28 @@ export component ThemeOption inherits Clickable {
 
             Text {
                 text: root.description;
-                font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);
-                color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary);
+                font-family: Style.family(root.theme-target, "description-font-family", 0, root.theme-parent, Theme.font-primary);
+                font-size: Style.size(root.theme-target, "description-size", root.theme-state, root.theme-parent, Theme.caption-size);
+                color: Style.ink(root.theme-target, "description-color", root.theme-state, root.theme-parent, Theme.text-tertiary);
                 overflow: elide;
             }
+        }
+    }
+
+    if root.selected && root.checkmark: Rectangle {
+        x: parent.width - self.width - Theme.spacing-md;
+        y: Theme.spacing-md;
+        width: Theme.control-sm;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Style.paint(root.theme-target, "checkmark-background", root.theme-state, root.theme-parent, Theme.accent);
+        Path {
+            width: Theme.icon-sm;
+            height: self.width;
+            viewbox-width: 640;
+            viewbox-height: 640;
+            commands: Icons.check;
+            fill: Style.paint(root.theme-target, "checkmark-color", root.theme-state, root.theme-parent, Theme.on-accent);
         }
     }
 }

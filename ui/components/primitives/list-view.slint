@@ -26,6 +26,11 @@ component HoverScrollBase inherits Rectangle {
 
     callback scrolled <=> flick.flicked;
 
+    public function scroll-to-y(offset: length) {
+        let target = clamp(offset, 0px, max(0px, root.content-height - root.visible-height));
+        flick.scroll-to({ x: 0px, y: target }, ScrollBehavior.smooth);
+    }
+
     clip: true;
 
     // Clamp scroll offsets here ONLY where content-height is exact (ScrollArea

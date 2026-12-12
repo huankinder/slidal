@@ -695,6 +695,23 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
         }
         return StyleValue{};
     });
+    window_->global<SettingsView>().on_filter_themes([](const auto &installed, const auto &builtins,
+                                                        const slint::SharedString &query) {
+        std::vector<ThemeItem> matches;
+        const auto contains = [&](const slint::SharedString &text) {
+            return std::string_view{text.to_lowercase()}.find(std::string_view{query}) != std::string_view::npos;
+        };
+        for (const auto &items : {installed, builtins}) {
+            if (!items)
+                continue;
+            for (std::size_t i = 0; i < items->row_count(); ++i) {
+                if (auto item = items->row_data(i); item &&
+                    (contains(item->title) || contains(item->description) || contains(item->author)))
+                    matches.push_back(std::move(*item));
+            }
+        }
+        return std::make_shared<slint::VectorModel<ThemeItem>>(std::move(matches));
+    });
     window_->global<SettingsView>().on_select_theme([this](ThemeKind kind, const slint::SharedString &stylesheet) {
         if (directory_.empty() || reload(std::string_view{stylesheet})) {
             if (stylesheet.empty())
@@ -976,6 +993,43 @@ AppearanceController::compile(const theme::Stylesheet &sheet,
     return candidate;
 }
 
+void AppearanceController::read_theme_metadata(const Path &relative_folder, ThemeItem &item)
+{
+    try {
+        const auto folder = local_path(directory_, path_utf8(relative_folder));
+        const auto manifest = local_path(folder, "theme.json");
+        theme_metadata_[manifest] = stamp(manifest);
+        if (!std::filesystem::is_regular_file(manifest))
+            return;
+
+        simdjson::dom::parser parser;
+        const auto bytes = read_file(manifest);
+        simdjson::dom::element metadata;
+        if (parser.parse(bytes).get(metadata) || !metadata.is_object())
+            return;
+        auto field = [&](const char *key) {
+            std::string_view text;
+            if (metadata[key].get(text))
+                return std::string_view{};
+            return text;
+        };
+        if (const auto name = field("name"); !name.empty())
+            item.title = slint::SharedString{name};
+        item.description = slint::SharedString{field("description")};
+        item.author = slint::SharedString{field("author")};
+        if (const auto preview = field("preview"); !preview.empty()) {
+            const auto path = local_path(folder, preview);
+            theme_metadata_[path] = stamp(path);
+            if (std::filesystem::is_regular_file(path) && path.has_extension()) {
+                Images images;
+                item.preview_image = load_image(path, images, theme_metadata_);
+            }
+        }
+    } catch (const std::exception &) {
+        // Optional metadata must never prevent a stylesheet from being selected.
+    }
+}
+
 void AppearanceController::refresh_theme_list()
 {
     auto &settings = window_->global<SettingsView>();
@@ -992,8 +1046,10 @@ void AppearanceController::refresh_theme_list()
     if (!active.empty() && std::find(paths.begin(), paths.end(), active) == paths.end())
         paths.push_back(active);
     std::sort(paths.begin(), paths.end());
-    if (paths == listed_themes_)
+    if (paths == listed_themes_ && std::all_of(theme_metadata_.begin(), theme_metadata_.end(),
+            [](const auto &file) { return stamp(file.first) == file.second; }))
         return;
+    theme_metadata_.clear();
     std::vector<ThemeItem> items;
     for (const auto &path : paths) {
         const auto css = std::filesystem::u8path(path);
@@ -1001,6 +1057,8 @@ void AppearanceController::refresh_theme_list()
         ThemeItem item{};
         item.title = path_utf8(css.filename() == "theme.css" && !folder.empty() ? folder : css.stem());
         item.stylesheet = path;
+        if (css.filename() == "theme.css" && !folder.empty())
+            read_theme_metadata(css.parent_path(), item);
         items.push_back(std::move(item));
     }
     settings.set_installed_themes(std::make_shared<slint::VectorModel<ThemeItem>>(std::move(items)));

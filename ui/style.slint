@@ -1,3 +1,5 @@
+import { ThemeKind } from "themes/types.slint";
+
 // Typed stylesheet values. The last argument of each accessor is the native Slint fallback.
 export struct ThemeGradientStop {
     ink: color,
@@ -101,6 +103,21 @@ export global Style {
             : value.text == "ease-in" ? ease-in
             : value.text == "ease-in-out" ? ease-in-out
             : value.text == "linear" ? linear : fallback;
+    }
+
+    public pure function base-palette(role: string, key: string, state: int, parent: int, fallback: ThemeKind) -> ThemeKind {
+        let name = root.lookup(role, key, state, parent).text;
+        return name == "plum-dark" ? ThemeKind.plum-dark
+            : name == "olive-dark" ? ThemeKind.olive-dark
+            : name == "espresso-dark" ? ThemeKind.espresso-dark
+            : name == "graphite-dark" ? ThemeKind.graphite-dark
+            : name == "cobalt-dark" ? ThemeKind.cobalt-dark
+            : name == "honey-dark" ? ThemeKind.honey-dark
+            : name == "linen-light" ? ThemeKind.linen-light
+            : name == "linen-dark" ? ThemeKind.linen-dark
+            : name == "cobalt-light" ? ThemeKind.cobalt-light
+            : name == "forest-dark" ? ThemeKind.forest-dark
+            : fallback;
     }
 
     public pure function player-layout(role: string, key: string, state: int, parent: int) -> string {

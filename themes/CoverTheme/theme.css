@@ -41,6 +41,7 @@
 }
 
 .app-window {
+    base-palette: graphite-dark;
     font-family: "Quicksand";
     secondary-font-family: "Segoe UI";
     secondary-color: #ffffffaa;

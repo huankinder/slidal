@@ -29,17 +29,21 @@ export global Theme {
 
     changed kind => { root.theme-changed(root.kind); }
 
+    // Keep the user's saved built-in choice independent of the active stylesheet.
+    out property <ThemeKind> palette-kind: Style.base-palette(".app-window", "base-palette", 0, 0, root.kind);
+    private property <bool> light: root.palette-kind == linen-light || root.palette-kind == cobalt-light;
+
     // keep this public so slint stores it once on the global instead of inlining it into every widget binding
     in-out property <ThemeColors> current:
-         root.kind == plum-dark ? PlumDark.palette
-        : root.kind == olive-dark ? OliveDark.palette
-        : root.kind == forest-dark ? ForestDark.palette
-        : root.kind == espresso-dark ? EspressoDark.palette
-        : root.kind == graphite-dark ? GraphiteDark.palette
-        : root.kind == honey-dark ? HoneyDark.palette
-        : root.kind == linen-light ? LinenLight.palette
-        : root.kind == linen-dark ? LinenDark.palette
-        : root.kind == cobalt-light ? CobaltLight.palette
+          root.palette-kind == plum-dark ? PlumDark.palette
+        : root.palette-kind == olive-dark ? OliveDark.palette
+        : root.palette-kind == forest-dark ? ForestDark.palette
+        : root.palette-kind == espresso-dark ? EspressoDark.palette
+        : root.palette-kind == graphite-dark ? GraphiteDark.palette
+        : root.palette-kind == honey-dark ? HoneyDark.palette
+        : root.palette-kind == linen-light ? LinenLight.palette
+        : root.palette-kind == linen-dark ? LinenDark.palette
+        : root.palette-kind == cobalt-light ? CobaltLight.palette
         : CobaltDark.palette;
 
     out property <color> app-bg:               root.current.app-bg;
@@ -65,11 +69,11 @@ export global Theme {
     out property <color> accent-dim:            root.current.accent-dim;
     out property <color> danger:                root.current.danger;
     out property <color> danger-bright:         root.current.danger-bright;
-    out property <color> success: root.kind == linen-light || root.kind == cobalt-light ? #197247 : #62d7ab;
-    out property <color> warning: root.kind == linen-light || root.kind == cobalt-light ? #864600 : #e7c06d;
+    out property <color> success: root.light ? #197247 : #62d7ab;
+    out property <color> warning: root.light ? #864600 : #e7c06d;
 
     out property <[color]> musical-key-colors:
-        root.kind == linen-light || root.kind == cobalt-light
+        root.light
         ? [#a22a47, #86405d, #a23925, #823f2e, #964500, #795132,
            #805500, #6c5533, #666200, #575a35, #4a6c16, #4a5e3a,
            #197247, #3c6854, #00706a, #35655f, #006c89, #395f73,

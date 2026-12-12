@@ -2,6 +2,7 @@ import { FolderRef, PlaylistRef } from "../models/index.slint";
 
 export enum SidebarItemKind { destination, playlist, folder, status }
 export enum SidebarRegion { combined, header, collection, library }
+export enum SidebarLibraryRows { closed, open, no-heading }
 
 export struct SidebarEntry {
     key: string,
@@ -18,7 +19,7 @@ export global SidebarState {
     in-out property <bool> library-open: true;
     in-out property <bool> classic-library-open: true;
     in-out property <int> revision;
-    pure callback project([FolderRef], [PlaylistRef], string, int, bool, bool, int, bool, SidebarRegion) -> [SidebarEntry];
+    pure callback project([FolderRef], [PlaylistRef], string, int, bool, SidebarLibraryRows, int, bool, SidebarRegion) -> [SidebarEntry];
     callback playlist-targets(string) -> [PlaylistRef];
     pure callback drag-data(SidebarEntry) -> data-transfer;
     pure callback accept-drop(DropEvent, SidebarEntry) -> DragAction;

@@ -38,6 +38,9 @@ export component SidebarDestination inherits SideRow {
     in property <bool> expanded-layout;
     in property <bool> inline-library;
     in property <bool> library-open;
+    in property <bool> quiet-heading;
+    in property <bool> playlists-heading;
+    in property <bool> flyout-chevron;
     private property <bool> classic-music: !root.expanded-layout && root.entry.destination == "home";
     private property <bool> collection: root.entry.destination == "collection";
     private property <bool> library: root.entry.destination == "library";
@@ -47,13 +50,14 @@ export component SidebarDestination inherits SideRow {
         || Navigation.page == NavPage.library-profiles || Navigation.page == NavPage.library-playlists
         || Navigation.page == NavPage.library-videos || Navigation.page == NavPage.library-mixes;
 
-    title: root.classic-music ? @tr("Music") : root.destination.title;
+    heading: (root.library && root.quiet-heading) || (root.collection && root.playlists-heading);
     icon-commands: root.classic-music ? Icons.music-note : root.destination.icon;
     icon-viewbox: 640;
     label-gap: root.destination.page == NavPage.music || root.library || root.collection
         || root.entry.destination == "feed" ? Theme.spacing-sm : Theme.spacing-md;
-    trailing-icon: root.collection && !root.expanded-layout;
-    show-chevron: root.library;
+    trailing-icon: root.collection && (root.playlists-heading || !root.expanded-layout);
+    show-chevron: root.library && (root.flyout ? root.flyout-chevron
+        : !root.quiet-heading || !root.expanded || root.has-hover || root.focus-visible);
     expanded: root.library && (SidebarState.editing || (root.inline-library && root.library-open));
     is-selected: root.library ? root.library-page && !root.expanded
         : !root.collection && (Navigation.page == NavPage.home-shelf ? root.entry.destination == "home"
@@ -61,6 +65,8 @@ export component SidebarDestination inherits SideRow {
                 && (Navigation.page != NavPage.music || root.classic-music || MusicView.tab == root.destination.tab));
     rail-enabled: !root.flyout;
     rail-text: root.collection ? @tr("Create playlist or folder") : root.title;
+    accessible-label: root.collection && root.playlists-heading ? root.rail-text : root.title;
+    opens-submenu: root.expanded-layout && (root.flyout || root.collection);
     callback music-selected(MusicTab);
     callback create-requested(length);
     callback library-hover(bool, length);

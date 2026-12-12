@@ -2,7 +2,7 @@ import { OutsideSearchArea } from "../../focus-cues.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Navigation, SidebarState } from "../../states/index.slint";
-import { SidebarEntry, SidebarRegion } from "../../states/sidebar-state.slint";
+import { SidebarEntry, SidebarLibraryRows, SidebarRegion } from "../../states/sidebar-state.slint";
 import { SidebarDestinations } from "sidebar-destination.slint";
 import { MenuItem } from "../primitives/menu-item.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
@@ -20,7 +20,8 @@ export component LibraryMenu inherits PopupPanel {
     private property <bool> revealed;
     private property <int> current: -1;
     private property <[SidebarEntry]> entries: root.enabled
-        ? SidebarState.project([], [], "", 0, false, false, SidebarState.revision, root.expanded-layout, SidebarRegion.library)
+        ? SidebarState.project([], [], "", 0, false, SidebarLibraryRows.closed,
+            SidebarState.revision, root.expanded-layout, SidebarRegion.library)
         : [];
     out property <bool> open: root.enabled && root.revealed;
     changed enabled => { if !root.enabled { root.dismiss(); } }

@@ -73,13 +73,21 @@
 
 .sidebar {
     layout: expanded;
+    library-layout: no-heading;
+    flyout-chevron-visibility: hidden;
+    collection-heading: playlists;
+    navigation-alignment: start;
+    library-gap: 18px;
+    collection-gap: 18px;
     --rail-hover: var(--row-hover-wash);
     --rail-selection: var(--row-selection-wash);
     width: 240px;
     compact-width: 72px;
     cover-size: 36px;
     navigation-height: 36px;
-    library-item-height: 28px;
+    library-item-height: 30px;
+    library-heading-height: 28px;
+    collection-heading-height: 30px;
     background: linear-gradient(180deg, #74747414 0%, #74747414 82%, #25252888 98%, #25252888 100%);
 }
 
@@ -90,6 +98,7 @@
 }
 
 .sidebar-destination {
+    gap: 10px;
     border-radius: var(--control-radius);
     border-top-right-radius: 0px;
     border-bottom-right-radius: 0px;

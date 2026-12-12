@@ -7,6 +7,7 @@ export component SidebarSlot inherits Rectangle {
     in property <SidebarEntry> entry;
     in property <string> label;
     in property <length> right-inset;
+    in property <length> top-gap;
     in property <bool> fixed-position;
     out property <length> row-width: row-content.width;
     in property <int> theme-parent;
@@ -19,11 +20,13 @@ export component SidebarSlot inherits Rectangle {
 
     drop := DropArea {
         x: 0px;
+        y: root.top-gap;
+        height: parent.height - self.y;
         width: max(0px, parent.width - root.right-inset);
         can-drop(event) => {
             if root.fixed-position { return DragAction.none; }
             root.after = event.position.y >= self.height / 2;
-            root.pointer-y = root.absolute-position.y + event.position.y;
+            root.pointer-y = self.absolute-position.y + event.position.y;
             return SidebarState.accept-drop(event, root.entry);
         }
         dropped(event) => {

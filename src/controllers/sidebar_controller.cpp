@@ -88,7 +88,7 @@ SidebarController::SidebarController(slint::ComponentHandle<AppWindow> window, S
     state.set_library_open(preferences_.library_open);
     state.set_classic_library_open(preferences_.classic_library_open);
     state.on_project([this](const Folders &folders, const Playlists &playlists, const slint::SharedString &user,
-                            int /* collection size */, bool editing, bool library_open, int /* revision */,
+                            int /* collection size */, bool editing, SidebarLibraryRows library_rows, int /* revision */,
                             bool expanded, SidebarRegion region) {
         const auto groups = sidebar_groups(folders, playlists, user, preferences_, expanded);
         Rows rows;
@@ -104,10 +104,17 @@ SidebarController::SidebarController(slint::ComponentHandle<AppWindow> window, S
                     continue;
                 if (region == SidebarRegion::Header && parent.destination == "collection")
                     continue;
+                if (parent.destination == "library") {
+                    if (region == SidebarRegion::Collection)
+                        continue;
+                    if (editing || library_rows != SidebarLibraryRows::NoHeading)
+                        rows.push_back(parent);
+                    if (editing || library_rows != SidebarLibraryRows::Closed)
+                        append(groups[1]);
+                    continue;
+                }
                 if (region != SidebarRegion::Collection)
                     rows.push_back(parent);
-                if (parent.destination == "library" && region != SidebarRegion::Collection && (editing || library_open))
-                    append(groups[1]);
                 if (parent.destination == "collection" && region != SidebarRegion::Header) {
                     if (groups[2].empty()) {
                         SidebarEntry status{};

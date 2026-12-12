@@ -247,6 +247,14 @@ void SettingsStore::load()
                 settings_.release_sorts[category] = static_cast<int>(order);
         }
     }
+    if (auto rows = tidal::json::array(root, "library_views")) {
+        for (auto row : *rows) {
+            const auto category = tidal::json::str(row, "category");
+            const auto mode = tidal::json::str(row, "mode");
+            if (!category.empty() && (mode == "grid" || mode == "list"))
+                settings_.library_views[category] = mode;
+        }
+    }
     if (auto rows = tidal::json::array(root, "playlist_sorts")) {
         for (auto row : *rows) {
             auto user = tidal::json::str(row, "user");
@@ -363,6 +371,14 @@ bool SettingsStore::save() const
                     row.kv("category", category);
                     row.kv("order", order);
                 });
+        });
+        w.arr("library_views", [&](auto &rows) {
+            for (const auto &[category, mode] : settings_.library_views) {
+                rows.obj_item([&](auto &row) {
+                    row.kv("category", category);
+                    row.kv("mode", mode);
+                });
+            }
         });
         w.arr("playlist_sorts", [&](auto &rows) {
             for (const auto &[key, sort] : settings_.playlist_sorts)
@@ -484,6 +500,14 @@ void SettingsStore::set_playlist_sort(std::string user, std::string playlist, Pl
         settings_.playlist_sorts.erase(key);
     else
         settings_.playlist_sorts[key] = sort;
+    save();
+}
+
+void SettingsStore::set_library_view(const std::string &category, const std::string &mode)
+{
+    if (category.empty() || (mode != "grid" && mode != "list"))
+        return;
+    settings_.library_views[category] = mode;
     save();
 }
 

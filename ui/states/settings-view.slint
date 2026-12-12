@@ -10,6 +10,9 @@ export global SettingsView {
     in property <[ThemeItem]> installed-themes;
     in property <string> active-stylesheet;
     callback select-theme(ThemeKind, string);
+    in-out property <int> library-view-revision;
+    pure callback library-view-for(string, int) -> string;
+    callback set-library-view(string, string);
     pure callback filter-themes([ThemeItem], [ThemeItem], string) -> [ThemeItem];
 
     in property <LastFmLinkState> last-fm-state: working;

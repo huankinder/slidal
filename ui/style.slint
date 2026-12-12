@@ -135,6 +135,11 @@ export global Style {
         return value.present ? value.text : fallback;
     }
 
+    public pure function collection-view(role: string, key: string, state: int, parent: int, fallback: string) -> string {
+        let value = root.lookup(role, key, state, parent);
+        return value.present ? value.text : fallback;
+    }
+
     public pure function collection-layout(role: string, key: string, state: int, parent: int, fallback: string) -> string {
         let value = root.lookup(role, key, state, parent);
         return value.present ? value.text : fallback;

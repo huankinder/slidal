@@ -2,13 +2,14 @@ import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { MediaCardRef, SortOption } from "../models/index.slint";
-import { CollectionSort, MediaKind } from "../enums/index.slint";
-import { Layout, Navigation } from "../states/index.slint";
+import { CollectionSort, MediaKind, NavPage } from "../enums/index.slint";
+import { Layout, Library, Navigation, Player, SettingsView } from "../states/index.slint";
 import { SearchBar } from "../components/search/search-bar.slint";
 import { MediaGrid } from "../components/media/media-grid.slint";
-import {
-    CollectionItemMenu,
-} from "../components/media/collection-item-menu.slint";
+import { CollectionItemMenu } from "../components/media/collection-item-menu.slint";
+import { MediaItemMenu } from "../components/media/media-item-menu.slint";
+import { LibraryListRow } from "../components/media/library-list-row.slint";
+import { ListView } from "../components/primitives/list-view.slint";
 import { PageSurface } from "../components/primitives/page-surface.slint";
 import { LoadState } from "../components/primitives/load-state.slint";
 import { ActionButton } from "../components/primitives/action-button.slint";
@@ -62,10 +63,24 @@ export component LibraryCollectionPage inherits PageSurface {
 
     private property <bool> loaded: !root.is-loading && root.load-error == "";
     private property <bool> compact-header: root.width < Theme.compact-width-threshold;
+    private property <string> category: root.page == NavPage.library-albums ? "albums"
+        : root.page == NavPage.library-profiles ? "profiles"
+        : root.page == NavPage.library-videos ? "videos"
+        : root.page == NavPage.library-mixes ? "mixes" : "playlists";
+    private property <bool> show-toggle: Style.shown(root.theme-target, "view-toggle-visibility", 0, root.theme-parent, false);
+    private property <string> default-view: Style.collection-view(root.theme-target, "default-view", 0, root.theme-parent, "grid");
+    private property <string> saved-view: root.show-toggle
+        ? SettingsView.library-view-for(root.category, SettingsView.library-view-revision) : "";
+    private property <bool> list-mode: (root.saved-view == "" ? root.default-view : root.saved-view) == "list";
+    private property <string> playlist-subtitle: Style.playlist-subtitle(root.theme-target, "playlist-subtitle", 0, root.theme-parent, "creator");
+    private property <bool> profile-subtitle: Style.shown(root.theme-target, "profile-subtitle-visibility", 0, root.theme-parent, true);
+    private property <bool> title-only: root.page == NavPage.library-profiles && !root.profile-subtitle;
+    private property <bool> show-menus: Style.shown(root.theme-target, "menu-visibility", 0, root.theme-parent, root.card-menu-enabled);
+    private property <bool> show-play: Style.shown(root.theme-target, "play-visibility", 0, root.theme-parent, false);
     private property <int> menu-index: -1;
     private property <MediaCardRef> menu-target;
     private property <string> menu-folder-id;
-    private property <bool> menu-target-valid: root.page-active && root.loaded && root.card-menu-enabled
+    private property <bool> menu-target-valid: root.page-active && root.loaded && root.show-menus
         && root.menu-folder-id == root.page-folder-id
         && root.menu-index >= 0 && root.menu-index < root.cards.length
         && root.cards[root.menu-index].id == root.menu-target.id
@@ -74,22 +89,31 @@ export component LibraryCollectionPage inherits PageSurface {
     changed menu-target-valid => {
         if !root.menu-target-valid {
             card-menu.close();
+            media-menu.dismiss();
         }
+    }
+    changed list-mode => {
+        card-menu.close();
+        media-menu.dismiss();
     }
     private property <length> menu-x: 0px;
     private property <length> menu-y: 0px;
 
     function open-menu(index: int, x: length, y: length) {
-        if !root.card-menu-enabled || !root.loaded || index < 0 || index >= root.cards.length {
+        if !root.show-menus || !root.loaded || index < 0 || index >= root.cards.length {
             return;
         }
         let card = root.cards[index];
-        if card.id == "" || (card.kind != MediaKind.playlist && (root.in-folder || card.kind != MediaKind.folder)) {
+        if card.id == "" || (root.in-folder && card.kind != MediaKind.playlist) {
             return;
         }
         root.menu-index = index;
         root.menu-target = card;
         root.menu-folder-id = root.page-folder-id;
+        if card.kind != MediaKind.playlist && card.kind != MediaKind.folder {
+            media-menu.open(card, {}, x, y);
+            return;
+        }
         root.menu-x = x - root.page-origin.x;
         root.menu-y = y - root.page-origin.y;
         card-menu.show();
@@ -122,6 +146,16 @@ export component LibraryCollectionPage inherits PageSurface {
 
                 edited(text) => { root.filter-changed(text); }
                 accepted(text) => { root.filter-changed(text); }
+            }
+
+            // @theme .library-collection-page > .view-toggle
+            if root.show-toggle: ActionButton {
+                theme-parent: root.theme-context;
+                theme-target: ".library-collection-page > .view-toggle";
+                label: root.list-mode ? @tr("Switch to grid view") : @tr("Switch to list view");
+                icon-only: true;
+                icon-commands: root.list-mode ? Icons.grid-view : Icons.list-view;
+                clicked => { SettingsView.set-library-view(root.category, root.list-mode ? "grid" : "list"); }
             }
 
             // @theme .library-collection-page > .sort-button
@@ -311,16 +345,60 @@ export component LibraryCollectionPage inherits PageSurface {
             empty-text: root.filter-text == "" ? root.empty-text : @tr("No matches");
         }
 
-        if root.loaded && root.cards.length > 0: MediaGrid {
+        // @theme .library-collection-page > .cards
+        if root.loaded && root.cards.length > 0 && !root.list-mode: MediaGrid {
             theme-parent: root.theme-context;
+            theme-target: ".library-collection-page > .cards";
+            width: parent.width - parent.padding-left;
+            cross-axis-self-alignment: start;
+            page-right-inset: parent.padding-right;
             vertical-stretch: 1;
             cards: root.cards;
             bottom-inset: Layout.page-bottom-inset;
-            menu-enabled: root.card-menu-enabled;
+            menu-enabled: root.show-menus;
+            play-enabled: root.show-play;
+            title-only: root.title-only;
+            playlist-subtitle: root.playlist-subtitle;
+            video: root.page == NavPage.library-videos;
 
             activated(index) => { Navigation.open-card(root.cards[index].kind, root.cards[index].id); }
             menu-requested(index, x, y) => { root.open-menu(index, x, y); }
         }
+
+        if root.loaded && root.cards.length > 0 && root.list-mode: list := ListView {
+            theme-parent: root.theme-context;
+            width: parent.width - parent.padding-left;
+            cross-axis-self-alignment: start;
+            page-right-inset: parent.padding-right;
+            vertical-stretch: 1;
+            for card[index] in root.cards: Rectangle {
+                width: list.visible-width;
+                height: row.height + (index == root.cards.length - 1 ? Layout.page-bottom-inset : 0px);
+                row := LibraryListRow {
+                    theme-parent: root.theme-context;
+                    y: 0px;
+                    width: parent.width;
+                    item: card;
+                    subtitle: root.title-only ? "" : Library.card-subtitle(card, root.playlist-subtitle);
+                    menu-enabled: root.show-menus && card.id != "";
+                    play-enabled: root.show-play && card.id != "";
+                    activated => { Navigation.open-card(card.kind, card.id); }
+                    play => {
+                        if card.kind == MediaKind.video { Navigation.open-card(card.kind, card.id); }
+                        else { Player.play-card(card); }
+                    }
+                    menu-requested(x, y) => { root.open-menu(index, x, y); }
+                }
+            }
+        }
+    }
+
+    media-menu := MediaItemMenu {
+        theme-parent: root.theme-context;
+        available-width: root.width;
+        available-height: max(0px, root.height - Layout.page-bottom-inset);
+        offer-queue: true;
+        hit-activated(kind, id) => { Navigation.open-card(kind, id); }
     }
 
     // @theme .library-collection-page > .sort-popup

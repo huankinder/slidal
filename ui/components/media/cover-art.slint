@@ -41,14 +41,17 @@ export component CoverArt inherits Rectangle {
     border-color: Style.ink(root.theme-target, "border-color",
         root.theme-state, root.theme-parent, root.highlighted ? Theme.border : Theme.border-subtle);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, root.round ? self.width / 2 : root.radius);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, Theme.card-bg);
+    private property <brush> folder-fill: Style.paint(root.theme-target, "folder-background", root.theme-state, root.theme-parent, Theme.card-bg);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent,
+        root.kind == MediaKind.folder ? root.folder-fill : Theme.card-bg);
     clip: true;
 
     if root.displayed-cover.width == 0 && root.show-placeholder : Path {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        width: root.icon-size;
-        height: root.icon-size;
+        private property <length> folder-size: Style.metric(root.theme-target, "folder-icon-size", root.theme-state, root.theme-parent, root.icon-size);
+        width: root.kind == MediaKind.folder ? min(self.folder-size, parent.width, parent.height) : root.icon-size;
+        height: self.width;
         viewbox-width: root.placeholder-viewbox;
         viewbox-height: root.placeholder-viewbox;
         commands: root.placeholder-icon;

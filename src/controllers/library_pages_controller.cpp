@@ -33,11 +33,6 @@ bool matches(const tidal::MediaCard &card, const std::string &needle)
     return to_lower(card.title).find(needle) != std::string::npos || to_lower(card.subtitle).find(needle) != std::string::npos;
 }
 
-std::string track_count_text(int count)
-{
-    return std::to_string(count) + (count == 1 ? " track" : " tracks");
-}
-
 int compare_integer(std::int64_t lhs, std::int64_t rhs)
 {
     return lhs == rhs ? 0 : lhs < rhs ? -1
@@ -432,6 +427,7 @@ void LibraryPagesController::append_snapshot(ViewKind kind, const tidal::Library
             tidal::MediaCard card;
             card.id = folder.id;
             card.title = folder.name;
+            card.item_count = folder.number_of_items;
             card.subtitle = std::to_string(folder.number_of_items) + (folder.number_of_items == 1 ? " playlist" : " playlists");
             card.added_at = folder.added_at;
             card.updated_at = folder.last_modified_at;
@@ -442,8 +438,9 @@ void LibraryPagesController::append_snapshot(ViewKind kind, const tidal::Library
             tidal::MediaCard card;
             card.id = playlist.id;
             card.title = playlist.title;
-            card.subtitle = playlist.owner_name.empty() ? track_count_text(playlist.number_of_items)
-                                                        : playlist.owner_name;
+            card.subtitle = playlist.owner_name;
+            card.item_count = playlist.number_of_items;
+            card.duration = playlist.duration;
             card.cover = playlist.cover;
             card.added_at = playlist.added_at;
             card.updated_at = playlist.last_modified_at;
@@ -491,7 +488,14 @@ void LibraryPagesController::publish_cards(ViewKind kind)
             continue;
         view.index_by_id.emplace(card.id, rows.size());
         auto cover = covers_.get(tidal::cover_url(card.cover, k_card_cover_size));
-        rows.push_back(to_card_ref(card, std::move(cover)));
+        auto row = to_card_ref(card, std::move(cover));
+        if (kind == ViewKind::albums && row.release_year.size() == 4) {
+            std::string info{row.release_year};
+            if (!card.subtitle.empty() && card.subtitle != info)
+                info += " · " + card.subtitle;
+            row.release_info = slint::SharedString{info};
+        }
+        rows.push_back(std::move(row));
     }
 
     if (!view.cards) {

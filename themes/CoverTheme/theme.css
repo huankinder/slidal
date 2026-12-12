@@ -401,10 +401,69 @@
 
 .library-collection-page {
     --button-height: var(--control-height);
+    --library-folder-fill: linear-gradient(145deg, #ffffff1a, #ffffff06);
+    default-view: grid;
+    view-toggle-visibility: visible;
+    play-visibility: visible;
+    menu-visibility: visible;
+    playlist-subtitle: count-and-creator;
+    profile-subtitle-visibility: hidden;
+    background: #0d111532;
+}
+
+.library-collection-page > .cards {
+    --tile-menu-idle: 0;
+    --tile-menu-inset: 8px;
+    --tile-menu-radius: var(--control-radius);
+    --tile-background: transparent;
+    --tile-padding: 0px;
+    --related-play: visible;
+    --library-folder-size: 56px;
+    max-columns: var(--shelf-columns);
+    release-visibility: visible;
+    widescreen-visibility: visible;
+    title-only-caption-height: var(--shelf-title-only-height);
+    card-hover-background: var(--shelf-card-hover);
+    artwork-hover-fill: var(--shelf-artwork-hover);
+}
+
+.cover-art {
+    folder-background: var(--library-folder-fill, initial);
+    folder-icon-size: var(--library-folder-size, initial);
+}
+
+.library-list-row {
+    --library-folder-size: 22px;
+    height: 56px;
+    cover-size: 44px;
+    border-radius: var(--control-radius);
+    color: var(--track-title);
+    subtitle-color: var(--track-credit);
+}
+.library-list-row:hover { background: var(--row-hover-wash); }
+.library-list-row:pressed { background: var(--row-selection-wash); }
+.library-list-row > .play-button {
+    background: #202126c9;
+    icon-fill: #f3f2f5;
+    icon-size: 14px;
+    border-radius: var(--control-radius);
 }
 
 .library-tracks-page {
     --button-height: var(--control-height);
+    --playlist-row-hover: var(--row-hover-wash);
+    --playlist-row-selected: var(--row-selection-wash);
+    --playlist-row-height: 52px;
+    --playlist-cover-size: 44px;
+    --playlist-cover-slot: 48px;
+    --playlist-alignment: start;
+    --playlist-title-align: left;
+    --playlist-rule-height: 1px;
+    --playlist-rule: linear-gradient(90deg, transparent 0%, #ffffff16 10%, #ffffff16 90%, transparent 100%);
+    --track-add: visible;
+    --track-actions-width: 58px;
+    column-resize-visibility: visible;
+    background: #0d111532;
 }
 
 .action-button {

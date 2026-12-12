@@ -29,6 +29,7 @@ export component MediaInfo inherits HorizontalLayout {
     callback title-link-activated();
     in property <string> subtitle: "";
     in property <bool> cover-only: false;
+    in property <bool> widescreen;
     in property <[ArtistRef]> artists;
     in property <bool> is-explicit: false;
     in property <bool> is-dolby-atmos: false;
@@ -52,7 +53,7 @@ export component MediaInfo inherits HorizontalLayout {
     Rectangle {
         width: root.video-shortcut && root.video-cover.width > 0
             ? root.cover-size * 2
-            : root.cover-size;
+            : root.widescreen ? root.cover-size * 16 / 9 : root.cover-size;
         height: root.cover-size;
         clip: true;
         border-radius: Theme.radius-m;
@@ -126,6 +127,7 @@ export component MediaInfo inherits HorizontalLayout {
 
             clicked => { root.open-video(); }
         }
+        @children
     }
 
     if !root.cover-only: VerticalLayout {

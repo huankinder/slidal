@@ -173,6 +173,16 @@ SettingsController::SettingsController(SettingsStore &settings, PlayerController
         });
     }).detach();
 
+    view.on_library_view_for([this](const slint::SharedString &category, int /* revision */) {
+        const auto &views = settings_.get().library_views;
+        const auto found = views.find(std::string(category));
+        return found == views.end() ? slint::SharedString{} : slint::SharedString{found->second};
+    });
+    view.on_set_library_view([this](const slint::SharedString &category, const slint::SharedString &mode) {
+        settings_.set_library_view(std::string(category), std::string(mode));
+        const auto &settings_view = window_->global<SettingsView>();
+        settings_view.set_library_view_revision(settings_view.get_library_view_revision() + 1);
+    });
     view.set_show_track_analysis(settings_.get().show_track_analysis);
     view.set_alphanumeric_keys(settings_.get().alphanumeric_keys);
     view.on_show_track_analysis_changed([this](bool enabled) {

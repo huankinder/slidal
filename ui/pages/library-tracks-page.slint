@@ -22,6 +22,7 @@ export component LibraryTracksPage inherits PageSurface {
     private property <string> filter-text: "";
     private property <bool> loaded: !LibraryTracksView.loading && LibraryTracksView.error == "";
     private property <bool> compact: root.width < Theme.compact-width-threshold;
+    private property <bool> resize-columns: Style.shown(root.theme-target, "column-resize-visibility", 0, root.theme-parent, false);
 
     VerticalLayout {
         padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-xl);
@@ -101,6 +102,8 @@ export component LibraryTracksPage inherits PageSurface {
             width: parent.width - parent.padding-left;
             cross-axis-self-alignment: start;
             page-right-inset: parent.padding-right;
+            window-edge-scrollbar: true;
+            resizable-columns: root.resize-columns;
             vertical-stretch: 1;
             songs: LibraryTracksView.songs;
             query: root.filter-text;

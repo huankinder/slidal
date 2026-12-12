@@ -15,7 +15,12 @@ component HoverScrollBase inherits Rectangle {
     in property <string> theme-target: ".list-view > .hover-scroll-base";
     in property <bool> edge-scrollbar: false;
     in property <bool> keep-search-focus;
-    in property <bool> window-edge-scrollbar;
+    // Pages can extend the scroll area through their right padding while keeping
+    // the scrollbar hit target outside the content. Other lists keep the overlay.
+    in property <length> page-right-inset: -1px;
+    in property <bool> window-edge-scrollbar: root.page-right-inset >= 0px;
+    private property <length> right-gutter: root.page-right-inset < 0px ? 0px
+        : max(root.page-right-inset, Theme.window-resize-margin + scrollbar.width);
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in-out property <length> content-y <=> flick.content-y;
     in-out property <length> content-x <=> flick.content-x;
@@ -50,14 +55,15 @@ component HoverScrollBase inherits Rectangle {
         // @theme .list-view > .hover-scroll-base > .flick
         flick := Flickable {
             opacity: Style.opacity(".list-view > .hover-scroll-base > .flick", "opacity", 0, root.theme-context, 1);
-            width: 100%;
+            x: 0px;
+            width: max(0px, parent.width - root.right-gutter);
             height: 100%;
             mouse-drag-pan-enabled: false;
 
             @children
         }
 
-        ScrollBar {
+        scrollbar := ScrollBar {
             theme-parent: root.theme-context;
             keep-search-focus: root.keep-search-focus;
             x: parent.width - self.width - (root.window-edge-scrollbar ? Theme.window-resize-margin : 0px);

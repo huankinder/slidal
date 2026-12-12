@@ -21,6 +21,7 @@ export component MediaCard inherits Clickable {
     in property <MediaKind> kind: MediaKind.none;
     in property <bool> menu-enabled: false;
     in property <bool> play-enabled: false;
+    in property <bool> video-play;
     in property <length> caption-height: 56px;
     in property <brush> hover-background: Theme.hover-bg;
     in property <brush> artwork-hover-fill: transparent;
@@ -55,6 +56,7 @@ export component MediaCard inherits Clickable {
     private property <bool> hovered: root.has-hover || inspect.pointed || inspect.forced-hover;
     private property <bool> artist-play: Style.shown(".media-card > .play-button", "artist-visibility", 0, root.theme-context, false);
     private property <bool> playable: root.kind == MediaKind.album || root.kind == MediaKind.playlist || root.kind == MediaKind.mix
+        || (root.kind == MediaKind.video && root.video-play)
         || (root.kind == MediaKind.artist && root.artist-play);
     private property <bool> show-play: Style.shown(".media-card > .play-button", "visibility", 0, root.theme-context, false);
     private property <bool> show-menu: Style.shown(".media-card > .menu-surface", "visibility", 0, root.theme-context, true);
@@ -104,7 +106,10 @@ export component MediaCard inherits Clickable {
                 label: @tr("Play {0}", root.title);
                 icon-commands: Icons.play;
                 icon-viewbox: 640;
-                clicked => { root.play(); }
+                clicked => {
+                    if root.kind == MediaKind.video { root.activated(); }
+                    else { root.play(); }
+                }
             }
         }
 
@@ -163,7 +168,7 @@ export component MediaCard inherits Clickable {
         private property <string> horizontal-anchor: Style.anchor(".media-card > .menu-surface", "justify-self", 0, root.theme-context, "end");
         private property <string> vertical-anchor: Style.anchor(".media-card > .menu-surface", "align-self", 0, root.theme-context, "start");
         x: root.card-padding + root.inset-position(root.card-width - self.width, self.horizontal-anchor, self.inset);
-        y: root.card-padding + root.inset-position(root.card-width - self.height, self.vertical-anchor, self.inset);
+        y: root.card-padding + root.inset-position(root.artwork-height - self.height, self.vertical-anchor, self.inset);
         width: Style.metric(".media-card > .menu-surface", "width", 0, root.theme-context, Theme.control-sm);
         height: Style.metric(".media-card > .menu-surface", "height", 0, root.theme-context, Theme.control-sm);
         private property <float> idle-opacity: Style.opacity(".media-card > .menu-surface", "idle-opacity", 0, root.theme-context, 1);

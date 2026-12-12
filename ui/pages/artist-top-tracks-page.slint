@@ -131,6 +131,9 @@ export component ArtistTopTracksPage inherits PageSurface {
         grid := MediaGrid {
             theme-target: ".artist-top-tracks-page > .cards";
             theme-parent: root.theme-context;
+            width: parent.width - parent.padding-left;
+            cross-axis-self-alignment: start;
+            page-right-inset: parent.padding-right;
             visible: !root.tracks && !ArtistTopTracksView.loading;
             cards: root.shelf.items;
             video: root.shelf.video;

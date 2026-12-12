@@ -1,0 +1,92 @@
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { Icons } from "../../icons.slint";
+import { MediaCardRef } from "../../models/index.slint";
+import { MediaKind } from "../../enums/media-kind.slint";
+import { Clickable } from "../primitives/clickable.slint";
+import { IconButton } from "../primitives/icon-button.slint";
+import { MediaInfo } from "media-info.slint";
+
+// @theme .library-list-row | states=hover,pressed,focus-visible
+export component LibraryListRow inherits Clickable {
+    theme-target: ".library-list-row";
+    in property <MediaCardRef> item;
+    in property <string> subtitle;
+    in property <bool> menu-enabled;
+    in property <bool> play-enabled;
+    callback activated();
+    callback play();
+    callback menu-requested(length, length);
+
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, 56px);
+    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-m);
+    border-width: 1px;
+    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent,
+        root.focus-visible ? Theme.accent-dim : transparent);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent,
+        root.has-hover ? Theme.hover-bg : transparent);
+    native-hover-duration: Theme.duration-fast;
+    accessible-role: button;
+    accessible-label: root.subtitle == "" ? root.item.title : root.item.title + ", " + root.subtitle;
+    accessible-action-default => { root.activated(); }
+    clicked => { root.activated(); }
+    pointer-event(event) => {
+        if root.menu-enabled && event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+            root.menu-requested(root.absolute-position.x + root.mouse-x, root.absolute-position.y + root.mouse-y);
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
+        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-sm);
+        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+        cross-axis-alignment: center;
+
+        MediaInfo {
+            theme-parent: root.theme-context;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            kind: root.item.kind;
+            cover: root.item.cover;
+            cover-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, Theme.cover-md);
+            widescreen: root.item.kind == MediaKind.video;
+            title: root.item.title;
+            subtitle: root.subtitle;
+            is-explicit: root.item.is-explicit;
+            title-color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+            subtitle-color: Style.ink(root.theme-target, "subtitle-color", 0, root.theme-parent, Theme.metadata-color);
+
+            // @theme .library-list-row > .play-button | states=hover,pressed,focus-visible
+            if root.play-enabled && root.item.kind != MediaKind.folder: IconButton {
+                theme-target: ".library-list-row > .play-button";
+                theme-parent: root.theme-context;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                label: @tr("Play {0}", root.item.title);
+                icon-commands: Icons.play;
+                icon-viewbox: 640;
+                opacity: root.has-hover || root.focus-visible || self.focus-visible ? 1 : 0;
+                animate opacity { duration: root.hover-duration; easing: root.hover-easing; }
+                clicked => { root.play(); }
+            }
+        }
+
+        if root.item.release-year != "" && root.item.release-year != root.subtitle: Text {
+            text: root.item.release-year;
+            font-family: Theme.font-secondary;
+            font-size: Theme.small-size;
+            color: Style.ink(root.theme-target, "subtitle-color", 0, root.theme-parent, Theme.metadata-color);
+        }
+
+        if root.menu-enabled: IconButton {
+            theme-parent: root.theme-context;
+            label: @tr("More actions for {0}", root.item.title);
+            icon-commands: Icons.more-horizontal;
+            icon-viewbox: 640;
+            flat: true;
+            opacity: root.has-hover || root.focus-visible || self.focus-visible ? 1 : 0;
+            animate opacity { duration: root.hover-duration; easing: root.hover-easing; }
+            clicked => { root.menu-requested(self.absolute-position.x + self.width, self.absolute-position.y + self.height); }
+        }
+    }
+}

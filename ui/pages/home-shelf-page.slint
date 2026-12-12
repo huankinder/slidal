@@ -53,6 +53,9 @@ export component HomeShelfPage inherits PageSurface {
         grid := MediaGrid {
             theme-parent: root.theme-context;
             theme-target: ".home-shelf-page > .cards";
+            width: parent.width - parent.padding-left;
+            cross-axis-self-alignment: start;
+            page-right-inset: parent.padding-right;
             title-only: HomeView.shelf.title-only;
             play-enabled: true;
             menu-enabled: true;

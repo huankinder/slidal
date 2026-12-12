@@ -3,6 +3,7 @@ import { ListView } from "../primitives/list-view.slint";
 import { Theme } from "../../theme.slint";
 import { MediaCardRef } from "../../models/index.slint";
 import { Player } from "../../states/player.slint";
+import { Library } from "../../states/library.slint";
 import { GridLayout } from "../primitives/grid-layout.slint";
 import { MediaCard } from "media-card.slint";
 
@@ -21,9 +22,11 @@ export component MediaGrid inherits Rectangle {
     }
     public function scroll-to-top() { grid.content-y = 0px; }
     in property <length> bottom-inset: 0px;
+    in property <length> page-right-inset: -1px;
     in property <bool> menu-enabled: false;
     in property <bool> play-enabled;
     in property <bool> title-only;
+    in property <string> playlist-subtitle;
     in property <bool> video;
     private property <bool> wide: root.video && root.widescreen;
     private property <bool> widescreen: Style.shown(root.theme-target, "widescreen-visibility", 0, root.theme-parent, false);
@@ -37,12 +40,12 @@ export component MediaGrid inherits Rectangle {
     callback menu-requested(int, length, length);
 
     private property <int> columns:
-        GridLayout.compute-columns(grid.width, root.cell-width, root.column-gap,
+        GridLayout.compute-columns(grid.visible-width, root.cell-width, root.column-gap,
                                    root.fit-limit > 0 ? min(root.fit-limit, root.max-columns) : root.max-columns);
     private property <int> fit-limit: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 0);
     private property <length> column-gap: Style.metric(".media-grid > .grid", "gap", 0, root.theme-context, root.cell-spacing);
     private property <length> card-width: root.fit-limit > 0
-        ? GridLayout.fitted-cell-width(grid.width, root.columns, root.column-gap) : root.cell-width;
+        ? GridLayout.fitted-cell-width(grid.visible-width, root.columns, root.column-gap) : min(root.cell-width, grid.visible-width);
     private property <length> title-only-caption-height: Style.metric(root.theme-target, "title-only-caption-height", 0, root.theme-parent, 56px);
     private property <length> caption-height: root.title-only ? root.title-only-caption-height : 56px;
     private property <int> count: root.cards.length + root.more-cards.length;
@@ -61,10 +64,12 @@ export component MediaGrid inherits Rectangle {
     grid := ListView {
         theme-parent: root.theme-context;
         theme-target: ".media-grid > .grid";
+        page-right-inset: root.page-right-inset;
         width: 100%;
         height: 100%;
 
         for r in root.rows: Rectangle {
+            width: grid.visible-width;
             height: r == root.rows - 1
                 ? root.row-height + root.bottom-inset
                 : root.row-height;
@@ -81,13 +86,15 @@ export component MediaGrid inherits Rectangle {
                     hover-background: Style.paint(root.theme-target, "card-hover-background", 0, root.theme-parent, Theme.hover-bg);
                     artwork-hover-fill: Style.paint(root.theme-target, "artwork-hover-fill", 0, root.theme-parent, transparent);
                     title: self.item.title;
-                    subtitle: root.release-meta && self.item.release-info != "" ? self.item.release-info : self.item.subtitle;
+                    subtitle: root.title-only ? "" : root.release-meta && self.item.release-info != ""
+                        ? self.item.release-info : Library.card-subtitle(self.item, root.playlist-subtitle);
                     collaborators: root.release-meta ? self.item.collaborators : [];
                     wide: root.wide;
                     cover: self.item.cover;
                     kind: self.item.kind;
                     menu-enabled: root.menu-enabled && self.item.id != "";
                     play-enabled: root.play-enabled && self.item.id != "";
+                    video-play: root.video;
                     play => { Player.play-card(self.item); }
 
                     activated => { root.activated(r * root.columns + k); }

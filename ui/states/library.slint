@@ -1,4 +1,5 @@
-import { FolderRef, PlaylistRef } from "../models/index.slint";
+import { MediaKind } from "../enums/media-kind.slint";
+import { FolderRef, MediaCardRef, PlaylistRef } from "../models/index.slint";
 
 export global Library {
     in-out property <[PlaylistRef]> playlists;
@@ -6,6 +7,17 @@ export global Library {
     in-out property <bool> loading: false;
     in-out property <string> error;
     in-out property <string> user-id;
+
+    public pure function card-subtitle(card: MediaCardRef, mode: string) -> string {
+        if mode == "" || card.item-count < 0 { return card.subtitle; }
+        if card.kind == MediaKind.folder { return @tr("{n} playlist" | "{n} playlists" % card.item-count); }
+        if card.kind != MediaKind.playlist { return card.subtitle; }
+        let count = @tr("{n} track" | "{n} tracks" % card.item-count);
+        if card.subtitle == "" { return count; }
+        if mode == "creator" { return card.subtitle; }
+        if mode == "count" || (root.user-id != "" && root.user-id == card.owner-id) { return count; }
+        return count + " · " + card.subtitle;
+    }
 
     callback toggle-track-favorite(int);
     callback toggle-video-favorite(int);

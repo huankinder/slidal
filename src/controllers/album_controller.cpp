@@ -6,6 +6,8 @@
 #include "controllers/song_rows.h"
 #include "core/tidal/routes.h"
 
+#include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cstddef>
 #include <cstdio>
@@ -21,26 +23,40 @@ namespace
 constexpr int k_album_cover_size = 640;
 constexpr std::size_t k_shelf_cap = 25;
 
-std::string future_release_date(const std::string &release_date)
+bool keep_all_credits(const tidal::AlbumDetail &detail)
 {
+    if (detail.album.album_type == "COMPILATION" || detail.artists.empty())
+        return true;
+    auto label = detail.album.title + " " + detail.album.version;
+    std::ranges::transform(label, label.begin(), [](unsigned char c) { return std::tolower(c); });
+    return label.find("soundtrack") != std::string::npos
+        || std::ranges::any_of(detail.artists, [](const auto &artist) { return artist.name == "Various Artists"; });
+}
+
+void set_release_date(const AlbumView &view, const std::string &release_date)
+{
+    view.set_release_date(slint::SharedString{release_date});
+    if (release_date.size() >= 4 && release_date.find_first_not_of("0123456789") >= 4)
+        view.set_release_year(slint::SharedString{release_date.substr(0, 4)});
     if (release_date.size() != 10)
-        return {};
+        return;
     int year = 0;
     int month = 0;
     int day = 0;
     if (std::sscanf(release_date.c_str(), "%d-%d-%d", &year, &month, &day) != 3)
-        return {};
+        return;
     const std::chrono::year_month_day released{
         std::chrono::year{year}, std::chrono::month{static_cast<unsigned>(month)},
         std::chrono::day{static_cast<unsigned>(day)}};
     if (!released.ok())
-        return {};
+        return;
+    const slint::SharedString formatted{format_ymd(released)};
+    view.set_formatted_date(formatted);
     const std::chrono::year_month_day today{std::chrono::floor<std::chrono::days>(
         local_time_or_utc(std::chrono::floor<std::chrono::seconds>(
             std::chrono::system_clock::now())))};
-    if (released <= today)
-        return {};
-    return format_ymd(released);
+    if (released > today)
+        view.set_future_release_date(formatted);
 }
 
 } // namespace
@@ -87,12 +103,34 @@ void AlbumController::open(std::string_view album_id)
 void AlbumController::clear()
 {
     ++generation_;
+    shared_artists_.clear();
     auto &view = window_->global<AlbumView>();
     view.invoke_clear();
     view.set_loading(false);
     view.set_error(slint::SharedString{});
     view.set_album_id(slint::SharedString{});
     view.set_share_url(slint::SharedString{});
+}
+
+Song AlbumController::album_song(const tidal::Track &track) const
+{
+    auto song = to_song(track, favorites_.is_favorite(tidal::fav_kind::track, std::to_string(track.id)));
+    if (shared_artists_.empty()) {
+        song.credit_artists = song.track.artists;
+        return song;
+    }
+
+    std::vector<ArtistRef> guests;
+    for (const auto &artist : track.artists) {
+        const bool shared = std::ranges::any_of(shared_artists_, [&](const auto &main) {
+            return artist.id > 0 && main.id > 0 ? artist.id == main.id : artist.name == main.name;
+        });
+        if (!shared)
+            guests.push_back(to_artist_ref(artist));
+    }
+    if (!guests.empty())
+        song.credit_artists = std::make_shared<slint::VectorModel<ArtistRef>>(std::move(guests));
+    return song;
 }
 
 void AlbumController::apply_detail(tidal::AlbumDetail detail, std::uint64_t generation)
@@ -114,8 +152,8 @@ void AlbumController::apply_detail(tidal::AlbumDetail detail, std::uint64_t gene
     view.set_track_count(track_count);
     view.set_duration_seconds(total_duration);
     view.set_disc_count(detail.album.number_of_volumes);
-    view.set_release_date(slint::SharedString{detail.album.release_date});
-    view.set_future_release_date(slint::SharedString{future_release_date(detail.album.release_date)});
+    set_release_date(view, detail.album.release_date);
+    view.set_is_explicit(detail.album.is_explicit);
     view.set_copyright(slint::SharedString{detail.album.copyright});
     view.set_label(slint::SharedString{detail.label});
     view.set_is_favorite(favorites_.is_favorite(tidal::fav_kind::album, detail.album.id));
@@ -125,6 +163,9 @@ void AlbumController::apply_detail(tidal::AlbumDetail detail, std::uint64_t gene
     for (const auto &artist : detail.artists)
         artists.push_back(to_artist_ref(artist));
     view.set_artists(std::make_shared<slint::VectorModel<ArtistRef>>(std::move(artists)));
+    shared_artists_.clear();
+    if (!keep_all_credits(detail))
+        shared_artists_ = std::move(detail.artists);
 
     const std::string url = tidal::cover_url(detail.album.cover, k_album_cover_size);
     view.set_cover(covers_.get(url));
@@ -139,8 +180,7 @@ void AlbumController::apply_detail(tidal::AlbumDetail detail, std::uint64_t gene
     std::vector<Song> songs;
     songs.reserve(detail.tracks.size());
     for (const auto &track : detail.tracks)
-        songs.push_back(to_song(track, favorites_.is_favorite(tidal::fav_kind::track,
-                                                              std::to_string(track.id))));
+        songs.push_back(album_song(track));
     auto songs_model = std::make_shared<slint::VectorModel<Song>>(std::move(songs));
     view.set_songs(songs_model);
     view.set_loading(false);
@@ -178,8 +218,7 @@ void AlbumController::fetch_tracks_page(const std::string &album_id, std::uint64
                     current_disc = last->track.disc_number;
 
             for (const auto &track : page.tracks) {
-                Song song = to_song(track, favorites_.is_favorite(tidal::fav_kind::track,
-                                                                  std::to_string(track.id)));
+                Song song = album_song(track);
                 song.track.disc_start = track.disc_number != current_disc;
                 current_disc = track.disc_number;
                 model->push_back(std::move(song));

@@ -492,7 +492,7 @@ void apply_value(const theme::Value &value, Computed &computed, ImageLoader &loa
         std::string resolved;
         if (uses_palette) {
             computed.artwork_values.push_back({decl.property, decl.kind, value.text});
-            resolved = theme::resolve_artwork_colors(value.text, fallback);
+            resolved = theme::resolve_artwork_colors(value.text, fallback, fallback, &computed.sources);
         }
         const auto &text = uses_palette ? resolved : value.text;
         if (decl.kind == theme::Property::Color) {
@@ -738,6 +738,18 @@ const AppearanceController::Styles &AppearanceController::styles(float width) co
     return at == active.end() ? defaults : at->second;
 }
 
+void AppearanceController::PaletteCache::update(const slint::Image &image)
+{
+    if (image == cover)
+        return;
+    cover = image;
+    const auto palette = theme::artwork_palette(image);
+    if (palette != colors) {
+        colors = palette;
+        ++generation;
+    }
+}
+
 const AppearanceController::ComputedStyle *AppearanceController::computed_style(std::string_view role, int parent,
                                                                                 unsigned state, float width)
 {
@@ -748,19 +760,15 @@ const AppearanceController::ComputedStyle *AppearanceController::computed_style(
     if (computed.artwork_values.empty())
         return &computed;
 
-    // Reading the bound cover here makes only artwork-dependent Slint bindings reactive to playback.
-    const auto cover = window_->global<Player>().get_cover();
-    if (cover != palette_cover_) {
-        const auto palette = theme::artwork_palette(cover);
-        palette_cover_ = cover;
-        if (palette != palette_) {
-            palette_ = palette;
-            ++palette_generation_;
-        }
-    }
-    if (computed.palette_generation != palette_generation_) {
+    // Only subscribe to the cover(s) referenced by this role's declarations.
+    if (computed.sources.player)
+        player_palette_.update(window_->global<Player>().get_cover());
+    if (computed.sources.album)
+        album_palette_.update(window_->global<AlbumView>().get_cover());
+    if ((computed.sources.player && computed.player_generation != player_palette_.generation)
+        || (computed.sources.album && computed.album_generation != album_palette_.generation)) {
         for (const auto &binding : computed.artwork_values) {
-            const auto text = theme::resolve_artwork_colors(binding.expression, palette_);
+            const auto text = theme::resolve_artwork_colors(binding.expression, player_palette_.colors, album_palette_.colors);
             if (binding.kind == theme::Property::Color) {
                 computed.appearance.foreground = color(text);
             } else if (binding.kind == theme::Property::Background) {
@@ -772,7 +780,8 @@ const AppearanceController::ComputedStyle *AppearanceController::computed_style(
                 slot = std::move(updated);
             }
         }
-        computed.palette_generation = palette_generation_;
+        computed.player_generation = player_palette_.generation;
+        computed.album_generation = album_palette_.generation;
     }
     return &computed;
 }

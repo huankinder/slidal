@@ -28,7 +28,9 @@ class AppearanceController
 
     struct ComputedStyle {
         std::vector<ArtworkBinding> artwork_values;
-        uint64_t palette_generation = 0;
+        theme::ArtworkSources sources;
+        uint64_t player_generation = 0;
+        uint64_t album_generation = 0;
         ResolvedAppearance appearance{};
         std::map<std::string, StyleValue, std::less<>> values;
     };
@@ -82,9 +84,14 @@ class AppearanceController
     Files watched_;
     Files active_;
     const ComputedStyle *computed_style(std::string_view role, int parent, unsigned state, float width);
-    slint::Image palette_cover_;
-    theme::ArtworkPalette palette_ = theme::artwork_palette({});
-    uint64_t palette_generation_ = 1;
+    struct PaletteCache {
+        slint::Image cover;
+        theme::ArtworkPalette colors = theme::artwork_palette({});
+        uint64_t generation = 1;
+        void update(const slint::Image &image);
+    };
+    PaletteCache player_palette_;
+    PaletteCache album_palette_;
     FileTheme files_;
     std::optional<Preview> preview_;
     Files preview_dependencies_;

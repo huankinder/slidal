@@ -30,6 +30,7 @@ class AlbumController
 
   private:
     void apply_detail(tidal::AlbumDetail detail, std::uint64_t generation);
+    Song album_song(const tidal::Track &track) const;
     void fetch_tracks_page(const std::string &album_id, std::uint64_t generation, std::string cursor,
                            std::shared_ptr<slint::VectorModel<Song>> model);
     void load_shelves(const std::string &album_id, std::uint64_t generation);
@@ -48,6 +49,7 @@ class AlbumController
     CoverLoader &covers_;
     slint::ComponentHandle<AppWindow> window_;
     std::uint64_t generation_{0};
+    std::vector<tidal::TrackArtist> shared_artists_;
 };
 
 } // namespace slidal

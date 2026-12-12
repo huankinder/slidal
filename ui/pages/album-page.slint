@@ -2,7 +2,6 @@ import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { Format } from "../format.slint";
-import { ArtistRef } from "../models/index.slint";
 import { MediaKind, PlaybackContext } from "../enums/index.slint";
 import {
     Layout,
@@ -17,15 +16,101 @@ import {
     CopyLinkButton,
 } from "../components/primitives/copy-link-button.slint";
 import { SongListView } from "../components/song-list/song-list-view.slint";
+import { MediaItemMenu } from "../components/media/media-item-menu.slint";
+import { ThemeBackdrop } from "../components/primitives/theme-backdrop.slint";
 import { CardShelf } from "../components/media/card-shelf.slint";
 import { PageSurface } from "../components/primitives/page-surface.slint";
 import { LoadState } from "../components/primitives/load-state.slint";
 import { ScrollPage } from "../components/primitives/scroll-page.slint";
 import { DetailHeader } from "../components/media/detail-header.slint";
 
+// @theme .album-page > .controls
+component AlbumControls inherits HorizontalLayout {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".album-page > .controls";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
+    in property <bool> compact-mode;
+    in property <bool> menu-open;
+    private property <bool> more: Style.shown(root.theme-target, "more-visibility", 0, root.theme-parent, false);
+    callback play-album();
+    callback shuffle-album();
+    callback show-menu(length, length);
+
+    padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
+    alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.stretch);
+    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+
+    ActionButton {
+        theme-parent: root.theme-context;
+        label: @tr("Play");
+        icon-commands: Icons.play;
+        icon-viewbox: 640;
+        primary: true;
+        icon-only: root.compact-mode;
+        is-disabled: AlbumView.songs.length == 0;
+        clicked => { root.play-album(); }
+    }
+
+    // @theme .album-page > .controls > .album-shuffle
+    album-shuffle := ActionButton {
+        theme-parent: root.theme-context;
+        theme-target: ".album-page > .controls > .album-shuffle";
+        label: @tr("Shuffle");
+        icon-commands: Icons.shuffle;
+        icon-viewbox: 640;
+        icon-only: root.compact-mode;
+        is-disabled: AlbumView.songs.length == 0;
+        clicked => { root.shuffle-album(); }
+    }
+
+    ActionButton {
+        theme-parent: root.theme-context;
+        label: AlbumView.is-favorite ? @tr("Remove from favorites") : @tr("Add to favorites");
+        icon-commands: AlbumView.is-favorite ? Icons.heart-filled : Icons.heart-outline;
+        icon-viewbox: 640;
+        icon-only: true;
+        is-active: AlbumView.is-favorite;
+        clicked => {
+            Library.toggle-album-favorite();
+        }
+    }
+
+    // @theme .album-page > .controls > .more
+    if root.more: ActionButton {
+        theme-parent: root.theme-context;
+        theme-target: ".album-page > .controls > .more";
+        label: @tr("More actions");
+        icon-only: true;
+        icon-commands: Icons.more-horizontal;
+        icon-viewbox: 640;
+        is-active: root.menu-open;
+        is-disabled: AlbumView.album-id == "" || AlbumView.title == "";
+        clicked => { root.show-menu(self.absolute-position.x + self.width, self.absolute-position.y + self.height + Theme.spacing-xs); }
+    }
+
+    if !root.more: Rectangle {
+        horizontal-stretch: 1;
+    }
+
+    if !root.more: ActionButton {
+        theme-parent: root.theme-context;
+        label: @tr("Credits");
+        icon-commands: Icons.circle-info;
+        icon-viewbox: 640;
+        icon-only: true;
+        is-disabled: AlbumView.album-id == "" || AlbumView.title == "";
+        clicked => { Navigation.open-album-credits(AlbumView.album-id, AlbumView.title); }
+    }
+
+    if !root.more: CopyLinkButton {
+        theme-parent: root.theme-context;
+        copy-label: @tr("Copy album link");
+        share-url: AlbumView.share-url;
+    }
+}
+
 // @theme .album-page
 export component AlbumPage inherits PageSurface {
-    private property <int> scope-controls: Style.scope(root.theme-context, ".album-page > .controls", root.theme-state);
     theme-target: ".album-page";
     callback play-album;
     callback shuffle-album;
@@ -38,17 +123,68 @@ export component AlbumPage inherits PageSurface {
         ? (AlbumView.album-type == "SINGLE" ? @tr("Single") : (AlbumView.album-type == "EP" ? @tr("EP") : AlbumView.album-type))
         : "";
 
-    ScrollPage {
+    private property <string> controls-placement: Style.control-placement(root.theme-target, "control-placement", 0, root.theme-parent);
+    private property <length> beside-min-width: Style.metric(root.theme-target, "beside-min-width", 0, root.theme-parent, 490px);
+    private property <bool> beside: root.controls-placement == "beside-cover" && root.width >= root.beside-min-width;
+    private property <length> controls-gap: Style.metric(root.theme-target, "controls-gap", 0, root.theme-parent, Theme.spacing-md);
+    private property <length> tracks-gap: Style.metric(root.theme-target, "tracks-gap", 0, root.theme-parent, Theme.spacing-md);
+    private property <bool> show-year: Style.shown(root.theme-target, "year-visibility", 0, root.theme-parent, false);
+    private property <bool> show-explicit: Style.shown(root.theme-target, "explicit-visibility", 0, root.theme-parent, false);
+    private property <bool> shelf-menus: Style.shown(root.theme-target, "shelf-menu-visibility", 0, root.theme-parent, false);
+    private property <bool> name-artist: Style.shown(root.theme-target, "shelf-artist-visibility", 0, root.theme-parent, false);
+    private property <bool> compact-footer: Style.shown(".album-page > .metadata-footer", "inline-visibility", 0, root.theme-context, false);
+    private property <bool> footer-totals: Style.shown(".album-page > .metadata-footer", "totals-visibility", 0, root.theme-context, true);
+    private property <string> album-title: AlbumView.version == "" ? AlbumView.title : AlbumView.title + " (" + AlbumView.version + ")";
+
+    pure function footer-text() -> string {
+        let date = AlbumView.formatted-date != "" ? AlbumView.formatted-date : AlbumView.release-date;
+        let rights = AlbumView.copyright + (AlbumView.copyright != "" && AlbumView.label != "" ? " · " : "") + AlbumView.label;
+        return date + (date != "" && rights != "" ? "    " : "") + rights;
+    }
+
+    function show-menu(x: length, y: length) {
+        album-menu.open({
+            kind: MediaKind.album,
+            id: AlbumView.album-id,
+            title: root.album-title,
+            artist-id: AlbumView.artists.length > 0 ? AlbumView.artists[0].id : 0,
+            item-count: AlbumView.track-count,
+        }, {}, x, y);
+    }
+
+    Rectangle {
+        clip: true;
+        // @theme .album-page > .wash
+        wash := Rectangle {
+            x: 0px;
+            y: scroller.content-y;
+            width: Style.metric(".album-page > .wash", "width", 0, root.theme-context, root.width);
+            height: Style.metric(".album-page > .wash", "height", 0, root.theme-context, 0px);
+            opacity: Style.opacity(".album-page > .wash", "opacity", 0, root.theme-context, 1);
+            visible: self.height > 0px && AlbumView.cover.width > 0;
+            ThemeBackdrop {
+                layers: Style.layers(".album-page > .wash", "background-layers", 0, root.theme-context);
+                motion: Style.time(".album-page > .wash", "transition-duration", 0, root.theme-context, 0ms);
+            }
+        }
+    }
+
+    // @theme .album-page > .scroll
+    scroller := ScrollPage {
+        theme-target: ".album-page > .scroll";
         theme-parent: root.theme-context;
         bottom-inset: Layout.page-bottom-inset;
 
+        // @theme .album-page > .header
         DetailHeader {
+            theme-target: ".album-page > .header";
             theme-parent: root.theme-context;
             vertical-stretch: 0;
             cover: AlbumView.cover;
             eyebrow: root.type-label;
             eyebrow-badge: AlbumView.future-release-date == "" ? "" : @tr("Out {0}", AlbumView.future-release-date);
-            title: AlbumView.version == "" ? AlbumView.title : AlbumView.title + " (" + AlbumView.version + ")";
+            title: root.album-title;
+            explicit-content: root.show-explicit && AlbumView.is-explicit;
 
             if AlbumView.artists.length > 0: ArtistLinks {
                 theme-parent: root.theme-context;
@@ -64,7 +200,7 @@ export component AlbumPage inherits PageSurface {
                 spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
 
                 Text {
-                    text: root.track-label;
+                    text: root.show-year && AlbumView.release-year != "" ? AlbumView.release-year + " · " + root.track-label : root.track-label;
                     font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
                     color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
                     vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",
@@ -73,7 +209,7 @@ export component AlbumPage inherits PageSurface {
                 }
 
                 Text {
-                    text: ":";
+                    text: root.show-year ? "·" : ":";
                     font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
                     color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
                     vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",
@@ -91,77 +227,33 @@ export component AlbumPage inherits PageSurface {
                     accessible-role: none;
                 }
             }
+
+            if root.beside: AlbumControls {
+                theme-parent: root.theme-context;
+                compact-mode: root.compact-mode;
+                menu-open: album-menu.menu-open;
+                play-album => { root.play-album(); }
+                shuffle-album => { root.shuffle-album(); }
+                show-menu(x, y) => { root.show-menu(x, y); }
+            }
         }
 
-        Rectangle {
-            height: Theme.spacing-md;
+        if !root.beside: Rectangle {
+            height: root.controls-gap;
             vertical-stretch: 0;
         }
 
-        // @theme .album-page > .controls
-        controls := HorizontalLayout {
-            padding: Style.metric(".album-page > .controls", "padding", 0, root.theme-context, 0px);
-            alignment: Style.justify(".album-page > .controls", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
-            spacing: Style.metric(".album-page > .controls", "gap", 0, root.theme-context, Theme.spacing-xs);
-
-            ActionButton {
-                theme-parent: root.scope-controls;
-                label: @tr("Play");
-                icon-commands: Icons.play;
-                icon-viewbox: 640;
-                primary: true;
-                icon-only: root.compact-mode;
-                is-disabled: AlbumView.songs.length == 0;
-                clicked => { root.play-album(); }
-            }
-
-            // @theme .album-page > .controls > .album-shuffle
-            album-shuffle := ActionButton {
-                theme-parent: root.scope-controls;
-                theme-target: ".album-page > .controls > .album-shuffle";
-                label: @tr("Shuffle");
-                icon-commands: Icons.shuffle;
-                icon-viewbox: 640;
-                icon-only: root.compact-mode;
-                is-disabled: AlbumView.songs.length == 0;
-                clicked => { root.shuffle-album(); }
-            }
-
-            ActionButton {
-                theme-parent: root.scope-controls;
-                label: AlbumView.is-favorite ? @tr("Remove from favorites") : @tr("Add to favorites");
-                icon-commands: AlbumView.is-favorite ? Icons.heart-filled : Icons.heart-outline;
-                icon-viewbox: 640;
-                icon-only: true;
-                is-active: AlbumView.is-favorite;
-                clicked => {
-                    Library.toggle-album-favorite();
-                }
-            }
-
-            Rectangle {
-                horizontal-stretch: 1;
-            }
-
-            ActionButton {
-                theme-parent: root.scope-controls;
-                label: @tr("Credits");
-                icon-commands: Icons.circle-info;
-                icon-viewbox: 640;
-                icon-only: true;
-                is-disabled: AlbumView.album-id == "" || AlbumView.title == "";
-                clicked => { Navigation.open-album-credits(AlbumView.album-id, AlbumView.title); }
-            }
-
-            CopyLinkButton {
-                theme-parent: root.scope-controls;
-                copy-label: @tr("Copy album link");
-                share-url: AlbumView.share-url;
-            }
+        if !root.beside: AlbumControls {
+            theme-parent: root.theme-context;
+            compact-mode: root.compact-mode;
+            menu-open: album-menu.menu-open;
+            play-album => { root.play-album(); }
+            shuffle-album => { root.shuffle-album(); }
+            show-menu(x, y) => { root.show-menu(x, y); }
         }
 
         Rectangle {
-            height: Theme.spacing-md;
+            height: root.tracks-gap;
             vertical-stretch: 0;
         }
 
@@ -210,21 +302,22 @@ export component AlbumPage inherits PageSurface {
             spacing: Style.metric(".album-page > .metadata-footer", "gap", 0, root.theme-context, Theme.spacing-xs);
             height: Style.metric(".album-page > .metadata-footer", "height", 0, root.theme-context, self.preferred-height);
 
-            if AlbumView.release-date != "": Text {
-                text: AlbumView.release-date;
+            if root.compact-footer || AlbumView.release-date != "": Text {
+                text: root.compact-footer ? root.footer-text() : AlbumView.release-date;
+                wrap: word-wrap;
                 font-size: Style.size(".album-page > .metadata-footer", "font-size", 0, root.theme-context, Theme.caption-size);
                 color: Style.ink(".album-page > .metadata-footer", "color", 0, root.theme-context, Theme.text-tertiary);
                 accessible-role: none;
             }
 
-            Text {
-                text: (@tr("{n} track" | "{n} tracks" % AlbumView.track-count)) + " · " + Format.total-duration(AlbumView.duration-seconds);
+            if root.footer-totals: Text {
+                text: root.track-label + " · " + Format.total-duration(AlbumView.duration-seconds);
                 font-size: Style.size(".album-page > .metadata-footer", "font-size", 0, root.theme-context, Theme.caption-size);
                 color: Style.ink(".album-page > .metadata-footer", "color", 0, root.theme-context, Theme.text-tertiary);
                 accessible-role: none;
             }
 
-            if AlbumView.copyright != "": Text {
+            if !root.compact-footer && AlbumView.copyright != "": Text {
                 text: AlbumView.copyright;
                 font-size: Style.size(".album-page > .metadata-footer", "font-size", 0, root.theme-context, Theme.caption-size);
                 color: Style.ink(".album-page > .metadata-footer", "color", 0, root.theme-context, Theme.text-tertiary);
@@ -232,7 +325,7 @@ export component AlbumPage inherits PageSurface {
                 accessible-role: none;
             }
 
-            if AlbumView.label != "": Text {
+            if !root.compact-footer && AlbumView.label != "": Text {
                 text: AlbumView.label;
                 font-size: Style.size(".album-page > .metadata-footer", "font-size", 0, root.theme-context, Theme.caption-size);
                 font-weight: Style.weight(".album-page > .metadata-footer", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
@@ -247,9 +340,15 @@ export component AlbumPage inherits PageSurface {
             if shelf.items.length > 0: VerticalLayout {
                 padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-lg);
 
+                // @theme .album-page > .shelf
                 CardShelf {
                     theme-parent: root.theme-context;
-                    title: shelf.title;
+                    theme-target: ".album-page > .shelf";
+                    play-enabled: true;
+                    menu-enabled: root.shelf-menus;
+                    menu-requested(card, x, y) => { shelf-menu.open(card, {}, x, y); }
+                    title: root.name-artist && shelf.title == "More Albums by Artist" && AlbumView.artists.length == 1
+                        ? @tr("More albums by {0}", AlbumView.artists[0].name) : shelf.title;
                     items: shelf.items;
                     activated(index) => {
                         Navigation.open-card(shelf.items[index].kind, shelf.items[index].id);
@@ -267,5 +366,19 @@ export component AlbumPage inherits PageSurface {
                 is-loading: true;
             }
         }
+    }
+
+    album-menu := MediaItemMenu {
+        theme-parent: root.theme-context;
+        album-header: true;
+        available-width: root.width;
+        available-height: max(0px, root.height - Layout.page-bottom-inset);
+    }
+
+    shelf-menu := MediaItemMenu {
+        theme-parent: root.theme-context;
+        available-width: root.width;
+        available-height: max(0px, root.height - Layout.page-bottom-inset);
+        hit-activated(kind, id) => { Navigation.open-card(kind, id); }
     }
 }

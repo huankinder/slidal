@@ -1,7 +1,7 @@
 import { Style } from "../../style.slint";
 import { Appearance, ResolvedAppearance, InspectPart, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
-import { Badge } from "../primitives/badge.slint";
+import { Badge, ExplicitBadge } from "../primitives/badge.slint";
 import { CoverArt } from "cover-art.slint";
 
 // @theme .detail-header
@@ -25,6 +25,7 @@ export component DetailHeader inherits HorizontalLayout {
     in property <int> icon-viewbox: 0;
     in property <string> eyebrow: "";
     in property <string> eyebrow-badge: "";
+    in property <bool> explicit-content;
     in property <string> title;
 
     spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-lg);
@@ -50,7 +51,7 @@ export component DetailHeader inherits HorizontalLayout {
         spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
         alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.center);
 
-        if root.eyebrow != "" || root.eyebrow-badge != "": HorizontalLayout {
+        if root.eyebrow != "" || root.eyebrow-badge != "" || root.explicit-content: HorizontalLayout {
             alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
             spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
 
@@ -61,6 +62,10 @@ export component DetailHeader inherits HorizontalLayout {
                 color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
                 vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
                 accessible-role: none;
+            }
+
+            if root.explicit-content: ExplicitBadge {
+                theme-parent: root.theme-context;
             }
 
             if root.eyebrow-badge != "": Badge {

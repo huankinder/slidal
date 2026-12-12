@@ -164,6 +164,46 @@
     background: #0d111532;
 }
 
+.album-page {
+    --playlist-row-hover: var(--row-hover-wash);
+    --playlist-row-selected: var(--row-selection-wash);
+    --playlist-row-height: 44px;
+    --playlist-title-align: left;
+    --playlist-rule-height: 1px;
+    --playlist-rule: linear-gradient(90deg, transparent 0%, #ffffff16 10%, #ffffff16 90%, transparent 100%);
+    --artist-column: hidden;
+    --track-credits: visible;
+    background: #0d111525;
+    control-placement: beside-cover;
+    beside-min-width: 490px;
+    year-visibility: visible;
+    explicit-visibility: visible;
+    shelf-menu-visibility: visible;
+    shelf-artist-visibility: visible;
+    tracks-gap: 20px;
+    color: var(--track-detail);
+}
+
+.album-page > .header {
+    artwork-size: 160px;
+    artwork-radius: 8px;
+    title-color: var(--track-title);
+}
+
+.album-page > .controls {
+    --button-height: var(--control-height);
+    more-visibility: visible;
+    justify-content: start;
+    gap: 5px;
+}
+
+.album-page > .metadata-footer {
+    inline-visibility: visible;
+    totals-visibility: hidden;
+    padding-top: 18px;
+    color: var(--track-detail);
+}
+
 .track-header {
     color: var(--track-detail);
     active-color: var(--track-title);
@@ -199,6 +239,14 @@
 }
 
 .track-row > .artists {
+    visibility: var(--artist-column, initial);
+    color: var(--track-credit);
+}
+
+.track-row > .credits {
+    visibility: var(--track-credits, initial);
+    height: 16px;
+    font-size: 12px;
     color: var(--track-credit);
 }
 
@@ -319,6 +367,17 @@
     title-only-caption-height: var(--shelf-title-only-height);
 }
 
+.album-page > .shelf {
+    --tile-menu-idle: 0;
+    --tile-menu-inset: 8px;
+    --tile-menu-radius: var(--control-radius);
+    --tile-background: transparent;
+    --tile-padding: 0px;
+    card-hover-background: var(--shelf-card-hover);
+    artwork-hover-fill: var(--shelf-artwork-hover);
+    title-only-caption-height: var(--shelf-title-only-height);
+}
+
 .home-shelf-page > .cards {
     --tile-menu-idle: 0;
     --tile-menu-inset: 8px;
@@ -339,6 +398,11 @@
 
 .shelf-arrow:disabled {
     opacity: 0.4;
+}
+
+.media-card {
+    padding: var(--tile-padding, initial);
+    background: var(--tile-background, initial);
 }
 
 .media-card > .menu-surface {

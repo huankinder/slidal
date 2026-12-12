@@ -12,6 +12,9 @@ export global AlbumView {
     in-out property <int> duration-seconds;
     in-out property <int> disc-count: 1;
     in-out property <string> release-date;
+    in-out property <string> release-year;
+    in-out property <string> formatted-date;
+    in-out property <bool> is-explicit;
     in-out property <string> future-release-date;
     in-out property <string> copyright;
     in-out property <string> label;
@@ -34,6 +37,9 @@ export global AlbumView {
         duration-seconds = 0;
         disc-count = 1;
         release-date = "";
+        release-year = "";
+        formatted-date = "";
+        is-explicit = false;
         future-release-date = "";
         copyright = "";
         label = "";

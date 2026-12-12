@@ -31,6 +31,8 @@ export component SongRow inherits Clickable {
     private property <bool> preview-selected: root.inspecting-row && ThemeInspector.force-selection;
     private property <bool> hovered: root.has-hover || (root.inspecting-row && ThemeInspector.force-hover);
     private property <ResolvedAppearance> title-style: Appearance.resolve(".track-row > .title", root.theme-state, root.theme-context);
+    private property <bool> show-credits: Style.shown(".track-row > .credits", "visibility", 0, root.theme-context, false);
+    private property <bool> with-credits: root.show-credits && root.song.credit-artists.length > 0;
     in property <int> number: 1;
     in property <bool> is-current: false;
     in property <bool> is-playing: false;
@@ -192,11 +194,14 @@ export component SongRow inherits Clickable {
 
                 Rectangle {
                     horizontal-stretch: 1;
-                    preferred-height: label.preferred-height;
+                    private property <length> credit-height: Style.metric(".track-row > .credits", "height", 0, root.theme-context, 16px);
+                    preferred-height: label.preferred-height + (root.with-credits ? self.credit-height : 0px);
                     // @theme .track-row > .title | states=hover,selected,current,focus,pressed,disabled preview=hover,selected
                     label := Text {
                         text: root.title-text;
                         width: parent.width;
+                        y: root.with-credits ? 0px : (parent.height - self.height) / 2;
+                        height: self.preferred-height;
                         horizontal-alignment: Style.text-align(".track-row > .title", "text-align",
                             root.theme-state, root.theme-context, TextHorizontalAlignment.center);
                         // @css font-size
@@ -213,6 +218,17 @@ export component SongRow inherits Clickable {
                         vertical-alignment: Style.vertical-align(".track-row > .title", "vertical-alignment",
                             root.theme-state, root.theme-context, TextVerticalAlignment.center);
                         accessible-role: none;
+                    }
+                    // @theme .track-row > .credits
+                    if root.with-credits: ArtistLinks {
+                        theme-parent: root.theme-context;
+                        theme-target: ".track-row > .credits";
+                        theme-state: root.theme-state;
+                        y: label.height;
+                        width: parent.width;
+                        height: parent.credit-height;
+                        artists: root.song.credit-artists;
+                        open-artist(artist) => { root.open-artist(artist); }
                     }
                     title-pick := InspectPart {
                         active-state: root.theme-state;

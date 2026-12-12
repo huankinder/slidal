@@ -1,4 +1,5 @@
 import { Track } from "./track.slint";
+import { ArtistRef } from "./artist-ref.slint";
 
 export struct Song {
     track: Track,
@@ -10,4 +11,5 @@ export struct Song {
     date-added: string = "",
     added-at: int = 0,
     order: int = 0,
+    credit-artists: [ArtistRef],
 }

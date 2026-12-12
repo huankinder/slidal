@@ -30,6 +30,7 @@ export component MediaItemMenu inherits Rectangle {
     in property <length> available-height;
     in property <bool> keep-search-focus;
     in property <bool> offer-queue;
+    in property <bool> album-header;
     callback hit-activated(MediaKind, string);
     callback picker-opened();
     private property <int> scope-menu: Style.scope(root.theme-parent, ".search-popup > .item-menu", 0);
@@ -109,7 +110,7 @@ export component MediaItemMenu inherits Rectangle {
                     padding: Style.metric(".search-popup > .item-menu > .actions", "padding", 0, root.scope-menu, Theme.spacing-sm);
                     spacing: Style.metric(".search-popup > .item-menu > .actions", "gap", 0, root.scope-menu, Theme.spacing-xs);
 
-                    if !root.artist: MediaInfo {
+                    if !root.artist && !root.album-header: MediaInfo {
                         theme-parent: root.scope-actions;
                         title: root.menu-target.title;
                         cover: root.menu-target.cover;
@@ -120,7 +121,7 @@ export component MediaItemMenu inherits Rectangle {
 
                     first-action := MenuItem {
                         theme-parent: root.scope-actions;
-                        text: root.artist ? @tr("Bio") : root.track ? @tr("Play next")
+                        text: root.artist ? @tr("Bio") : root.track || root.album-header ? @tr("Play next")
                             : root.release ? @tr("Play now") : @tr("Play");
                         clicked => {
                             if root.artist {
@@ -128,6 +129,8 @@ export component MediaItemMenu inherits Rectangle {
                                 ArtistView.bio-dialog-visible = true;
                             } else if root.track {
                                 Player.play-next(root.menu-song);
+                            } else if root.album-header {
+                                SearchView.release-action(ReleaseAction.play-next, root.menu-target);
                             } else if root.release {
                                 SearchView.release-action(ReleaseAction.play, root.menu-target);
                             } else {
@@ -169,7 +172,7 @@ export component MediaItemMenu inherits Rectangle {
                             item-menu.close();
                         }
                     }
-                    if root.release: MenuItem {
+                    if root.release && !root.album-header: MenuItem {
                         theme-parent: root.scope-actions;
                         text: @tr("Play next");
                         clicked => {
@@ -197,7 +200,7 @@ export component MediaItemMenu inherits Rectangle {
                         expanded: item-menu.expanded;
                         reveal(y, keyboard) => { item-menu.reveal(y, keyboard); }
                     }
-                    if (root.artist || root.track || root.release)
+                    if !root.album-header && (root.artist || root.track || root.release)
                         && !(root.playlist && root.menu-target.owner-id != "" && root.menu-target.owner-id == Library.user-id): ResultMenuItem {
                         theme-parent: root.scope-actions;
                         interactive: root.collection >= 0;
@@ -240,6 +243,14 @@ export component MediaItemMenu inherits Rectangle {
                         text: @tr("Go to artist");
                         clicked => {
                             Navigation.open-artist(root.album ? root.menu-target.artist-id : root.menu-song.track.artists[0].id);
+                            item-menu.close();
+                        }
+                    }
+                    if root.album-header: MenuItem {
+                        theme-parent: root.scope-actions;
+                        text: @tr("Credits");
+                        clicked => {
+                            Navigation.open-album-credits(root.menu-target.id, root.menu-target.title);
                             item-menu.close();
                         }
                     }

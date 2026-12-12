@@ -185,14 +185,26 @@ ArtworkPalette artwork_palette(const slint::Image &cover)
     return palette;
 }
 
-std::string resolve_artwork_colors(std::string_view expression, const ArtworkPalette &palette)
+std::string resolve_artwork_colors(std::string_view expression, const ArtworkPalette &player,
+                                   const ArtworkPalette &album, ArtworkSources *sources)
 {
     std::string result;
     for (;;) {
         const auto start = expression.find("artwork(");
-        result += expression.substr(0, start);
-        if (start == expression.npos)
+        if (start == expression.npos) {
+            result += expression;
             return result;
+        }
+        auto prefix = expression.substr(0, start);
+        const bool from_album = prefix.ends_with("album-");
+        if (from_album)
+            prefix.remove_suffix(6);
+        if (sources) {
+            sources->album |= from_album;
+            sources->player |= !from_album;
+        }
+        const auto &palette = from_album ? album : player;
+        result += prefix;
         expression.remove_prefix(start + 8);
         const auto end = expression.find(')');
         if (end == expression.npos)

@@ -82,7 +82,8 @@ component MusicTabButton inherits Rectangle {
 export component MusicPage inherits PageSurface {
     theme-target: ".music-page";
     callback tab-selected(MusicTab);
-    private property <bool> show-tabs: Style.shown(root.theme-target, "tab-bar-visibility", 0, root.theme-parent, true);
+    in property <bool> tabs-by-default: true;
+    private property <bool> show-tabs: Style.shown(root.theme-target, "tab-bar-visibility", 0, root.theme-parent, root.tabs-by-default);
     private property <length> top-inset: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-lg);
 
     if root.show-tabs: HorizontalLayout {

@@ -7,6 +7,7 @@ export component SidebarSlot inherits Rectangle {
     in property <SidebarEntry> entry;
     in property <string> label;
     in property <length> right-inset;
+    in property <bool> fixed-position;
     out property <length> row-width: row-content.width;
     in property <int> theme-parent;
     in property <length> viewport-top;
@@ -20,6 +21,7 @@ export component SidebarSlot inherits Rectangle {
         x: 0px;
         width: max(0px, parent.width - root.right-inset);
         can-drop(event) => {
+            if root.fixed-position { return DragAction.none; }
             root.after = event.position.y >= self.height / 2;
             root.pointer-y = root.absolute-position.y + event.position.y;
             return SidebarState.accept-drop(event, root.entry);
@@ -29,7 +31,7 @@ export component SidebarSlot inherits Rectangle {
             return DragAction.move;
         }
         drag := DragArea {
-            enabled: root.editable;
+            enabled: root.editable && !root.fixed-position;
             data: SidebarState.drag-data(root.entry);
             allow-copy: false;
             allow-move: true;
@@ -40,7 +42,7 @@ export component SidebarSlot inherits Rectangle {
                 opacity: root.entry.hidden || drag.dragging ? 0.55 : 1;
                 @children
             }
-            if SidebarState.editing && root.editable: Text {
+            if SidebarState.editing && root.editable && !root.fixed-position: Text {
                 x: 0px;
                 width: Theme.spacing-md;
                 height: parent.height;

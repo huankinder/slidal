@@ -209,6 +209,7 @@ void SettingsStore::load()
         settings_.sidebar_collapsed = sidebar_collapsed != 0;
 
     settings_.sidebar.library_open = tidal::json::boolean(root, "sidebar_library_open", true);
+    settings_.sidebar.classic_library_open = tidal::json::boolean(root, "classic_library_open", true);
     auto read_keys = [&](const char *key, std::vector<std::string> &keys) {
         if (auto rows = tidal::json::array(root, key)) {
             for (auto item : *rows) {
@@ -315,6 +316,7 @@ bool SettingsStore::save() const
         w.kv("theme_kind", theme_id_name(settings_.theme_kind));
         w.kv("sidebar_collapsed", settings_.sidebar_collapsed ? 1 : 0);
         w.kv("sidebar_library_open", settings_.sidebar.library_open);
+        w.kv("classic_library_open", settings_.sidebar.classic_library_open);
         auto write_keys = [&](const char *key, const std::vector<std::string> &keys) {
             w.arr(key, [&](tidal::json::Writer &rows) {
                 for (const auto &id : keys)

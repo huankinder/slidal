@@ -19,7 +19,7 @@ using Playlists = std::shared_ptr<slint::Model<PlaylistRef>>;
 using Action = slint::language::DragAction;
 
 Groups sidebar_groups(const Folders &folders, const Playlists &playlists, std::string_view user,
-                      const SidebarPreferences &preferences)
+                      const SidebarPreferences &preferences, bool expanded)
 {
     Groups groups;
     const std::unordered_set<std::string_view> hidden(preferences.hidden.begin(), preferences.hidden.end());
@@ -29,14 +29,28 @@ Groups sidebar_groups(const Folders &folders, const Playlists &playlists, std::s
 
     auto add = [&](Rows &group, const std::string &parent, const std::string &id, SidebarItemKind kind, int index) {
         const auto key = parent + "/" + id;
-        group.push_back({slint::SharedString{key}, slint::SharedString{parent}, kind, index, hidden.contains(key)});
+        SidebarEntry row{};
+        row.key = key;
+        row.group = parent;
+        row.kind = kind;
+        row.source_index = index;
+        row.hidden = hidden.contains(key);
+        if (kind == SidebarItemKind::Destination)
+            row.destination = id;
+        group.push_back(std::move(row));
     };
     // Destination indices refer to the translated entries in SidebarDestinations.
+    // Preserve existing navigation preferences for Expanded. Collection keys are shared.
+    const std::string nav = expanded ? "nav" : "classic-nav";
+    const std::string library = expanded ? "library" : "classic-library";
     int index = 0;
-    for (const char *id : {"home", "feed", "explore", "uploads", "library", "collection"})
-        add(groups[0], "nav", id, SidebarItemKind::Destination, index++);
+    for (const std::string id : {"home", "feed", "explore", "uploads", "library", "collection"}) {
+        if (expanded || (id != "explore" && id != "uploads"))
+            add(groups[0], nav, id, SidebarItemKind::Destination, index);
+        ++index;
+    }
     for (const char *id : {"mixes", "playlists", "albums", "tracks", "profiles", "videos"})
-        add(groups[1], "library", id, SidebarItemKind::Destination, index++);
+        add(groups[1], library, id, SidebarItemKind::Destination, index++);
     const std::string collection = "collection/" + std::string(user);
     for (size_t i = 0; folders && i < folders->row_count(); ++i) {
         if (auto folder = folders->row_data(i))
@@ -72,28 +86,43 @@ SidebarController::SidebarController(slint::ComponentHandle<AppWindow> window, S
 
     auto &state = window_->global<SidebarState>();
     state.set_library_open(preferences_.library_open);
+    state.set_classic_library_open(preferences_.classic_library_open);
     state.on_project([this](const Folders &folders, const Playlists &playlists, const slint::SharedString &user,
-                            int /* collection size */, bool editing, bool library_open, int /* revision */) {
-        const auto groups = sidebar_groups(folders, playlists, user, preferences_);
+                            int /* collection size */, bool editing, bool library_open, int /* revision */,
+                            bool expanded, SidebarRegion region) {
+        const auto groups = sidebar_groups(folders, playlists, user, preferences_, expanded);
         Rows rows;
-        for (const auto &parent : groups[0]) {
-            if (parent.hidden && !editing)
-                continue;
-            rows.push_back(parent);
-            const Rows *children = nullptr;
-            if (parent.key == "nav/library" && (editing || library_open))
-                children = &groups[1];
-            if (parent.key == "nav/collection") {
-                children = &groups[2];
-                if (children->empty()) {
-                    SidebarEntry status{};
-                    status.kind = SidebarItemKind::Status;
-                    rows.push_back(status);
+        auto append = [&](const Rows &children) {
+            std::copy_if(children.begin(), children.end(), std::back_inserter(rows),
+                         [editing](const auto &child) { return editing || !child.hidden; });
+        };
+        if (region == SidebarRegion::Library) {
+            append(groups[1]);
+        } else {
+            for (const auto &parent : groups[0]) {
+                if (parent.hidden && !editing)
+                    continue;
+                if (region == SidebarRegion::Header && parent.destination == "collection")
+                    continue;
+                if (region != SidebarRegion::Collection)
+                    rows.push_back(parent);
+                if (parent.destination == "library" && region != SidebarRegion::Collection && (editing || library_open))
+                    append(groups[1]);
+                if (parent.destination == "collection" && region != SidebarRegion::Header) {
+                    if (groups[2].empty()) {
+                        SidebarEntry status{};
+                        status.kind = SidebarItemKind::Status;
+                        rows.push_back(status);
+                    }
+                    append(groups[2]);
                 }
             }
-            if (children)
-                std::copy_if(children->begin(), children->end(), std::back_inserter(rows),
-                             [editing](const auto &child) { return editing || !child.hidden; });
+        }
+        if (region == SidebarRegion::Header) {
+            // The heading stays directly above the independently scrolling collection.
+            for (const auto &parent : groups[0])
+                if (parent.destination == "collection" && (editing || !parent.hidden))
+                    rows.push_back(parent);
         }
         return std::make_shared<slint::VectorModel<SidebarEntry>>(std::move(rows));
     });
@@ -104,15 +133,14 @@ SidebarController::SidebarController(slint::ComponentHandle<AppWindow> window, S
         if (user.empty())
             return targets;
 
-        const auto &sidebar = window_->global<SidebarState>();
         const auto playlists = library.get_playlists();
-        const auto rows = sidebar.invoke_project(library.get_folders(), playlists, user,
-                                                  0, false, false, sidebar.get_revision());
-        for (size_t i = 0; i < rows->row_count() && targets->row_count() < 5; ++i) {
-            const auto row = rows->row_data(i);
-            if (!row || row->kind != SidebarItemKind::Playlist)
+        const auto groups = sidebar_groups({}, playlists, user, preferences_, true);
+        for (const auto &row : groups[2]) {
+            if (targets->row_count() == 5)
+                break;
+            if (row.hidden)
                 continue;
-            const auto playlist = playlists->row_data(row->source_index);
+            const auto playlist = playlists->row_data(row.source_index);
             if (playlist && playlist->owner_id == user && !playlist->id.empty() && playlist->id != source_id)
                 targets->push_back(*playlist);
         }
@@ -141,9 +169,14 @@ SidebarController::SidebarController(slint::ComponentHandle<AppWindow> window, S
             preferences_.hidden.emplace_back(key);
         changed();
     });
-    state.on_toggle_library([this] {
-        preferences_.library_open = !preferences_.library_open;
-        window_->global<SidebarState>().set_library_open(preferences_.library_open);
+    state.on_toggle_library([this](bool expanded) {
+        auto &open = expanded ? preferences_.library_open : preferences_.classic_library_open;
+        open = !open;
+        auto &view = window_->global<SidebarState>();
+        if (expanded)
+            view.set_library_open(open);
+        else
+            view.set_classic_library_open(open);
         if (save_)
             save_(preferences_);
     });
@@ -152,7 +185,9 @@ SidebarController::SidebarController(slint::ComponentHandle<AppWindow> window, S
 void SidebarController::move(const SidebarEntry &source, const SidebarEntry &target, bool after)
 {
     const auto &library = window_->global<Library>();
-    auto groups = sidebar_groups(library.get_folders(), library.get_playlists(), library.get_user_id(), preferences_);
+    const bool expanded = source.group != "classic-nav" && source.group != "classic-library";
+    auto groups = sidebar_groups(library.get_folders(), library.get_playlists(), library.get_user_id(),
+                                 preferences_, expanded);
     for (const auto &group : groups) {
         if (group.empty() || group.front().group != source.group)
             continue;

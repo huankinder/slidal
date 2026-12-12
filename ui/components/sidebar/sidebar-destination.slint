@@ -35,21 +35,39 @@ export component SidebarDestination inherits SideRow {
     theme-target: ".sidebar-destination";
     in property <SidebarEntry> entry;
     private property <Destination> destination: SidebarDestinations.items[root.entry.source-index];
-    title: root.destination.title;
-    icon-commands: root.destination.icon;
+    in property <bool> expanded-layout;
+    in property <bool> inline-library;
+    in property <bool> library-open;
+    private property <bool> classic-music: !root.expanded-layout && root.entry.destination == "home";
+    private property <bool> collection: root.entry.destination == "collection";
+    private property <bool> library: root.entry.destination == "library";
+    private property <bool> flyout: root.library && !root.inline-library && !SidebarState.editing;
+    private property <bool> hover-library: root.flyout && root.has-hover;
+    private property <bool> library-page: Navigation.page == NavPage.library-tracks || Navigation.page == NavPage.library-albums
+        || Navigation.page == NavPage.library-profiles || Navigation.page == NavPage.library-playlists
+        || Navigation.page == NavPage.library-videos || Navigation.page == NavPage.library-mixes;
+
+    title: root.classic-music ? @tr("Music") : root.destination.title;
+    icon-commands: root.classic-music ? Icons.music-note : root.destination.icon;
     icon-viewbox: 640;
-    label-gap: root.entry.group == "library" ? Theme.spacing-md : Theme.spacing-sm;
-    show-chevron: root.entry.key == "nav/library";
-    expanded: SidebarState.library-open;
-    is-selected: root.entry.key != "nav/collection" && root.entry.key != "nav/library"
-        && (Navigation.page == NavPage.home-shelf ? root.entry.key == "nav/home"
+    label-gap: root.destination.page == NavPage.music || root.library || root.collection
+        || root.entry.destination == "feed" ? Theme.spacing-sm : Theme.spacing-md;
+    trailing-icon: root.collection && !root.expanded-layout;
+    show-chevron: root.library;
+    expanded: root.library && (SidebarState.editing || (root.inline-library && root.library-open));
+    is-selected: root.library ? root.library-page && !root.expanded
+        : !root.collection && (Navigation.page == NavPage.home-shelf ? root.entry.destination == "home"
             : Navigation.page == root.destination.page
-                && (Navigation.page != NavPage.music || MusicView.tab == root.destination.tab));
-    rail-text: root.entry.key == "nav/collection" ? @tr("Create playlist or folder") : root.title;
+                && (Navigation.page != NavPage.music || root.classic-music || MusicView.tab == root.destination.tab));
+    rail-enabled: !root.flyout;
+    rail-text: root.collection ? @tr("Create playlist or folder") : root.title;
     callback music-selected(MusicTab);
     callback create-requested(length);
+    callback library-hover(bool, length);
+    callback library-requested(length);
     callback edit-requested();
 
+    changed hover-library => { root.library-hover(root.hover-library, root.absolute-position.y); }
     pointer-event(event) => {
         if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
             root.edit-requested();
@@ -58,11 +76,15 @@ export component SidebarDestination inherits SideRow {
     activated => {
         SideRail.dismiss();
         if !SidebarState.editing {
-            if root.entry.group == "library" { Navigation.open-library(root.destination.section); }
-            else if root.entry.key == "nav/library" { SidebarState.toggle-library(); }
-            else if root.entry.key == "nav/feed" { Navigation.open-feed(); }
-            else if root.entry.key == "nav/collection" { root.create-requested(root.absolute-position.y); }
-            else if root.destination.page == NavPage.music { root.music-selected(root.destination.tab); }
+            if root.flyout { root.library-requested(root.absolute-position.y); }
+            else if root.library { SidebarState.toggle-library(root.expanded-layout); }
+            else if root.collection { root.create-requested(root.absolute-position.y); }
+            else if root.entry.destination == "feed" { Navigation.open-feed(); }
+            else if root.destination.page == NavPage.music {
+                root.music-selected(root.classic-music ? MusicView.tab : root.destination.tab);
+            } else {
+                Navigation.open-library(root.destination.section);
+            }
         }
     }
 }

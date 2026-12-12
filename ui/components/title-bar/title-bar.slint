@@ -17,6 +17,8 @@ export component TitleBar inherits Rectangle {
     in property <length> sidebar-width;
     in property <bool> sidebar-collapsed;
     in property <bool> editing-sidebar;
+    in property <bool> settings-in-title;
+    in property <bool> toggle-first;
     callback open-settings();
     callback finish-editing();
     in property <length> inline-history-width;
@@ -27,7 +29,7 @@ export component TitleBar inherits Rectangle {
     private property <length> toggle-width: Style.metric(".title-bar > .sidebar-toggle", "width", 0, root.theme-context, Theme.control-md);
     out property <length> free-start: root.inline-history-x
         + (root.inline-history-width > 0px ? root.inline-history-width + root.gap : 0px);
-    out property <length> free-end: settings.x - root.gap;
+    out property <length> free-end: (root.settings-in-title ? settings.x : account.x) - root.gap;
     in property <bool> is-logged-in: false;
 
     callback sidebar-toggled();
@@ -57,8 +59,10 @@ export component TitleBar inherits Rectangle {
                 width: root.sidebar-width;
                 height: root.height;
                 caption := Text {
-                    x: min(root.left-inset, max(0px, toggle.x - self.preferred-width - 2px));
-                    width: max(0px, toggle.x - self.x);
+                    x: root.toggle-first ? toggle.x + toggle.width + root.gap
+                        : min(root.left-inset, max(0px, toggle.x - self.preferred-width - 2px));
+                    width: max(0px, (root.toggle-first ? parent.width : toggle.x) - self.x);
+                    visible: !root.toggle-first || self.width >= self.preferred-width;
                     height: 100%;
                     text: root.title;
                     font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
@@ -75,11 +79,13 @@ export component TitleBar inherits Rectangle {
                     width: min(parent.width, clamp(parent.width - caption.preferred-width - 8px,
                         min(Theme.control-sm, root.toggle-width), root.toggle-width));
                     height: min(parent.height, root.toggle-width);
-                    x: parent.width - self.width;
+                    x: root.toggle-first ? (root.sidebar-collapsed && !root.editing-sidebar
+                        ? (parent.width - self.width) / 2 : root.left-inset) : parent.width - self.width;
                     y: (parent.height - self.height) / 2;
                     label: root.editing-sidebar ? @tr("Finish editing sidebar")
                         : root.sidebar-collapsed ? @tr("Expand sidebar") : @tr("Collapse sidebar");
                     icon-commands: root.editing-sidebar ? Icons.check
+                        : root.toggle-first ? Icons.sidebar-menu
                         : root.sidebar-collapsed ? Icons.sidebar-expand : Icons.sidebar-collapse;
                     icon-viewbox: 640;
                     radius: root.button-radius;
@@ -95,6 +101,7 @@ export component TitleBar inherits Rectangle {
 
             Rectangle { horizontal-stretch: 1; }
             settings := IconButton {
+                visible: root.settings-in-title;
                 theme-parent: root.theme-context;
                 label: @tr("Settings");
                 height: min(root.bar-height, self.width);

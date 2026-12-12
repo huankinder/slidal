@@ -11,6 +11,7 @@ export component SideRow inherits SideClickable {
     in property <int> icon-viewbox: 16;
     in property <bool> is-selected: false;
     in property <bool> show-chevron: false;
+    in property <bool> trailing-icon: false;
     in property <bool> expanded: false;
     in property <length> icon-inset: Theme.spacing-sm;
     in property <length> label-gap: Theme.spacing-sm;
@@ -58,7 +59,7 @@ export component SideRow inherits SideClickable {
         alignment: Style.justify(root.theme-target, "justify-content",
             root.theme-state, root.theme-parent, LayoutAlignment.start);
 
-        if root.icon-commands != "" : Rectangle {
+        if root.icon-commands != "" && (!root.trailing-icon || root.compact): Rectangle {
             width: Theme.icon-sm;
             Path {
                 y: (parent.height - self.height) / 2;
@@ -89,7 +90,7 @@ export component SideRow inherits SideClickable {
             accessible-role: none;
         }
 
-        if !root.compact && root.show-chevron : Rectangle {
+        if !root.compact && (root.show-chevron || root.trailing-icon): Rectangle {
             width: Theme.icon-sm;
             Path {
                 y: (parent.height - self.height) / 2;
@@ -97,7 +98,7 @@ export component SideRow inherits SideClickable {
                 height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
                 viewbox-width: 640;
                 viewbox-height: 640;
-                commands: Icons.chevron-right;
+                commands: root.trailing-icon ? root.icon-commands : Icons.chevron-right;
                 transform-rotation: root.expanded ? 90deg : 0deg;
                 fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, Theme.text-tertiary);
             }

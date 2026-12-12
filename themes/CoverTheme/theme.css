@@ -72,6 +72,7 @@
 .feed-row:current { background: var(--row-selection-wash); }
 
 .sidebar {
+    layout: expanded;
     --rail-hover: var(--row-hover-wash);
     --rail-selection: var(--row-selection-wash);
     width: 240px;

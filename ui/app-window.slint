@@ -14,7 +14,8 @@ import { Icons } from "icons.slint";
 import { SearchHost } from "components/search/search-host.slint";
 export { ReleaseAction } from "states/search-view.slint";
 import { Sidebar } from "components/sidebar/sidebar.slint";
-export { SidebarEntry, SidebarItemKind } from "states/sidebar-state.slint";
+export { SidebarEntry, SidebarItemKind, SidebarRegion } from "states/sidebar-state.slint";
+import { LibraryMenu } from "components/sidebar/library-menu.slint";
 import { CreateMenu } from "components/sidebar/create-menu.slint";
 import { RailTooltip } from "components/sidebar/rail-tooltip.slint";
 import { PlayerDock } from "components/player/player-dock.slint";
@@ -305,6 +306,7 @@ export component AppWindow inherits InspectorWindow {
     // mid-dwell still gets a full dwell instead of a stale-pose animation.
     private property <int> nav-tick: Navigation.tick;
     changed nav-tick => {
+        library-menu.dismiss();
         page-arm-timer.stop();
         page-arm-timer.start();
     }
@@ -400,6 +402,8 @@ export component AppWindow inherits InspectorWindow {
                     title: root.title;
                     maximized: root.maximized;
                     sidebar-width: sidebar.width;
+                    settings-in-title: sidebar.settings-in-title;
+                    toggle-first: sidebar.toggle-first;
                     sidebar-collapsed: SidebarState.user-collapsed;
                     editing-sidebar: SidebarState.editing;
                     finish-editing => { SidebarState.editing = false; }
@@ -457,6 +461,7 @@ export component AppWindow inherits InspectorWindow {
                     music-page := MusicPage {
                         theme-parent: root.scope-pages-host;
                         theme-target: ".app-window > .shell-row > .pages-host > .music-page";
+                        tabs-by-default: !sidebar.expanded-layout;
                         tab-selected(tab) => { root.music-tab-selected(tab); }
                     }
 
@@ -832,7 +837,19 @@ export component AppWindow inherits InspectorWindow {
                         create-menu.dismiss();
                         Navigation.open-folder-from-sidebar(id);
                     }
+                    open-settings => {
+                        search-host.dismiss();
+                        create-menu.dismiss();
+                        root.activate-section(SidebarSection.settings);
+                    }
+                    library-hover(over, y) => { library-menu.hover-trigger(over, y); }
+                    library-requested(y) => {
+                        create-menu.dismiss();
+                        library-menu.toggle(y);
+                    }
+                    dismiss-library => { library-menu.dismiss(); }
                     create-menu-toggled(y) => {
+                        library-menu.dismiss();
                         create-menu.anchor-y = y;
                         create-menu.toggle();
                     }
@@ -877,10 +894,21 @@ export component AppWindow inherits InspectorWindow {
             y: title-bar-host.height;
             width: parent.width - sidebar.width;
             height: parent.height - self.y;
-            visible: create-menu.open;
+            visible: create-menu.open || library-menu.open;
             clicked => {
+                library-menu.dismiss();
                 create-menu.dismiss();
             }
+        }
+
+        // @theme .app-window > .library-menu
+        library-menu := LibraryMenu {
+            theme-parent: root.theme-context;
+            theme-target: ".app-window > .library-menu";
+            anchor-x: sidebar.rail-edge-x + Theme.spacing-xs;
+            max-y: parent.height - Layout.page-bottom-inset - Theme.spacing-sm;
+            expanded-layout: sidebar.expanded-layout;
+            enabled: !sidebar.inline-library && !SidebarState.editing && !create-menu.open;
         }
 
         // @theme .app-window > .create-menu

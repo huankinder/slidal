@@ -1,0 +1,120 @@
+import { OutsideSearchArea } from "../../focus-cues.slint";
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { Navigation, SidebarState } from "../../states/index.slint";
+import { SidebarEntry, SidebarRegion } from "../../states/sidebar-state.slint";
+import { SidebarDestinations } from "sidebar-destination.slint";
+import { MenuItem } from "../primitives/menu-item.slint";
+import { PopupPanel } from "../primitives/popup-panel.slint";
+
+// @theme .library-menu
+export component LibraryMenu inherits PopupPanel {
+    theme-target: ".library-menu";
+    in property <length> anchor-x;
+    in property <length> max-y;
+    in property <bool> expanded-layout;
+    in property <bool> enabled;
+    private property <length> anchor-y;
+    private property <bool> over-trigger;
+    private property <bool> pinned;
+    private property <bool> revealed;
+    private property <int> current: -1;
+    private property <[SidebarEntry]> entries: root.enabled
+        ? SidebarState.project([], [], "", 0, false, false, SidebarState.revision, root.expanded-layout, SidebarRegion.library)
+        : [];
+    out property <bool> open: root.enabled && root.revealed;
+    changed enabled => { if !root.enabled { root.dismiss(); } }
+
+    x: root.anchor-x;
+    y: clamp(root.anchor-y, Theme.spacing-sm, max(Theme.spacing-sm, root.max-y - self.height));
+    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.menu-width);
+    height: choices.preferred-height;
+    visible: root.open;
+
+    public function hover-trigger(over: bool, top: length) {
+        root.over-trigger = over;
+        if over && root.enabled {
+            root.anchor-y = top;
+            root.revealed = true;
+        }
+    }
+
+    public function toggle(top: length) {
+        if root.pinned {
+            root.dismiss();
+        } else if root.enabled {
+            root.pinned = true;
+            root.anchor-y = top;
+            root.revealed = true;
+            root.current = 0;
+            keys.focus();
+        }
+    }
+
+    public function dismiss() {
+        root.revealed = false;
+        root.pinned = false;
+        root.current = -1;
+    }
+
+    function choose(index: int) {
+        if index >= 0 && index < root.entries.length {
+            let item = SidebarDestinations.items[root.entries[index].source-index];
+            Navigation.open-library(item.section);
+        } else if root.entries.length == 0 {
+            SidebarState.editing = true;
+        }
+        root.dismiss();
+    }
+
+    Timer {
+        interval: Style.time(root.theme-target, "close-delay", 0, root.theme-parent, 180ms);
+        running: root.open && !root.pinned && !root.over-trigger && !panel.has-hover;
+        triggered => { root.dismiss(); }
+    }
+
+    panel := OutsideSearchArea {
+        keys := FocusScope {
+            focus-on-tab-navigation: false;
+            capture-key-pressed(event) => {
+                if event.text == Key.Escape || event.text == Key.LeftArrow {
+                    root.dismiss();
+                    return accept;
+                }
+                if event.text == Key.DownArrow || event.text == Key.UpArrow {
+                    let step = event.text == Key.DownArrow ? 1 : -1;
+                    root.current = clamp(root.current + step, 0, max(0, root.entries.length - 1));
+                    return accept;
+                }
+                if event.text == Key.Return || event.text == " " {
+                    root.choose(root.current);
+                    return accept;
+                }
+                return reject;
+            }
+
+            choices := VerticalLayout {
+                padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-sm);
+                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+                for entry[i] in root.entries: MenuItem {
+                    private property <int> destination: entry.source-index;
+                    theme-parent: root.theme-context;
+                    text: SidebarDestinations.items[self.destination].title;
+                    icon-commands: SidebarDestinations.items[self.destination].icon;
+                    icon-viewbox: 640;
+                    selected: Navigation.page == SidebarDestinations.items[self.destination].page;
+                    highlighted: root.current == i;
+                    changed has-hover => {
+                        if self.has-hover { root.current = i; }
+                    }
+                    clicked => { root.choose(i); }
+                }
+                if root.entries.length == 0: MenuItem {
+                    theme-parent: root.theme-context;
+                    text: @tr("Edit sidebar");
+                    clicked => { root.choose(-1); }
+                }
+            }
+        }
+    }
+}

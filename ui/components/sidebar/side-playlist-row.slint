@@ -20,7 +20,12 @@ export component SidePlaylistRow inherits SideClickable {
     callback menu-requested;
     clicked => { root.activated(); }
 
-    rail-text: root.title;
+    in property <string> subtitle-mode;
+    in property <string> tooltip-mode;
+    private property <string> subtitle: root.creator == "" || root.subtitle-mode == "count" ? root.count-text
+        : root.subtitle-mode == "creator" ? root.creator : root.count-text + " · " + root.creator;
+    rail-enabled: root.tooltip-mode != "hidden";
+    rail-text: root.tooltip-mode == "details" ? root.title + " · " + root.subtitle : root.title;
     tooltip-hover: root.row-hover;
     native-hover-duration: Theme.duration-fast;
     hover-active: root.row-hover;
@@ -93,7 +98,7 @@ export component SidePlaylistRow inherits SideClickable {
                     cover: root.cover;
                     kind: MediaKind.playlist;
                     title: root.title;
-                    subtitle: root.count-text + (root.creator == "" ? "" : " · " + root.creator);
+                    subtitle: root.subtitle;
                 }
 
                 if !root.compact: Rectangle {

@@ -87,6 +87,29 @@ SidebarController::SidebarController(slint::ComponentHandle<AppWindow> window, S
     auto &state = window_->global<SidebarState>();
     state.set_library_open(preferences_.library_open);
     state.set_classic_library_open(preferences_.classic_library_open);
+    state.on_library_layout_for([this](const slint::SharedString &theme, int /* revision */) {
+        const auto &layouts = preferences_.library_layouts;
+        const auto it = layouts.find(std::string(theme));
+        return it == layouts.end() ? slint::SharedString{} : slint::SharedString{it->second};
+    });
+    state.on_set_library_layout([this](const slint::SharedString &theme, const slint::SharedString &layout) {
+        if (theme.empty())
+            return;
+        auto &layouts = preferences_.library_layouts;
+        const auto key = std::string(theme);
+        if (layout.empty()) {
+            if (!layouts.erase(key))
+                return;
+        } else {
+            if (!is_library_layout_choice(std::string_view(layout)))
+                return;
+            auto &current = layouts[key];
+            if (current == std::string_view(layout))
+                return;
+            current = std::string_view(layout);
+        }
+        changed();
+    });
     state.on_project([this](const Folders &folders, const Playlists &playlists, const slint::SharedString &user,
                             int /* collection size */, bool editing, SidebarLibraryRows library_rows, int /* revision */,
                             bool expanded, SidebarRegion region) {

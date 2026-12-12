@@ -1,8 +1,9 @@
 import { Icons } from "../../icons.slint";
 import { Theme } from "../../theme.slint";
 import { LibrarySection, MusicTab, NavPage } from "../../enums/index.slint";
-import { MusicView, Navigation, SidebarState, SideRail } from "../../states/index.slint";
+import { MusicView, Navigation, SettingsView, SidebarState, SideRail } from "../../states/index.slint";
 import { SidebarEntry } from "../../states/sidebar-state.slint";
+import { ComboBox } from "../primitives/combo-box.slint";
 import { SideRow } from "side-row.slint";
 
 struct Destination {
@@ -39,24 +40,28 @@ export component SidebarDestination inherits SideRow {
     in property <bool> inline-library;
     in property <bool> library-open;
     in property <bool> quiet-heading;
+    in property <string> picker-layout;
     in property <bool> playlists-heading;
     in property <bool> flyout-chevron;
     private property <bool> classic-music: !root.expanded-layout && root.entry.destination == "home";
     private property <bool> collection: root.entry.destination == "collection";
     private property <bool> library: root.entry.destination == "library";
+    private property <bool> show-picker: root.library && root.picker-layout != "";
     private property <bool> flyout: root.library && !root.inline-library && !SidebarState.editing;
     private property <bool> hover-library: root.flyout && root.has-hover;
     private property <bool> library-page: Navigation.page == NavPage.library-tracks || Navigation.page == NavPage.library-albums
         || Navigation.page == NavPage.library-profiles || Navigation.page == NavPage.library-playlists
         || Navigation.page == NavPage.library-videos || Navigation.page == NavPage.library-mixes;
 
-    heading: (root.library && root.quiet-heading) || (root.collection && root.playlists-heading);
+    heading: root.show-picker || (root.library && root.quiet-heading) || (root.collection && root.playlists-heading);
+    flush-end: root.show-picker;
+    accepts-focus: !root.show-picker;
     icon-commands: root.classic-music ? Icons.music-note : root.destination.icon;
     icon-viewbox: 640;
     label-gap: root.destination.page == NavPage.music || root.library || root.collection
         || root.entry.destination == "feed" ? Theme.spacing-sm : Theme.spacing-md;
     trailing-icon: root.collection && (root.playlists-heading || !root.expanded-layout);
-    show-chevron: root.library && (root.flyout ? root.flyout-chevron
+    show-chevron: root.library && !root.show-picker && (root.flyout ? root.flyout-chevron
         : !root.quiet-heading || !root.expanded || root.has-hover || root.focus-visible);
     expanded: root.library && (SidebarState.editing || (root.inline-library && root.library-open));
     is-selected: root.library ? root.library-page && !root.expanded
@@ -72,6 +77,23 @@ export component SidebarDestination inherits SideRow {
     callback library-hover(bool, length);
     callback library-requested(length);
     callback edit-requested();
+
+    // @theme .sidebar-destination > .combo-box | states=hover,focus,pressed,disabled
+    if root.show-picker: ComboBox {
+        theme-parent: root.theme-context;
+        theme-target: ".sidebar-destination > .combo-box";
+        label: @tr("Library layout");
+        compact: true;
+        model: [@tr("No heading"), @tr("Quiet heading"), @tr("Flyout"), @tr("Theme default")];
+        private property <[string]> layouts: ["no-heading", "quiet-heading", "flyout", ""];
+        managed-selection: true;
+        current-index: root.picker-layout == "no-heading" ? 0
+            : root.picker-layout == "quiet-heading" ? 1
+            : root.picker-layout == "flyout" ? 2 : 3;
+        selected(index, value) => {
+            SidebarState.set-library-layout(SettingsView.active-stylesheet, self.layouts[index]);
+        }
+    }
 
     changed hover-library => { root.library-hover(root.hover-library, root.absolute-position.y); }
     pointer-event(event) => {

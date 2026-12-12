@@ -3,7 +3,7 @@ import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { MediaKind, MusicTab, NavPage } from "../../enums/index.slint";
 import { FolderRef, MediaCardRef, PlaylistRef } from "../../models/index.slint";
-import { Library, SidebarState, SideRail, Navigation, PlaylistView, LibraryFolderView } from "../../states/index.slint";
+import { Library, SettingsView, SidebarState, SideRail, Navigation, PlaylistView, LibraryFolderView } from "../../states/index.slint";
 import { SidebarEntry, SidebarItemKind, SidebarLibraryRows, SidebarRegion } from "../../states/sidebar-state.slint";
 import { ListView } from "../primitives/list-view.slint";
 import { SidebarDestination, SidebarDestinations } from "sidebar-destination.slint";
@@ -34,8 +34,14 @@ export component Sidebar inherits Rectangle {
     callback open-settings();
 
     out property <bool> expanded-layout: Style.sidebar-layout(root.theme-target, "layout", 0, root.theme-parent, "classic") == "expanded";
-    private property <string> library-layout: Style.library-layout(root.theme-target, "library-layout", 0, root.theme-parent,
+    private property <string> default-library-layout: Style.library-layout(root.theme-target, "library-layout", 0, root.theme-parent,
         root.expanded-layout ? "inline" : "flyout");
+    private property <bool> picker-visible: Style.shown(root.theme-target, "library-layout-picker-visibility", 0, root.theme-parent, false);
+    private property <bool> picker-enabled: root.picker-visible && SettingsView.active-stylesheet != "";
+    private property <string> saved-library-layout: root.picker-enabled
+        ? SidebarState.library-layout-for(SettingsView.active-stylesheet, SidebarState.revision) : "";
+    private property <string> library-layout: root.saved-library-layout != "" ? root.saved-library-layout : root.default-library-layout;
+    private property <bool> editing-layout: SidebarState.editing && root.picker-enabled;
     out property <bool> inline-library: root.library-layout != "flyout";
     private property <bool> quiet-heading: root.library-layout == "quiet-heading" || root.library-layout == "no-heading";
     private property <bool> flyout-chevron: Style.shown(root.theme-target, "flyout-chevron-visibility", 0, root.theme-parent, true);
@@ -128,6 +134,7 @@ export component Sidebar inherits Rectangle {
 
     pure function destination-height(entry: SidebarEntry) -> length {
         if entry.destination == "collection" { return root.collection-heading-height; }
+        if entry.destination == "library" && root.editing-layout { return max(Theme.control-md, root.library-heading-height); }
         if entry.destination == "library" && root.quiet-heading { return root.library-heading-height; }
         return entry.group == "library" || entry.group == "classic-library" ? root.child-height : root.nav-height;
     }
@@ -168,6 +175,7 @@ export component Sidebar inherits Rectangle {
                     entry: nav-entry;
                     title: heading.label;
                     quiet-heading: root.quiet-heading;
+                    picker-layout: root.editing-layout ? root.library-layout : "";
                     playlists-heading: root.playlists-heading;
                     flyout-chevron: root.flyout-chevron;
                     compact: root.collapsed;
@@ -215,6 +223,7 @@ export component Sidebar inherits Rectangle {
                     entry: root.rows[index];
                     title: slot.label;
                     quiet-heading: root.quiet-heading;
+                    picker-layout: root.editing-layout ? root.library-layout : "";
                     playlists-heading: root.playlists-heading;
                     flyout-chevron: root.flyout-chevron;
                     compact: root.collapsed;

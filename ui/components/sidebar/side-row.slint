@@ -15,6 +15,7 @@ export component SideRow inherits SideClickable {
     in property <bool> trailing-icon: false;
     in property <bool> expanded: false;
     in property <length> icon-inset: Theme.spacing-sm;
+    in property <bool> flush-end;
     in property <length> label-gap: Theme.spacing-sm;
     theme-state: root.pointer-state + root.control-state + (root.is-selected ? ThemeStates.selected : 0);
 
@@ -58,7 +59,7 @@ export component SideRow inherits SideClickable {
         height: 100%;
         padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, root.icon-inset);
         padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent,
-            root.heading-action ? 0px : Theme.spacing-sm);
+            root.heading-action || root.flush-end ? 0px : Theme.spacing-sm);
         spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, root.label-gap);
         alignment: Style.justify(root.theme-target, "justify-content",
             root.theme-state, root.theme-parent, root.heading ? LayoutAlignment.stretch : LayoutAlignment.start);
@@ -95,6 +96,8 @@ export component SideRow inherits SideClickable {
             horizontal-stretch: 1;
             accessible-role: none;
         }
+
+        @children
 
         if !root.compact && (root.show-chevron || root.trailing-icon): Rectangle {
             width: root.heading-action ? Theme.control-md : Theme.icon-sm;

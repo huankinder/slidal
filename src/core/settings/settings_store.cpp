@@ -221,6 +221,14 @@ void SettingsStore::load()
     };
     read_keys("sidebar_order", settings_.sidebar.order);
     read_keys("sidebar_hidden", settings_.sidebar.hidden);
+    if (auto rows = tidal::json::array(root, "sidebar_library_layouts")) {
+        for (auto row : *rows) {
+            const auto theme = tidal::json::str(row, "theme");
+            const auto layout = tidal::json::str(row, "layout");
+            if (!theme.empty() && is_library_layout_choice(layout))
+                settings_.sidebar.library_layouts[theme] = layout;
+        }
+    }
     if (auto rows = tidal::json::array(root, "pending_track_repairs")) {
         for (auto row : *rows) {
             const auto item = tidal::json::str(row, "item");
@@ -325,6 +333,14 @@ bool SettingsStore::save() const
         };
         write_keys("sidebar_order", settings_.sidebar.order);
         write_keys("sidebar_hidden", settings_.sidebar.hidden);
+        w.arr("sidebar_library_layouts", [&](auto &rows) {
+            for (const auto &[theme, layout] : settings_.sidebar.library_layouts) {
+                rows.obj_item([&](auto &row) {
+                    row.kv("theme", theme);
+                    row.kv("layout", layout);
+                });
+            }
+        });
         w.arr("playlist_column_weights", [&](auto &weights) {
             for (int weight : settings_.playlist_column_weights)
                 weights.item(weight);

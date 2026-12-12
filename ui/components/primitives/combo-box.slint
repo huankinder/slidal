@@ -28,6 +28,8 @@ export component ComboBox inherits Rectangle {
     in property <string> placeholder: @tr("Select an option");
     in property <string> label;
     in property <bool> enabled: true;
+    in property <bool> compact;
+    in property <bool> managed-selection: false;
     in-out property <int> current-index: -1;
     out property <string> current-value: root.has-selection ? root.model[root.current-index] : "";
     callback selected(int, string);
@@ -37,7 +39,8 @@ export component ComboBox inherits Rectangle {
     private property <int> highlighted-index: -1;
     private property <length> visible-height: Math.min(6, root.model.length) * Theme.control-md;
 
-    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, trigger-layout.preferred-width);
+    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent,
+        root.compact ? min(116px, trigger-layout.preferred-width) : trigger-layout.preferred-width);
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-md);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
@@ -77,7 +80,7 @@ export component ComboBox inherits Rectangle {
     function choose(index: int) {
         if root.can-open && index >= 0 && index < root.model.length {
             let value = root.model[index];
-            root.current-index = index;
+            if !root.managed-selection { root.current-index = index; }
             options.close();
             root.selected(index, value);
         }
@@ -112,9 +115,12 @@ export component ComboBox inherits Rectangle {
     trigger-layout := HorizontalLayout {
         padding: Style.metric(".combo-box > .trigger-layout", "padding", root.theme-state, root.theme-context, 0px);
         alignment: Style.justify(".combo-box > .trigger-layout", "justify-content", root.theme-state, root.theme-context, LayoutAlignment.stretch);
-        padding-left: Style.metric(".combo-box > .trigger-layout", "padding-left", root.theme-state, root.theme-context, Theme.spacing-md);
-        padding-right: Style.metric(".combo-box > .trigger-layout", "padding-right", root.theme-state, root.theme-context, Theme.spacing-sm);
-        spacing: Style.metric(".combo-box > .trigger-layout", "gap", root.theme-state, root.theme-context, Theme.spacing-sm);
+        padding-left: Style.metric(".combo-box > .trigger-layout", "padding-left", root.theme-state, root.theme-context,
+            root.compact ? Theme.spacing-sm : Theme.spacing-md);
+        padding-right: Style.metric(".combo-box > .trigger-layout", "padding-right", root.theme-state, root.theme-context,
+            root.compact ? Theme.spacing-xs : Theme.spacing-sm);
+        spacing: Style.metric(".combo-box > .trigger-layout", "gap", root.theme-state, root.theme-context,
+            root.compact ? Theme.spacing-xs : Theme.spacing-sm);
         cross-axis-alignment: Style.align(".combo-box > .trigger-layout", "align-items",
             root.theme-state, root.theme-context, CrossAxisAlignment.center);
 
@@ -122,7 +128,8 @@ export component ComboBox inherits Rectangle {
             text: root.has-selection ? root.current-value : root.placeholder;
             color: Style.ink(".combo-box > .trigger-layout", "color",
                 root.theme-state, root.theme-context, root.has-selection ? Theme.text-primary : Theme.text-secondary);
-            font-size: Style.size(".combo-box > .trigger-layout", "font-size", root.theme-state, root.theme-context, Theme.body-size);
+            font-size: Style.size(".combo-box > .trigger-layout", "font-size", root.theme-state, root.theme-context,
+                root.compact ? Theme.caption-size : Theme.body-size);
             vertical-alignment: Style.vertical-align(".combo-box > .trigger-layout", "vertical-alignment",
                 root.theme-state, root.theme-context, TextVerticalAlignment.center);
             overflow: elide;
@@ -131,8 +138,9 @@ export component ComboBox inherits Rectangle {
         }
 
         Path {
-            width: Style.metric(".combo-box > .trigger-layout", "icon-size", root.theme-state, root.theme-context, Theme.icon-sm);
-            height: Style.metric(".combo-box > .trigger-layout", "icon-size", root.theme-state, root.theme-context, Theme.icon-sm);
+            width: Style.metric(".combo-box > .trigger-layout", "icon-size", root.theme-state, root.theme-context,
+                root.compact ? Theme.caption-size : Theme.icon-sm);
+            height: self.width;
             viewbox-width: 640;
             viewbox-height: 640;
             commands: options.is-open ? Icons.caret-up : Icons.caret-down;

@@ -19,6 +19,8 @@ export global SidebarState {
     in-out property <bool> library-open: true;
     in-out property <bool> classic-library-open: true;
     in-out property <int> revision;
+    pure callback library-layout-for(string, int) -> string;
+    callback set-library-layout(string, string);
     pure callback project([FolderRef], [PlaylistRef], string, int, bool, SidebarLibraryRows, int, bool, SidebarRegion) -> [SidebarEntry];
     callback playlist-targets(string) -> [PlaylistRef];
     pure callback drag-data(SidebarEntry) -> data-transfer;

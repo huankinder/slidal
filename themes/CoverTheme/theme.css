@@ -74,6 +74,7 @@
 .sidebar {
     layout: expanded;
     library-layout: no-heading;
+    library-layout-picker-visibility: visible;
     flyout-chevron-visibility: hidden;
     collection-heading: playlists;
     navigation-alignment: start;
@@ -105,6 +106,16 @@
 }
 .sidebar-destination:hover { background: var(--rail-hover); }
 .sidebar-destination:selected { background: var(--rail-selection); }
+.sidebar-destination > .combo-box {
+    width: 116px;
+    height: 28px;
+    background: var(--button-fill);
+    border-radius: var(--control-radius);
+    border-color: var(--control-outline);
+}
+.sidebar-destination:hover > .combo-box { background: var(--button-hover); }
+.sidebar-destination:focus > .combo-box { border-color: var(--field-focus-outline); }
+.sidebar-destination:pressed > .combo-box { background: var(--button-pressed); }
 .side-playlist-row > .tile {
     border-radius: var(--control-radius);
     border-top-right-radius: 0px;

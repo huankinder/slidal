@@ -140,7 +140,7 @@ VideoEngine::~VideoEngine()
     unload();
 }
 
-bool VideoEngine::load(const std::string &url)
+bool VideoEngine::load(const std::string &url, [[maybe_unused]] bool silent)
 {
     unload();
 #ifdef SLIDAL_HAVE_GSTREAMER
@@ -168,6 +168,12 @@ bool VideoEngine::load(const std::string &url)
                  "wait-on-eos", FALSE, nullptr);
     gst_caps_unref(caps);
     g_object_set(impl_->pipeline, "uri", url.c_str(), "video-sink", impl_->sink, nullptr);
+    if (silent) {
+        guint flags = 0;
+        g_object_get(impl_->pipeline, "flags", &flags, nullptr);
+        constexpr guint audio = 1u << 1;
+        g_object_set(impl_->pipeline, "flags", flags & ~audio, "mute", TRUE, nullptr);
+    }
 
     if (auto *filter = gst_parse_bin_from_description_full(
             "videoscale ! capsfilter name=output caps-change-mode=delayed",

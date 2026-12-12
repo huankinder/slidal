@@ -1020,6 +1020,11 @@
     artwork-height: 0.72;
     artwork-size: 1040px;
     artwork-radius: 2px;
+    animated-artwork-visibility: visible;
+    artwork-plays: 10;
+    tilt-degrees: 12;
+    perspective: 1000px;
+    shine-opacity: 0.15;
     transition-duration: 320ms;
     background: linear-gradient(180deg, #00000000 60%, #12101545);
 }

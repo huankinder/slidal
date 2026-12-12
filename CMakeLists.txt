@@ -74,6 +74,7 @@ add_executable(slidal WIN32
     src/controllers/radio_controller.cpp
     src/controllers/credits_controller.cpp
     src/controllers/now_playing_controller.cpp
+    src/controllers/artwork_controller.cpp
     src/controllers/lyrics_controller.cpp
     src/controllers/playlist_controller.cpp
     src/controllers/settings_controller.cpp
@@ -120,6 +121,7 @@ if(SLIDAL_UI_COMPILATION_UNITS GREATER 1)
 endif()
 
 add_library(slidal_ui STATIC
+    src/controllers/cover_projection.cpp
     src/controllers/playlist_snapshot.cpp
     src/controllers/search_result_groups.cpp
     src/controllers/sidebar_controller.cpp

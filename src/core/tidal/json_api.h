@@ -33,6 +33,13 @@ struct ArtworkFile {
     int width{0};
 };
 
+struct AlbumArtwork {
+    std::string poster;
+    std::string animation;
+};
+
+[[nodiscard]] std::optional<AlbumArtwork> parse_album_artwork(simdjson::dom::element root);
+
 [[nodiscard]] std::vector<ArtworkFile> artwork_files(simdjson::dom::element resource,
                                                      std::string_view relationship,
                                                      const IncludedMap &map);

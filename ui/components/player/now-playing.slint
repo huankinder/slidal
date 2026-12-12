@@ -1,6 +1,7 @@
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
+import { MediaKind } from "../../enums/media-kind.slint";
 import { ListeningView } from "../../states/listening-view.slint";
 import { Player } from "../../states/player.slint";
 import { OutsideSearchArea } from "../../focus-cues.slint";
@@ -23,6 +24,16 @@ export component NowPlaying inherits Rectangle {
     private property <length> limit: Style.metric(root.theme-target, "artwork-size", 0, root.theme-parent, 1040px);
     private property <float> proportion: Style.opacity(root.theme-target, "artwork-height", 0, root.theme-parent, 0.72);
     private property <duration> motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, 320ms);
+    private property <bool> video-art: Style.shown(root.theme-target, "animated-artwork-visibility", 0, root.theme-parent, false);
+    private property <int> loops: Style.stretch(root.theme-target, "artwork-plays", 0, root.theme-parent, 10);
+    private property <int> tilt: Style.stretch(root.theme-target, "tilt-degrees", 0, root.theme-parent, 0);
+    private property <length> perspective: Style.metric(root.theme-target, "perspective", 0, root.theme-parent, 1000px);
+    private property <float> shine: Style.opacity(root.theme-target, "shine-opacity", 0, root.theme-parent, 0);
+    private property <bool> animate-art: root.video-art && !ListeningView.reduced-motion && root.loops > 0;
+    private property <int> album: root.active && art.visible
+        ? (Player.current-track.album-id > 0 ? Player.current-track.album-id : -Player.current-track.id) : 0;
+    private property <string> artwork-key: root.album + "/" + (root.animate-art ? root.loops : 0);
+    changed artwork-key => { ListeningView.request-artwork(root.album, root.animate-art, root.loops); }
     out property <length> panel-top: tabs.height;
     out property <length> panel-width: root.compact ? root.width - 2 * Theme.spacing-md : root.width / 2 - root.inset - root.gap / 2;
     out property <length> panel-right: root.width - (root.compact ? Theme.spacing-md : root.inset);
@@ -48,17 +59,38 @@ export component NowPlaying inherits Rectangle {
             height: self.width;
             x: (root.split && !root.compact ? root.inset + root.panel-width / 2 : root.width / 2) - self.width / 2;
             y: tabs.height + (root.height - tabs.height - self.height) / 2;
-            animate x, width { duration: root.live-resize ? 0ms : root.motion; easing: ease-out; }
-            background: Theme.card-bg;
+            animate x, width { duration: root.live-resize || ListeningView.reduced-motion ? 0ms : root.motion; easing: ease-out; }
+            background: #00000001;
             drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, root.theme-parent, #0003);
             drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, 32px);
             drop-shadow-offset-y: 10px;
             CoverArt {
                 theme-parent: root.theme-context;
-                cover: Player.cover;
-                kind: album;
+                visible: ListeningView.art-frame.width == 0;
+                cover: ListeningView.poster.width > 0 ? ListeningView.poster : Player.cover;
+                kind: MediaKind.album;
                 radius: Style.metric(root.theme-target, "artwork-radius", 0, root.theme-parent, 2px);
                 bordered: false;
+            }
+            if ListeningView.art-frame.width > 0: Image {
+                width: ListeningView.projected ? parent.width * 1.25 : parent.width;
+                height: self.width;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                source: ListeningView.art-frame;
+                image-fit: cover;
+            }
+            pointer := OutsideSearchArea {
+                enabled: !ListeningView.reduced-motion && (root.tilt > 0 || root.shine > 0);
+                function update-pose() {
+                    if self.width <= 0px { return; }
+                    ListeningView.artwork-pointer(self.has-hover ? self.mouse-x / self.width : -1,
+                        self.has-hover ? self.mouse-y / self.height : -1, self.width / 1px,
+                        root.tilt, root.perspective / 1px, root.shine);
+                }
+                moved => { self.update-pose(); }
+                changed has-hover => { self.update-pose(); }
+                changed width => { if self.has-hover { self.update-pose(); } }
             }
         }
 

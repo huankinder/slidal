@@ -320,7 +320,7 @@ void VideoEngine::unload()
         MFShutdown();
 }
 
-bool VideoEngine::load(const std::string &url)
+bool VideoEngine::load(const std::string &url, bool silent)
 {
     unload();
     impl_->failed = false;
@@ -392,6 +392,10 @@ bool VideoEngine::load(const std::string &url)
         return false;
     }
 
+    if (silent && FAILED(impl_->engine->SetMuted(TRUE))) {
+        unload();
+        return false;
+    }
     const std::wstring wide_url(url.begin(), url.end());
     const BSTR source = SysAllocString(wide_url.c_str());
     hr = impl_->engine->SetSource(source);

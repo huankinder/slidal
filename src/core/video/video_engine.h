@@ -54,7 +54,7 @@ class VideoEngine
     VideoEngine(const VideoEngine &) = delete;
     VideoEngine &operator=(const VideoEngine &) = delete;
 
-    [[nodiscard]] bool load(const std::string &url);
+    [[nodiscard]] bool load(const std::string &url, bool silent = false);
     void unload();
     void play();
     void pause();

@@ -20,6 +20,12 @@ export global ListeningView {
     in property <bool> loading;
     in property <bool> failed;
     callback request-details(int, string, bool);
+    in property <image> poster;
+    in property <image> art-frame;
+    in property <bool> projected;
+    in property <bool> reduced-motion;
+    callback request-artwork(int, bool, int);
+    callback artwork-pointer(float, float, float, float, float, float);
     private property <int> track-id: Player.current-track.id;
     private property <string> detail-key: root.expanded && (root.tab == "similar" || root.tab == "credits")
         ? root.tab + root.track-id : "";

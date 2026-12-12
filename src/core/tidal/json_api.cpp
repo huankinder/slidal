@@ -77,33 +77,77 @@ std::string relationship_reference_id(simdjson::dom::element resource,
     return json::str(*reference, "id");
 }
 
+namespace
+{
+
+std::vector<ArtworkFile> select_artwork(simdjson::dom::element resource,
+                                        std::string_view relationship, const IncludedMap &map, bool animation)
+{
+    std::vector<ArtworkFile> files;
+    const auto relations = json::field(resource, "relationships");
+    if (!relations)
+        return files;
+    const auto relation = json::field(*relations, relationship);
+    if (!relation)
+        return files;
+    const auto data = json::field(*relation, "data");
+    if (!data)
+        return files;
+    auto append = [&](simdjson::dom::element ref) {
+        const auto artwork = resolve(map, json::str(ref, "type"), json::str(ref, "id"));
+        if (!artwork)
+            return;
+        const auto attributes = json::field(*artwork, "attributes");
+        if (!attributes)
+            return;
+        const bool video = json::str(*attributes, "mediaType") == "VIDEO";
+        const auto entries = json::array(*attributes, "files");
+        if (!entries)
+            return;
+        for (auto entry : *entries) {
+            const auto type = json::str(entry, "type");
+            if (animation != (video || type.starts_with("video/")))
+                continue;
+            ArtworkFile file;
+            file.href = json::str(entry, "href");
+            if (file.href.empty())
+                continue;
+            if (const auto meta = json::field(entry, "meta")) {
+                file.width = static_cast<int>(json::integer(*meta, "width"));
+                if (animation && json::integer(*meta, "height", file.width) != file.width)
+                    continue;
+            }
+            files.push_back(std::move(file));
+        }
+    };
+    if (auto refs = json::array(*relation, "data")) {
+        for (auto ref : *refs) {
+            append(ref);
+            if (!files.empty())
+                break;
+        }
+    } else {
+        append(*data);
+    }
+    return files;
+}
+
+} // namespace
+
 std::vector<ArtworkFile> artwork_files(simdjson::dom::element resource,
                                        std::string_view relationship, const IncludedMap &map)
 {
-    std::vector<ArtworkFile> files;
+    return select_artwork(resource, relationship, map, false);
+}
 
-    const auto artwork = relationship_first(resource, relationship, map);
-    if (!artwork)
-        return files;
-
-    const auto attributes = json::field(*artwork, "attributes");
-    if (!attributes)
-        return files;
-    const auto entries = json::array(*attributes, "files");
-    if (!entries)
-        return files;
-
-    for (auto entry : *entries) {
-        ArtworkFile file;
-        file.href = json::str(entry, "href");
-        if (file.href.empty())
-            continue;
-        if (const auto meta = json::field(entry, "meta"))
-            file.width = static_cast<int>(json::integer(*meta, "width"));
-        files.push_back(std::move(file));
-    }
-
-    return files;
+std::optional<AlbumArtwork> parse_album_artwork(simdjson::dom::element root)
+{
+    const auto album = json::field(root, "data");
+    if (!album || !album->is_object())
+        return std::nullopt;
+    const auto included = build_included_map(root);
+    return AlbumArtwork{cover_url(artwork_files(*album, "coverArt", included), 1280),
+                        cover_url(select_artwork(*album, "coverArt", included, true), 1280)};
 }
 
 std::string cover_url(const std::vector<ArtworkFile> &files, int size)

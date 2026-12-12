@@ -1,0 +1,29 @@
+import { Lyrics } from "lyrics.slint";
+import { Player } from "player.slint";
+import { Style } from "../style.slint";
+
+export global ListeningView {
+    out property <bool> enabled: Style.shown(".listening-panel", "visibility", 0, 0, false);
+    in-out property <bool> pinned;
+    in-out property <string> tab;
+    out property <bool> open: root.enabled && root.tab != "" && !Player.is-video;
+    private property <bool> video: Player.is-video;
+    changed video => { if root.video && root.tab != "" { root.close(); } }
+    changed enabled => { if !root.enabled && root.tab != "" { root.close(); } }
+
+    public function select-tab(name: string) {
+        root.tab = name;
+        if Lyrics.visible != (name == "lyrics") {
+            Lyrics.visible = name == "lyrics";
+            Lyrics.toggled();
+        }
+    }
+
+    public function toggle(name: string) {
+        root.select-tab(root.tab == name ? "" : name);
+    }
+
+    public function close() {
+        root.select-tab("");
+    }
+}

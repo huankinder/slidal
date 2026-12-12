@@ -20,6 +20,9 @@ import { CreateMenu } from "components/sidebar/create-menu.slint";
 import { RailTooltip } from "components/sidebar/rail-tooltip.slint";
 import { PlayerDock } from "components/player/player-dock.slint";
 import { LyricsPanel } from "components/player/lyrics-panel.slint";
+import { ListeningPanel } from "components/player/listening-panel.slint";
+import { ListeningView } from "states/listening-view.slint";
+export { ListeningView } from "states/listening-view.slint";
 import { TitleBar } from "components/title-bar/title-bar.slint";
 import {
     PlaylistEditorDialog,
@@ -282,7 +285,7 @@ export component AppWindow inherits InspectorWindow {
     }
     private property <length> page-bottom-inset: root.video-mode ? 0px
         : dock.docked ? dock.height : dock.height + 2 * root.dock-margin;
-    private property <bool> lyrics-shown: Lyrics.visible && !Player.is-video;
+    private property <bool> lyrics-shown: Lyrics.visible && !Player.is-video && !ListeningView.enabled;
     private property <length> sidebar-eff: sidebar.target-width;
     changed sidebar-eff => { root.update-lyrics-mode(false); }
     // Resize-driven lyrics mode flips must land at their final geometry on the
@@ -306,6 +309,7 @@ export component AppWindow inherits InspectorWindow {
     // mid-dwell still gets a full dwell instead of a stale-pose animation.
     private property <int> nav-tick: Navigation.tick;
     changed nav-tick => {
+        if ListeningView.open && !listening.attached { ListeningView.close(); }
         library-menu.dismiss();
         page-arm-timer.stop();
         page-arm-timer.start();
@@ -326,6 +330,10 @@ export component AppWindow inherits InspectorWindow {
 
     function toggle-lyrics() {
         if (Player.is-video) {
+            return;
+        }
+        if ListeningView.enabled {
+            ListeningView.toggle("lyrics");
             return;
         }
         Lyrics.visible = !Lyrics.visible;
@@ -446,6 +454,12 @@ export component AppWindow inherits InspectorWindow {
                     accessible-role: main;
 
                     states [
+                        pinned-panel when listening.reserved > 0px: {
+                            width: shell-row.width - sidebar.width - listening.reserved;
+                            in-out {
+                                animate width { duration: root.live-resize ? 0ms : listening.motion; easing: ease-out; }
+                            }
+                        }
                         docked-lyrics when root.lyrics-shown && LyricsMode.docked: {
                             width: shell-row.width - sidebar.width - Theme.lyrics-panel-width;
                             in-out {
@@ -781,6 +795,22 @@ export component AppWindow inherits InspectorWindow {
                         bottom-inset: root.page-bottom-inset;
                         lyrics-dismissed => { root.toggle-lyrics(); }
                     }
+                }
+
+                if ListeningView.open && !listening.attached: OutsideSearchArea {
+                    x: sidebar.width;
+                    y: search-host.content-inset;
+                    width: parent.width - self.x;
+                    height: listening.height;
+                    clicked => { ListeningView.close(); }
+                }
+                listening := ListeningPanel {
+                    theme-parent: root.scope-shell-row;
+                    y: search-host.content-inset;
+                    height: max(0px, parent.height - self.y - root.page-bottom-inset);
+                    available-width: max(0px, shell-row.width - sidebar.width);
+                    right-edge: shell-row.width;
+                    live-resize: root.live-resize;
                 }
 
                 // @theme .app-window > .shell-row > .dock

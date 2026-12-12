@@ -1100,7 +1100,7 @@ void AppWindowController::open_entry(const NavEntry &entry, bool push,
     auto &navigation = window_->global<Navigation>();
 
     auto &lyrics = window_->global<Lyrics>();
-    if (lyrics.get_visible() && !window_->global<LyricsMode>().get_docked()) {
+    if (lyrics.get_visible() && !window_->global<ListeningView>().get_enabled() && !window_->global<LyricsMode>().get_docked()) {
         lyrics.set_visible(false);
         lyrics.invoke_toggled();
     }

@@ -22,13 +22,15 @@ export component LyricsPanel inherits Rectangle {
     clip: true;
 
     private property <bool> follow: true;
+    private property <length> fade: Style.metric(root.theme-target, "edge-fade", 0, root.theme-parent, 0px);
+    private property <float> anchor: Style.opacity(root.theme-target, "active-position", 0, root.theme-parent, 0.2);
     private property <length> active-line-y: 0px;
     private property <int> line-count: Lyrics.lines.length;
     private property <bool> panel-visible: Lyrics.visible;
 
     function scroll-to-active() {
         let max-scroll = Math.max(0px, lyric-scroll.content-height - lyric-scroll.height);
-        let ideal = root.active-line-y - lyric-scroll.height * 0.2;
+        let ideal = root.active-line-y - lyric-scroll.height * root.anchor;
         lyric-scroll.content-y = -Math.min(max-scroll, Math.max(0px, ideal));
     }
 
@@ -96,7 +98,9 @@ export component LyricsPanel inherits Rectangle {
         // @theme .lyrics-panel > .lyric-scroll
         lyric-scroll := Flickable {
             opacity: Style.opacity(".lyrics-panel > .lyric-scroll", "opacity", 0, root.theme-context, 1);
-            vertical-stretch: 1;
+            width: root.width;
+            height: max(0px, root.height - Theme.control-xl);
+            changed height => { if root.follow { root.scroll-to-active(); } }
             content-height: lyric-list.preferred-height;
             content-width: self.width;
             animate content-y {
@@ -114,11 +118,14 @@ export component LyricsPanel inherits Rectangle {
                 y: 0;
                 width: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "width", 0, root.scope-lyric-scroll, parent.width);
                 height: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "height", 0, root.scope-lyric-scroll, self.preferred-height);
-                padding-top: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-top", 0, root.scope-lyric-scroll, Theme.spacing-xl);
+                padding-top: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-top", 0, root.scope-lyric-scroll,
+                    root.fade > 0px ? lyric-scroll.height * root.anchor : Theme.spacing-xl);
                 padding-bottom: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-bottom",
-                    0, root.scope-lyric-scroll, root.bottom-inset);
+                    0, root.scope-lyric-scroll, root.bottom-inset + (root.fade > 0px ? lyric-scroll.height * (1 - root.anchor) : 0px));
 
                 for line[i] in Lyrics.lines: LyricLineView {
+                    private property <length> center-y: self.y + self.height / 2 + lyric-scroll.content-y;
+                    opacity: root.fade == 0px ? 1 : clamp(min(self.center-y, lyric-scroll.height - self.center-y) / root.fade, 0.08, 1);
                     theme-parent: root.scope-lyric-list;
                     time-ms: line.time-ms;
                     lyric-text: line.text;
@@ -150,7 +157,7 @@ export component LyricsPanel inherits Rectangle {
     }
 
     if Lyrics.loading: Rectangle {
-        background: Theme.page-bg-raised;
+        background: root.background;
 
         VerticalLayout {
             alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.center);

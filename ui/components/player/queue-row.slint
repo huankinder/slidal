@@ -7,6 +7,7 @@ import { Player } from "../../states/index.slint";
 import { IconButton } from "../primitives/icon-button.slint";
 import { SongInfo } from "../media/song-info.slint";
 import { TrackContextMenu } from "../song-list/track-context-menu.slint";
+import { QuickAddButton } from "../song-list/song-row.slint";
 
 // @theme .queue-row | states=hover,pressed
 export component QueueRow inherits Rectangle {
@@ -19,6 +20,7 @@ export component QueueRow inherits Rectangle {
     in property <int> row-index: -1;
     in property <bool> is-history: false;
     in property <bool> dim: false;
+    in property <bool> detailed;
 
     private property <length> menu-x;
     private property <length> menu-y;
@@ -84,6 +86,18 @@ export component QueueRow inherits Rectangle {
                 actions-touch := OutsideSearchArea {
                     HorizontalLayout {
                         spacing: Style.metric(".queue-row > .actions", "gap", root.theme-state, root.theme-context, Theme.spacing-xs);
+
+                        if root.detailed: QuickAddButton {
+                            theme-parent: root.scope-actions;
+                            compact: true;
+                            flat: true;
+                            revealed: row-touch.has-hover;
+                            song: root.song;
+                            title: root.song.track.title;
+                            label: @tr("Add to playlist");
+                            icon-commands: Icons.plus;
+                            icon-viewbox: 640;
+                        }
 
                         IconButton {
                             theme-parent: root.scope-actions;

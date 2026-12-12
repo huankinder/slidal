@@ -3,11 +3,12 @@ import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 
-// @theme .lyric-line-view | states=hover,pressed
+// @theme .lyric-line-view | states=hover,pressed,current
 export component LyricLineView inherits Rectangle {
     in property <int> theme-parent;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
-    in property <int> theme-state: (touch.has-hover ? ThemeStates.hover : 0) + (touch.pressed ? ThemeStates.pressed : 0);
+    in property <int> theme-state: (touch.has-hover ? ThemeStates.hover : 0) + (touch.pressed ? ThemeStates.pressed : 0)
+        + (root.is-active ? ThemeStates.current : 0);
     in property <string> theme-target: ".lyric-line-view";
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, transparent);
     in property <int> time-ms;
@@ -24,6 +25,7 @@ export component LyricLineView inherits Rectangle {
         ? Theme.control-xl
         : Math.max(Theme.control-xl, lyric-label.preferred-height + 2 * Theme.spacing-sm);
 
+    init => { root.report-geometry(); }
     changed is-active => { root.report-geometry(); }
     changed y => { root.report-geometry(); }
     changed height => { root.report-geometry(); }
@@ -54,19 +56,20 @@ export component LyricLineView inherits Rectangle {
         fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, Theme.text-tertiary);
     }
 
-    // @theme .lyric-line-view > .lyric-label
+    // @theme .lyric-line-view > .lyric-label | states=hover,current
     lyric-label := Text {
         x: Theme.spacing-lg;
         width: Style.metric(".lyric-line-view > .lyric-label", "width", root.theme-state, root.theme-context, parent.width - 2 * Theme.spacing-lg);
         height: 100%;
         visible: !root.is-gap;
         text: root.lyric-text;
+        font-weight: Style.weight(".lyric-line-view > .lyric-label", "font-weight", root.theme-state, root.theme-context, Theme.font-weight-body);
         font-size: Style.size(".lyric-line-view > .lyric-label", "font-size", root.theme-state, root.theme-context, Theme.section-size);
         color: Style.ink(".lyric-line-view > .lyric-label", "color", root.theme-state, root.theme-context, root.is-active || touch.has-hover ? Theme.text-primary
             : root.is-past ? Theme.text-secondary
             : Theme.text-tertiary);
         animate color {
-            duration: Theme.hover-duration(touch.has-hover, 0ms);
+            duration: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, Theme.hover-duration(touch.has-hover, 0ms));
             easing: Theme.hover-easing(touch.has-hover);
         }
         wrap: word-wrap;

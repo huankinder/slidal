@@ -1015,6 +1015,44 @@
     icon-fill: #d7d7df;
 }
 
+.listening-panel {
+    visibility: visible;
+    width: 384px;
+    transition-duration: 155ms;
+}
+
+.listening-panel > .surface {
+    background: linear-gradient(160deg, #1d2027b3, #181a20cc);
+    backdrop-filter: blur(24px);
+    border-width: 0px;
+    border-radius: 0px;
+    drop-shadow-blur: 0px;
+    drop-shadow-color: transparent;
+}
+
+.queue-panel-view {
+    now-playing-height: 64px;
+    now-playing-background: var(--row-selection-wash);
+    row-height: 52px;
+    row-gap: 2px;
+}
+.queue-panel-view > .scroll { cover-size: 52px; }
+.queue-row { cover-size: 42px; }
+.queue-row:hover { background: var(--row-hover-wash); }
+
+.lyrics-panel {
+    active-position: 0.38;
+    edge-fade: 78px;
+}
+.lyric-line-view { transition-duration: 150ms; }
+.lyric-line-view > .lyric-label {
+    font-size: 20px;
+    font-weight: 600;
+    color: #dce5ef96;
+}
+.lyric-line-view:current > .lyric-label { color: #e6edf4; }
+.lyric-line-view:hover > .lyric-label { color: #dbe4ed; }
+
 .player-dock {
     player-layout: docked;
     height: 88px;

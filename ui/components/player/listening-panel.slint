@@ -1,0 +1,109 @@
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { Icons, WindowControlIcons } from "../../icons.slint";
+import { ListeningView } from "../../states/listening-view.slint";
+import { Navigation } from "../../states/navigation.slint";
+import { OutsideSearchArea } from "../../focus-cues.slint";
+import { ActionButton } from "../primitives/action-button.slint";
+import { IconButton } from "../primitives/icon-button.slint";
+import { PopupPanel } from "../primitives/popup-panel.slint";
+import { QueuePanelView } from "queue-panel-view.slint";
+import { LyricsPanel } from "lyrics-panel.slint";
+
+// @theme .listening-panel
+export component ListeningPanel inherits Rectangle {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".listening-panel";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
+    in property <length> available-width;
+    in property <length> right-edge;
+    in property <bool> live-resize;
+    private property <length> panel-width: Style.metric(root.theme-target, "width", 0, root.theme-parent, 380px);
+    private property <length> min-page: Style.metric(root.theme-target, "content-min-width", 0, root.theme-parent, 544px);
+    out property <bool> attached: ListeningView.pinned && root.available-width >= root.panel-width + root.min-page;
+    out property <length> reserved: root.attached && ListeningView.open ? root.panel-width : 0px;
+    out property <duration> motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, Theme.duration-fast);
+    width: min(root.panel-width, root.available-width);
+    clip: true;
+    visible: ListeningView.open || self.x < root.right-edge;
+    x: root.right-edge - (ListeningView.open ? self.width : 0px);
+    animate x { duration: root.live-resize ? 0ms : root.motion; easing: ease-out; }
+
+    private property <bool> opened: ListeningView.open;
+    changed opened => { if root.opened { keys.focus(); } }
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            if event.text == Key.Escape && root.opened {
+                ListeningView.close();
+                return accept;
+            }
+            return reject;
+        }
+
+        OutsideSearchArea { }
+        // @theme .listening-panel > .surface
+        surface := PopupPanel {
+            theme-parent: root.theme-context;
+            theme-target: ".listening-panel > .surface";
+            Rectangle {
+                header := HorizontalLayout {
+                    y: 0px;
+                    height: self.preferred-height;
+                    padding: Theme.spacing-sm;
+                    spacing: Theme.spacing-xs;
+                    cross-axis-alignment: center;
+                    for name in ["queue", "lyrics"]: ActionButton {
+                        theme-parent: root.theme-context;
+                        label: name == "queue" ? @tr("Queue") : @tr("Lyrics");
+                        is-active: ListeningView.tab == name;
+                        clicked => { ListeningView.select-tab(name); }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    IconButton {
+                        theme-parent: root.theme-context;
+                        label: ListeningView.pinned ? @tr("Unpin panel") : @tr("Pin panel");
+                        icon-commands: Icons.pin;
+                        compact: true;
+                        flat: true;
+                        is-active: ListeningView.pinned;
+                        clicked => { ListeningView.pinned = !ListeningView.pinned; }
+                    }
+                    IconButton {
+                        theme-parent: root.theme-context;
+                        label: @tr("Close panel");
+                        icon-commands: WindowControlIcons.close;
+                        compact: true;
+                        flat: true;
+                        clicked => { ListeningView.close(); }
+                    }
+                }
+                body := Rectangle {
+                    y: header.height;
+                    height: max(0px, parent.height - self.y);
+                    clip: true;
+                    if ListeningView.tab == "queue": QueuePanelView {
+                        theme-parent: root.theme-context;
+                        detailed: true;
+                        background: transparent;
+                        backdrop-blur: 0px;
+                        border-width: 0px;
+                        border-radius: 0px;
+                        drop-shadow-blur: 0px;
+                        drop-shadow-color: transparent;
+                        open-artist(artist) => { Navigation.open-artist(artist.id); }
+                        open-album(id) => { Navigation.open-album(id); }
+                        open-playlist(id) => { Navigation.open-playlist(id); }
+                        open-card(kind, id) => { Navigation.open-card(kind, id); }
+                    }
+                    if ListeningView.tab == "lyrics": LyricsPanel {
+                        theme-parent: root.theme-context;
+                        docked: true;
+                        background: transparent;
+                        border-top-left-radius: 0px;
+                    }
+                }
+            }
+        }
+    }
+}

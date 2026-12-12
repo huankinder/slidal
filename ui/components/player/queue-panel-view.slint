@@ -1,3 +1,4 @@
+import { Format } from "../../format.slint";
 import { OutsideSearchArea } from "../../focus-cues.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
@@ -14,6 +15,9 @@ import { QueueRow } from "queue-row.slint";
 export component QueuePanelView inherits PopupPanel {
     private property <int> scope-scroll: Style.scope(root.theme-context, ".queue-panel-view > .scroll", root.theme-state);
     theme-target: ".queue-panel-view";
+    in property <bool> detailed;
+    private property <length> now-height: Style.metric(root.theme-target, "now-playing-height", 0, root.theme-parent, Theme.control-xl);
+    private property <length> row-height: Style.metric(root.theme-target, "row-height", 0, root.theme-parent, Theme.control-xl);
     callback activated;
     callback open-artist(ArtistRef);
     callback open-album(int);
@@ -48,7 +52,7 @@ export component QueuePanelView inherits PopupPanel {
     }
 
     function scroll-to-now-playing() {
-        let offset = Math.max(0px, root.now-start * (scroll.content-height / root.row-count) - Theme.spacing-sm);
+        let offset = Math.max(0px, root.history-count * (root.row-height + root.row-gap) + (root.history-count > 0 ? Theme.control-sm + root.row-gap : 0px));
         let max-scroll: length = Math.max(0px, scroll.content-height - scroll.visible-height);
         scroll.content-y = -Math.min(offset, max-scroll);
     }
@@ -85,11 +89,14 @@ export component QueuePanelView inherits PopupPanel {
             private property <bool> history-header: root.history-count > 0 && row == 0;
             private property <bool> now-header: Player.has-track && row == root.now-start;
             private property <bool> queue-header: root.queue-count > 0 && row == root.upcoming-header;
+            private property <bool> current-track: Player.has-track && row == root.now-start + 1;
+            private property <length> entry-height: history-header || now-header || queue-header ? Theme.control-sm
+                : current-track ? root.now-height : root.row-height;
             private property <bool> history-track: row > 0 && row < root.now-start;
             private property <bool> queue-track: root.queue-count > 0 && row > root.upcoming-header;
             private property <int> source-index: history-track ? row - 1 : row - root.upcoming-header - 1;
 
-            height: (history-header || now-header || queue-header ? Theme.control-sm : Theme.control-xl)
+            height: entry-height
                 + (row == 0 ? Theme.spacing-sm : 0px)
                 + (row == root.row-count - 1 ? Theme.spacing-sm : root.row-gap);
 
@@ -97,7 +104,7 @@ export component QueuePanelView inherits PopupPanel {
                 x: Theme.spacing-sm;
                 y: row == 0 ? Theme.spacing-sm : 0px;
                 width: parent.width - 2 * Theme.spacing-sm;
-                height: history-header || now-header || queue-header ? Theme.control-sm : Theme.control-xl;
+                height: entry-height;
 
                 if history-header: HorizontalLayout {
                     height: Theme.control-sm;
@@ -146,10 +153,10 @@ export component QueuePanelView inherits PopupPanel {
                     }
                 }
 
-                if Player.has-track && row == root.now-start + 1: Rectangle {
-                    height: Theme.control-xl;
+                if current-track: Rectangle {
+                    height: root.now-height;
                     border-radius: Theme.radius-s;
-                    background: Theme.selected-bg-dim;
+                    background: Style.paint(root.theme-target, "now-playing-background", 0, root.theme-parent, Theme.selected-bg-dim);
 
                     HorizontalLayout {
                         padding-left: Style.metric(".queue-panel-view > .scroll", "padding-left", 0, root.theme-context, Theme.spacing-xs);
@@ -190,7 +197,17 @@ export component QueuePanelView inherits PopupPanel {
                             0, root.theme-context, TextVerticalAlignment.center);
                     }
 
-                    if Player.queue-context.title != "": Text {
+                    if root.detailed: Text {
+                        horizontal-stretch: 1;
+                        text: @tr("{n} track" | "{n} tracks" % root.queue-count) + " · " + Format.runtime-duration(Player.queue-runtime-seconds);
+                        color: Theme.metadata-color;
+                        font-size: Theme.caption-size;
+                        font-family: Theme.font-secondary;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    if !root.detailed && Player.queue-context.title != "": Text {
                         text: @tr("from");
                         font-size: Style.size(".queue-panel-view > .scroll", "font-size", 0, root.theme-context, Theme.small-size);
                         color: Style.ink(".queue-panel-view > .scroll", "color", 0, root.theme-context, Theme.text-tertiary);
@@ -198,7 +215,7 @@ export component QueuePanelView inherits PopupPanel {
                             0, root.theme-context, TextVerticalAlignment.center);
                     }
 
-                    if Player.queue-context.title != "": ContextLink {
+                    if !root.detailed && Player.queue-context.title != "": ContextLink {
                         theme-parent: root.scope-scroll;
                         horizontal-stretch: 1;
                         open-card(kind, id) => { root.open-card(kind, id); root.activated(); }
@@ -244,22 +261,59 @@ export component QueuePanelView inherits PopupPanel {
                         0, root.theme-context, TextVerticalAlignment.center);
                 }
 
-                if history-track || queue-track: QueueRow {
-                    theme-parent: root.scope-scroll;
-                    song: history-track ? Player.history[source-index] : Player.queue[source-index];
-                    row-index: source-index;
-                    is-history: history-track;
-                    dim: history-track;
-                    activated => {
-                        if history-track {
-                            Player.play-history(source-index);
-                        } else {
-                            Player.queue-jump(source-index);
-                        }
-                        root.activated();
+                if history-track || queue-track: drop := DropArea {
+                    private property <bool> movable: root.detailed && queue-track;
+                    private property <bool> after;
+                    private property <length> pointer-y;
+                    can-drop(event) => {
+                        if !self.movable { return DragAction.none; }
+                        self.after = event.position.y >= self.height / 2;
+                        self.pointer-y = self.absolute-position.y + event.position.y - scroll.absolute-position.y;
+                        return Player.queue-accept(event);
                     }
-                    open-artist(artist) => { root.open-artist(artist); root.activated(); }
-                    open-album(id) => { root.open-album(id); root.activated(); }
+                    dropped(event) => {
+                        if !self.movable { return DragAction.none; }
+                        Player.queue-drop(event, source-index + (event.position.y >= self.height / 2 ? 1 : 0));
+                        return DragAction.move;
+                    }
+                    DragArea {
+                        enabled: drop.movable;
+                        allow-move: true;
+                        data: Player.queue-drag(source-index);
+                        QueueRow {
+                            height: entry-height;
+                            detailed: root.detailed;
+                            theme-parent: root.scope-scroll;
+                            song: history-track ? Player.history[source-index] : Player.queue[source-index];
+                            row-index: source-index;
+                            is-history: history-track;
+                            dim: history-track;
+                            activated => {
+                                if history-track {
+                                    Player.play-history(source-index);
+                                } else {
+                                    Player.queue-jump(source-index);
+                                }
+                                root.activated();
+                            }
+                            open-artist(artist) => { root.open-artist(artist); root.activated(); }
+                            open-album(id) => { root.open-album(id); root.activated(); }
+                        }
+                    }
+                    if self.has-drag && self.movable: Rectangle {
+                        y: drop.after ? parent.height - self.height : 0px;
+                        height: 2px;
+                        background: Theme.accent-bright;
+                    }
+                    Timer {
+                        private property <length> step: drop.pointer-y < 32px ? 12px
+                            : drop.pointer-y > scroll.height - 32px ? -12px : 0px;
+                        running: drop.has-drag && drop.movable && self.step != 0px;
+                        interval: 40ms;
+                        triggered => {
+                            scroll.content-y = clamp(scroll.content-y + self.step, min(0px, scroll.height - scroll.content-height), 0px);
+                        }
+                    }
                 }
             }
         }

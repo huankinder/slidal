@@ -17,6 +17,7 @@
 #include "core/video/video_engine.h"
 
 #include <algorithm>
+#include <any>
 #include <charconv>
 #include <cmath>
 #include <cstring>
@@ -44,6 +45,11 @@ constexpr std::uint64_t k_prefetch_remaining_ms = 30000;
 constexpr std::size_t k_history_limit = 50;
 constexpr std::size_t k_queue_cover_hydrate_limit = 200;
 constexpr int k_max_consecutive_failures = 3;
+
+struct QueueDrag {
+    int index;
+    int track_id;
+};
 
 int video_numeric_id(std::string_view id)
 {
@@ -456,6 +462,40 @@ PlayerController::PlayerController(tidal::TidalClient &client, tidal::FavoritesS
     player.on_play_history([this](int position) { play_history(position); });
     player.on_queue_jump([this](int position) { play_queue_index(position); });
     player.on_queue_remove([this](int position) { queue_remove(position); });
+    player.on_queue_drag([this](int index) {
+        slint::DataTransfer data;
+        if (index >= 0 && static_cast<size_t>(index) < queue_.size())
+            data.set_user_data(QueueDrag{index, queue_[index].id});
+        return data;
+    });
+    player.on_queue_accept([](const slint::language::DropEvent &event) {
+        const auto data = event.data.user_data();
+        return std::any_cast<QueueDrag>(&data) ? slint::language::DragAction::Move : slint::language::DragAction::None;
+    });
+    player.on_queue_drop([this](const slint::language::DropEvent &event, int slot) {
+        const auto data = event.data.user_data();
+        const auto *drag = std::any_cast<QueueDrag>(&data);
+        if (!drag || drag->index < 0 || static_cast<size_t>(drag->index) >= queue_.size()
+            || queue_[drag->index].id != drag->track_id || slot < 0 || static_cast<size_t>(slot) > queue_.size())
+            return;
+        const int from = drag->index;
+        const int to = slot > from ? slot - 1 : slot;
+        if (from == to)
+            return;
+        invalidate_prefetch();
+        auto track = std::move(queue_[from]);
+        queue_.erase(queue_.begin() + from);
+        queue_.insert(queue_.begin() + to, std::move(track));
+        // The manually queued prefix is excluded from subsequent shuffles.
+        if (from >= manual_count_ && to < manual_count_)
+            ++manual_count_;
+        else if (from < manual_count_ && to >= manual_count_)
+            manual_count_ = to + 1;
+        const auto row = queue_model_->row_data(from).value();
+        queue_model_->erase(from);
+        queue_model_->insert(to, row);
+        hydrate_queue_covers();
+    });
     player.on_queue_clear([this] { queue_clear(); });
     player.on_history_remove(
         [this](int position) {

@@ -11,6 +11,7 @@ import { MediaKind, NavPage, RepeatMode } from "../../enums/index.slint";
 import { IconButton } from "../primitives/icon-button.slint";
 import { PlayerSlider } from "player-slider.slint";
 import { QueuePanel } from "queue-panel.slint";
+import { ListeningView } from "../../states/listening-view.slint";
 import { SongInfo } from "../media/song-info.slint";
 import { TrackContextMenu } from "../song-list/track-context-menu.slint";
 import { MenuItem } from "../primitives/menu-item.slint";
@@ -358,7 +359,7 @@ export component PlayerDock inherits Rectangle {
             }
 
             // @theme .player-dock > .lyrics-button
-            if !root.docked && root.show-lyrics && !Player.is-video: lyrics-button := IconButton {
+            if ((!root.docked && root.show-lyrics) || ListeningView.enabled) && !Player.is-video: lyrics-button := IconButton {
                 theme-parent: root.theme-context;
                 theme-target: ".player-dock > .lyrics-button";
                 compact: true;
@@ -519,7 +520,7 @@ export component PlayerDock inherits Rectangle {
                     text: Player.repeat-mode == RepeatMode.off ? @tr("Repeat off") : (Player.repeat-mode == RepeatMode.all ? @tr("Repeat all") : @tr("Repeat one track"));
                     clicked => { Player.cycle-repeat(); playback-menu.close(); }
                 }
-                if (root.docked || !root.show-lyrics) && !Player.is-video: MenuItem {
+                if !ListeningView.enabled && (root.docked || !root.show-lyrics) && !Player.is-video: MenuItem {
                     theme-parent: root.scope-actions;
                     fit-content: true;
                     icon-commands: Icons.lyrics;

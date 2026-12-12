@@ -47,6 +47,9 @@ export global Player {
     callback history-remove(int);
     callback queue-jump(int);
     callback queue-remove(int);
+    pure callback queue-drag(int) -> data-transfer;
+    pure callback queue-accept(DropEvent) -> DragAction;
+    callback queue-drop(DropEvent, int);
     callback queue-clear();
     callback queue-panel-opened();
 }

@@ -5,6 +5,8 @@ import { ArtistRef } from "../../models/index.slint";
 import { MediaKind } from "../../enums/index.slint";
 import { IconButton } from "../primitives/icon-button.slint";
 import { QueuePanelView } from "queue-panel-view.slint";
+import { ListeningView } from "../../states/listening-view.slint";
+import { Player } from "../../states/player.slint";
 
 // @theme .queue-panel
 export component QueuePanel inherits Rectangle {
@@ -32,8 +34,11 @@ export component QueuePanel inherits Rectangle {
         icon-commands: Icons.queue;
         icon-viewbox: 640;
         label: @tr("Show queue");
-        is-active: panel.is-open;
-        clicked => { panel.show(); }
+        is-active: panel.is-open || ListeningView.tab == "queue";
+        clicked => {
+            if ListeningView.enabled && !Player.is-video { ListeningView.toggle("queue"); }
+            else { panel.show(); }
+        }
     }
 
     // @theme .queue-panel > .panel

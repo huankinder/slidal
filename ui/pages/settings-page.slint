@@ -409,11 +409,14 @@ export component SettingsPage inherits PageSurface {
 
                 // @theme .settings-page > .audio-output-action
                 audio-output-action := SettingsAction {
+                    private property <bool> with-status: Style.shown(".settings-page > .audio-output-action", "status-visibility", 0, playback.theme-context, false);
                     theme-parent: playback.theme-context;
                     query: playback.filter;
                     theme-target: ".settings-page > .audio-output-action";
                     title: @tr("Audio output");
-                    description: AudioOutputView.fallback
+                    description: self.with-status && AudioOutputView.active-name != "" && !AudioOutputView.fallback
+                        ? AudioOutputView.active-name + " · " + AudioOutputView.status-label()
+                        : AudioOutputView.fallback
                         ? @tr("Using system default. Saved output unavailable.")
                         : AudioOutputView.active-key == ""
                             ? (AudioOutputView.active-name == "" ? @tr("System default")

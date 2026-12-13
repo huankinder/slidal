@@ -1,4 +1,4 @@
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import {
@@ -11,12 +11,16 @@ import { Clickable } from "../primitives/clickable.slint";
 import { DialogShell } from "./dialog-shell.slint";
 import { DialogBody } from "./dialog-body.slint";
 
-// @theme .audio-output-dialog > .output-row
+// @theme .audio-output-dialog > .output-row | states=selected
 component OutputRow inherits Clickable {
     theme-target: ".audio-output-dialog > .output-row";
     in property <string> label;
     in property <string> output-key;
+    callback choosing();
     private property <bool> selected: !AudioOutputView.loading && AudioOutputView.active-key == root.output-key;
+    item-state: root.selected ? ThemeStates.selected : 0;
+    interactive: !AudioOutputView.switching && !AudioOutputView.loading;
+    private property <bool> show-device: Style.shown(root.theme-target, "device-icon-visibility", 0, root.theme-parent, false);
 
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-lg);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
@@ -27,10 +31,11 @@ component OutputRow inherits Clickable {
     accessible-role: radio-button;
     accessible-label: root.label;
     accessible-checked: root.selected;
-    accessible-enabled: !AudioOutputView.switching;
+    accessible-enabled: root.interactive;
     accessible-action-default => { root.clicked(); }
     clicked => {
-        if !AudioOutputView.switching {
+        if root.interactive {
+            root.choosing();
             AudioOutputView.select(root.output-key);
         }
     }
@@ -41,8 +46,18 @@ component OutputRow inherits Clickable {
         spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
         cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
 
+        if root.show-device: Path {
+            width: Style.metric(root.theme-target, "device-icon-size", root.theme-state, root.theme-parent, Theme.icon-md);
+            height: self.width;
+            viewbox-width: root.output-key == "" ? 640 : 24;
+            viewbox-height: self.viewbox-width;
+            commands: root.output-key == "" ? Icons.volume : Icons.audio-output;
+            fill: Style.paint(root.theme-target, "device-icon-fill", root.theme-state, root.theme-parent, Theme.text-secondary);
+        }
+
         Text {
             text: root.label;
+            min-width: 0px;
             color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-primary);
             font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
             overflow: elide;
@@ -61,17 +76,125 @@ component OutputRow inherits Clickable {
     }
 }
 
+// @theme .audio-output-status
+component AudioOutputStatus inherits VerticalLayout {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".audio-output-status";
+    in property <int> theme-state;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    private property <color> ink: AudioOutputView.playback-blocked
+        ? Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.danger)
+        : AudioOutputView.active-direct ? Style.ink(root.theme-target, "active-color", 0, root.theme-parent, Theme.accent)
+        : AudioOutputView.needs-attention ? Style.ink(root.theme-target, "warning-color", 0, root.theme-parent, Theme.text-primary)
+        : Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+    private property <string> detail: AudioOutputView.playback-blocked ? AudioOutputView.playback-error
+        : AudioOutputView.switching ? ""
+        : AudioOutputView.active-direct ? @tr("Device volume · EQ and normalization are off.")
+        : AudioOutputView.direct-status == DirectOutputStatus.volume-changed
+        ? @tr("Unmute the app and set its volume to 100% before trying again.")
+        : AudioOutputView.direct-status == DirectOutputStatus.unavailable
+        ? @tr("The app can't access this device directly.")
+        : AudioOutputView.processed-fallback ? @tr("Bit-perfect output is unavailable.")
+        : "";
+    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+    HorizontalLayout {
+        cross-axis-alignment: center;
+        spacing: Style.metric(root.theme-target, "icon-gap", 0, root.theme-parent, Theme.spacing-sm);
+        Rectangle {
+            width: Style.metric(root.theme-target, "dot-size", 0, root.theme-parent, 6px);
+            height: self.width;
+            border-radius: self.width / 2;
+            background: root.ink;
+        }
+        Text {
+            text: AudioOutputView.status-label();
+            color: root.ink;
+            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+    if root.detail != "": Text {
+        text: root.detail;
+        color: Style.ink(root.theme-target, "detail-color", 0, root.theme-parent, Theme.text-secondary);
+        font-size: Style.size(root.theme-target, "detail-size", 0, root.theme-parent, Theme.small-size);
+        wrap: word-wrap;
+    }
+}
+
 // @theme .audio-output-dialog
 export component AudioOutputDialog inherits DialogShell {
     theme-target: ".audio-output-dialog";
+    in property <bool> trigger-hovered;
+    in property <length> dock-top;
+    callback restore-focus();
+    private property <bool> hover-enabled: Style.shown(root.theme-target, "hover-menu-visibility", 0, root.theme-parent, false);
+    private property <bool> status-visible: Style.shown(root.theme-target, "status-visibility", 0, root.theme-parent, false);
+    private property <bool> presented;
+    private property <bool> pinned;
+    private property <bool> from-dock;
+    open: root.presented;
+    anchored: root.from-dock && root.hover-enabled;
+    hover-preview: root.anchored && !root.pinned;
+    edge-inset: root.anchored ? Style.metric(root.theme-target, "inset", 0, root.theme-parent, Theme.spacing-md) : Theme.spacing-lg;
+    anchor-bottom: root.dock-top - Style.metric(root.theme-target, "dock-gap", 0, root.theme-parent, Theme.spacing-sm);
+    public function show(from-dock: bool) {
+        reveal.stop();
+        root.from-dock = from-dock;
+        root.pinned = true;
+        if root.presented { system-output.focus(); }
+        root.presented = true;
+    }
+
+    public function dismiss-hover() -> bool {
+        reveal.stop();
+        if !root.open || !root.hover-preview { return false; }
+        root.request-dismiss();
+        return true;
+    }
+
+    dismissed => {
+        root.presented = false;
+        if root.pinned { root.restore-focus(); }
+    }
+
+    changed trigger-hovered => {
+        reveal.stop();
+        if root.trigger-hovered && root.hover-enabled && !root.open && (!root.visible || root.hover-preview) {
+            reveal.start();
+        }
+    }
+    changed hover-enabled => {
+        if !root.hover-enabled && !root.pinned { root.presented = false; }
+    }
+    reveal := Timer {
+        interval: Style.time(root.theme-target, "hover-delay", 0, root.theme-parent, 200ms);
+        running: false;
+        triggered => {
+            self.stop();
+            if !root.open && root.trigger-hovered && root.hover-enabled {
+                root.from-dock = true;
+                root.pinned = false;
+                root.presented = true;
+            }
+        }
+    }
+    Timer {
+        interval: Style.time(root.theme-target, "close-delay", 0, root.theme-parent, 260ms);
+        running: root.open && root.hover-preview && !root.trigger-hovered && !root.panel-hovered;
+        triggered => { root.dismiss-hover(); }
+    }
+
     private property <bool> confirm-device-volume: false;
     private property <string> active-output: AudioOutputView.active-key;
     private property <bool> bit-perfect-disabled: root.active-output == "" || AudioOutputView.switching;
     changed active-output => { root.confirm-device-volume = false; }
     panel-label: @tr("Audio output");
     panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, Theme.dialog-wide-width);
-    panel-subtitle: @tr("Choose a playback device and set up bit-perfect output.");
-    focus-target => { system-output.focus(); }
+    panel-subtitle: root.status-visible && AudioOutputView.active-name != "" ? AudioOutputView.active-name
+        : @tr("Choose a playback device and set up bit-perfect output.");
+    focus-target => { if !root.hover-preview { system-output.focus(); } }
     changed open => {
         root.confirm-device-volume = false;
         if root.open {
@@ -106,7 +229,8 @@ export component AudioOutputDialog inherits DialogShell {
                 system-output := OutputRow {
                     theme-parent: root.theme-context;
                     theme-target: ".audio-output-dialog > .system-output";
-                    label: AudioOutputView.active-key == "" && AudioOutputView.active-name != ""
+                    choosing => { root.pinned = true; }
+                    label: !root.status-visible && AudioOutputView.active-key == "" && AudioOutputView.active-name != ""
                         ? @tr("System default ({0})", AudioOutputView.active-name)
                         : @tr("System default");
                 }
@@ -115,9 +239,10 @@ export component AudioOutputDialog inherits DialogShell {
                     theme-parent: root.theme-context;
                     label: device.name;
                     output-key: device.key;
+                    choosing => { root.pinned = true; }
                 }
 
-                if AudioOutputView.loading || AudioOutputView.switching || AudioOutputView.selection-failed
+                if AudioOutputView.loading || (AudioOutputView.switching && !root.status-visible) || AudioOutputView.selection-failed
                     || AudioOutputView.enumeration-failed || AudioOutputView.fallback
                     || AudioOutputView.devices.length == 0: Text {
                     text: AudioOutputView.switching ? @tr("Switching audio output...")
@@ -126,16 +251,17 @@ export component AudioOutputDialog inherits DialogShell {
                         : AudioOutputView.enumeration-failed ? @tr("Couldn't find audio devices. Reopen this window to try again.")
                         : AudioOutputView.fallback ? (AudioOutputView.bit-perfect ? @tr("The saved device is unavailable. Choose a playback device.") : @tr("Saved output unavailable. Using system default."))
                         : @tr("No other audio outputs found.");
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, AudioOutputView.selection-failed || AudioOutputView.enumeration-failed
-                        ? Theme.danger : Theme.text-secondary);
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                    color: AudioOutputView.selection-failed || AudioOutputView.enumeration-failed
+                        ? Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.danger)
+                        : Style.ink(root.theme-target, "detail-color", 0, root.theme-parent, Theme.text-secondary);
+                    font-size: Style.size(root.theme-target, "detail-size", 0, root.theme-parent, Theme.small-size);
                     wrap: word-wrap;
                 }
             }
 
             Rectangle {
-                width: 1px;
-                background: Theme.border-subtle;
+                width: Style.metric(root.theme-target, "separator-width", 0, root.theme-parent, 1px);
+                background: Style.paint(root.theme-target, "separator", 0, root.theme-parent, Theme.border-subtle);
             }
 
             VerticalLayout {
@@ -152,7 +278,9 @@ export component AudioOutputDialog inherits DialogShell {
                     color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
                 }
 
+                // @theme .audio-output-dialog > .exclusive
                 CheckboxCard {
+                    theme-target: ".audio-output-dialog > .exclusive";
                     theme-parent: root.theme-context;
                     title: @tr("Exclusive mode");
                     description: AudioOutputView.active-key == ""
@@ -161,6 +289,7 @@ export component AudioOutputDialog inherits DialogShell {
                     checked: AudioOutputView.bit-perfect;
                     is-disabled: root.bit-perfect-disabled;
                     toggled(enabled) => {
+                        root.pinned = true;
                         root.confirm-device-volume = enabled;
                         if !enabled {
                             AudioOutputView.set-bit-perfect(false, AudioOutputView.bit-perfect-strict);
@@ -170,8 +299,8 @@ export component AudioOutputDialog inherits DialogShell {
 
                 if root.confirm-device-volume: Text {
                     text: @tr("Turn down the volume on your device before enabling exclusive mode. The app's volume control will be disabled.");
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                    color: Style.ink(root.theme-target, "warning-color", 0, root.theme-parent, Theme.text-secondary);
+                    font-size: Style.size(root.theme-target, "detail-size", 0, root.theme-parent, Theme.small-size);
                     wrap: word-wrap;
                 }
 
@@ -201,19 +330,27 @@ export component AudioOutputDialog inherits DialogShell {
                     }
                 }
 
+                // @theme .audio-output-dialog > .strict
                 if AudioOutputView.bit-perfect: CheckboxCard {
+                    theme-target: ".audio-output-dialog > .strict";
                     theme-parent: root.theme-context;
                     title: @tr("Require bit-perfect output");
                     description: @tr("Stop playback if bit-perfect output is unavailable.");
                     checked: AudioOutputView.bit-perfect-strict;
                     is-disabled: root.bit-perfect-disabled;
-                    toggled(strict) => { AudioOutputView.set-bit-perfect(true, strict); }
+                    toggled(strict) => {
+                        root.pinned = true;
+                        AudioOutputView.set-bit-perfect(true, strict);
+                    }
                 }
 
-                if AudioOutputView.playback-blocked
+                if root.status-visible: AudioOutputStatus {
+                    theme-parent: root.theme-context;
+                }
+                if !root.status-visible && (AudioOutputView.playback-blocked
                     || (AudioOutputView.bit-perfect && (AudioOutputView.active-key != "" || AudioOutputView.fallback))
                     || AudioOutputView.direct-status == DirectOutputStatus.active
-                    || AudioOutputView.processed-fallback: Text {
+                    || AudioOutputView.processed-fallback): Text {
                     text: AudioOutputView.playback-blocked ? @tr("Playback stopped. {0}", AudioOutputView.playback-error)
                         : AudioOutputView.direct-status == DirectOutputStatus.active
                         ? @tr("Bit-perfect ({0}-bit, {1} Hz). EQ and volume normalization are off.",

@@ -126,10 +126,12 @@ export global ThemeInspector {
 }
 
 export component ShortcutScope inherits ControlFocusScope {
+    callback dismiss-preview() -> bool;
     focus-on-click: false;
     focus-on-tab-navigation: false;
     capture-key-pressed(event) => {
         FocusCues.key-pressed(event, TextInputInterface.text-input-focused);
+        if event.text == Key.Escape && root.dismiss-preview() { return accept; }
         if event.modifiers.control && event.modifiers.shift && !event.modifiers.alt
             && !event.modifiers.meta && (event.text == "T" || event.text == "t") {
             if !event.repeat {
@@ -716,6 +718,7 @@ component RuleEditor inherits ShortcutScope {
 }
 
 export component InspectorWindow inherits Window {
+    callback dismiss-preview <=> shell-keys.dismiss-preview;
     forward-focus: shell-keys;
     public function focus-content() {
         shell-keys.focus();

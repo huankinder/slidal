@@ -14,8 +14,14 @@ export component DialogShell inherits Rectangle {
     private property <int> scope-panel-body: Style.scope(root.scope-panel, ".dialog-shell > .panel > .panel-body", root.theme-state);
     in property <string> theme-target: ".dialog-shell";
     in property <bool> open;
+    in property <bool> anchored;
+    in property <bool> hover-preview;
+    in property <length> anchor-x;
+    in property <length> anchor-bottom;
+    in property <length> edge-inset: Theme.spacing-lg;
+    out property <bool> panel-hovered: panel-area.has-hover;
     in property <length> panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, 440px);
-    out property <length> panel-actual-width: Math.min(root.panel-width, root.width - 2 * Theme.spacing-lg);
+    out property <length> panel-actual-width: min(root.panel-width, max(0px, root.width - 2 * root.edge-inset));
     in property <length> panel-height: 0px;
     in property <length> panel-max-height: Style.metric(root.theme-target, "panel-max-height", 0, root.theme-parent, root.height);
     in property <string> panel-label;
@@ -38,13 +44,13 @@ export component DialogShell inherits Rectangle {
         }
     }
 
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.scrim);
+    background: root.anchored ? transparent : Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.scrim);
     visible: root.open || root.opacity > 0;
 
     states [
         hidden when !root.open : {
             opacity: 0;
-            panel.transform-scale: 1.05;
+            panel.transform-scale: root.anchored ? 1 : 1.05;
         }
         shown when root.open : {
             opacity: 1;
@@ -71,6 +77,7 @@ export component DialogShell inherits Rectangle {
     }
 
     OutsideSearchArea {
+        visible: !root.hover-preview;
         scroll-event(event) => { accept }
         clicked => {
             if (root.open) {
@@ -84,6 +91,8 @@ export component DialogShell inherits Rectangle {
     }
 
     shell-keys := FocusScope {
+        // A hover panel leaves its trigger clickable. Its outside-click layer takes over when pinned.
+        focus-on-click: !root.anchored;
 
         key-pressed(event) => {
             if (!root.open) {
@@ -99,11 +108,12 @@ export component DialogShell inherits Rectangle {
 
         // @theme .dialog-shell > .panel
         panel := Rectangle {
-            x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
+            x: root.anchored ? clamp(root.anchor-x - self.width / 2, root.edge-inset,
+                max(root.edge-inset, parent.width - self.width - root.edge-inset)) : (parent.width - self.width) / 2;
+            y: root.anchored ? max(root.edge-inset, root.anchor-bottom - self.height) : (parent.height - self.height) / 2;
             width: Style.metric(".dialog-shell > .panel", "width", 0, root.theme-context, root.panel-actual-width);
             height: Style.metric(".dialog-shell > .panel", "height", 0, root.theme-context, Math.min(root.panel-height > 0px ? root.panel-height : panel-body.preferred-height,
-                root.panel-max-height, root.height - 2 * Theme.spacing-lg));
+                root.panel-max-height, root.anchored ? max(0px, root.anchor-bottom - root.edge-inset) : root.height - 2 * root.edge-inset));
             border-radius: Style.metric(".dialog-shell > .panel", "border-radius", 0, root.theme-context, Theme.radius-xl);
             clip: true;
             private property <ResolvedAppearance> panel-style: Appearance.resolve(".dialog-shell > .panel", 0, root.theme-context);
@@ -118,61 +128,64 @@ export component DialogShell inherits Rectangle {
             accessible-role: groupbox;
             accessible-label: root.panel-label;
 
-            // @theme .dialog-shell > .panel > .panel-body
-            panel-body := VerticalLayout {
-                spacing: Style.metric(".dialog-shell > .panel > .panel-body", "gap", 0, root.scope-panel, 0px);
-                padding: Style.metric(".dialog-shell > .panel > .panel-body", "padding", 0, root.scope-panel, 0px);
-                alignment: Style.justify(".dialog-shell > .panel > .panel-body", "justify-content", 0, root.scope-panel, LayoutAlignment.stretch);
-                if root.panel-header : VerticalLayout {
-                    padding-left: Style.metric(".dialog-shell > .panel > .panel-body", "padding-left", 0, root.scope-panel, Theme.spacing-lg);
-                    padding-right: Style.metric(".dialog-shell > .panel > .panel-body", "padding-right", 0, root.scope-panel, Theme.spacing-md);
-                    padding-top: Style.metric(".dialog-shell > .panel > .panel-body", "padding-top", 0, root.scope-panel, Theme.spacing-lg);
-                    padding-bottom: Style.metric(".dialog-shell > .panel > .panel-body", "padding-bottom", 0, root.scope-panel, Theme.spacing-md);
-                    spacing: Style.metric(".dialog-shell > .panel > .panel-body", "gap", 0, root.scope-panel, Theme.spacing-xs);
+            // The parent receives hover while child controls still handle their own clicks.
+            panel-area := TouchArea {
+                // @theme .dialog-shell > .panel > .panel-body
+                panel-body := VerticalLayout {
+                    spacing: Style.metric(".dialog-shell > .panel > .panel-body", "gap", 0, root.scope-panel, 0px);
+                    padding: Style.metric(".dialog-shell > .panel > .panel-body", "padding", 0, root.scope-panel, 0px);
+                    alignment: Style.justify(".dialog-shell > .panel > .panel-body", "justify-content", 0, root.scope-panel, LayoutAlignment.stretch);
+                    if root.panel-header : VerticalLayout {
+                        padding-left: Style.metric(".dialog-shell > .panel > .panel-body", "padding-left", 0, root.scope-panel, Theme.spacing-lg);
+                        padding-right: Style.metric(".dialog-shell > .panel > .panel-body", "padding-right", 0, root.scope-panel, Theme.spacing-md);
+                        padding-top: Style.metric(".dialog-shell > .panel > .panel-body", "padding-top", 0, root.scope-panel, Theme.spacing-lg);
+                        padding-bottom: Style.metric(".dialog-shell > .panel > .panel-body", "padding-bottom", 0, root.scope-panel, Theme.spacing-md);
+                        spacing: Style.metric(".dialog-shell > .panel > .panel-body", "gap", 0, root.scope-panel, Theme.spacing-xs);
 
-                    HorizontalLayout {
-                        spacing: Style.metric(".dialog-shell > .panel > .panel-body", "gap", 0, root.scope-panel, Theme.spacing-md);
+                        HorizontalLayout {
+                            spacing: Style.metric(".dialog-shell > .panel > .panel-body", "gap", 0, root.scope-panel, Theme.spacing-md);
 
-                        Text {
-                            text: root.panel-label;
-                            font-size: Style.size(".dialog-shell > .panel > .panel-body", "font-size", 0, root.scope-panel, Theme.section-size);
-                            font-weight: Style.weight(".dialog-shell > .panel > .panel-body", "font-weight",
-                                0, root.scope-panel, Theme.font-weight-semibold);
-                            color: Style.ink(".dialog-shell > .panel > .panel-body", "color", 0, root.scope-panel, Theme.text-primary);
+                            Text {
+                                text: root.panel-label;
+                                font-size: Style.size(".dialog-shell > .panel > .panel-body", "font-size", 0, root.scope-panel, Theme.section-size);
+                                font-weight: Style.weight(".dialog-shell > .panel > .panel-body", "font-weight",
+                                    0, root.scope-panel, Theme.font-weight-semibold);
+                                color: Style.ink(".dialog-shell > .panel > .panel-body", "color", 0, root.scope-panel, Theme.text-primary);
+                                overflow: elide;
+                                vertical-alignment: Style.vertical-align(".dialog-shell > .panel > .panel-body", "vertical-alignment",
+                                    0, root.scope-panel, TextVerticalAlignment.center);
+                                horizontal-stretch: 1;
+                                accessible-role: none;
+                            }
+
+                            if root.panel-closable : IconButton {
+                                theme-parent: root.scope-panel-body;
+                                icon-commands: Icons.cancel;
+                                icon-viewbox: 640;
+                                label: @tr("Close");
+                                flat: true;
+                                is-disabled: root.busy;
+                                clicked => { root.request-dismiss(); }
+                            }
+                        }
+
+                        if root.panel-subtitle != "" : Text {
+                            text: root.panel-subtitle;
+                            font-size: Style.size(".dialog-shell > .panel > .panel-body", "subtitle-size", 0, root.scope-panel,
+                                Style.size(".dialog-shell > .panel > .panel-body", "font-size", 0, root.scope-panel, Theme.small-size));
+                            color: Style.ink(".dialog-shell > .panel > .panel-body", "subtitle-color", 0, root.scope-panel,
+                                Style.ink(".dialog-shell > .panel > .panel-body", "color", 0, root.scope-panel, Theme.text-secondary));
                             overflow: elide;
-                            vertical-alignment: Style.vertical-align(".dialog-shell > .panel > .panel-body", "vertical-alignment",
-                                0, root.scope-panel, TextVerticalAlignment.center);
-                            horizontal-stretch: 1;
-                            accessible-role: none;
-                        }
-
-                        if root.panel-closable : IconButton {
-                            theme-parent: root.scope-panel-body;
-                            icon-commands: Icons.cancel;
-                            icon-viewbox: 640;
-                            label: @tr("Close");
-                            flat: true;
-                            is-disabled: root.busy;
-                            clicked => { root.request-dismiss(); }
                         }
                     }
 
-                    if root.panel-subtitle != "" : Text {
-                        text: root.panel-subtitle;
-                        font-size: Style.size(".dialog-shell > .panel > .panel-body", "subtitle-size", 0, root.scope-panel,
-                            Style.size(".dialog-shell > .panel > .panel-body", "font-size", 0, root.scope-panel, Theme.small-size));
-                        color: Style.ink(".dialog-shell > .panel > .panel-body", "subtitle-color", 0, root.scope-panel,
-                            Style.ink(".dialog-shell > .panel > .panel-body", "color", 0, root.scope-panel, Theme.text-secondary));
-                        overflow: elide;
-                    }
+                    @children
                 }
-
-                @children
             }
         }
     }
 
     OutsideSearchArea {
-        enabled: !root.open;
+        enabled: !root.open && !root.hover-preview;
     }
 }

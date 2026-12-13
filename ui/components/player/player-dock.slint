@@ -1,5 +1,5 @@
 import { OutsideSearchArea } from "../../focus-cues.slint";
-import { AudioOutputView, DirectOutputStatus } from "../../states/audio-output-view.slint";
+import { AudioOutputView } from "../../states/audio-output-view.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { Style } from "../../style.slint";
 import { Appearance, ResolvedAppearance, InspectPart, ThemeInspector } from "../../inspection.slint";
@@ -9,6 +9,7 @@ import { Format } from "../../format.slint";
 import { ArtistRef } from "../../models/index.slint";
 import { MediaKind, NavPage, RepeatMode } from "../../enums/index.slint";
 import { IconButton } from "../primitives/icon-button.slint";
+import { LinkText } from "../primitives/link-text.slint";
 import { PlayerSlider } from "player-slider.slint";
 import { QueuePanel } from "queue-panel.slint";
 import { ListeningView } from "../../states/listening-view.slint";
@@ -33,6 +34,9 @@ export component PlayerDock inherits Rectangle {
     in property <length> available-width: 0px;
     callback equalizer-requested();
     callback audio-output-requested();
+    in property <bool> output-menu-open;
+    out property <bool> output-hovered: root.show-audio-output && audio-output-button.has-hover;
+    out property <length> output-center: audio-output-button.absolute-position.x + audio-output-button.width / 2;
     callback lyrics-toggled;
 
     public function focus-audio-output() {
@@ -53,8 +57,19 @@ export component PlayerDock inherits Rectangle {
 
     private property <string> layout-mode: Style.player-layout(root.theme-target, "player-layout", 0, root.theme-parent);
     out property <bool> docked: root.layout-mode == "docked";
-    private property <bool> inline-volume: root.docked && root.width >= 900px
-        && AudioOutputView.direct-status != DirectOutputStatus.active;
+    private property <bool> inline-volume: root.docked && !AudioOutputView.device-volume
+        && root.width >= Style.metric(root.theme-target, "inline-volume-threshold", 0, root.theme-parent, 900px);
+    private property <bool> device-label: Style.shown(root.theme-target, "device-volume-visibility", 0, root.theme-parent, false);
+
+    function toggle-volume-popup() {
+        if volume-popup.is-open {
+            volume-popup.close();
+        } else {
+            root.volume-anchor-x = volume-button.absolute-position.x + volume-button.width - root.absolute-position.x;
+            root.volume-anchor-y = volume-button.absolute-position.y - root.absolute-position.y;
+            volume-popup.show();
+        }
+    }
 
 
     private property <bool> seeking-drag: false;
@@ -423,6 +438,7 @@ export component PlayerDock inherits Rectangle {
                         self.theme-state, root.theme-context, Theme.control-sm) : 0px;
                     theme-parent: root.theme-context;
                     theme-target: ".player-dock > .audio-output";
+                    is-active: root.output-menu-open;
                     compact: true;
                     label: @tr("Audio output");
                     icon-commands: Icons.audio-output;
@@ -437,27 +453,36 @@ export component PlayerDock inherits Rectangle {
                     compact: true;
                     icon-commands: Player.is-muted ? Icons.volume-muted : Icons.volume;
                     icon-viewbox: 640;
-                    label: root.inline-volume ? (Player.is-muted ? @tr("Unmute") : @tr("Mute")) : @tr("Show volume controls");
+                    label: root.inline-volume ? (Player.is-muted ? @tr("Unmute") : @tr("Mute"))
+                        : AudioOutputView.device-volume ? @tr("Adjust volume on your device") : @tr("Show volume controls");
                     is-active: Player.is-muted;
                     clicked => {
                         if root.inline-volume {
                             Player.toggle-mute();
-                        } else if (volume-popup.is-open) {
-                            volume-popup.close();
                         } else {
-                            root.volume-anchor-x = volume-button.absolute-position.x + volume-button.width - root.absolute-position.x;
-                            root.volume-anchor-y = volume-button.absolute-position.y - root.absolute-position.y;
-                            volume-popup.show();
+                            root.toggle-volume-popup();
                         }
                     }
                 }
+            }
+
+            // @theme .player-dock > .device-volume
+            if AudioOutputView.device-volume && root.device-label: LinkText {
+                theme-parent: root.theme-context;
+                theme-target: ".player-dock > .device-volume";
+                text: @tr("Device");
+                accessible-label: @tr("Adjust volume on your device");
+                height: Theme.control-md;
+                horizontal-stretch: 0;
+                clicked => { root.toggle-volume-popup(); }
             }
 
             // @theme .player-dock > .inline-volume
             if root.inline-volume: PlayerSlider {
                 theme-parent: root.theme-context;
                 theme-target: ".player-dock > .inline-volume";
-                width: 86px;
+                width: Style.metric(".player-dock > .inline-volume", "width", 0, root.theme-context, 86px);
+                show-knob: Style.shown(".player-dock > .inline-volume", "knob-visibility", 0, root.theme-context, false);
                 label: @tr("Volume");
                 value: Player.volume / 100;
                 scroll-step: 0.05;
@@ -468,11 +493,13 @@ export component PlayerDock inherits Rectangle {
                 }
             }
 
+            // @theme .player-dock > .volume-value
             if root.inline-volume: Text {
-                width: 32px;
+                width: Style.metric(".player-dock > .volume-value", "width", 0, root.theme-context, 32px);
                 text: Player.volume;
-                color: Theme.text-primary;
-                font-size: Theme.small-size;
+                color: Style.ink(".player-dock > .volume-value", "color", 0, root.theme-context, Theme.text-primary);
+                font-size: Style.size(".player-dock > .volume-value", "font-size", 0, root.theme-context, Theme.small-size);
+                font-family: Style.family(".player-dock > .volume-value", "font-family", 0, root.theme-context, Theme.font-primary);
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
@@ -598,8 +625,8 @@ export component PlayerDock inherits Rectangle {
     }
     // @theme .player-dock > .volume-popup
     volume-popup := PopupWindow {
-        x: Math.max(0px, root.volume-anchor-x - volume-view.preferred-width);
-        y: root.volume-anchor-y - volume-view.preferred-height - Theme.spacing-xs;
+        x: max(0px, root.volume-anchor-x - self.width);
+        y: root.volume-anchor-y - self.height - Style.metric(".player-dock > .volume-popup", "inset", 0, root.theme-context, Theme.spacing-xs);
         width: Style.metric(".player-dock > .volume-popup", "width", 0, root.theme-context, volume-view.preferred-width);
         height: Style.metric(".player-dock > .volume-popup", "height", 0, root.theme-context, volume-view.preferred-height);
         close-policy: PopupClosePolicy.close-on-click-outside;

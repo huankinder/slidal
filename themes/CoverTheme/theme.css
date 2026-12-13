@@ -1177,6 +1177,84 @@
     drop-shadow-offset-y: 4px;
 }
 
+.settings-page > .audio-output-action { status-visibility: visible; }
+
+.audio-output-dialog {
+    hover-menu-visibility: visible;
+    hover-delay: 180ms;
+    close-delay: 280ms;
+    dock-gap: 8px;
+    inset: 14px;
+    panel-width: 700px;
+    panel-max-height: 500px;
+    status-visibility: visible;
+    gap: 12px;
+    separator: linear-gradient(180deg, transparent, #ffffff1a 15%, #ffffff1a 85%, transparent);
+    color: var(--track-title);
+    detail-color: var(--track-detail);
+    detail-size: 13px;
+    error-color: #ffb6b5;
+    warning-color: #efc689;
+    --card-toggle: switch;
+    --switch-track: #10132040;
+    --switch-hover: #f0f7ff82;
+    --switch-focus: var(--field-focus-outline);
+    --switch-outline: #f0f7ff42;
+    --switch-on: #c4def85c;
+    --switch-thumb: #d0dce8c0;
+    --switch-thumb-on: #e3eefb;
+}
+
+.audio-output-dialog > .output-row {
+    background: transparent;
+    border-radius: var(--control-radius);
+    height: 40px;
+    padding-left: 10px;
+    padding-right: 12px;
+    device-icon-visibility: visible;
+    device-icon-size: 18px;
+    device-icon-fill: var(--track-detail);
+    icon-size: 14px;
+    icon-fill: var(--track-title);
+    color: var(--track-credit);
+}
+.audio-output-dialog:hover > .output-row { background: var(--menu-hover); }
+.audio-output-dialog:selected > .output-row {
+    background: var(--menu-selection);
+    color: var(--track-title);
+}
+.audio-output-dialog:selected:hover > .output-row { background: var(--button-hover); }
+.audio-output-dialog:pressed > .output-row { background: var(--button-pressed); }
+.audio-output-dialog:focus-visible > .output-row { border-color: var(--field-focus-outline); }
+
+.audio-output-dialog > .exclusive {
+    background: transparent;
+    border-width: 0px;
+    padding: 4px;
+    gap: 6px;
+    color: var(--track-title);
+    description-color: var(--track-detail);
+}
+.audio-output-dialog > .strict {
+    background: transparent;
+    border-width: 0px;
+    padding: 4px;
+    gap: 6px;
+    color: var(--track-title);
+    description-color: var(--track-detail);
+}
+.audio-output-status {
+    color: var(--track-detail);
+    active-color: #99dec7;
+    warning-color: #efc689;
+    error-color: #ffb6b5;
+    detail-color: var(--track-detail);
+    font-size: 13px;
+    detail-size: 12px;
+    dot-size: 6px;
+    gap: 5px;
+}
+
 .equalizer-popup {
     inset: 12px;
 }
@@ -1661,6 +1739,8 @@
 .player-dock {
     player-layout: docked;
     audio-output-threshold: 0px;
+    inline-volume-threshold: 900px;
+    device-volume-visibility: visible;
     height: 88px;
     padding-left: 18px;
     padding-right: 18px;
@@ -1710,5 +1790,41 @@
 }
 
 .player-dock > .inline-volume {
-    fill-color: #ffffff;
+    width: 86px;
+    knob-visibility: visible;
+    knob-size: 9px;
+    track-height: 4px;
+    fill-color: #dce8f4ce;
+    --slider-track: #ffffff24;
+    --slider-knob: #e2edf9;
+}
+.player-dock > .volume-value {
+    color: var(--track-credit);
+    font-size: 13px;
+}
+.player-dock > .device-volume {
+    color: #99dec7;
+    font-size: 12px;
+}
+.player-dock > .volume-popup { inset: 8px; }
+.volume-popup-view {
+    padding: 12px;
+    gap: 10px;
+    color: var(--track-title);
+    --slider-track: #ffffff24;
+    --slider-knob: #e2edf9;
+    --slider-fill: #dce8f4ce;
+}
+.volume-popup-view > .slider {
+    width: 136px;
+    track-height: 4px;
+    knob-size: 10px;
+    knob-visibility: visible;
+}
+.volume-popup-view > .readout {
+    width: 48px;
+    height: 26px;
+    background: #10132033;
+    border-color: #ffffff14;
+    border-radius: var(--control-radius);
 }

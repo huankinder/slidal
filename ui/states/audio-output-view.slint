@@ -14,6 +14,28 @@ export global AudioOutputView {
     in property <bool> processed-fallback;
     in property <string> playback-error;
     out property <bool> playback-blocked: root.playback-error != "";
+    out property <bool> device-volume: root.direct-status == DirectOutputStatus.active;
+    out property <bool> active-direct: root.device-volume && !root.switching && !root.playback-blocked
+        && !root.processed-fallback && !root.fallback;
+    out property <bool> needs-attention: root.processed-fallback || root.fallback
+        || root.direct-status == DirectOutputStatus.volume-changed || root.direct-status == DirectOutputStatus.unavailable;
+
+    public pure function status-label() -> string {
+        if root.playback-blocked { return @tr("Playback stopped"); }
+        if root.switching { return @tr("Switching audio output..."); }
+        if root.fallback { return @tr("Saved output unavailable"); }
+        if root.processed-fallback { return @tr("Playing with audio processing"); }
+        if root.active-direct {
+            if root.direct-bits > 0 && root.direct-rate > 0 {
+                return @tr("Bit-perfect · {0}-bit / {1} kHz", root.direct-bits, root.direct-rate / 1000);
+            }
+            return @tr("Bit-perfect");
+        }
+        if root.direct-status == DirectOutputStatus.unavailable { return @tr("Exclusive output unavailable"); }
+        if root.direct-status == DirectOutputStatus.volume-changed { return @tr("Check app volume"); }
+        if root.direct-status == DirectOutputStatus.incompatible { return @tr("Checking audio format…"); }
+        return root.bit-perfect ? @tr("Exclusive mode requested") : @tr("Standard output");
+    }
     callback recover-playback(bool);
     callback set-bit-perfect(bool, bool);
     in property <[AudioOutputRow]> devices;

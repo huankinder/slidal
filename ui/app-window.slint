@@ -299,6 +299,7 @@ export component AppWindow inherits InspectorWindow {
     // same frame; the spring transition is for discrete open/close only.
     private property <bool> live-resize: false;
     private property <bool> audio-output-from-settings: false;
+    dismiss-preview => { return audio-output-dialog.dismiss-hover(); }
     private property <duration> lyrics-anim-duration: root.live-resize ? 0ms : Theme.duration-normal;
 
     init => {
@@ -316,6 +317,7 @@ export component AppWindow inherits InspectorWindow {
     // mid-dwell still gets a full dwell instead of a stale-pose animation.
     private property <int> nav-tick: Navigation.tick;
     changed nav-tick => {
+        audio-output-dialog.dismiss-hover();
         if ListeningView.expanded { ListeningView.collapse(); }
         if ListeningView.open && !listening.attached { ListeningView.close(); }
         library-menu.dismiss();
@@ -730,7 +732,7 @@ export component AppWindow inherits InspectorWindow {
                         equalizer-requested => { equalizer-popup.show(); }
                         audio-output-requested => {
                             root.audio-output-from-settings = true;
-                            audio-output-dialog.open = true;
+                            audio-output-dialog.show(false);
                         }
                         page: NavPage.settings;
                         open-about => { about-dialog.open = true; }
@@ -841,9 +843,10 @@ export component AppWindow inherits InspectorWindow {
                     }
                     available-width: self.docked ? shell-row.width : pages-host.width;
                     equalizer-requested => { equalizer-popup.show(); }
+                    output-menu-open: audio-output-dialog.open && audio-output-dialog.anchored;
                     audio-output-requested => {
                         root.audio-output-from-settings = false;
-                        audio-output-dialog.open = true;
+                        audio-output-dialog.show(true);
                     }
 
                     open-artist(artist) => { Navigation.open-artist(artist.id); }
@@ -1028,7 +1031,7 @@ export component AppWindow inherits InspectorWindow {
         available-width: dock.width;
         open-audio-output => {
             root.audio-output-from-settings = false;
-            audio-output-dialog.open = true;
+            audio-output-dialog.show(false);
         }
         x: dock.absolute-position.x + (dock.width - self.width) / 2;
         y: dock.absolute-position.y - self.height - Theme.spacing-sm + self.slide-offset;
@@ -1108,10 +1111,13 @@ export component AppWindow inherits InspectorWindow {
     audio-output-dialog := AudioOutputDialog {
         theme-parent: root.theme-context;
         theme-target: ".app-window > .audio-output-dialog";
-        dismissed => {
-            self.open = false;
+        trigger-hovered: dock.output-hovered && !(root.video-mode && Player.video-chrome-hidden);
+        anchor-x: dock.output-center;
+        dock-top: dock.absolute-position.y;
+        restore-focus => {
             if root.audio-output-from-settings {
                 settings-page.focus-audio-output();
+                root.audio-output-from-settings = false;
             } else {
                 dock.focus-audio-output();
             }

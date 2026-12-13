@@ -11,6 +11,36 @@ import { QueuePanelView } from "queue-panel-view.slint";
 import { LyricsPanel } from "lyrics-panel.slint";
 import { TrackDetails } from "track-details.slint";
 
+export component ListeningBody inherits Rectangle {
+    in property <int> theme-parent;
+    in property <string> tab;
+    clip: true;
+    if root.tab == "similar" || root.tab == "credits": TrackDetails {
+        credits: root.tab == "credits";
+        theme-parent: root.theme-parent;
+    }
+    if root.tab == "queue": QueuePanelView {
+        theme-parent: root.theme-parent;
+        detailed: true;
+        background: transparent;
+        backdrop-blur: 0px;
+        border-width: 0px;
+        border-radius: 0px;
+        drop-shadow-blur: 0px;
+        drop-shadow-color: transparent;
+        open-artist(artist) => { Navigation.open-artist(artist.id); }
+        open-album(id) => { Navigation.open-album(id); }
+        open-playlist(id) => { Navigation.open-playlist(id); }
+        open-card(kind, id) => { Navigation.open-card(kind, id); }
+    }
+    if root.tab == "lyrics": LyricsPanel {
+        theme-parent: root.theme-parent;
+        docked: true;
+        background: transparent;
+        border-top-left-radius: 0px;
+    }
+}
+
 // @theme .listening-panel
 export component ListeningPanel inherits Rectangle {
     in property <int> theme-parent;
@@ -18,29 +48,27 @@ export component ListeningPanel inherits Rectangle {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
     in property <length> available-width;
     in property <length> right-edge;
-    in property <length> expanded-width;
     in property <bool> live-resize;
     private property <length> panel-width: Style.metric(root.theme-target, "width", 0, root.theme-parent, 380px);
     private property <length> min-page: Style.metric(root.theme-target, "content-min-width", 0, root.theme-parent, 544px);
-    out property <bool> attached: !ListeningView.expanded && ListeningView.pinned && root.available-width >= root.panel-width + root.min-page;
-    out property <length> reserved: root.attached && ListeningView.open ? root.panel-width : 0px;
+    out property <bool> attached: ListeningView.pinned && root.available-width >= root.panel-width + root.min-page;
+    out property <length> reserved: root.attached && ListeningView.browsing-open ? root.panel-width : 0px;
     out property <duration> motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, Theme.duration-fast);
-    width: ListeningView.expanded ? root.expanded-width : min(root.panel-width, root.available-width);
+    width: min(root.panel-width, root.available-width);
     clip: true;
-    visible: ListeningView.open || self.x < root.right-edge;
-    x: root.right-edge - (ListeningView.open ? self.width : 0px);
-    animate x { duration: root.live-resize || ListeningView.expanded ? 0ms : root.motion; easing: ease-out; }
+    visible: ListeningView.browsing-open || self.x < root.right-edge;
+    x: root.right-edge - (ListeningView.browsing-open ? self.width : 0px);
+    animate x { duration: root.live-resize || ListeningView.reduced-motion ? 0ms : root.motion; easing: ease-out; }
     opacity: root.opened ? 1 : 0;
     animate opacity { duration: root.motion; easing: ease-out; }
 
-    private property <bool> opened: ListeningView.open;
-    changed opened => { if root.opened { keys.focus(); } }
+    private property <bool> opened: ListeningView.browsing-open;
+    changed opened => { if root.opened && !ListeningView.expanded { keys.focus(); } }
     keys := FocusScope {
         focus-on-tab-navigation: false;
         capture-key-pressed(event) => {
             if event.text == Key.Escape && root.opened {
-                if ListeningView.expanded { ListeningView.collapse(); }
-                else { ListeningView.close(); }
+                ListeningView.close();
                 return accept;
             }
             return reject;
@@ -48,22 +76,21 @@ export component ListeningPanel inherits Rectangle {
 
         OutsideSearchArea { }
         // @theme .listening-panel > .surface
-        if !ListeningView.expanded: PopupPanel {
+        PopupPanel {
             theme-parent: root.theme-context;
             theme-target: ".listening-panel > .surface";
         }
         Rectangle {
             header := HorizontalLayout {
                 y: 0px;
-                visible: !ListeningView.expanded;
-                height: self.visible ? self.preferred-height : 0px;
+                height: self.preferred-height;
                 padding: Theme.spacing-sm;
                 spacing: Theme.spacing-xs;
                 cross-axis-alignment: center;
                 for name in ["queue", "lyrics"]: ActionButton {
                     theme-parent: root.theme-context;
                     label: name == "queue" ? @tr("Queue") : @tr("Lyrics");
-                    is-active: ListeningView.tab == name;
+                    is-active: ListeningView.browsing-tab == name;
                     clicked => { ListeningView.select-tab(name); }
                 }
                 Rectangle { horizontal-stretch: 1; }
@@ -94,33 +121,11 @@ export component ListeningPanel inherits Rectangle {
                     clicked => { ListeningView.close(); }
                 }
             }
-            body := Rectangle {
+            body := ListeningBody {
+                theme-parent: root.theme-context;
+                tab: ListeningView.browsing-tab;
                 y: header.height;
                 height: max(0px, parent.height - self.y);
-                clip: true;
-                if ListeningView.tab == "similar" || ListeningView.tab == "credits": TrackDetails {
-                    theme-parent: root.theme-context;
-                }
-                if ListeningView.tab == "queue": QueuePanelView {
-                    theme-parent: root.theme-context;
-                    detailed: true;
-                    background: transparent;
-                    backdrop-blur: 0px;
-                    border-width: 0px;
-                    border-radius: 0px;
-                    drop-shadow-blur: 0px;
-                    drop-shadow-color: transparent;
-                    open-artist(artist) => { Navigation.open-artist(artist.id); }
-                    open-album(id) => { Navigation.open-album(id); }
-                    open-playlist(id) => { Navigation.open-playlist(id); }
-                    open-card(kind, id) => { Navigation.open-card(kind, id); }
-                }
-                if ListeningView.tab == "lyrics": LyricsPanel {
-                    theme-parent: root.theme-context;
-                    docked: true;
-                    background: transparent;
-                    border-top-left-radius: 0px;
-                }
             }
         }
     }

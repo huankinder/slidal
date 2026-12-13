@@ -44,6 +44,7 @@ export component LyricsPanel inherits Rectangle {
     changed line-count => {
         root.follow = true;
         root.active-line-y = 0px;
+        lyric-scroll.content-y = 0px;
     }
 
     changed panel-visible => {
@@ -118,14 +119,16 @@ export component LyricsPanel inherits Rectangle {
                 y: 0;
                 width: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "width", 0, root.scope-lyric-scroll, parent.width);
                 height: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "height", 0, root.scope-lyric-scroll, self.preferred-height);
-                padding-top: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-top", 0, root.scope-lyric-scroll,
-                    root.fade > 0px ? lyric-scroll.height * root.anchor : Theme.spacing-xl);
+                padding-top: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-top", 0, root.scope-lyric-scroll, Theme.spacing-xl);
                 padding-bottom: Style.metric(".lyrics-panel > .lyric-scroll > .lyric-list", "padding-bottom",
                     0, root.scope-lyric-scroll, root.bottom-inset + (root.fade > 0px ? lyric-scroll.height * (1 - root.anchor) : 0px));
 
                 for line[i] in Lyrics.lines: LyricLineView {
                     private property <length> center-y: self.y + self.height / 2 + lyric-scroll.content-y;
-                    opacity: root.fade == 0px ? 1 : clamp(min(self.center-y, lyric-scroll.height - self.center-y) / root.fade, 0.08, 1);
+                    // Keep the first line legible until lyrics actually scroll past the top.
+                    private property <length> top-distance: self.center-y + max(0px, root.fade + lyric-scroll.content-y);
+                    opacity: root.fade == 0px || self.is-active ? 1
+                        : clamp(min(self.top-distance, lyric-scroll.height - self.center-y) / root.fade, 0.08, 1);
                     theme-parent: root.scope-lyric-list;
                     time-ms: line.time-ms;
                     lyric-text: line.text;

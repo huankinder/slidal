@@ -1025,7 +1025,8 @@
     tilt-degrees: 12;
     perspective: 1000px;
     shine-opacity: 0.15;
-    transition-duration: 320ms;
+    slide-duration: 270ms;
+    transition-duration: 150ms;
     background: linear-gradient(180deg, #00000000 60%, #12101545);
 }
 .now-playing > .tab {
@@ -1065,6 +1066,7 @@
     active-position: 0.38;
     edge-fade: 78px;
 }
+.lyrics-panel > .lyric-scroll > .lyric-list { padding-top: 8px; }
 .lyric-line-view { transition-duration: 150ms; }
 .lyric-line-view > .lyric-label {
     font-size: 20px;

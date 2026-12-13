@@ -12,7 +12,7 @@ export component TrackDetails inherits Rectangle {
     in property <int> theme-parent;
     in property <string> theme-target: ".track-details";
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
-    private property <bool> credits: ListeningView.tab == "credits";
+    in property <bool> credits;
     private property <bool> empty: root.credits ? ListeningView.credits.length == 0 : ListeningView.similar.length == 0;
     private property <color> detail: Style.ink(root.theme-target, "subtitle-color", 0, root.theme-parent, Theme.metadata-color);
 

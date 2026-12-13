@@ -354,7 +354,7 @@ export component AppWindow inherits InspectorWindow {
 
     private property <length> frame-radius: (root.maximized || !root.rounded-corners) ? 0px : Theme.radius-l;
 
-    ThemeBackdrop {
+    window-art := ThemeBackdrop {
         layers: Style.layers(root.theme-target, "background-layers", 0, root.theme-parent);
         motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, 0ms);
         background: Theme.app-bg;
@@ -448,7 +448,7 @@ export component AppWindow inherits InspectorWindow {
                     y: search-host.content-inset;
                     height: max(0px, parent.height - self.y);
                     width: Style.metric(".app-window > .shell-row > .pages-host", "width", 0, root.scope-shell-row, shell-row.width - sidebar.width);
-                    visible: !ListeningView.expanded && (!root.lyrics-shown || lyrics-panel.x > sidebar.width);
+                    visible: now-playing.lift < 1 && (!root.lyrics-shown || lyrics-panel.x > sidebar.width);
                     background: Style.paint(".app-window > .shell-row > .pages-host", "background", 0, root.scope-shell-row, Theme.page-bg);
                     border-top-left-radius: Style.metric(".app-window > .shell-row > .pages-host", "border-top-left-radius",
                         0, root.scope-shell-row, Theme.radius-xl);
@@ -799,14 +799,7 @@ export component AppWindow inherits InspectorWindow {
                     }
                 }
 
-                now-playing := NowPlaying {
-                    theme-parent: root.scope-shell-row;
-                    y: 0px;
-                    width: parent.width;
-                    height: max(0px, parent.height - dock.height);
-                    live-resize: root.live-resize;
-                }
-                if ListeningView.open && !ListeningView.expanded && !listening.attached: OutsideSearchArea {
+                if ListeningView.browsing-open && !ListeningView.expanded && !listening.attached: OutsideSearchArea {
                     x: sidebar.width;
                     y: search-host.content-inset;
                     width: parent.width - self.x;
@@ -815,11 +808,10 @@ export component AppWindow inherits InspectorWindow {
                 }
                 listening := ListeningPanel {
                     theme-parent: root.scope-shell-row;
-                    y: ListeningView.expanded ? now-playing.panel-top : search-host.content-inset;
+                    y: search-host.content-inset;
                     height: max(0px, parent.height - self.y - root.page-bottom-inset);
                     available-width: max(0px, shell-row.width - sidebar.width);
-                    right-edge: ListeningView.expanded ? now-playing.panel-right : shell-row.width;
-                    expanded-width: now-playing.panel-width;
+                    right-edge: shell-row.width;
                     live-resize: root.live-resize;
                 }
 
@@ -859,7 +851,7 @@ export component AppWindow inherits InspectorWindow {
                 // the join, before the sidebar tint and its controls are painted.
                 // @theme .app-window > .shell-row > .sidebar
                 sidebar := Sidebar {
-                    visible: !ListeningView.expanded;
+                    visible: now-playing.lift < 1;
                     theme-parent: root.scope-shell-row;
                     theme-target: ".app-window > .shell-row > .sidebar";
                     x: 0;
@@ -910,7 +902,7 @@ export component AppWindow inherits InspectorWindow {
 
         // @theme .app-window > .search-host
         search-host := SearchHost {
-            visible: !ListeningView.expanded;
+            visible: now-playing.lift < 1;
             theme-parent: root.theme-context;
             theme-target: ".app-window > .search-host";
             title-height: title-bar-host.height;
@@ -929,6 +921,34 @@ export component AppWindow inherits InspectorWindow {
             search-recent-deleted(query) => { root.search-recent-deleted(query); }
             search-recents-cleared => { root.search-recents-cleared(); }
             recents-requested => { root.search-recents-requested(); }
+        }
+
+        // Slide a fixed-size surface between the title bar and the dock. The
+        // underlying page keeps its column count, scroll position and pin width.
+        player-viewport := Rectangle {
+            y: title-bar-host.height;
+            width: parent.width;
+            height: max(0px, shell-row.height - root.page-bottom-inset);
+            visible: now-playing.showing;
+            clip: true;
+            Rectangle {
+                y: (1 - now-playing.lift) * parent.height;
+                width: parent.width;
+                height: parent.height;
+                clip: true;
+                ThemeBackdrop {
+                    y: -title-bar-host.height;
+                    height: root.height;
+                    background: Theme.app-bg;
+                    layers: window-art.layers;
+                    motion: window-art.motion;
+                    cache-rendering-hint: !root.live-resize;
+                }
+                now-playing := NowPlaying {
+                    theme-parent: root.scope-shell-row;
+                    live-resize: root.live-resize;
+                }
+            }
         }
 
         menu-backdrop := OutsideSearchArea {

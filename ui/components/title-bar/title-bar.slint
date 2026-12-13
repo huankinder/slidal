@@ -15,6 +15,7 @@ export component TitleBar inherits Rectangle {
     in property <string> title;
     in property <bool> maximized: false;
     in property <length> sidebar-width;
+    in property <bool> show-sidebar-toggle: true;
     in property <bool> sidebar-collapsed;
     in property <bool> editing-sidebar;
     in property <bool> settings-in-title;
@@ -76,6 +77,7 @@ export component TitleBar inherits Rectangle {
                 }
                 // @theme .title-bar > .sidebar-toggle
                 toggle := IconButton {
+                    visible: root.show-sidebar-toggle;
                     theme-target: ".title-bar > .sidebar-toggle";
                     theme-parent: root.theme-context;
                     width: min(parent.width, clamp(parent.width - caption.preferred-width - 8px,

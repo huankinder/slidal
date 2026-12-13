@@ -187,6 +187,16 @@ export global Style {
         return root.lookup(role, key, state, parent).text;
     }
 
+    public pure function credits-layout(role: string, key: string, state: int, parent: int) -> string {
+        let value = root.lookup(role, key, state, parent);
+        return value.present ? value.text : "cards";
+    }
+
+    public pure function video-layout(role: string, key: string, state: int, parent: int) -> string {
+        let value = root.lookup(role, key, state, parent);
+        return value.present ? value.text : "inline";
+    }
+
     public pure function eq-controls(role: string, key: string, state: int, parent: int) -> string {
         let value = root.lookup(role, key, state, parent);
         return value.present ? value.text : "overlay";

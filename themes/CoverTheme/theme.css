@@ -1675,6 +1675,107 @@
     icon-fill: #d7d7df;
 }
 
+.credits-page {
+    credits-layout: open;
+    caption-color: var(--track-detail);
+    caption-size: 13px;
+    color: var(--track-title);
+    font-size: 27px;
+    font-weight: 650;
+    gap: 6px;
+    padding-bottom: 24px;
+}
+.credits-section {
+    max-columns: 3;
+    column-width: 290px;
+    column-gap: 36px;
+    role-gap: 16px;
+    heading-gap: 16px;
+    padding-bottom: 22px;
+    separator: linear-gradient(90deg, transparent, #ffffff1a 10%, #ffffff1a 90%, transparent);
+    separator-height: 1px;
+    color: var(--track-title);
+    font-size: 19px;
+    font-weight: 650;
+    number-gap: 10px;
+    number-color: var(--track-detail);
+    detail-color: var(--track-detail);
+}
+.credit-group {
+    gap: 2px;
+    line-height: 21px;
+    heading-font-size: 14px;
+    heading-font-weight: 650;
+    heading-color: var(--track-title);
+    color: #cbd6dbd9;
+    font-size: 14px;
+}
+.credit-group:hover > .artist { color: #eaf3fb; }
+.credit-group:focus-visible > .artist {
+    color: var(--track-title);
+    border-color: var(--field-focus-outline);
+}
+
+.video-page {
+    video-layout: theater;
+    canvas-background: #090a0d;
+    message-background: #0c0e14ad;
+    color: var(--track-title);
+    object-fit: contain;
+    fullscreen-visibility: visible;
+    artist-visibility: visible;
+    play-visibility: visible;
+    click-to-play: visible;
+    idle-delay: 2400ms;
+    fade-duration: 170ms;
+}
+.video-page > .chrome-bar {
+    height: 66px;
+    padding-left: 18px;
+    padding-right: 18px;
+    gap: 14px;
+    background: linear-gradient(180deg, #0d1016b8, #0d101685);
+    backdrop-filter: blur(18px);
+    scrim: transparent;
+    color: var(--track-title);
+    font-size: 16px;
+    font-weight: 650;
+    artist-color: var(--track-detail);
+    artist-size: 13px;
+}
+.video-page > .chrome-bar > .back-button {
+    width: 34px;
+    height: 34px;
+    icon-size: 16px;
+    border-radius: var(--control-radius);
+    background: var(--field-fill);
+    border-color: var(--control-outline);
+}
+.video-page:hover > .chrome-bar > .back-button { background: var(--button-hover); }
+.video-page > .chrome-bar > .fullscreen {
+    width: 34px;
+    height: 34px;
+    icon-size: 17px;
+    border-radius: var(--control-radius);
+    background: var(--field-fill);
+    border-color: var(--control-outline);
+}
+.video-page:hover > .chrome-bar > .fullscreen { background: var(--button-hover); }
+.video-page > .resume {
+    width: 58px;
+    height: 58px;
+    icon-size: 26px;
+    border-radius: 29px;
+    background: #10131cbc;
+    icon-fill: #e6eef7;
+    border-color: #ffffff24;
+}
+.video-page:hover > .resume { background: #252a35d6; }
+.player-dock:active {
+    background: linear-gradient(180deg, #10131b85, #10131bbf);
+    backdrop-filter: blur(18px);
+}
+
 .now-playing {
     visibility: visible;
     artwork-height: 0.72;

@@ -6,6 +6,8 @@ import { ActionButton } from "../components/primitives/action-button.slint";
 import { LoadState } from "../components/primitives/load-state.slint";
 import { PageSurface } from "../components/primitives/page-surface.slint";
 import { ScrollPage } from "../components/primitives/scroll-page.slint";
+import { GridLayout } from "../components/primitives/grid-layout.slint";
+import { CreditGroup } from "../components/media/credit-group.slint";
 
 import { LinkText } from "../components/primitives/link-text.slint";
 
@@ -101,9 +103,75 @@ component TrackCredits inherits Rectangle {
     }
 }
 
+// @theme .credits-section
+component CreditsSection inherits VerticalLayout {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".credits-section";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
+    in property <CreditSection> section;
+    in property <bool> multiple-discs;
+    private property <length> column-gap: Style.metric(root.theme-target, "column-gap", 0, root.theme-parent, Theme.spacing-lg);
+    private property <length> column-width: Style.metric(root.theme-target, "column-width", 0, root.theme-parent, 300px);
+    private property <int> limit: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 3);
+    private property <int> columns: GridLayout.compute-columns(root.width, max(1px, root.column-width), root.column-gap,
+        max(1, min(root.section.roles.length, root.limit)));
+    private property <int> per-column: floor(root.section.roles.length / root.columns);
+    private property <int> extra: mod(root.section.roles.length, root.columns);
+    width: 100%;
+    alignment: start;
+    spacing: Style.metric(root.theme-target, "heading-gap", 0, root.theme-parent, Theme.spacing-md);
+    padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-lg);
+
+    if CreditsView.is-album: Rectangle {
+        height: Style.metric(root.theme-target, "separator-height", 0, root.theme-parent, 1px);
+        background: Style.paint(root.theme-target, "separator", 0, root.theme-parent, Theme.border-subtle);
+    }
+    if CreditsView.is-album: HorizontalLayout {
+        spacing: Style.metric(root.theme-target, "number-gap", 0, root.theme-parent, Theme.spacing-sm);
+        cross-axis-alignment: center;
+        if root.section.number > 0: Text {
+            text: root.multiple-discs ? root.section.disc + "." + root.section.number : root.section.number;
+            color: Style.ink(root.theme-target, "number-color", 0, root.theme-parent, Theme.text-tertiary);
+            font-size: Style.size(root.theme-target, "number-size", 0, root.theme-parent, Theme.small-size);
+            font-family: Style.family(root.theme-target, "number-font", 0, root.theme-parent, Theme.font-mono);
+        }
+        Text {
+            text: root.section.title;
+            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.section-size);
+            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+            horizontal-stretch: 1;
+            min-width: 0px;
+            wrap: word-wrap;
+        }
+    }
+
+    if root.section.roles.length > 0: HorizontalLayout {
+        spacing: root.column-gap;
+        cross-axis-alignment: start;
+        for column in root.columns: VerticalLayout {
+            width: GridLayout.fitted-cell-width(root.width, root.columns, root.column-gap);
+            spacing: Style.metric(root.theme-target, "role-gap", 0, root.theme-parent, Theme.spacing-md);
+            alignment: start;
+            // Read down each column, distributing any remaining roles to the first columns.
+            for row in root.per-column + (column < root.extra ? 1 : 0): CreditGroup {
+                theme-parent: root.theme-context;
+                credit: root.section.roles[column * root.per-column + min(column, root.extra) + row];
+            }
+        }
+    }
+    if root.section.incomplete || root.section.roles.length == 0: Text {
+        text: root.section.incomplete ? @tr("Some credits are missing.") : @tr("No credits listed");
+        color: Style.ink(root.theme-target, "detail-color", 0, root.theme-parent, Theme.text-secondary);
+        font-size: Style.size(root.theme-target, "detail-size", 0, root.theme-parent, Theme.small-size);
+        wrap: word-wrap;
+    }
+}
+
 // @theme .credits-page
 export component CreditsPage inherits PageSurface {
     theme-target: ".credits-page";
+    private property <bool> open-layout: Style.credits-layout(root.theme-target, "credits-layout", 0, root.theme-parent) == "open";
     private property <int> columns: max(1, min(3, floor((self.width - 2 * Theme.spacing-xl + Theme.spacing-md) / (Theme.popup-width + Theme.spacing-md))));
 
     if Navigation.page == root.page: ScrollPage {
@@ -116,8 +184,10 @@ export component CreditsPage inherits PageSurface {
 
             Text {
                 text: CreditsView.is-album ? @tr("Album credits") : @tr("Track credits");
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+                font-size: Style.size(root.theme-target, "caption-size", 0, root.theme-parent,
+                    Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size));
+                color: Style.ink(root.theme-target, "caption-color", 0, root.theme-parent,
+                    Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary));
             }
 
             Text {
@@ -151,7 +221,13 @@ export component CreditsPage inherits PageSurface {
             }
         }
 
-        for row in ceil(CreditsView.sections.length * 1.0 / root.columns): HorizontalLayout {
+        for index in (root.open-layout ? CreditsView.sections.length : 0): CreditsSection {
+            theme-parent: root.theme-context;
+            section: CreditsView.sections[index];
+            multiple-discs: CreditsView.sections[CreditsView.sections.length - 1].disc > 1;
+        }
+
+        for row in (root.open-layout ? 0 : ceil(CreditsView.sections.length * 1.0 / root.columns)): HorizontalLayout {
             alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
             spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
             padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-md);

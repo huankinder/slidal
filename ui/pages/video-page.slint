@@ -1,8 +1,10 @@
 import { OutsideSearchArea } from "../focus-cues.slint";
 import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
-import { Icons } from "../icons.slint";
-import { NavPage } from "../enums/index.slint";
+import { Icons, WindowControlIcons } from "../icons.slint";
+import { Appearance, ResolvedAppearance } from "../inspection.slint";
+import { ListeningView } from "../states/listening-view.slint";
+import { ArtistLinks } from "../components/media/artist-links.slint";
 import { Navigation, Player } from "../states/index.slint";
 import { PageSurface } from "../components/primitives/page-surface.slint";
 import { IconButton } from "../components/primitives/icon-button.slint";
@@ -11,8 +13,21 @@ import { IconButton } from "../components/primitives/icon-button.slint";
 export component VideoPage inherits PageSurface {
     private property <int> scope-chrome-bar: Style.scope(root.theme-context, ".video-page > .chrome-bar", root.theme-state);
     theme-target: ".video-page";
-    private property <bool> is-active: Navigation.page == root.page;
-    private property <NavPage> nav-page: Navigation.page;
+    in property <bool> fullscreen;
+    in property <bool> controls-busy;
+    callback toggle-fullscreen();
+    out property <bool> theater: Style.video-layout(root.theme-target, "video-layout", 0, root.theme-parent) == "theater";
+    out property <duration> fade-duration: ListeningView.reduced-motion ? 0ms
+        : Style.time(root.theme-target, "fade-duration", 0, root.theme-parent, Theme.duration-fast);
+    private property <bool> show-expand: Style.shown(root.theme-target, "fullscreen-visibility", 0, root.theme-parent, root.theater);
+    private property <bool> show-artist: Style.shown(root.theme-target, "artist-visibility", 0, root.theme-parent, root.theater);
+    private property <bool> show-play: Style.shown(root.theme-target, "play-visibility", 0, root.theme-parent, root.theater);
+    private property <bool> click-to-play: Style.shown(root.theme-target, "click-to-play", 0, root.theme-parent, root.theater);
+    private property <bool> has-frame: Player.video-frame.width > 0;
+    private property <bool> ready: Player.is-video && root.has-frame && Player.video-error == "";
+    private property <bool> can-hide: root.page-active && root.ready && Player.is-playing
+        && !root.controls-busy && !bar-touch.has-hover && !back-button.focus-visible && !expand.focus-visible;
+    private property <duration> idle-delay: Style.time(root.theme-target, "idle-delay", 0, root.theme-parent, 3s);
 
     init => {
         Player.video-area-width = root.width;
@@ -27,43 +42,62 @@ export component VideoPage inherits PageSurface {
         Player.video-area-height = root.height;
     }
 
-    function poke() {
+    public function poke() {
         Player.video-chrome-hidden = false;
-        chrome-timer.start();
+        if !root.can-hide || root.idle-delay <= 0ms {
+            chrome-timer.stop();
+        } else if chrome-timer.running {
+            chrome-timer.restart();
+        } else {
+            chrome-timer.start();
+        }
     }
 
-    changed nav-page => {
-        if (root.nav-page == NavPage.video) {
-            escape-scope.focus();
-            root.poke();
+    changed can-hide => { root.poke(); }
+    changed idle-delay => { root.poke(); }
+    changed page-active => {
+        root.poke();
+        if root.page-active {
+            keys.focus();
         }
     }
 
     chrome-timer := Timer {
-        interval: 3s;
+        interval: root.idle-delay;
         running: false;
         triggered => {
-            Player.video-chrome-hidden = true;
+            if root.can-hide {
+                if expand.has-focus || back-button.has-focus { keys.focus(); }
+                Player.video-chrome-hidden = true;
+            }
             self.stop();
         }
     }
 
-    escape-scope := FocusScope {
+    keys := FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
         key-pressed(event) => {
-            if (event.text == Key.Escape && Navigation.can-go-back) {
-                Navigation.back();
-                accept
-            } else {
-                reject
+            if root.page-active && root.click-to-play && root.ready && event.text == " " {
+                if !event.repeat { Player.toggle-play(); }
+                return accept;
             }
+            return reject;
         }
     }
 
     Rectangle {
-        background: Theme.video-bg;
+        background: Style.paint(root.theme-target, "canvas-background", 0, root.theme-parent, Theme.video-bg);
 
         touch := OutsideSearchArea {
-            moved => { root.poke(); }
+            handle-pointer(event) => {
+                if event.kind == PointerEventKind.move { root.poke(); }
+            }
+            clicked => {
+                keys.focus();
+                root.poke();
+                if root.click-to-play && root.ready { Player.toggle-play(); }
+            }
             changed has-hover => {
                 if (touch.has-hover) {
                     root.poke();
@@ -80,63 +114,109 @@ export component VideoPage inherits PageSurface {
             image-fit: Style.fit(root.theme-target, "object-fit", 0, root.theme-parent, ImageFit.contain);
         }
 
-        if Player.video-error != "": Text {
-            width: 100%;
-            height: 100%;
-            text: Player.video-error;
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
-            horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
-            wrap: word-wrap;
+        if Player.video-error != "" || (root.theater && !root.has-frame): Rectangle {
+            background: Style.paint(root.theme-target, "message-background", 0, root.theme-parent, transparent);
+            Text {
+                width: max(0px, parent.width - 2 * Theme.spacing-xl);
+                height: 100%;
+                text: Player.video-error != "" ? Player.video-error : @tr("Loading video…");
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
+                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+                wrap: word-wrap;
+            }
+        }
+
+        // @theme .video-page > .resume
+        if root.show-play && root.ready && !Player.is-playing: IconButton {
+            theme-parent: root.theme-context;
+            theme-target: ".video-page > .resume";
+            label: @tr("Play");
+            icon-commands: Icons.play;
+            icon-viewbox: 640;
+            prominent: true;
+            clicked => {
+                keys.focus();
+                Player.toggle-play();
+            }
         }
 
         // @theme .video-page > .chrome-bar
         chrome-bar := Rectangle {
             background: Style.paint(".video-page > .chrome-bar", "background", 0, root.theme-context, transparent);
+            private property <ResolvedAppearance> surface: Appearance.resolve(".video-page > .chrome-bar", 0, root.theme-context);
+            // @css backdrop-filter
+            backdrop-blur: self.surface.blur;
             x: 0;
             y: 0;
             width: 100%;
             height: Style.metric(".video-page > .chrome-bar", "height", 0, root.theme-context, 48px);
-            opacity: Style.opacity(".video-page > .chrome-bar", "opacity",
-                0, root.theme-context, root.is-active && !Player.video-chrome-hidden ? 1.0 : 0.0);
+            visible: self.opacity > 0;
+            opacity: root.page-active && !Player.video-chrome-hidden
+                ? Style.opacity(".video-page > .chrome-bar", "opacity", 0, root.theme-context, 1.0) : 0.0;
             animate opacity {
-                duration: Theme.duration-fast;
+                duration: root.fade-duration;
             }
 
             Rectangle {
-                background: Theme.scrim;
+                background: Style.paint(".video-page > .chrome-bar", "scrim", 0, root.theme-context, Theme.scrim);
             }
 
-            HorizontalLayout {
-                padding-left: Style.metric(".video-page > .chrome-bar", "padding-left", 0, root.theme-context, Theme.spacing-md);
-                padding-right: Style.metric(".video-page > .chrome-bar", "padding-right", 0, root.theme-context, Theme.spacing-md);
-                spacing: Style.metric(".video-page > .chrome-bar", "gap", 0, root.theme-context, Theme.spacing-md);
-                cross-axis-alignment: Style.align(".video-page > .chrome-bar", "align-items", 0, root.theme-context, CrossAxisAlignment.center);
+            bar-touch := OutsideSearchArea {
+                HorizontalLayout {
+                    padding-left: Style.metric(".video-page > .chrome-bar", "padding-left", 0, root.theme-context, Theme.spacing-md);
+                    padding-right: Style.metric(".video-page > .chrome-bar", "padding-right", 0, root.theme-context, Theme.spacing-md);
+                    spacing: Style.metric(".video-page > .chrome-bar", "gap", 0, root.theme-context, Theme.spacing-md);
+                    cross-axis-alignment: Style.align(".video-page > .chrome-bar", "align-items", 0, root.theme-context, CrossAxisAlignment.center);
 
-                // @theme .video-page > .chrome-bar > .back-button
-                back-button := IconButton {
-                    theme-parent: root.scope-chrome-bar;
-                    theme-target: ".video-page > .chrome-bar > .back-button";
-                    compact: true;
-                    flat: true;
-                    icon-commands: Icons.chevron-left;
-                    icon-viewbox: 640;
-                    label: @tr("Back");
-                    pointer-event(event) => { root.poke(); }
-                    clicked => { Navigation.back(); }
-                }
+                    // @theme .video-page > .chrome-bar > .back-button
+                    back-button := IconButton {
+                        theme-parent: root.scope-chrome-bar;
+                        theme-target: ".video-page > .chrome-bar > .back-button";
+                        compact: true;
+                        flat: true;
+                        icon-commands: Icons.chevron-left;
+                        icon-viewbox: 640;
+                        label: @tr("Back");
+                        pointer-event(event) => { root.poke(); }
+                        clicked => { Navigation.back(); }
+                    }
 
-                Text {
-                    text: Player.current-track.title;
-                    font-size: Style.size(".video-page > .chrome-bar", "font-size", 0, root.theme-context, Theme.body-size);
-                    font-weight: Style.weight(".video-page > .chrome-bar", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
-                    color: Style.ink(".video-page > .chrome-bar", "color", 0, root.theme-context, Theme.text-primary);
-                    overflow: elide;
-                    horizontal-stretch: 1;
-                    vertical-alignment: Style.vertical-align(".video-page > .chrome-bar", "vertical-alignment",
-                        0, root.theme-context, TextVerticalAlignment.center);
-                    accessible-role: none;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        spacing: Style.metric(".video-page > .chrome-bar", "title-gap", 0, root.theme-context, 2px);
+                        Text {
+                            text: Player.title-line != "" ? Player.title-line : Player.current-track.title;
+                            font-size: Style.size(".video-page > .chrome-bar", "font-size", 0, root.theme-context, Theme.body-size);
+                            font-weight: Style.weight(".video-page > .chrome-bar", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
+                            color: Style.ink(".video-page > .chrome-bar", "color", 0, root.theme-context, Theme.text-primary);
+                            overflow: elide;
+                            vertical-alignment: Style.vertical-align(".video-page > .chrome-bar", "vertical-alignment",
+                                0, root.theme-context, TextVerticalAlignment.center);
+                        }
+                        if root.show-artist && Player.current-track.artists.length > 0: ArtistLinks {
+                            theme-parent: root.scope-chrome-bar;
+                            artists: Player.current-track.artists;
+                            font-size: Style.size(".video-page > .chrome-bar", "artist-size", 0, root.theme-context, Theme.small-size);
+                            text-color: Style.ink(".video-page > .chrome-bar", "artist-color", 0, root.theme-context, Theme.text-secondary);
+                            open-artist(artist) => { Navigation.open-artist(artist.id); }
+                        }
+                    }
+                    // @theme .video-page > .chrome-bar > .fullscreen
+                    expand := IconButton {
+                        theme-parent: root.scope-chrome-bar;
+                        theme-target: ".video-page > .chrome-bar > .fullscreen";
+                        visible: root.show-expand || root.fullscreen;
+                        is-disabled: !self.visible;
+                        compact: true;
+                        flat: true;
+                        icon-commands: root.fullscreen ? WindowControlIcons.restore : Icons.expand;
+                        icon-viewbox: root.fullscreen ? 16 : 640;
+                        label: root.fullscreen ? @tr("Exit fullscreen") : @tr("Fullscreen");
+                        clicked => { root.toggle-fullscreen(); }
+                    }
                 }
             }
         }

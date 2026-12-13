@@ -1,0 +1,67 @@
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { CreditRole } from "../../states/credits-view.slint";
+import { Navigation } from "../../states/navigation.slint";
+import { Clickable } from "../primitives/clickable.slint";
+
+// @theme .credit-group
+export component CreditGroup inherits VerticalLayout {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".credit-group";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
+    in property <CreditRole> credit;
+    in property <color> heading-ink: Theme.text-primary;
+    in property <length> heading-size: Theme.body-size;
+    in property <color> detail: Theme.metadata-color;
+    private property <length> line: Style.metric(root.theme-target, "line-height", 0, root.theme-parent, Theme.control-sm);
+    private property <color> name-color: Style.ink(root.theme-target, "color", 0, root.theme-parent, root.detail);
+    private property <length> name-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+    min-width: 0px;
+    alignment: start;
+    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+
+    Text {
+        text: root.credit.title;
+        color: Style.ink(root.theme-target, "heading-color", 0, root.theme-parent, root.heading-ink);
+        font-weight: Style.weight(root.theme-target, "heading-font-weight", 0, root.theme-parent, Theme.font-weight-bold);
+        font-size: Style.size(root.theme-target, "heading-font-size", 0, root.theme-parent, root.heading-size);
+        wrap: word-wrap;
+    }
+
+    for person in root.credit.people: VerticalLayout {
+        if person.artist-id == "": Text {
+            text: person.name;
+            color: root.name-color;
+            font-size: root.name-size;
+            vertical-alignment: center;
+            min-height: root.line;
+            wrap: word-wrap;
+        }
+        // @theme .credit-group > .artist
+        if person.artist-id != "": person-link := Clickable {
+            theme-parent: root.theme-context;
+            theme-target: ".credit-group > .artist";
+            accessible-role: button;
+            accessible-label: person.name;
+            accessible-action-default => { self.clicked(); }
+            clicked => { Navigation.open-card(artist, person.artist-id); }
+            height: max(root.line, name.preferred-height);
+            border-radius: Style.metric(".credit-group > .artist", "border-radius", self.theme-state, root.theme-context, Theme.radius-s);
+            border-width: 1px;
+            border-color: Style.ink(".credit-group > .artist", "border-color", self.theme-state,
+                root.theme-context, self.focus-visible ? Theme.accent : transparent);
+            name := Text {
+                width: parent.width;
+                text: person.name;
+                color: Style.ink(".credit-group > .artist", "color", person-link.theme-state, root.theme-context,
+                    person-link.has-hover || person-link.focus-visible ? Theme.text-primary : root.name-color);
+                font-size: root.name-size;
+                wrap: word-wrap;
+                animate color {
+                    duration: person-link.hover-duration;
+                    easing: person-link.hover-easing;
+                }
+            }
+        }
+    }
+}

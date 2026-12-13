@@ -719,6 +719,7 @@ component RuleEditor inherits ShortcutScope {
 
 export component InspectorWindow inherits Window {
     callback dismiss-preview <=> shell-keys.dismiss-preview;
+    callback unhandled-escape() -> bool;
     forward-focus: shell-keys;
     public function focus-content() {
         shell-keys.focus();
@@ -726,6 +727,10 @@ export component InspectorWindow inherits Window {
     shell-keys := ShortcutScope {
         width: 100%;
         height: 100%;
+        key-pressed(event) => {
+            if event.text == Key.Escape && root.unhandled-escape() { return accept; }
+            return reject;
+        }
         @children
     }
     private property <bool> inspector-open: ThemeInspector.opened;

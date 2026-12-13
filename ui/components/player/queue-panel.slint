@@ -24,7 +24,7 @@ export component QueuePanel inherits Rectangle {
     callback open-playlist(string);
     callback open-card(MediaKind, string);
 
-    private property <bool> panel-open: panel.is-open;
+    out property <bool> panel-open: panel.is-open;
 
     // @theme .queue-panel > .trigger
     trigger := IconButton {

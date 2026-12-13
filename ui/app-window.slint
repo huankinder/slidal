@@ -245,7 +245,7 @@ export component AppWindow inherits InspectorWindow {
         { field: CollectionSort.alphabetical, label: @tr("Alphabetical") },
     ];
 
-    resize-border-width: root.maximized ? 0px : Theme.window-resize-margin;
+    resize-border-width: root.full-screen || root.maximized ? 0px : Theme.window-resize-margin;
 
     in-out property <bool> login-busy: false;
     in-out property <bool> is-logged-in: false;
@@ -283,7 +283,26 @@ export component AppWindow inherits InspectorWindow {
     private property <length> dock-margin: Theme.spacing-lg;
     private property <NavPage> active-page: Navigation.page;
     private property <bool> video-mode: root.active-page == NavPage.video;
+    private property <bool> theater: root.video-mode && (video-page.theater || root.full-screen);
+    private property <bool> video-fullscreen: root.video-mode && root.full-screen;
+    private property <bool> entered-fullscreen;
+    function toggle-video-fullscreen() {
+        root.entered-fullscreen = !root.full-screen;
+        root.full-screen = root.entered-fullscreen;
+        video-page.poke();
+    }
+    unhandled-escape => {
+        if !root.video-mode { return false; }
+        if root.full-screen { root.toggle-video-fullscreen(); }
+        else if Navigation.can-go-back { Navigation.back(); }
+        else { return false; }
+        return true;
+    }
     changed active-page => {
+        if !root.video-mode && root.entered-fullscreen {
+            root.full-screen = false;
+            root.entered-fullscreen = false;
+        }
         // The outgoing page can take its focused control with it. Keep keyboard
         // shortcuts reachable while preserving an active shell or inspector editor.
         if !search-host.editing && !(ThemeInspector.opened && TextInputInterface.text-input-focused) {
@@ -360,13 +379,13 @@ export component AppWindow inherits InspectorWindow {
         root.update-lyrics-mode(true);
     }
 
-    private property <length> frame-radius: (root.maximized || !root.rounded-corners) ? 0px : Theme.radius-l;
+    private property <length> frame-radius: (root.full-screen || root.maximized || !root.rounded-corners) ? 0px : Theme.radius-l;
 
     window-art := ThemeBackdrop {
         layers: Style.layers(root.theme-target, "background-layers", 0, root.theme-parent);
         motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, 0ms);
         background: Theme.app-bg;
-        border-width: 1px;
+        border-width: root.full-screen ? 0px : 1px;
         border-color: Theme.border-subtle;
         border-radius: root.frame-radius;
         clip: true;
@@ -394,7 +413,7 @@ export component AppWindow inherits InspectorWindow {
     }
 
     Rectangle {
-        border-width: 1px;
+        border-width: window-art.border-width;
         border-color: transparent;
         border-radius: root.frame-radius;
         clip: true;
@@ -409,7 +428,9 @@ export component AppWindow inherits InspectorWindow {
             // @theme .app-window > .title-bar-host
             title-bar-host := Rectangle {
                 background: Style.paint(".app-window > .title-bar-host", "background", 0, root.theme-context, transparent);
-                height: Style.metric(".app-window > .title-bar-host", "height", 0, root.theme-context, title-bar.bar-height);
+                visible: !root.video-fullscreen;
+                height: root.video-fullscreen ? 0px
+                    : Style.metric(".app-window > .title-bar-host", "height", 0, root.theme-context, title-bar.bar-height);
 
                 // @theme .app-window > .title-bar-host > .title-bar
                 title-bar := TitleBar {
@@ -420,6 +441,7 @@ export component AppWindow inherits InspectorWindow {
                     title: root.title;
                     maximized: root.maximized;
                     sidebar-width: sidebar.width;
+                    show-sidebar-toggle: !root.theater;
                     settings-in-title: sidebar.settings-in-title;
                     toggle-first: sidebar.toggle-first;
                     sidebar-collapsed: SidebarState.user-collapsed;
@@ -456,7 +478,7 @@ export component AppWindow inherits InspectorWindow {
                     y: search-host.content-inset;
                     height: max(0px, parent.height - self.y);
                     width: Style.metric(".app-window > .shell-row > .pages-host", "width", 0, root.scope-shell-row, shell-row.width - sidebar.width);
-                    visible: now-playing.lift < 1 && (!root.lyrics-shown || lyrics-panel.x > sidebar.width);
+                    visible: !root.theater && now-playing.lift < 1 && (!root.lyrics-shown || lyrics-panel.x > sidebar.width);
                     background: Style.paint(".app-window > .shell-row > .pages-host", "background", 0, root.scope-shell-row, Theme.page-bg);
                     border-top-left-radius: Style.metric(".app-window > .shell-row > .pages-host", "border-top-left-radius",
                         0, root.scope-shell-row, Theme.radius-xl);
@@ -738,12 +760,6 @@ export component AppWindow inherits InspectorWindow {
                         open-about => { about-dialog.open = true; }
                     }
 
-                    // @theme .app-window > .shell-row > .pages-host > .video-page
-                    video-page := VideoPage {
-                        theme-parent: root.scope-pages-host;
-                        theme-target: ".app-window > .shell-row > .pages-host > .video-page";
-                        page: NavPage.video;
-                    }
                 }
 
                 // @theme .app-window > .shell-row > .lyrics-panel-backing
@@ -823,24 +839,42 @@ export component AppWindow inherits InspectorWindow {
                     live-resize: root.live-resize;
                 }
 
+                // Keep the browsing page at its own size while video occupies the window.
+                // @theme .app-window > .shell-row > .pages-host > .video-page
+                video-page := VideoPage {
+                    theme-parent: root.scope-pages-host;
+                    theme-target: ".app-window > .shell-row > .pages-host > .video-page";
+                    page: NavPage.video;
+                    x: root.theater ? 0px : pages-host.x;
+                    y: root.theater ? 0px : pages-host.y;
+                    width: root.theater ? shell-row.width : pages-host.width;
+                    height: root.theater ? shell-row.height : pages-host.height;
+                    border-top-left-radius: root.theater ? 0px : pages-host.border-top-left-radius;
+                    clip: true;
+                    fullscreen: root.video-fullscreen;
+                    toggle-fullscreen => { root.toggle-video-fullscreen(); }
+                    controls-busy: dock.controls-busy || audio-output-dialog.open || equalizer-popup.is-open;
+                }
+
                 // @theme .app-window > .shell-row > .dock
                 dock := PlayerDock {
                     theme-parent: root.scope-shell-row;
                     theme-target: ".app-window > .shell-row > .dock";
                     x: self.docked ? 0px : pages-host.x + (pages-host.width - self.width) / 2;
-                    y: root.video-mode && Player.video-chrome-hidden
+                    y: root.video-mode && Player.video-chrome-hidden && !root.theater
                         ? shell-row.height + 40px
                         : shell-row.height - self.height - (self.docked ? 0px : root.dock-margin);
-                    opacity: Style.opacity(".app-window > .shell-row > .dock", "opacity",
-                        0, root.scope-shell-row, root.video-mode && Player.video-chrome-hidden ? 0.0 : 1.0);
+                    opacity: root.video-mode && Player.video-chrome-hidden ? 0
+                        : Style.opacity(".app-window > .shell-row > .dock", "opacity", 0, root.scope-shell-row, 1);
                     animate y {
                         duration: Theme.duration-normal;
-                        enabled: root.video-mode && !root.live-resize;
+                        enabled: root.video-mode && !root.theater && !root.live-resize;
                     }
                     animate opacity {
-                        duration: Theme.duration-fast;
+                        duration: root.video-mode ? video-page.fade-duration : Theme.duration-fast;
                         enabled: !root.live-resize;
                     }
+                    visible: !root.theater || self.opacity > 0;
                     available-width: self.docked ? shell-row.width : pages-host.width;
                     equalizer-requested => { equalizer-popup.show(); }
                     output-menu-open: audio-output-dialog.open && audio-output-dialog.anchored;
@@ -860,7 +894,7 @@ export component AppWindow inherits InspectorWindow {
                 // the join, before the sidebar tint and its controls are painted.
                 // @theme .app-window > .shell-row > .sidebar
                 sidebar := Sidebar {
-                    visible: now-playing.lift < 1;
+                    visible: !root.theater && now-playing.lift < 1;
                     theme-parent: root.scope-shell-row;
                     theme-target: ".app-window > .shell-row > .sidebar";
                     x: 0;
@@ -911,7 +945,7 @@ export component AppWindow inherits InspectorWindow {
 
         // @theme .app-window > .search-host
         search-host := SearchHost {
-            visible: now-playing.lift < 1;
+            visible: !root.theater && now-playing.lift < 1;
             theme-parent: root.theme-context;
             theme-target: ".app-window > .search-host";
             title-height: title-bar-host.height;

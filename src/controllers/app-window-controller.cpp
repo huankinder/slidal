@@ -311,7 +311,7 @@ void AppWindowController::restore_window_geometry()
 void AppWindowController::save_window_geometry()
 {
     const slint::Window &win = window_->window();
-    if (win.is_minimized())
+    if (win.is_minimized() || win.is_fullscreen())
         return;
 
     if (win.is_maximized()) {

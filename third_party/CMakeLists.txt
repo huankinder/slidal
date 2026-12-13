@@ -19,11 +19,43 @@ FetchContent_Declare(
   GIT_TAG e436f546f71481d786cbc2a74316b1be1ef678c1 # v1.19.0
   SOURCE_SUBDIR api/cpp
 )
-set(BUILD_SHARED_LIBS ON CACHE BOOL "" FORCE)
+if(NOT (WIN32 AND SLIDAL_STATIC_SLINT))
+    set(BUILD_SHARED_LIBS ON CACHE BOOL "" FORCE)
+endif()
 FetchContent_MakeAvailable(Slint)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
-if (WIN32 AND SLIDAL_STATIC_CRT AND TARGET slint_cpp)
+if(WIN32 AND SLIDAL_STATIC_SLINT)
+    if(NOT TARGET slint_cpp-static)
+        message(FATAL_ERROR "SLIDAL_STATIC_SLINT requires a static Slint runtime")
+    endif()
+
+    # Bundle Skia from Cargo's native search path instead of guessing its hashed output directory.
+    corrosion_add_target_local_rustflags(slint_cpp "-lstatic=skia-bindings" "-lstatic=skia")
+    # Corrosion detects Rust's system libraries, but not those used by Skia and winit.
+    target_link_libraries(slint_cpp-static INTERFACE
+        imm32 usp10 ole32 user32 gdi32 fontsub advapi32 opengl32 d3d12 dxgi d3dcompiler)
+
+    # Cargo's encoded form preserves spaces in user profiles and checkout paths.
+    set(slidal_rustflags "-Ctarget-feature=+crt-static")
+    set(slidal_skia_flags)
+    foreach(root IN ITEMS "$ENV{USERPROFILE}" "$ENV{CARGO_HOME}" "$ENV{RUSTUP_HOME}"
+                          "${CMAKE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}")
+        if(root)
+            cmake_path(NATIVE_PATH root NORMALIZE native_root)
+            list(APPEND slidal_rustflags "--remap-path-prefix=${native_root}=.")
+            # Skia compiles its own __FILE__ strings with clang-cl outside rustc.
+            file(TO_CMAKE_PATH "${root}" skia_root)
+            list(APPEND slidal_skia_flags "\"/clang:-fmacro-prefix-map=${skia_root}=.\"")
+        endif()
+    endforeach()
+    string(ASCII 31 rustflag_separator)
+    list(JOIN slidal_rustflags "${rustflag_separator}" encoded_rustflags)
+    list(JOIN slidal_skia_flags ", " skia_flags)
+    corrosion_set_env_vars(slint_cpp
+        "CARGO_ENCODED_RUSTFLAGS=${encoded_rustflags}"
+        "SKIA_GN_ARGS=$ENV{SKIA_GN_ARGS} extra_cflags_cc=[${skia_flags}]")
+elseif(WIN32 AND SLIDAL_STATIC_CRT AND TARGET slint_cpp)
     corrosion_add_target_rustflags(slint_cpp "-Ctarget-feature=+crt-static")
 endif()
 
@@ -52,6 +84,11 @@ set(CPR_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(CPR_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
 set(CURL_ZLIB ON CACHE STRING "" FORCE)
 set(CURL_ENABLE_EXPORT_TARGET OFF CACHE BOOL "" FORCE)
+if(WIN32 AND SLIDAL_STATIC_SLINT)
+    # Use the bundled zlib without pulling extra DLLs from the developer's PATH.
+    set(CMAKE_DISABLE_FIND_PACKAGE_Brotli ON)
+    set(CMAKE_DISABLE_FIND_PACKAGE_Zstd ON)
+endif()
 
 if (UNIX)
     find_package(ZLIB REQUIRED)

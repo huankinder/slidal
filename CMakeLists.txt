@@ -9,7 +9,12 @@ set_property(SOURCE src/main.cpp PROPERTY COMPILE_DEFINITIONS
     "SLIDAL_RELEASE_BUILD=$<BOOL:${SLIDAL_RELEASE_BUILD}>"
 )
 
-option(SLIDAL_STATIC_CRT "Link the Windows CRT statically for distribution" OFF)
+if(WIN32)
+    option(SLIDAL_STATIC_SLINT "Link Slint and the Windows CRT into the executable" OFF)
+endif()
+include(CMakeDependentOption)
+cmake_dependent_option(SLIDAL_STATIC_CRT "Link the Windows CRT statically for distribution"
+    OFF "NOT SLIDAL_STATIC_SLINT" ON)
 if(SLIDAL_STATIC_CRT)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 else()
@@ -165,12 +170,13 @@ target_include_directories(slidal PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAK
 
 target_link_libraries(slidal PRIVATE Slint::Slint saucer::saucer ap4 cpr::cpr ada::ada simdjson::simdjson keychain mbedtls pugixml::pugixml faad)
 
-# On Windows, copy the Slint DLL next to the application binary so that it's found.
 if (WIN32)
-    add_custom_target(slidal_runtime_files
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:slint_cpp-shared>" "$<TARGET_FILE_DIR:slidal>"
-        DEPENDS slint_cpp-shared)
-    add_dependencies(slidal slidal_runtime_files)
+    if(NOT SLIDAL_STATIC_SLINT)
+        add_custom_target(slidal_runtime_files
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:slint_cpp-shared>" "$<TARGET_FILE_DIR:slidal>"
+            DEPENDS slint_cpp-shared)
+        add_dependencies(slidal slidal_runtime_files)
+    endif()
     target_include_directories(slidal PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/platform/windows")
     target_sources(slidal PRIVATE platform/windows/slidal.rc src/core/autostart_win.cpp src/core/clipboard_win.cpp src/core/app_paths_win.cpp src/core/text_collation_win.cpp src/core/file_picker_win.cpp src/core/webview_runtime_win.cpp src/core/media/media_controls_win.cpp src/core/power/power_monitor_win.cpp src/core/audio/default_device_monitor_win.cpp src/core/video/video_engine_win.cpp src/core/video/frame_swizzle.cpp src/core/single_instance_win.cpp)
     target_link_libraries(slidal PRIVATE comctl32 dwmapi shell32 advapi32 windowsapp powrprof gdi32 user32 ole32 mfplat mfuuid d3d11 dxgi)

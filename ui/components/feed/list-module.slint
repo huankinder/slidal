@@ -1,6 +1,7 @@
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
-import { ArtistRef, HomeRowRef } from "../../models/index.slint";
+import { ArtistRef, HomeRowRef, MediaCardRef } from "../../models/index.slint";
+import { Library } from "../../states/library.slint";
 import { MediaKind } from "../../enums/index.slint";
 import { ModuleRow } from "module-row.slint";
 import { LinkText } from "../primitives/link-text.slint";
@@ -15,10 +16,17 @@ export component ListModule inherits Rectangle {
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <string> title;
     in property <[HomeRowRef]> entries: [];
+    in property <[MediaCardRef]> cards: [];
+    private property <string> owned-subtitle: Style.playlist-subtitle(root.theme-target, "owned-playlist-subtitle",
+        0, root.theme-parent, "creator");
     in property <int> current-track-id: 0;
     in property <bool> compact;
     in property <bool> has-more;
     in property <length> heading-inset;
+    in property <length> heading-size: Theme.section-size;
+    in property <int> heading-weight: Theme.font-weight-semibold;
+    private property <length> row-gap: Style.metric(".list-module > .module-layout", "gap", 0, root.theme-context, Theme.spacing-sm);
+    private property <length> heading-gap: Style.metric(root.theme-target, "heading-gap", 0, root.theme-parent, 2 * root.row-gap + Theme.spacing-sm);
     private property <length> column-gap: Style.metric(root.theme-target, "column-gap", 0, root.theme-parent, Theme.spacing-lg);
     private property <length> column-width: Style.metric(root.theme-target, "column-width", 0, root.theme-parent, 340px);
     private property <int> limit: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 3);
@@ -32,6 +40,15 @@ export component ListModule inherits Rectangle {
     callback open-artist(ArtistRef);
     callback open-album(int);
 
+    pure function subtitle(index: int, entry: HomeRowRef) -> string {
+        if entry.kind != MediaKind.playlist || index >= root.cards.length || Library.user-id == "" {
+            return entry.subtitle;
+        }
+        let card = root.cards[index];
+        if card.id != entry.id || card.owner-id != Library.user-id { return entry.subtitle; }
+        return Library.card-subtitle(card, root.owned-subtitle);
+    }
+
     width: 100%;
     height: Style.metric(root.theme-target, "height", 0, root.theme-parent, module-layout.preferred-height);
 
@@ -39,7 +56,7 @@ export component ListModule inherits Rectangle {
     module-layout := VerticalLayout {
         padding: Style.metric(".list-module > .module-layout", "padding", 0, root.theme-context, 0px);
         width: 100%;
-        spacing: Style.metric(".list-module > .module-layout", "gap", 0, root.theme-context, Theme.spacing-sm);
+        spacing: root.title != "" ? root.heading-gap : root.row-gap;
         alignment: Style.justify(".list-module > .module-layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
 
         if root.title != "" || root.has-more: HorizontalLayout {
@@ -48,8 +65,8 @@ export component ListModule inherits Rectangle {
             cross-axis-alignment: center;
             Text {
                 text: root.title;
-                font-size: Style.size(".list-module > .module-layout", "font-size", 0, root.theme-context, Theme.section-size);
-                font-weight: Style.weight(".list-module > .module-layout", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
+                font-size: Style.size(".list-module > .module-layout", "font-size", 0, root.theme-context, root.heading-size);
+                font-weight: Style.weight(".list-module > .module-layout", "font-weight", 0, root.theme-context, root.heading-weight);
                 color: Style.ink(".list-module > .module-layout", "color", 0, root.theme-context, Theme.text-primary);
                 overflow: elide;
                 horizontal-stretch: 1;
@@ -61,29 +78,32 @@ export component ListModule inherits Rectangle {
                 theme-target: ".list-module > .view-all";
                 theme-parent: root.scope-module-layout;
                 height: Theme.control-md;
+                horizontal-stretch: 0;
                 text: @tr("View all");
+                accessible-label: @tr("View all items in {0}", root.title);
                 clicked => { root.view-all(); }
             }
         }
 
-        if root.title != "": Rectangle {
-            height: Theme.spacing-sm;
-        }
-
-        for r in root.rows: HorizontalLayout {
-            spacing: root.column-gap;
-            alignment: start;
-            for c in root.columns: ModuleRow {
-                private property <int> index: r * root.columns + c;
-                visible: self.index < root.entries.length;
-                width: max(0px, (root.width - 2 * module-layout.padding - (root.columns - 1) * root.column-gap) / root.columns);
-                theme-parent: root.scope-module-layout;
-                item: self.index < root.entries.length ? root.entries[self.index] : {};
-                is-current: self.item.kind == MediaKind.track && root.current-track-id == self.item.song.track.id;
-                activated => { root.activated(self.index); }
-                menu-requested(x, y) => { root.menu-requested(self.index, x, y); }
-                open-artist(artist) => { root.open-artist(artist); }
-                open-album(id) => { root.open-album(id); }
+        VerticalLayout {
+            spacing: root.row-gap;
+            for r in root.rows: HorizontalLayout {
+                spacing: root.column-gap;
+                alignment: start;
+                for c in root.columns: ModuleRow {
+                    private property <int> index: r * root.columns + c;
+                    visible: self.index < root.entries.length;
+                    width: max(0px, (root.width - 2 * module-layout.padding - (root.columns - 1) * root.column-gap) / root.columns);
+                    theme-parent: root.scope-module-layout;
+                    compact: root.compact;
+                    item: self.index < root.entries.length ? root.entries[self.index] : {};
+                    subtitle: root.subtitle(self.index, self.item);
+                    is-current: self.item.kind == MediaKind.track && root.current-track-id == self.item.song.track.id;
+                    activated => { root.activated(self.index); }
+                    menu-requested(x, y) => { root.menu-requested(self.index, x, y); }
+                    open-artist(artist) => { root.open-artist(artist); }
+                    open-album(id) => { root.open-album(id); }
+                }
             }
         }
     }

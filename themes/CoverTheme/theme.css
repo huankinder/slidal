@@ -534,6 +534,13 @@
     idle-color: var(--track-title);
 }
 
+.module-feed {
+    separator-height: 1px;
+    separator: linear-gradient(90deg, transparent 0%, #ffffff16 10%, #ffffff16 90%, transparent 100%);
+    heading-font-size: 19px;
+    heading-font-weight: 650;
+}
+
 .home-shelf-menu {
     idle-opacity: 0;
     width: 28px;
@@ -548,10 +555,16 @@
 .list-module {
     max-columns: 3;
     column-width: 320px;
-    column-gap: 22px;
+    column-gap: 28px;
+    heading-gap: 12px;
+    owned-playlist-subtitle: count;
 }
 
-.feed-row { background: transparent; }
+.feed-row {
+    background: transparent;
+    compact-fill: #ffffff09;
+    border-radius: var(--control-radius);
+}
 .feed-row:hover { background: var(--row-hover-wash); }
 .feed-row:current { background: var(--row-selection-wash); }
 

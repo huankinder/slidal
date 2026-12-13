@@ -62,8 +62,10 @@ std::optional<DynamicItem> home_item(Element item)
             cover = json::str(*data, "image");
         card.cover = artwork(std::move(cover));
         card.item_count = static_cast<int>(json::integer(*data, "numberOfTracks", -1));
+        card.owner_id = identifier(*data, "userId");
         if (const auto creator = json::field(*data, "creator")) {
-            card.owner_id = identifier(*creator);
+            if (card.owner_id.empty())
+                card.owner_id = identifier(*creator);
             card.subtitle = json::str(*creator, "name");
         }
         if (card.subtitle.empty() && json::str(*data, "type") == "EDITORIAL")

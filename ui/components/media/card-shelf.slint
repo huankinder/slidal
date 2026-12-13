@@ -42,6 +42,8 @@ export component CardShelf inherits Rectangle {
     private property <bool> release-meta: Style.shown(root.theme-target, "release-visibility", 0, root.theme-parent, false);
     in property <bool> has-more;
     in property <length> heading-inset;
+    in property <length> heading-size: Theme.section-size;
+    in property <int> heading-weight: Theme.font-weight-semibold;
     in property <bool> sortable;
     in property <int> sort-order;
     in property <bool> sorting;
@@ -119,8 +121,8 @@ export component CardShelf inherits Rectangle {
             cross-axis-alignment: center;
             Text {
                 text: root.title;
-                font-size: Style.size(".card-shelf > .shelf-layout", "font-size", 0, root.theme-context, Theme.section-size);
-                font-weight: Style.weight(".card-shelf > .shelf-layout", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
+                font-size: Style.size(".card-shelf > .shelf-layout", "font-size", 0, root.theme-context, root.heading-size);
+                font-weight: Style.weight(".card-shelf > .shelf-layout", "font-weight", 0, root.theme-context, root.heading-weight);
                 color: Style.ink(".card-shelf > .shelf-layout", "color", 0, root.theme-context, Theme.text-primary);
                 horizontal-stretch: 1;
                 min-width: 0px;

@@ -209,7 +209,12 @@ class LoginService
 
         thread_ = std::thread(
             [this, &ready] {
-                auto app = saucer::application::create({.id = "slidal-login",
+#ifdef __linux__
+                constexpr auto login_application_id = "io.github.szaaamerik.slidal.Login";
+#else
+                constexpr auto login_application_id = "slidal-login";
+#endif
+                auto app = saucer::application::create({.id = login_application_id,
                                                         .quit_on_last_window_closed = false});
                 if (!app) {
                     start_error_ = app.error().message();

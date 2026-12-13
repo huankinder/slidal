@@ -16,6 +16,7 @@ component HomeCategoryRow inherits Rectangle {
     in property <int> theme-state: (touch.has-hover ? ThemeStates.hover : 0)
         + (!root.item.hidden ? ThemeStates.selected : 0);
     in property <HomeCategory> item;
+    in property <bool> restore;
     in property <length> viewport-top;
     in property <length> viewport-bottom;
     callback scroll-by(length);
@@ -33,6 +34,7 @@ component HomeCategoryRow inherits Rectangle {
 
     drop := DropArea {
         can-drop(event) => {
+            if root.restore { return DragAction.none; }
             root.after = event.position.y >= self.height / 2;
             root.pointer-y = self.absolute-position.y + event.position.y;
             return HomeView.accept-category(event, root.item.key);
@@ -55,6 +57,7 @@ component HomeCategoryRow inherits Rectangle {
                 spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
                 cross-axis-alignment: center;
                 drag := DragArea {
+                    enabled: !root.restore;
                     horizontal-stretch: 1;
                     min-width: 0px;
                     height: root.height;
@@ -64,7 +67,7 @@ component HomeCategoryRow inherits Rectangle {
                     HorizontalLayout {
                         spacing: Theme.spacing-sm;
                         opacity: drag.dragging ? 0.5 : 1;
-                        Text {
+                        if !root.restore: Text {
                             text: "⠿";
                             font-family: Theme.font-secondary;
                             color: Style.ink(root.theme-target, "icon-fill", 0, root.theme-parent, Theme.text-tertiary);
@@ -89,10 +92,14 @@ component HomeCategoryRow inherits Rectangle {
                     theme-target: ".home-category > .toggle";
                     compact: true;
                     flat: true;
-                    label: root.item.hidden ? @tr("Show {0}", root.label) : @tr("Hide {0}", root.label);
+                    label: root.restore ? @tr("Restore {0}", root.label)
+                        : root.item.hidden ? @tr("Show {0}", root.label) : @tr("Hide {0}", root.label);
                     icon-commands: root.item.hidden ? Icons.plus : Icons.check;
                     icon-viewbox: 640;
-                    clicked => { HomeView.toggle-category(root.item.key); }
+                    clicked => {
+                        if root.restore { HomeView.restore-source(root.item.key); }
+                        else { HomeView.toggle-category(root.item.key); }
+                    }
                 }
             }
         }
@@ -107,10 +114,15 @@ component HomeCategoryRow inherits Rectangle {
 // @theme .home-customizer
 export component HomeCustomizer inherits DialogShell {
     theme-target: ".home-customizer";
+    private property <bool> show-hidden;
+    private property <bool> has-hidden: HomeView.hidden-sources.length > 0;
+    changed has-hidden => { if !root.has-hidden { root.show-hidden = false; } }
+    changed open => { if root.open { root.show-hidden = false; } }
     open: HomeView.customizing;
     dismissed => { HomeView.customizing = false; }
     panel-label: @tr("Customize Home");
-    panel-subtitle: @tr("Drag to reorder. Use the check or plus to hide or show a section.");
+    panel-subtitle: root.show-hidden ? @tr("Restore recommendations from a genre, artist or release.")
+        : @tr("Drag to reorder. Use the check or plus to hide or show a section.");
     panel-height: Style.metric(root.theme-target, "panel-height", 0, root.theme-parent, 600px);
     panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, 510px);
     private property <length> inset: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-lg);
@@ -123,6 +135,20 @@ export component HomeCustomizer inherits DialogShell {
         spacing: root.gap;
         vertical-stretch: 1;
 
+        if root.has-hidden: HorizontalLayout {
+            alignment: start;
+            spacing: Theme.spacing-sm;
+            for name[index] in [@tr("Sections"), @tr("Hidden sources ({0})", HomeView.hidden-sources.length)]: ActionButton {
+                theme-parent: root.theme-context;
+                label: name;
+                is-active: root.show-hidden == (index == 1);
+                clicked => {
+                    root.show-hidden = index == 1;
+                    sections.content-y = 0px;
+                }
+            }
+        }
+
         // @theme .home-customizer > .sections
         sections := ScrollArea {
             theme-parent: root.theme-context;
@@ -134,9 +160,10 @@ export component HomeCustomizer inherits DialogShell {
                 alignment: start;
                 height: self.preferred-height;
                 width: max(0px, sections.visible-width - Theme.spacing-sm);
-                for entry in HomeView.categories: HomeCategoryRow {
+                for entry in (root.show-hidden ? HomeView.hidden-sources : HomeView.categories): HomeCategoryRow {
                     theme-parent: root.theme-context;
                     item: entry;
+                    restore: root.show-hidden;
                     viewport-top: sections.absolute-position.y;
                     viewport-bottom: self.viewport-top + sections.visible-height;
                     scroll-by(amount) => {
@@ -160,8 +187,11 @@ export component HomeCustomizer inherits DialogShell {
             LinkText {
                 theme-target: ".home-customizer > .reset";
                 theme-parent: root.theme-context;
-                text: @tr("Reset layout");
-                clicked => { HomeView.reset-layout(); }
+                text: root.show-hidden ? @tr("Restore all") : @tr("Reset layout");
+                clicked => {
+                    if root.show-hidden { HomeView.restore-all-sources(); }
+                    else { HomeView.reset-layout(); }
+                }
             }
             Rectangle { horizontal-stretch: 1; }
             // @theme .home-customizer > .refresh

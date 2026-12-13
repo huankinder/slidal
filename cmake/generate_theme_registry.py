@@ -39,6 +39,19 @@ if len(set(STATES.values())) != len(STATES) or any(b <= 0 or b & (b - 1) for b i
     raise ValueError('ThemeStates must define distinct positive state bits')
 
 
+def style_call(expression):
+    direct = CALL.match(expression)
+    if direct or 'Style.' not in expression:
+        return direct
+    # A conditional, clamp or arithmetic expression can wrap a live binding.
+    # Keep offsets intact so CALL can read the original quoted selector and key.
+    masked = LEXICAL.sub(lambda token: ' ' * len(token[0]), expression)
+    for accessor in re.finditer(r'\bStyle\.([\w-]+)\(', masked):
+        if accessor[1] in ACCESSORS:
+            return CALL.match(expression, accessor.start())
+    return None
+
+
 def slug(name):
     return re.sub(r'([a-z0-9])([A-Z])', r'\1-\2', name).lower()
 
@@ -354,7 +367,7 @@ class Inventory:
                     self.scope_roles[file, parent.component, match[2]] = branch[2]
                     state_mode = 'Base' if branch[3] == '0' else 'Owner'
                     self.scope_reads.append((file, parent.component, branch[1], branch[2], state_mode))
-                call = CALL.match(expression)
+                call = style_call(expression)
                 accessor = re.match(r'Style\.([\w-]+)\(', expression)
                 if accessor and accessor[1] in ACCESSORS and not call:
                     raise ValueError(f'{file}:{line} expected a public selector or root.theme-target and a literal CSS property')

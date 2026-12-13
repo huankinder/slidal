@@ -41,6 +41,7 @@ export component CardShelf inherits Rectangle {
     private property <bool> widescreen: Style.shown(root.theme-target, "widescreen-visibility", 0, root.theme-parent, false);
     private property <bool> release-meta: Style.shown(root.theme-target, "release-visibility", 0, root.theme-parent, false);
     in property <bool> has-more;
+    in property <length> heading-inset;
     in property <bool> sortable;
     in property <int> sort-order;
     in property <bool> sorting;
@@ -113,6 +114,7 @@ export component CardShelf inherits Rectangle {
         alignment: Style.justify(".card-shelf > .shelf-layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
 
         if root.title != "" || root.show-arrows || root.has-more: HorizontalLayout {
+            padding-right: root.heading-inset;
             spacing: Style.metric(root.theme-target, "arrow-gap", 0, root.theme-parent, Theme.spacing-xs);
             cross-axis-alignment: center;
             Text {

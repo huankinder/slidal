@@ -18,6 +18,7 @@ export component ListModule inherits Rectangle {
     in property <int> current-track-id: 0;
     in property <bool> compact;
     in property <bool> has-more;
+    in property <length> heading-inset;
     private property <length> column-gap: Style.metric(root.theme-target, "column-gap", 0, root.theme-parent, Theme.spacing-lg);
     private property <length> column-width: Style.metric(root.theme-target, "column-width", 0, root.theme-parent, 340px);
     private property <int> limit: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 3);
@@ -42,6 +43,8 @@ export component ListModule inherits Rectangle {
         alignment: Style.justify(".list-module > .module-layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
 
         if root.title != "" || root.has-more: HorizontalLayout {
+            padding-right: root.heading-inset;
+            min-height: root.heading-inset > 0px ? Theme.control-md : 0px;
             cross-axis-alignment: center;
             Text {
                 text: root.title;

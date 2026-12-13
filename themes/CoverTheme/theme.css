@@ -534,6 +534,17 @@
     idle-color: var(--track-title);
 }
 
+.home-shelf-menu {
+    idle-opacity: 0;
+    width: 28px;
+    height: 28px;
+    icon-size: 15px;
+    border-radius: var(--control-radius);
+    menu-width: 332px;
+    padding: 8px;
+    gap: 4px;
+}
+
 .list-module {
     max-columns: 3;
     column-width: 320px;

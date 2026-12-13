@@ -34,7 +34,22 @@ HomeController::HomeController(tidal::TidalClient &client, CoverLoader &covers, 
     const auto &view = window_->global<HomeView>();
     view.on_load_more([this] { load_more(); });
     view.on_reset_layout([this] {
-        preferences_ = {};
+        preferences_.reset_layout();
+        changed();
+    });
+    view.on_hide_source([this](const slint::SharedString &id) {
+        const auto *shelf = find(id);
+        if (!shelf || shelf->source_key.empty() || shelf->source_label.empty())
+            return;
+        preferences_.hidden_sources[shelf->source_key] = shelf->source_label;
+        changed();
+    });
+    view.on_restore_source([this](const slint::SharedString &key) {
+        if (preferences_.hidden_sources.erase(std::string{key}))
+            changed();
+    });
+    view.on_restore_all_sources([this] {
+        preferences_.hidden_sources.clear();
         changed();
     });
     view.on_toggle_category([this](const slint::SharedString &key) {
@@ -100,6 +115,7 @@ void HomeController::clear(bool sign_out)
     categories_.clear();
     const auto &view = window_->global<HomeView>();
     view.set_categories(std::make_shared<slint::VectorModel<HomeCategory>>());
+    view.set_hidden_sources(std::make_shared<slint::VectorModel<HomeCategory>>());
     view.set_customizing(false);
     view.set_personalized(false);
     view.set_refresh_failed(false);
@@ -248,13 +264,17 @@ void HomeController::publish()
             categories_.push_back(key);
             categories.push_back({slint::SharedString{key}, slint::SharedString{shelf->data.title}, hidden});
         }
-        if (hidden)
+        if (!preferences_.shows(key, shelf->data.source_key))
             continue;
         if (!shelf->row)
             shelf->row = build_row(shelf->data);
         rows.push_back(*shelf->row);
     }
     const auto &view = window_->global<HomeView>();
+    std::vector<HomeCategory> hidden_sources;
+    for (const auto &[key, label] : preferences_.hidden_sources)
+        hidden_sources.push_back({slint::SharedString{key}, slint::SharedString{label}, true});
+    view.set_hidden_sources(std::make_shared<slint::VectorModel<HomeCategory>>(std::move(hidden_sources)));
     view.set_personalized(!categories.empty() && !user_.empty());
     view.set_categories(std::make_shared<slint::VectorModel<HomeCategory>>(std::move(categories)));
     view.set_custom_order(!preferences_.order.empty());
@@ -267,6 +287,8 @@ HomeModuleRef HomeController::build_row(const tidal::HomeSection &section)
 {
     HomeModuleRef row{};
     row.module_id = slint::SharedString{section.id};
+    row.category = slint::SharedString{section.category};
+    row.source_label = slint::SharedString{section.source_label};
     row.title = slint::SharedString{section.title};
     row.native_view_all = !section.link.section.empty();
     row.compact = section.compact;

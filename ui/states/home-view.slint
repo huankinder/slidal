@@ -15,6 +15,7 @@ export global HomeView {
     in property <bool> load-failed;
     callback load-more();
     in property <[HomeCategory]> categories;
+    in property <[HomeCategory]> hidden-sources;
     in property <bool> personalized;
     in property <bool> custom-order;
     in-out property <bool> customizing;
@@ -24,6 +25,9 @@ export global HomeView {
     callback refresh();
     callback reset-layout();
     callback toggle-category(string);
+    callback hide-source(string);
+    callback restore-source(string);
+    callback restore-all-sources();
     pure callback drag-category(HomeCategory) -> data-transfer;
     pure callback accept-category(DropEvent, string) -> DragAction;
     callback move-category(DropEvent, string, bool);

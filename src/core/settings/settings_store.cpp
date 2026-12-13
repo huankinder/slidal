@@ -237,6 +237,14 @@ void SettingsStore::load()
             auto &preferences = settings_.home_layouts[user];
             read_keys(layout, "order", preferences.order);
             read_keys(layout, "hidden", preferences.hidden);
+            if (auto sources = tidal::json::array(layout, "hidden_sources")) {
+                for (auto source : *sources) {
+                    const auto key = tidal::json::str(source, "key");
+                    const auto label = tidal::json::str(source, "label");
+                    if (!key.empty() && !label.empty())
+                        preferences.hidden_sources.emplace(key, label);
+                }
+            }
         }
     }
     if (auto rows = tidal::json::array(root, "sidebar_library_layouts")) {
@@ -368,6 +376,14 @@ bool SettingsStore::save() const
                     layout.kv("user", user);
                     write_keys(layout, "order", preferences.order);
                     write_keys(layout, "hidden", preferences.hidden);
+                    layout.arr("hidden_sources", [&](auto &sources) {
+                        for (const auto &[key, label] : preferences.hidden_sources) {
+                            sources.obj_item([&](auto &source) {
+                                source.kv("key", key);
+                                source.kv("label", label);
+                            });
+                        }
+                    });
                 });
             }
         });

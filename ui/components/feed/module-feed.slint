@@ -4,6 +4,7 @@ import { ArtistRef, HomeModuleRef, MediaCardRef } from "../../models/index.slint
 import { ModuleLayout } from "../../enums/index.slint";
 import { CardShelf } from "../media/card-shelf.slint";
 import { ListModule } from "list-module.slint";
+import { HomeShelfMenu } from "home-shelf-menu.slint";
 
 // @theme .module-feed
 export component ModuleFeed inherits Rectangle {
@@ -34,39 +35,56 @@ export component ModuleFeed inherits Rectangle {
         spacing: Style.metric(".module-feed > .feed-layout", "gap", 0, root.theme-context, Theme.spacing-xl);
         alignment: Style.justify(".module-feed > .feed-layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
 
-        for module[i] in root.modules: VerticalLayout {
+        for module[i] in root.modules: TouchArea {
             width: 100%;
-            alignment: Style.justify(".module-feed > .feed-layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
+            height: stack.preferred-height;
 
-            if module.layout == ModuleLayout.list: ListModule {
-                theme-parent: root.scope-feed-layout;
-                title: module.title;
-                compact: module.compact;
-                has-more: root.home-feed && module.native-view-all;
-                view-all => { root.view-all(module.module-id); }
-                menu-requested(index, x, y) => {
-                    if index < module.cards.length { root.menu-requested(module.cards[index], x, y); }
+            stack := VerticalLayout {
+                width: 100%;
+                alignment: Style.justify(".module-feed > .feed-layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
+
+                if module.layout == ModuleLayout.list: ListModule {
+                    heading-inset: options.visible ? options.width + Theme.spacing-sm : 0px;
+                    theme-parent: root.scope-feed-layout;
+                    title: module.title;
+                    compact: module.compact;
+                    has-more: root.home-feed && module.native-view-all;
+                    view-all => { root.view-all(module.module-id); }
+                    menu-requested(index, x, y) => {
+                        if index < module.cards.length { root.menu-requested(module.cards[index], x, y); }
+                    }
+                    entries: module.rows;
+                    current-track-id: root.current-track-id;
+                    activated(row-index) => { root.row-activated(i, row-index); }
+                    open-artist(artist) => { root.open-artist(artist); }
+                    open-album(id) => { root.open-album(id); }
                 }
-                entries: module.rows;
-                current-track-id: root.current-track-id;
-                activated(row-index) => { root.row-activated(i, row-index); }
-                open-artist(artist) => { root.open-artist(artist); }
-                open-album(id) => { root.open-album(id); }
+
+                // @theme .module-feed > .shelf
+                if module.layout != ModuleLayout.list: CardShelf {
+                    heading-inset: options.visible ? options.width + Theme.spacing-sm : 0px;
+                    theme-parent: root.scope-feed-layout;
+                    theme-target: ".module-feed > .shelf";
+                    title: module.custom-mixes ? @tr("Custom mixes") : module.title;
+                    title-only: module.title-only;
+                    has-more: root.home-feed && module.module-id != "" && (module.native-view-all || module.next-cursor != "");
+                    play-enabled: root.home-feed;
+                    menu-enabled: true;
+                    menu-requested(card, x, y) => { root.menu-requested(card, x, y); }
+                    view-all => { root.view-all(module.module-id); }
+                    items: module.cards;
+                    activated(card-index) => { root.card-activated(i, card-index); }
+                }
             }
 
-            // @theme .module-feed > .shelf
-            if module.layout != ModuleLayout.list: CardShelf {
+            options := HomeShelfMenu {
                 theme-parent: root.scope-feed-layout;
-                theme-target: ".module-feed > .shelf";
-                title: module.custom-mixes ? @tr("Custom mixes") : module.title;
-                title-only: module.title-only;
-                has-more: root.home-feed && module.module-id != "" && (module.native-view-all || module.next-cursor != "");
-                play-enabled: root.home-feed;
-                menu-enabled: true;
-                menu-requested(card, x, y) => { root.menu-requested(card, x, y); }
-                view-all => { root.view-all(module.module-id); }
-                items: module.cards;
-                activated(card-index) => { root.card-activated(i, card-index); }
+                shelf: module;
+                visible: root.home-feed && module.category != ""
+                    && Style.shown(root.theme-target, "shelf-menu-visibility", 0, root.theme-parent, true);
+                x: parent.width - self.width;
+                y: (Theme.control-md - self.height) / 2;
+                reveal: parent.has-hover;
             }
         }
     }

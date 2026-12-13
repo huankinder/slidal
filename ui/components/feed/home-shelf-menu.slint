@@ -1,0 +1,82 @@
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { Layout, HomeView } from "../../states/index.slint";
+import { HomeModuleRef } from "../../models/index.slint";
+import { Icons } from "../../icons.slint";
+import { IconButton } from "../primitives/icon-button.slint";
+import { MenuItem } from "../primitives/menu-item.slint";
+import { PopupPanel } from "../primitives/popup-panel.slint";
+
+// @theme .home-shelf-menu
+export component HomeShelfMenu inherits IconButton {
+    theme-target: ".home-shelf-menu";
+    in property <HomeModuleRef> shelf;
+    in property <bool> reveal;
+    private property <bool> genre: root.shelf.category == "BASED_ON_YOUR_INTERESTS";
+    private property <bool> context: root.shelf.category == "BECAUSE_YOU_LISTENED_TO";
+    private property <bool> shown: root.reveal || root.has-hover || root.focus-visible || menu.is-open;
+    opacity: root.shown ? 1 : Style.opacity(root.theme-target, "idle-opacity", 0, root.theme-parent, 0.6);
+    animate opacity {
+        duration: Theme.hover-duration(root.shown, Theme.duration-fast);
+        easing: Theme.hover-easing(root.shown);
+    }
+    compact: true;
+    flat: true;
+    label: @tr("Options for {0}", root.shelf.title);
+    icon-commands: Icons.more-horizontal;
+    icon-viewbox: 640;
+    is-active: menu.is-open;
+    clicked => { menu.show(); }
+
+    menu := PopupWindow {
+        width: min(Style.window-width - 2 * Theme.spacing-md,
+            Style.metric(root.theme-target, "menu-width", 0, root.theme-parent, 310px));
+        height: actions.preferred-height;
+        x: max(Theme.spacing-sm - root.absolute-position.x, root.width - self.width);
+        y: root.absolute-position.y + root.height + self.height + Theme.spacing-xs
+            > Layout.window-height - Layout.page-bottom-inset
+            ? -self.height - Theme.spacing-xs : root.height + Theme.spacing-xs;
+        close-policy: PopupClosePolicy.close-on-click-outside;
+
+        // @theme .home-shelf-menu > .panel
+        PopupPanel {
+            theme-parent: root.theme-context;
+            theme-target: ".home-shelf-menu > .panel";
+            actions := VerticalLayout {
+                padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-sm);
+                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+                if root.shelf.source-label != "": MenuItem {
+                    theme-parent: root.theme-context;
+                    text: root.genre ? @tr("Hide {0} recommendations", root.shelf.source-label)
+                        : @tr("Hide recommendations based on {0}", root.shelf.source-label);
+                    clicked => {
+                        let id = root.shelf.module-id;
+                        menu.close();
+                        HomeView.hide-source(id);
+                    }
+                }
+                MenuItem {
+                    theme-parent: root.theme-context;
+                    text: root.genre ? @tr("Hide all genre discoveries")
+                        : root.context ? @tr("Hide all “Because you listened to”")
+                        : @tr("Hide this section");
+                    clicked => {
+                        let key = root.shelf.category;
+                        menu.close();
+                        HomeView.toggle-category(key);
+                    }
+                }
+                MenuItem {
+                    theme-parent: root.theme-context;
+                    text: @tr("Customize Home…");
+                    icon-commands: Icons.edit;
+                    icon-viewbox: 640;
+                    clicked => {
+                        menu.close();
+                        HomeView.customizing = true;
+                    }
+                }
+            }
+        }
+    }
+}

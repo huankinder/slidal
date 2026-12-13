@@ -141,6 +141,10 @@ void DynamicFeedLoader::fetch_page(const std::shared_ptr<Load> &load)
         [this, load](tidal::DynamicPage page) {
             if (load->generation != generation_)
                 return;
+            // TIDAL supplies a display title but no separate marketplace shelf type.
+            std::erase_if(page.modules, [](const tidal::DynamicModule &module) {
+                return module.title == "Uploads for purchase";
+            });
             load->modules = std::move(page.modules);
             fetch_missing_items(load);
         },

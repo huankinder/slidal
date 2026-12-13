@@ -26,7 +26,22 @@ namespace
 struct Account {
     std::string id;
     std::string country;
+    std::string name;
 };
+
+std::string account_name(simdjson::dom::element attributes)
+{
+    auto name = tidal::json::str(attributes, "displayName");
+    if (name.empty()) {
+        name = tidal::json::str(attributes, "firstName");
+        auto last = tidal::json::str(attributes, "lastName");
+        if (!last.empty())
+            name += (name.empty() ? "" : " ") + last;
+    }
+    if (name.empty())
+        name = tidal::json::str(attributes, "username");
+    return name.find('@') == std::string::npos ? name : std::string{};
+}
 
 std::optional<Account> parse_account(simdjson::dom::element root)
 {
@@ -37,7 +52,37 @@ std::optional<Account> parse_account(simdjson::dom::element root)
     if (id.empty())
         return std::nullopt;
     const auto attributes = tidal::json::field(*data, "attributes");
-    return Account{id, attributes ? tidal::json::str(*attributes, "country") : ""};
+    return Account{id, attributes ? tidal::json::str(*attributes, "country") : "",
+                   attributes ? account_name(*attributes) : ""};
+}
+
+struct AccountProfile {
+    std::string name;
+    std::string picture;
+};
+
+std::optional<AccountProfile> parse_profile(simdjson::dom::element root)
+{
+    auto id = tidal::json::str(root, "picture");
+    std::string picture;
+    if (!id.empty() && id.find_first_not_of("0123456789abcdefABCDEF-") == std::string::npos) {
+        std::replace(id.begin(), id.end(), '-', '/');
+        picture = "https://resources.tidal.com/images/" + id + "/100x100.jpg";
+    }
+    return AccountProfile{account_name(root), std::move(picture)};
+}
+
+std::optional<std::string> parse_plan(simdjson::dom::element root)
+{
+    const auto subscription = tidal::json::field(root, "subscription");
+    if (!subscription)
+        return std::nullopt;
+    auto name = tidal::json::str(*subscription, "name");
+    if (name.empty()) {
+        name = tidal::json::str(*subscription, "type");
+        std::replace(name.begin(), name.end(), '_', ' ');
+    }
+    return name;
 }
 
 std::string collaborator_initials(std::string_view name)
@@ -83,6 +128,7 @@ LibraryController::LibraryController(tidal::TidalClient &client, tidal::Favorite
             std::vector<int>(weights.begin(), weights.end())));
     };
     publish_weights(settings_.get().playlist_column_weights);
+    window_->global<Library>().on_request_account_details([this] { request_account_details(); });
     columns.on_resize([this, publish_weights](TrackColumn a, int first, TrackColumn b, int second) {
         auto weights = settings_.get().playlist_column_weights;
         const auto index = [](TrackColumn id) {
@@ -171,6 +217,7 @@ void LibraryController::fetch_user_id()
                     publish_playlist_songs();
                 }
             }
+            window_->global<Library>().set_account_name(slint::SharedString{account.name});
             window_->global<Library>().set_user_id(slint::SharedString{user_id_});
             if (received_identity && !user_id_.empty() && on_user_identified_)
                 on_user_identified_(user_id_, account.country);
@@ -188,6 +235,42 @@ void LibraryController::fetch_user_id()
                 on_user_identified_({}, {});
             finish();
         });
+}
+
+void LibraryController::request_account_details()
+{
+    if (account_details_requested_ || user_id_.empty())
+        return;
+    account_details_requested_ = true;
+    // Both lookups are optional. The menu can already show the identity from users/me.
+    client_.get_json<AccountProfile>(
+        tidal::routes::account_profile(user_id_), {}, parse_profile,
+        [this, id = user_id_](AccountProfile profile) {
+            if (id != user_id_)
+                return;
+            auto &library = window_->global<Library>();
+            if (!profile.name.empty())
+                library.set_account_name(slint::SharedString{profile.name});
+            if (profile.picture.empty())
+                return;
+            auto image = covers_.get(profile.picture);
+            if (image.size().width > 0) {
+                library.set_account_picture(image);
+                return;
+            }
+            covers_.when_ready(profile.picture, [this, id](slint::Image picture) {
+                if (id == user_id_)
+                    window_->global<Library>().set_account_picture(picture);
+            });
+        },
+        [](tidal::Error) {});
+    client_.get_json<std::string>(
+        tidal::routes::account_subscription(user_id_), {}, parse_plan,
+        [this, id = user_id_](std::string plan) {
+            if (id == user_id_ && !plan.empty())
+                window_->global<Library>().set_account_plan(slint::SharedString{plan});
+        },
+        [](tidal::Error) {});
 }
 
 void LibraryController::fetch_library_page(std::uint64_t generation, std::string cursor)
@@ -873,6 +956,7 @@ void LibraryController::clear()
     folder_refs_.reset();
     reset_picker_playlists();
     user_id_.clear();
+    account_details_requested_ = false;
     pending_sorts_.clear();
     current_owner_id_.clear();
     current_collaborator_ids_.clear();
@@ -882,6 +966,9 @@ void LibraryController::clear()
 
     auto &library = window_->global<Library>();
     library.set_user_id(slint::SharedString{});
+    library.set_account_name(slint::SharedString{});
+    library.set_account_picture(slint::Image{});
+    library.set_account_plan(slint::SharedString{});
     library.set_playlists(
         std::make_shared<slint::VectorModel<PlaylistRef>>(std::vector<PlaylistRef>{}));
     library.set_folders(

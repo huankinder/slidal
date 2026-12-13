@@ -101,6 +101,16 @@ inline Route me_user()
     return {openapi_base, "users/me", jsonapi_accept, true};
 }
 
+inline Route account_profile(std::string_view id)
+{
+    return {desktop_base, "users/" + std::string{id}, "application/json", true};
+}
+
+inline Route account_subscription(std::string_view id)
+{
+    return {desktop_base, "users/" + std::string{id} + "/subscription", "application/json", true};
+}
+
 inline Route playlist(std::string_view id)
 {
     return {openapi_base, "playlists/" + std::string{id}, jsonapi_accept, true};

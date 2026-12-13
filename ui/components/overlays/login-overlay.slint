@@ -1,7 +1,101 @@
 import { Style } from "../../style.slint";
-import { ShortcutScope } from "../../inspection.slint";
+import { Appearance, ResolvedAppearance, ShortcutScope } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
+import { ListeningView } from "../../states/listening-view.slint";
+import { ActionButton } from "../primitives/action-button.slint";
+
+// @theme .sign-in-page
+export component SignInPage inherits Rectangle {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".sign-in-page";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
+    in property <bool> busy;
+    in property <bool> result;
+    in property <bool> success;
+    callback sign-in();
+    callback finished();
+    private property <duration> motion: ListeningView.reduced-motion ? 0ms
+        : Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, Theme.duration-fast);
+    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.app-bg);
+    init => { sign-in-button.focus(); }
+    changed result => {
+        if !root.result && !root.busy { sign-in-button.focus(); }
+    }
+
+    Timer {
+        running: root.result;
+        interval: max(1ms, Style.time(root.theme-target, "result-duration", 0, root.theme-parent, Theme.duration-slow));
+        triggered => { root.finished(); }
+    }
+
+    // @theme .sign-in-page > .panel
+    panel := Rectangle {
+        private property <ResolvedAppearance> surface: Appearance.resolve(".sign-in-page > .panel", 0, root.theme-context);
+        // @css backdrop-filter
+        backdrop-blur: self.surface.blur;
+        width: min(max(0px, root.width - Theme.spacing-xl), Style.metric(".sign-in-page > .panel", "width", 0, root.theme-context, 360px));
+        height: body.preferred-height;
+        background: Style.paint(".sign-in-page > .panel", "background", 0, root.theme-context, Theme.panel-bg);
+        border-radius: Style.metric(".sign-in-page > .panel", "border-radius", 0, root.theme-context, Theme.radius-xl);
+        border-color: Style.ink(".sign-in-page > .panel", "border-color", 0, root.theme-context, Theme.border);
+        border-width: Style.metric(".sign-in-page > .panel", "border-width", 0, root.theme-context, 1px);
+
+        body := VerticalLayout {
+            padding: Style.metric(".sign-in-page > .panel", "padding", 0, root.theme-context, Theme.spacing-xl);
+            spacing: Style.metric(".sign-in-page > .panel", "gap", 0, root.theme-context, Theme.spacing-lg);
+            Text {
+                text: "Slidal";
+                horizontal-alignment: center;
+                font-weight: Style.weight(".sign-in-page > .panel", "font-weight", 0, root.theme-context, Theme.font-weight-bold);
+                font-size: Style.size(".sign-in-page > .panel", "font-size", 0, root.theme-context, 32px);
+                color: Style.ink(".sign-in-page > .panel", "color", 0, root.theme-context, Theme.text-primary);
+            }
+            Rectangle {
+                height: max(sign-in-button.height, status.preferred-height);
+                sign-in-button := ActionButton {
+                    theme-parent: root.theme-context;
+                    label: @tr("Sign in with TIDAL");
+                    primary: true;
+                    is-disabled: root.busy || root.result;
+                    opacity: self.is-disabled ? 0 : 1;
+                    animate opacity { duration: root.motion; }
+                    clicked => { root.sign-in(); }
+                }
+                status := VerticalLayout {
+                    alignment: center;
+                    spacing: Theme.spacing-sm;
+                    Text {
+                        text: root.busy ? @tr("Signing in...") : !root.result ? ""
+                            : root.success ? @tr("Signed in") : @tr("Couldn't sign in");
+                        opacity: root.busy || root.result ? 1 : 0;
+                        animate opacity { duration: root.motion; }
+                        horizontal-alignment: center;
+                        color: root.result && !root.success
+                            ? Style.ink(".sign-in-page > .panel", "error-color", 0, root.theme-context, Theme.danger)
+                            : Style.ink(".sign-in-page > .panel", "status-color", 0, root.theme-context, Theme.text-secondary);
+                        font-size: Style.size(".sign-in-page > .panel", "status-size", 0, root.theme-context, Theme.body-size);
+                        accessible-live-region: polite;
+                    }
+                    if root.busy: Rectangle {
+                        height: Style.metric(".sign-in-page > .panel", "progress-height", 0, root.theme-context, 3px);
+                        background: Style.paint(".sign-in-page > .panel", "progress-track", 0, root.theme-context, Theme.border);
+                        border-radius: self.height / 2;
+                        Rectangle {
+                            private property <duration> period: Style.time(".sign-in-page > .panel", "progress-duration", 0, root.theme-context, 1s);
+                            width: 34%;
+                            height: 100%;
+                            border-radius: parent.border-radius;
+                            background: Style.paint(".sign-in-page > .panel", "progress-color", 0, root.theme-context, Theme.accent);
+                            x: (parent.width - self.width) * (ListeningView.reduced-motion || self.period <= 0ms
+                                ? 0.5 : 0.5 - 0.5 * cos(360deg * animation-tick() / max(1ms, self.period)));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 // @theme .login-overlay
 export component LoginOverlay inherits Rectangle {
@@ -14,7 +108,8 @@ export component LoginOverlay inherits Rectangle {
     in property <bool> is-logged-in: false;
     in-out property <bool> login-result-visible: false;
 
-    private property <bool> login-active: root.login-busy || root.login-result-visible;
+    in property <bool> inline-status;
+    private property <bool> login-active: !root.inline-status && (root.login-busy || root.login-result-visible);
 
     width: 100%;
     height: 100%;
@@ -110,7 +205,7 @@ export component LoginOverlay inherits Rectangle {
 
         Timer {
             interval: Theme.duration-slow;
-            running: root.login-result-visible;
+            running: root.login-result-visible && !root.inline-status;
             triggered => { root.login-result-visible = false; }
         }
     }

@@ -4,6 +4,8 @@ import { Icons } from "../../icons.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { MenuItem } from "../primitives/menu-item.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
+import { CoverArt } from "../media/cover-art.slint";
+import { Library } from "../../states/library.slint";
 
 // @theme .account-button
 export component AccountButton inherits Clickable {
@@ -13,6 +15,11 @@ export component AccountButton inherits Clickable {
     in property <bool> is-logged-in: false;
     in property <length> bar-height: Theme.control-xl;
     in property <string> icon-commands: Icons.account;
+    private property <bool> show-identity: Style.shown(root.theme-target, "identity-visibility", 0, root.theme-parent, false);
+    private property <bool> needs-details: root.show-identity && menu.is-open && root.is-logged-in && Library.user-id != "";
+    changed needs-details => {
+        if root.needs-details { Library.request-account-details(); }
+    }
 
     callback open-login;
     callback open-profile;
@@ -61,6 +68,40 @@ export component AccountButton inherits Clickable {
                     root.theme-state, root.scope-menu, LayoutAlignment.stretch);
                 padding: Style.metric(".account-button > .menu > .menu-layout", "padding", root.theme-state, root.scope-menu, Theme.spacing-sm);
                 spacing: Style.metric(".account-button > .menu > .menu-layout", "gap", root.theme-state, root.scope-menu, Theme.spacing-sm);
+
+                // @theme .account-button > .menu > .menu-layout > .identity
+                if root.show-identity: HorizontalLayout {
+                    padding: Style.metric(".account-button > .menu > .menu-layout > .identity", "padding", 0, root.scope-menu-layout, Theme.spacing-sm);
+                    spacing: Style.metric(".account-button > .menu > .menu-layout > .identity", "gap", 0, root.scope-menu-layout, Theme.spacing-md);
+                    cross-axis-alignment: center;
+                    CoverArt {
+                        theme-parent: root.scope-menu-layout;
+                        width: Style.metric(".account-button > .menu > .menu-layout > .identity", "avatar-size", 0, root.scope-menu-layout, Theme.control-xl);
+                        height: self.width;
+                        round: true;
+                        bordered: false;
+                        icon: Icons.account;
+                        icon-viewbox: 640;
+                        cover: Library.account-picture;
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: Theme.spacing-xs;
+                        Text {
+                            text: Library.account-name == "" ? @tr("TIDAL account") : Library.account-name;
+                            color: Style.ink(".account-button > .menu > .menu-layout > .identity", "color", 0, root.scope-menu-layout, Theme.text-primary);
+                            font-size: Style.size(".account-button > .menu > .menu-layout > .identity", "font-size", 0, root.scope-menu-layout, Theme.body-size);
+                            font-weight: Style.weight(".account-button > .menu > .menu-layout > .identity", "font-weight", 0, root.scope-menu-layout, Theme.font-weight-semibold);
+                            overflow: elide;
+                        }
+                        if Library.account-plan != "": Text {
+                            text: Library.account-plan;
+                            color: Style.ink(".account-button > .menu > .menu-layout > .identity", "plan-color", 0, root.scope-menu-layout, Theme.text-secondary);
+                            font-size: Style.size(".account-button > .menu > .menu-layout > .identity", "plan-size", 0, root.scope-menu-layout, Theme.small-size);
+                            overflow: elide;
+                        }
+                    }
+                }
 
                 // @theme .account-button > .menu > .menu-layout > .profile-item
                 profile-item := MenuItem {

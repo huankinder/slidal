@@ -66,6 +66,7 @@ class LibraryController
     void apply_playlist(const tidal::Playlist &playlist, std::uint64_t generation);
     void fetch_playlist_detail(std::string playlist_id, std::uint64_t generation, bool has_cached);
     void fetch_user_id();
+    void request_account_details();
     void queue_missing_snapshots();
     void schedule_snapshot_page(std::chrono::milliseconds delay = std::chrono::milliseconds{500});
     void fetch_snapshot_page();
@@ -114,6 +115,7 @@ class LibraryController
     slint::Timer snapshot_timer_;
     bool validating_snapshot_{false};
     bool identifying_user_{false};
+    bool account_details_requested_{false};
     std::function<void()> pending_playlist_open_;
     std::optional<std::int64_t> current_items_modified_at_;
     std::uint64_t cache_clock_{0};

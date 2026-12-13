@@ -7,6 +7,10 @@ export global Library {
     in-out property <bool> loading: false;
     in-out property <string> error;
     in-out property <string> user-id;
+    in property <string> account-name;
+    in property <string> account-plan;
+    in property <image> account-picture;
+    callback request-account-details();
 
     public pure function card-subtitle(card: MediaCardRef, mode: string) -> string {
         if mode == "" || card.item-count < 0 { return card.subtitle; }

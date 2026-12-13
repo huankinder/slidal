@@ -42,6 +42,7 @@
 
 .app-window {
     base-palette: graphite-dark;
+    sign-in-visibility: visible;
     font-family: "Quicksand";
     secondary-font-family: "Segoe UI";
     secondary-color: #ffffffaa;
@@ -62,6 +63,51 @@
 
 .app-window > .shell-row > .pages-host {
     background: transparent;
+}
+
+.sign-in-page {
+    background: linear-gradient(140deg, #30363e, #202228 52%, #333135);
+    transition-duration: 125ms;
+    result-duration: 900ms;
+}
+
+.sign-in-page > .panel {
+    width: 340px;
+    padding: 38px;
+    gap: 28px;
+    background: linear-gradient(150deg, #ffffff0f, #ffffff05);
+    backdrop-filter: var(--menu-blur);
+    border-radius: 14px;
+    border-color: #ffffff14;
+    color: var(--track-title);
+    font-size: 34px;
+    font-weight: 650;
+    status-color: var(--track-credit);
+    status-size: 14px;
+    error-color: #ffb6b5;
+    progress-height: 2px;
+    progress-track: #ffffff12;
+    progress-color: #d3dfe4a6;
+    progress-duration: 1450ms;
+}
+
+.account-button {
+    identity-visibility: visible;
+}
+
+.account-button > .menu {
+    width: 244px;
+}
+
+.account-button > .menu > .menu-layout > .identity {
+    avatar-size: 38px;
+    padding: 9px;
+    gap: 12px;
+    color: var(--track-title);
+    font-size: 15px;
+    font-weight: 600;
+    plan-size: 12px;
+    plan-color: var(--track-credit);
 }
 
 .music-page {

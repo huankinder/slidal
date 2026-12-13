@@ -56,7 +56,7 @@ import {
 import {
     NotificationBar,
 } from "components/overlays/notification-bar.slint";
-import { LoginOverlay } from "components/overlays/login-overlay.slint";
+import { LoginOverlay, SignInPage } from "components/overlays/login-overlay.slint";
 import { PlaylistPage } from "pages/playlist-page.slint";
 import { MusicPage } from "pages/music-page.slint";
 import { HomeShelfPage } from "pages/home-shelf-page.slint";
@@ -248,6 +248,9 @@ export component AppWindow inherits InspectorWindow {
     resize-border-width: root.full-screen || root.maximized ? 0px : Theme.window-resize-margin;
 
     in-out property <bool> login-busy: false;
+    in property <bool> session-checked;
+    private property <bool> show-welcome: root.session-checked && (!root.is-logged-in || root.login-result-visible)
+        && Navigation.page == NavPage.music && Style.shown(root.theme-target, "sign-in-visibility", 0, root.theme-parent, false);
     in-out property <bool> is-logged-in: false;
     in-out property <bool> login-result-visible: false;
 
@@ -441,7 +444,7 @@ export component AppWindow inherits InspectorWindow {
                     title: root.title;
                     maximized: root.maximized;
                     sidebar-width: sidebar.width;
-                    show-sidebar-toggle: !root.theater;
+                    show-sidebar-toggle: !root.theater && !root.show-welcome;
                     settings-in-title: sidebar.settings-in-title;
                     toggle-first: sidebar.toggle-first;
                     sidebar-collapsed: SidebarState.user-collapsed;
@@ -467,6 +470,7 @@ export component AppWindow inherits InspectorWindow {
 
             // @theme .app-window > .shell-row
             shell-row := Rectangle {
+                visible: !root.show-welcome;
                 background: Style.paint(".app-window > .shell-row", "background", 0, root.theme-context, transparent);
                 vertical-stretch: 1;
                 private property <length> sidebar-height: dock.docked && !(root.video-mode && Player.video-chrome-hidden)
@@ -937,6 +941,19 @@ export component AppWindow inherits InspectorWindow {
             }
         }
 
+        if root.show-welcome: SignInPage {
+            theme-parent: root.theme-context;
+            x: 0px;
+            y: shell-row.y;
+            width: shell-row.width;
+            height: shell-row.height;
+            busy: root.login-busy;
+            result: root.login-result-visible;
+            success: root.is-logged-in;
+            sign-in => { root.open-login(); }
+            finished => { root.login-result-visible = false; }
+        }
+
         resize-settle := Timer {
             interval: 180ms;
             running: false;
@@ -945,7 +962,7 @@ export component AppWindow inherits InspectorWindow {
 
         // @theme .app-window > .search-host
         search-host := SearchHost {
-            visible: !root.theater && now-playing.lift < 1;
+            visible: !root.show-welcome && !root.theater && now-playing.lift < 1;
             theme-parent: root.theme-context;
             theme-target: ".app-window > .search-host";
             title-height: title-bar-host.height;
@@ -1178,8 +1195,9 @@ export component AppWindow inherits InspectorWindow {
     login-overlay := LoginOverlay {
         theme-parent: root.theme-context;
         theme-target: ".app-window > .login-overlay";
-        login-busy: root.login-busy;
+        login-busy: root.login-busy && !root.show-welcome;
         is-logged-in: root.is-logged-in;
         login-result-visible <=> root.login-result-visible;
+        inline-status: root.show-welcome;
     }
 }

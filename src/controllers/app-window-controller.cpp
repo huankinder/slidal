@@ -938,6 +938,7 @@ void AppWindowController::restore_session()
             const auto &messages = window_->global<UiMessages>();
             const auto &notifier = window_->global<Notifier>();
             window_->set_is_logged_in(result == tidal::SessionRestore::restored);
+            window_->set_session_checked(true);
             switch (result) {
             case tidal::SessionRestore::restored:
                 library_.refresh();
@@ -967,7 +968,7 @@ void AppWindowController::open_music()
 
 void AppWindowController::sign_in()
 {
-    if (window_->get_login_busy() || window_->get_login_result_visible())
+    if (!window_->get_session_checked() || window_->get_login_busy() || window_->get_login_result_visible())
         return;
 
     if (!webview::runtime_version()) {

@@ -230,19 +230,21 @@ export component SongTableHeader inherits Rectangle {
                 width: 10px;
                 height: parent.height;
                 mouse-cursor: ew-resize;
-                private property <int> next-weight: root.columns[slot.resize-with].stretch;
-                private property <float> unit-width: max(0.001, parent.width / 1px / max(1, slot.stretch));
-                private property <int> minimum: max(1, ceil(48 / self.unit-width));
-                private property <int> delta: clamp(round((self.mouse-x - self.pressed-x) / 1px / self.unit-width),
-                    min(0, self.minimum - slot.stretch), max(0, self.next-weight - self.minimum));
+                private property <TrackColumnSlot> next: root.columns[slot.resize-with];
+                // A column at its minimum can be wider than its weight alone would imply.
+                private property <length> unit-width: max(0.001px, min(slot.fixed-width / max(1, slot.stretch),
+                    self.next.fixed-width / max(1, self.next.stretch)));
+                private property <length> delta: clamp(self.mouse-x - self.pressed-x,
+                    min(0px, slot.minimum - slot.fixed-width), max(0px, self.next.fixed-width - self.next.minimum));
                 ordinary-pointer(event) => {
-                    if event.kind == PointerEventKind.up && event.button == PointerEventButton.left && self.delta != 0 {
-                        SongColumns.resize(slot.id, slot.stretch + self.delta, root.columns[slot.resize-with].id, self.next-weight - self.delta);
+                    if event.kind == PointerEventKind.up && event.button == PointerEventButton.left && self.delta != 0px {
+                        SongColumns.resize(slot.id, max(1, round((slot.fixed-width + self.delta) / self.unit-width)),
+                            self.next.id, max(1, round((self.next.fixed-width - self.delta) / self.unit-width)));
                     }
                 }
                 Rectangle {
                     visible: parent.has-hover || parent.pressed;
-                    x: parent.width / 2 + (parent.pressed ? parent.delta * parent.unit-width * 1px : 0px);
+                    x: parent.width / 2 + (parent.pressed ? parent.delta : 0px);
                     width: 1px;
                     background: root.heading-ink;
                 }

@@ -96,6 +96,7 @@ export component SongListView inherits Rectangle {
         {
             id: TrackColumn.title,
             fixed-width: -1px,
+            minimum: Style.metric(".track-row > .title", "min-width", 0, root.scope-track-metrics, 48px),
             stretch: root.column-weight(TrackColumn.title, root.column-title-stretch),
             order: root.column-title-order,
             shown: true
@@ -103,6 +104,7 @@ export component SongListView inherits Rectangle {
         {
             id: TrackColumn.artists,
             fixed-width: -1px,
+            minimum: Style.metric(".track-row > .artists", "min-width", 0, root.scope-track-metrics, 48px),
             stretch: root.column-weight(TrackColumn.artists, root.column-artist-stretch),
             order: root.column-artists-order,
             shown: root.artists-visible
@@ -110,6 +112,7 @@ export component SongListView inherits Rectangle {
         {
             id: TrackColumn.album,
             fixed-width: -1px,
+            minimum: Style.metric(".track-row > .album", "min-width", 0, root.scope-track-metrics, 48px),
             stretch: root.column-weight(TrackColumn.album, root.column-album-stretch),
             order: root.column-album-order,
             shown: root.album-visible
@@ -117,6 +120,7 @@ export component SongListView inherits Rectangle {
         {
             id: TrackColumn.date-added,
             fixed-width: root.resizable-columns ? -1px : root.column-date-added,
+            minimum: Style.metric(".track-row > .date-added", "min-width", 0, root.scope-track-metrics, 48px),
             stretch: root.resizable-columns ? root.column-weight(TrackColumn.date-added,
                 Style.stretch(".track-row > .date-added", "column-stretch", 0, root.scope-track-metrics, 1)) : 0,
             order: root.column-date-added-order,

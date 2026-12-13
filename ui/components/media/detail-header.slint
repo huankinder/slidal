@@ -13,11 +13,16 @@ export component DetailHeader inherits HorizontalLayout {
     in property <string> theme-target: ".detail-header";
     padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
     alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.stretch);
-    private property <length> art-size: Style.metric(root.theme-target, "artwork-size", 0, root.theme-parent, Theme.cover-xl);
+    in property <bool> compact;
+    private property <length> art-size: root.compact
+        ? Style.metric(root.theme-target, "compact-artwork-size", 0, root.theme-parent, Theme.cover-md)
+        : Style.metric(root.theme-target, "artwork-size", 0, root.theme-parent, Theme.cover-xl);
     private property <length> art-radius: Style.metric(root.theme-target, "artwork-radius", 0, root.theme-parent, Theme.radius-l);
     private property <ImageFit> art-fit: Style.fit(root.theme-target, "artwork-fit", 0, root.theme-parent, ImageFit.cover);
     private property <float> art-opacity: Style.opacity(root.theme-target, "artwork-opacity", 0, root.theme-parent, 1);
-    private property <length> heading-size: Style.size(root.theme-target, "title-size", 0, root.theme-parent, Theme.title-size);
+    private property <length> heading-size: root.compact
+        ? Style.size(root.theme-target, "compact-title-size", 0, root.theme-parent, Theme.section-size)
+        : Style.size(root.theme-target, "title-size", 0, root.theme-parent, Theme.title-size);
     private property <color> heading-ink: Style.ink(root.theme-target, "title-color", 0, root.theme-parent, Theme.text-primary);
     private property <int> heading-weight: Style.weight(root.theme-target, "title-weight", 0, root.theme-parent, Theme.font-weight-bold);
     in property <image> cover;
@@ -31,7 +36,8 @@ export component DetailHeader inherits HorizontalLayout {
     in property <bool> explicit-content;
     in property <string> title;
 
-    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-lg);
+    spacing: root.compact ? Style.metric(root.theme-target, "compact-gap", 0, root.theme-parent, Theme.spacing-md)
+        : Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-lg);
 
     // @theme .detail-header > .cover
     CoverArt {
@@ -51,7 +57,8 @@ export component DetailHeader inherits HorizontalLayout {
 
     VerticalLayout {
         horizontal-stretch: 1;
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+        spacing: root.compact ? Style.metric(root.theme-target, "compact-text-gap", 0, root.theme-parent, Theme.spacing-xs)
+            : Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
         alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.center);
 
         if root.eyebrow != "" || root.eyebrow-link != "" || root.eyebrow-badge != "" || root.explicit-content: HorizontalLayout {
@@ -104,7 +111,7 @@ export component DetailHeader inherits HorizontalLayout {
             font-weight: Style.weight(".detail-header > .title", "font-weight", 0, root.theme-context, root.heading-weight);
             // @css color
             color: self.part-style.colored ? self.part-style.foreground : root.heading-ink;
-            wrap: word-wrap;
+            wrap: root.compact ? no-wrap : word-wrap;
             max-height: Style.metric(".detail-header > .title", "max-height", 0, root.theme-context, 80px);
             overflow: elide;
             if ThemeInspector.opened: InspectPart {

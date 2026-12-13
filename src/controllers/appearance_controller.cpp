@@ -628,6 +628,7 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
         });
         if (resizable && !columns.empty()) {
             float available = extent - gap * static_cast<float>(columns.size() - 1);
+            float minimum_total = 0;
             int total_weight = 0;
             std::vector<size_t> flexible;
             for (size_t i = 0; i < columns.size(); ++i) {
@@ -639,16 +640,20 @@ AppearanceController::AppearanceController(slint::ComponentHandle<AppWindow> win
                     if (!flexible.empty())
                         columns[flexible.back()].resize_with = static_cast<int>(i);
                     flexible.push_back(i);
+                    minimum_total += slot.minimum;
                     total_weight += slot.stretch;
                 }
             }
-            // Clamp the smallest shares first, then divide the remaining pixels proportionally.
+            // Reserve the most constrained columns first. Remaining columns keep their saved proportions.
             available = std::max(0.f, available);
-            const float minimum = std::min(48.f, available / std::max<size_t>(1, flexible.size()));
-            std::ranges::sort(flexible, [&](size_t a, size_t b) { return columns[a].stretch < columns[b].stretch; });
+            const float scale = minimum_total > available ? available / minimum_total : 1.f;
+            std::ranges::sort(flexible, [&](size_t a, size_t b) {
+                return columns[a].minimum * columns[b].stretch > columns[b].minimum * columns[a].stretch;
+            });
             for (size_t i : flexible) {
                 auto &slot = columns[i];
-                slot.fixed_width = std::max(minimum, available * slot.stretch / total_weight);
+                slot.minimum *= scale;
+                slot.fixed_width = std::max(slot.minimum, available * slot.stretch / total_weight);
                 available -= slot.fixed_width;
                 total_weight -= slot.stretch;
             }

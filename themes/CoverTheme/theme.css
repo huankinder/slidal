@@ -241,6 +241,10 @@
 }
 
 .playlist-page {
+    compact-header-threshold: 460px;
+    hide-header-threshold: 220px;
+    compact-padding-top: 12px;
+    compact-gap: 8px;
     --playlist-row-hover: var(--row-hover-wash);
     --playlist-row-selected: var(--row-selection-wash);
     --playlist-row-height: 52px;
@@ -251,6 +255,13 @@
     --playlist-rule-height: 1px;
     --playlist-rule: linear-gradient(90deg, transparent 0%, #ffffff16 10%, #ffffff16 90%, transparent 100%);
     background: #0d111532;
+}
+
+.playlist-page > .header {
+    compact-artwork-size: 68px;
+    compact-title-size: 20px;
+    compact-gap: 16px;
+    compact-text-gap: 3px;
 }
 
 .artist-page {
@@ -497,6 +508,7 @@
 }
 
 .track-row > .date-added {
+    min-width: 100px;
     color: var(--track-detail);
 }
 
@@ -2033,7 +2045,9 @@
 .player-dock {
     player-layout: docked;
     audio-output-threshold: 0px;
-    inline-volume-threshold: 900px;
+    inline-volume-threshold: 1040px;
+    transport-clearance: 16px;
+    center-min-width: 236px;
     device-volume-visibility: visible;
     height: 88px;
     padding-left: 18px;
@@ -2078,6 +2092,16 @@
 
 .player-dock > .transport {
     gap: 22px;
+}
+
+@media (max-width: 1039px) {
+    .player-dock > .transport {
+        gap: 16px;
+    }
+
+    .player-dock > .utilities {
+        gap: 5px;
+    }
 }
 
 .player-dock > .play-button {

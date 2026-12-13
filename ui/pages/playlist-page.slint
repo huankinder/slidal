@@ -43,12 +43,19 @@ export component PlaylistPage inherits PageSurface {
     private property <int> scope-more-menu-layout: Style.scope(root.scope-menu, ".playlist-page > .menu > .more-menu-layout", root.theme-state);
     private property <int> scope-load-state: Style.scope(root.scope-page, ".playlist-page > .load-state", root.theme-state);
     theme-target: ".playlist-page";
+    private property <length> usable-height: max(0px, root.height - Layout.page-bottom-inset);
+    private property <bool> short-page: root.usable-height < Style.metric(root.theme-target, "compact-header-threshold", 0, root.theme-parent, 0px);
+    private property <bool> hide-header: root.usable-height < Style.metric(root.theme-target, "hide-header-threshold", 0, root.theme-parent, 0px);
     private property <length> page-padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-xl);
-    private property <length> page-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, root.page-padding);
+    private property <length> page-top: root.hide-header ? 0px
+        : root.short-page ? Style.metric(root.theme-target, "compact-padding-top", 0, root.theme-parent, Theme.spacing-sm)
+        : Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, root.page-padding);
     private property <length> page-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-xl);
     private property <length> page-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-xl);
     private property <length> page-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, 0px);
-    private property <length> section-gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+    private property <length> section-gap: root.hide-header ? 0px
+        : root.short-page ? Style.metric(root.theme-target, "compact-gap", 0, root.theme-parent, Theme.spacing-sm)
+        : Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
     private property <string> filter-text: "";
     private property <string> watched-playlist-id: PlaylistView.playlist-id;
 
@@ -81,14 +88,15 @@ export component PlaylistPage inherits PageSurface {
         padding-top: Style.metric(".playlist-page > .page", "padding-top", 0, root.theme-context, root.page-top);
 
         // @theme .playlist-page > .header
-        DetailHeader {
+        if !root.hide-header: DetailHeader {
             theme-parent: root.scope-page;
             theme-target: ".playlist-page > .header";
+            compact: root.short-page;
             cover: PlaylistView.cover;
             title: PlaylistView.title;
 
             // @theme .playlist-page > .description
-            if PlaylistView.description != "": Text {
+            if !root.short-page && PlaylistView.description != "": Text {
                 private property <ResolvedAppearance> part-style: Appearance.resolve(".playlist-page > .description", root.theme-state, root.scope-header);
                 text: PlaylistView.description;
                 // @css font-size
@@ -152,7 +160,7 @@ export component PlaylistPage inherits PageSurface {
                 }
 
                 // @theme .playlist-page > .avatars
-                if !root.compact-mode && PlaylistView.collaborator-count > 0: HorizontalLayout {
+                if !root.compact-mode && !root.short-page && PlaylistView.collaborator-count > 0: HorizontalLayout {
                     padding: Style.metric(".playlist-page > .avatars", "padding", 0, root.scope-ownership, 0px);
                     alignment: Style.justify(".playlist-page > .avatars", "justify-content", 0, root.scope-ownership, LayoutAlignment.stretch);
                     spacing: Style.metric(".playlist-page > .avatars", "gap", 0, root.scope-ownership, Theme.spacing-xs);

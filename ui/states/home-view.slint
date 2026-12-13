@@ -4,6 +4,10 @@ export global HomeView {
     in-out property <[HomeModuleRef]> modules;
     in-out property <bool> loading: false;
     in-out property <string> error;
+    in property <bool> has-more;
+    in property <bool> loading-more;
+    in property <bool> load-failed;
+    callback load-more();
     in-out property <HomeModuleRef> shelf;
     in-out property <[MediaCardRef]> more-cards;
     in-out property <bool> shelf-loading;

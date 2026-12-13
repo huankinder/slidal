@@ -41,6 +41,12 @@ export component ModuleFeed inherits Rectangle {
             if module.layout == ModuleLayout.list: ListModule {
                 theme-parent: root.scope-feed-layout;
                 title: module.title;
+                compact: module.compact;
+                has-more: root.home-feed && module.native-view-all;
+                view-all => { root.view-all(module.module-id); }
+                menu-requested(index, x, y) => {
+                    if index < module.cards.length { root.menu-requested(module.cards[index], x, y); }
+                }
                 entries: module.rows;
                 current-track-id: root.current-track-id;
                 activated(row-index) => { root.row-activated(i, row-index); }
@@ -54,7 +60,7 @@ export component ModuleFeed inherits Rectangle {
                 theme-target: ".module-feed > .shelf";
                 title: module.custom-mixes ? @tr("Custom mixes") : module.title;
                 title-only: module.title-only;
-                has-more: root.home-feed && module.module-id != "" && module.next-cursor != "";
+                has-more: root.home-feed && module.module-id != "" && (module.native-view-all || module.next-cursor != "");
                 play-enabled: root.home-feed;
                 menu-enabled: true;
                 menu-requested(card, x, y) => { root.menu-requested(card, x, y); }

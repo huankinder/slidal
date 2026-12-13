@@ -23,7 +23,12 @@ namespace slidal
 namespace
 {
 
-std::optional<std::string> parse_user_id(simdjson::dom::element root)
+struct Account {
+    std::string id;
+    std::string country;
+};
+
+std::optional<Account> parse_account(simdjson::dom::element root)
 {
     const auto data = tidal::json::field(root, "data");
     if (!data)
@@ -31,7 +36,8 @@ std::optional<std::string> parse_user_id(simdjson::dom::element root)
     const std::string id = tidal::json::str(*data, "id");
     if (id.empty())
         return std::nullopt;
-    return id;
+    const auto attributes = tidal::json::field(*data, "attributes");
+    return Account{id, attributes ? tidal::json::str(*attributes, "country") : ""};
 }
 
 std::string collaborator_initials(std::string_view name)
@@ -113,7 +119,7 @@ void LibraryController::set_on_collection_page(
     on_collection_page_ = std::move(listener);
 }
 
-void LibraryController::set_on_user_identified(std::function<void(std::string_view)> listener)
+void LibraryController::set_on_user_identified(std::function<void(std::string_view, std::string_view)> listener)
 {
     on_user_identified_ = std::move(listener);
 }
@@ -149,13 +155,13 @@ void LibraryController::fetch_user_id()
             open();
         queue_missing_snapshots();
     };
-    client_.get_json<std::string>(
-        tidal::routes::me_user(), {}, parse_user_id,
-        [this, generation = library_generation_, finish](std::string id) {
+    client_.get_json<Account>(
+        tidal::routes::me_user(), {}, parse_account,
+        [this, generation = library_generation_, finish](Account account) {
             if (generation != library_generation_)
                 return;
-            const bool received_identity = user_id_ != id;
-            user_id_ = std::move(id);
+            const bool received_identity = user_id_ != account.id;
+            user_id_ = std::move(account.id);
             if (received_identity && !user_id_.empty()) {
                 for (const auto &[playlist, choice] : pending_sorts_)
                     settings_.set_playlist_sort(user_id_, playlist, choice);
@@ -167,7 +173,7 @@ void LibraryController::fetch_user_id()
             }
             window_->global<Library>().set_user_id(slint::SharedString{user_id_});
             if (received_identity && !user_id_.empty() && on_user_identified_)
-                on_user_identified_(user_id_);
+                on_user_identified_(user_id_, account.country);
             if (!current_owner_id_.empty() && window_->global<Navigation>().get_page() == NavPage::Playlist) {
                 auto &view = window_->global<PlaylistView>();
                 view.set_is_owned(current_owner_id_ == user_id_);
@@ -176,8 +182,11 @@ void LibraryController::fetch_user_id()
             finish();
         },
         [this, generation = library_generation_, finish](tidal::Error) {
-            if (generation == library_generation_)
-                finish();
+            if (generation != library_generation_)
+                return;
+            if (user_id_.empty() && on_user_identified_)
+                on_user_identified_({}, {});
+            finish();
         });
 }
 

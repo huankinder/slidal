@@ -537,6 +537,16 @@
     idle-color: var(--track-title);
 }
 
+.list-module {
+    max-columns: 3;
+    column-width: 320px;
+    column-gap: 22px;
+}
+
+.feed-row { background: transparent; }
+.feed-row:hover { background: var(--row-hover-wash); }
+.feed-row:current { background: var(--row-selection-wash); }
+
 .module-feed > .shelf {
     --tile-menu-idle: 0;
     --tile-menu-inset: 8px;

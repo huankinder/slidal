@@ -348,8 +348,7 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
       now_playing_(client_, covers_, window_),
       artwork_(client_, covers_, window_),
       lyrics_(client_, window_),
-      mixes_(client_, covers_),
-      home_(client_, covers_, window_, "HOME_STATIC", NavPage::Music),
+      home_(client_, covers_, window_),
       explore_(client_, covers_, window_, "HOME_FREE", NavPage::Music),
       uploads_(client_, covers_, window_, "HOME_UPLOADS", NavPage::Music),
       settings_(settings_store_, player_, client_, window_)
@@ -617,7 +616,11 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         [this](const Song &song) { playlists_.remove_track(song); });
     nav.on_back([this] { dismiss_search(); go_back(); });
     nav.on_forward([this] { dismiss_search(); go_forward(); });
-    library_.set_on_user_identified([this](std::string_view user) { player_.restore_session(user); });
+    library_.set_on_user_identified([this](std::string_view user, std::string_view country) {
+        home_.identify(user, country);
+        if (!user.empty())
+            player_.restore_session(user);
+    });
     library_.set_on_collection_page(
         [this](const tidal::LibrarySnapshot &page, bool reset) {
             library_pages_.collection_page(page, reset);
@@ -1183,7 +1186,6 @@ void AppWindowController::open_entry(const NavEntry &entry, bool push,
         switch (entry.tab) {
         case MusicTab::Home:
             home_.open();
-            mixes_.load([this] { home_.set_prefix(mixes_.modules()); });
             break;
         case MusicTab::Explore:
             explore_.open();
@@ -1280,9 +1282,7 @@ void AppWindowController::sign_out()
     artists_.clear();
     search_.clear();
     lyrics_.reset();
-    mixes_.clear();
-    home_.set_prefix(nullptr);
-    home_.clear();
+    home_.clear(true);
     clear_home_shelf();
     explore_.clear();
     uploads_.clear();

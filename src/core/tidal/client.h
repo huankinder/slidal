@@ -54,6 +54,7 @@ class TidalClient
 
     // Called on the UI thread. Requests receive a copy of the locale in their parameters.
     void set_locale(std::string_view locale);
+    [[nodiscard]] const std::string &locale() const { return locale_; }
     void get_playback_info(int track_id, StreamingQuality quality, std::function<void(std::string)> on_ok,
                            std::function<void(Error)> on_error);
     [[nodiscard]] Params desktop_params() const;

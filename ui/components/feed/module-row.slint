@@ -16,6 +16,7 @@ export component ModuleRow inherits Clickable {
     in property <bool> is-current: false;
 
     callback activated;
+    callback menu-requested(length, length);
     callback open-artist(ArtistRef);
     callback open-album(int);
 
@@ -26,9 +27,11 @@ export component ModuleRow inherits Clickable {
     clicked => { root.activated(); }
 
     pointer-event(event) => {
-        if (root.item.kind == MediaKind.track
-            && event.kind == PointerEventKind.up
-            && event.button == PointerEventButton.right) {
+        if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+            if root.item.kind != MediaKind.track {
+                root.menu-requested(root.absolute-position.x + root.mouse-x, root.absolute-position.y + root.mouse-y);
+                return;
+            }
             root.menu-x = Math.min(root.mouse-x, root.width - root.menu-width);
             root.menu-y = root.mouse-y + Theme.spacing-xs;
             row-menu.show();

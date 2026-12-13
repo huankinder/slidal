@@ -30,6 +30,11 @@ class FeedController
     void open()
     {
         window_->global<Navigation>().set_page(page_);
+        load();
+    }
+
+    void load()
+    {
 
         auto &view = window_->global<View>();
         view.set_error(slint::SharedString{});

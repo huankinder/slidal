@@ -12,8 +12,8 @@ export component DialogFooter inherits Rectangle {
     Rectangle {
         y: 0;
         width: 100%;
-        height: 1px;
-        background: Theme.border;
+        height: Style.metric(root.theme-target, "separator-height", 0, root.theme-parent, 1px);
+        background: Style.paint(root.theme-target, "separator", 0, root.theme-parent, Theme.border);
     }
 
     HorizontalLayout {

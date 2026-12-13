@@ -13,6 +13,7 @@ import { PlaylistEditor } from "../../states/index.slint";
 // @theme .playlist-editor-dialog
 export component PlaylistEditorDialog inherits DialogShell {
     theme-target: ".playlist-editor-dialog";
+    private property <length> cover-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, Theme.cover-2xl);
     open: PlaylistEditor.visible;
     focus-target => { name-field.focus-input(); }
     busy: PlaylistEditor.busy;
@@ -31,13 +32,13 @@ export component PlaylistEditorDialog inherits DialogShell {
                 spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-lg);
 
                 VerticalLayout {
-                    width: Theme.cover-2xl;
+                    width: root.cover-size;
                     spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
 
                     CoverArt {
                         theme-parent: root.theme-context;
-                        width: Theme.cover-2xl;
-                        height: Theme.cover-2xl;
+                        width: root.cover-size;
+                        height: root.cover-size;
                         cover: PlaylistEditor.cover;
                         kind: MediaKind.playlist;
                         radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-l);
@@ -47,7 +48,7 @@ export component PlaylistEditorDialog inherits DialogShell {
                     HorizontalLayout {
                         ActionButton {
                             theme-parent: root.theme-context;
-                            width: Theme.cover-2xl;
+                            width: root.cover-size;
                             horizontal-stretch: 1;
                             label: @tr("Change image");
                             is-disabled: PlaylistEditor.busy;
@@ -107,8 +108,10 @@ export component PlaylistEditorDialog inherits DialogShell {
                         }
                     }
 
+                    // @theme .playlist-editor-dialog > .privacy
                     CheckboxCard {
                         theme-parent: root.theme-context;
+                        theme-target: ".playlist-editor-dialog > .privacy";
                         title: @tr("Public playlist");
                         description: @tr("Anyone can find this playlist on your profile.");
                         checked: PlaylistEditor.is-public;
@@ -119,7 +122,7 @@ export component PlaylistEditorDialog inherits DialogShell {
                     if PlaylistEditor.error != "" : Text {
                         text: PlaylistEditor.error;
                         font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
-                        color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.danger);
+                        color: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.danger);
                         wrap: word-wrap;
                         accessible-role: none;
                     }

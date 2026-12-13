@@ -75,7 +75,7 @@ export component AboutDialog inherits DialogShell {
             if root.link-error != "" : Text {
                 text: root.link-error;
                 font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.danger);
+                color: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.danger);
                 wrap: word-wrap;
             }
         }

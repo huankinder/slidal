@@ -39,15 +39,19 @@ export component CheckboxCard inherits Rectangle {
 
             Text {
                 text: root.description;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                font-size: Style.size(root.theme-target, "description-size", 0, root.theme-parent,
+                    Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size));
                 line-height-factor: 1.35;
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+                color: Style.ink(root.theme-target, "description-color", 0, root.theme-parent,
+                    Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary));
                 wrap: word-wrap;
                 accessible-role: none;
             }
         }
 
+        // @theme .checkbox-card > .toggle
         Checkbox {
+            theme-target: ".checkbox-card > .toggle";
             theme-parent: root.theme-context;
             checked: root.checked;
             label: @tr("{0}. {1}", root.title, root.description);

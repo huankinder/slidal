@@ -18,7 +18,7 @@ export component FolderPickerDialog inherits DialogShell {
     theme-target: ".folder-picker-dialog";
     open: FolderPicker.visible;
     focus-target => { search.focus(); }
-    panel-height: 480px;
+    panel-height: Style.metric(root.theme-target, "panel-height", 0, root.theme-parent, 480px);
     panel-label: @tr("Move to folder");
     panel-subtitle: FolderPicker.playlist-title;
     dismissed => { FolderPicker.visible = false; }
@@ -81,10 +81,13 @@ export component FolderPickerDialog inherits DialogShell {
                     theme-target: ".folder-picker-dialog > .item";
                     theme-parent: root.scope-list;
                     width: 100%;
-                    height: root.matches(folder) ? Theme.control-xl : 0px;
+                    height: root.matches(folder) ? self.row-height : 0px;
+                    private property <length> row-height: Style.metric(".folder-picker-dialog > .item", "height", 0, root.scope-list, Theme.control-xl);
                     interactive: root.matches(folder);
                     clip: true;
-                    border-radius: Theme.radius-m;
+                    border-radius: Style.metric(".folder-picker-dialog > .item", "border-radius", self.theme-state, root.scope-list, Theme.radius-m);
+                    border-width: Style.metric(".folder-picker-dialog > .item", "border-width", self.theme-state, root.scope-list, 0px);
+                    border-color: Style.ink(".folder-picker-dialog > .item", "border-color", self.theme-state, root.scope-list, transparent);
                     background: Style.paint(".folder-picker-dialog > .item", "background", self.theme-state, root.scope-list,
                         self.has-hover ? Theme.hover-bg : transparent);
                     accessible-role: button;

@@ -159,8 +159,10 @@ export component DialogShell inherits Rectangle {
 
                     if root.panel-subtitle != "" : Text {
                         text: root.panel-subtitle;
-                        font-size: Style.size(".dialog-shell > .panel > .panel-body", "font-size", 0, root.scope-panel, Theme.small-size);
-                        color: Style.ink(".dialog-shell > .panel > .panel-body", "color", 0, root.scope-panel, Theme.text-secondary);
+                        font-size: Style.size(".dialog-shell > .panel > .panel-body", "subtitle-size", 0, root.scope-panel,
+                            Style.size(".dialog-shell > .panel > .panel-body", "font-size", 0, root.scope-panel, Theme.small-size));
+                        color: Style.ink(".dialog-shell > .panel > .panel-body", "subtitle-color", 0, root.scope-panel,
+                            Style.ink(".dialog-shell > .panel > .panel-body", "color", 0, root.scope-panel, Theme.text-secondary));
                         overflow: elide;
                     }
                 }

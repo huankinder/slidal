@@ -13,6 +13,7 @@ export component EqualizerPopup inherits Rectangle {
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <length> dock-center-x;
     in property <length> dock-top-y;
+    private property <length> inset: Style.metric(root.theme-target, "inset", 0, root.theme-parent, Theme.spacing-sm);
     out property <bool> is-open: popup.is-open;
 
     x: 0px;
@@ -33,13 +34,12 @@ export component EqualizerPopup inherits Rectangle {
 
     // @theme .equalizer-popup > .popup
     popup := PopupWindow {
-        width: Style.metric(".equalizer-popup > .popup", "width",
-            0, root.theme-context, min(Theme.equalizer-popup-width, root.width - 2 * Theme.spacing-sm));
-        height: Style.metric(".equalizer-popup > .popup", "height",
-            0, root.theme-context, clamp(root.dock-top-y - 2 * Theme.spacing-sm, 0px, Theme.equalizer-popup-height));
-        x: clamp(root.dock-center-x - self.width / 2,
-            Theme.spacing-sm, root.width - self.width - Theme.spacing-sm);
-        y: max(Theme.spacing-sm, root.dock-top-y - self.height - Theme.spacing-sm);
+        width: min(max(0px, root.width - 2 * root.inset),
+            Style.metric(".equalizer-popup > .popup", "width", 0, root.theme-context, Theme.equalizer-popup-width));
+        height: min(max(0px, root.dock-top-y - 2 * root.inset),
+            Style.metric(".equalizer-popup > .popup", "height", 0, root.theme-context, Theme.equalizer-popup-height));
+        x: clamp(root.dock-center-x - self.width / 2, root.inset, root.width - self.width - root.inset);
+        y: max(root.inset, root.dock-top-y - self.height - root.inset);
         close-policy: PopupClosePolicy.close-on-click-outside;
 
         EqualizerEditor {

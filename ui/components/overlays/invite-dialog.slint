@@ -35,22 +35,24 @@ export component InviteDialogView inherits DialogShell {
                     accessible-role: none;
                 }
 
+                // @theme .invite-dialog-view > .link
                 if InviteDialog.created : Rectangle {
-                    height: Theme.control-md;
-                    border-radius: Theme.radius-m;
-                    border-width: 1px;
-                    border-color: Theme.border-subtle;
+                    height: Style.metric(".invite-dialog-view > .link", "height", 0, root.theme-context, Theme.control-md);
+                    border-radius: Style.metric(".invite-dialog-view > .link", "border-radius", 0, root.theme-context, Theme.radius-m);
+                    border-width: Style.metric(".invite-dialog-view > .link", "border-width", 0, root.theme-context, 1px);
+                    border-color: Style.ink(".invite-dialog-view > .link", "border-color", 0, root.theme-context, Theme.border-subtle);
+                    background: Style.paint(".invite-dialog-view > .link", "background", 0, root.theme-context, transparent);
 
                     HorizontalLayout {
-                        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
-                        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-xs);
-                        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+                        padding-left: Style.metric(".invite-dialog-view > .link", "padding-left", 0, root.theme-context, Theme.spacing-sm);
+                        padding-right: Style.metric(".invite-dialog-view > .link", "padding-right", 0, root.theme-context, Theme.spacing-xs);
+                        spacing: Style.metric(".invite-dialog-view > .link", "gap", 0, root.theme-context, Theme.spacing-xs);
 
                         Text {
                             text: InviteDialog.link;
                             font-family: Style.family(root.theme-target, "font-family", 0, root.theme-parent, Theme.font-mono);
                             font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                            color: Style.ink(".invite-dialog-view > .link", "color", 0, root.theme-context, Theme.text-primary);
                             overflow: elide;
                             horizontal-stretch: 1;
                             vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",
@@ -76,7 +78,7 @@ export component InviteDialogView inherits DialogShell {
                 if InviteDialog.error != "" : Text {
                     text: InviteDialog.error;
                     font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.danger);
+                    color: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.danger);
                     wrap: word-wrap;
                 }
             }

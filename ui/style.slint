@@ -187,6 +187,11 @@ export global Style {
         return root.lookup(role, key, state, parent).text;
     }
 
+    public pure function eq-controls(role: string, key: string, state: int, parent: int) -> string {
+        let value = root.lookup(role, key, state, parent);
+        return value.present ? value.text : "overlay";
+    }
+
     public pure function toggle-style(role: string, key: string, state: int, parent: int) -> string {
         return root.lookup(role, key, state, parent).text;
     }

@@ -10,6 +10,7 @@ import { CollaboratorAvatar } from "../media/collaborator-avatar.slint";
 // @theme .collaborators-dialog-view
 export component CollaboratorsDialogView inherits DialogShell {
     theme-target: ".collaborators-dialog-view";
+    private property <length> row-height: Style.metric(root.theme-target, "row-height", 0, root.theme-parent, Theme.control-xl);
     open: CollaboratorsDialog.visible;
     panel-label: @tr("Collaborators");
     panel-subtitle: PlaylistView.title;
@@ -25,13 +26,14 @@ export component CollaboratorsDialogView inherits DialogShell {
 
             ListView {
                 theme-parent: root.theme-context;
-                preferred-height: Math.min(PlaylistView.collaborators.length * Theme.control-xl, 320px);
+                preferred-height: min(PlaylistView.collaborators.length * root.row-height,
+                    Style.metric(root.theme-target, "list-max-height", 0, root.theme-parent, 320px));
                 min-height: Style.metric(root.theme-target, "min-height", 0, root.theme-parent, Theme.control-xl);
                 vertical-stretch: 1;
 
                 for person in PlaylistView.collaborators : Rectangle {
                     width: 100%;
-                    height: Theme.control-xl;
+                    height: root.row-height;
                     accessible-role: list-item;
                     accessible-label: person.name
                         + (person.is-owner ? @tr(", owner") : "")
@@ -59,14 +61,14 @@ export component CollaboratorsDialogView inherits DialogShell {
 
                         if person.is-owner && !person.is-you : Text {
                             text: @tr("Owner");
-                            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+                            font-size: Style.size(root.theme-target, "role-size", 0, root.theme-parent, Theme.small-size);
+                            color: Style.ink(root.theme-target, "role-color", 0, root.theme-parent, Theme.text-tertiary);
                         }
 
                         if person.is-you : Text {
                             text: @tr("You");
-                            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+                            font-size: Style.size(root.theme-target, "role-size", 0, root.theme-parent, Theme.small-size);
+                            color: Style.ink(root.theme-target, "role-color", 0, root.theme-parent, Theme.text-tertiary);
                         }
                     }
                 }

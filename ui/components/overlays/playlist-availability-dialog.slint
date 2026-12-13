@@ -1,5 +1,5 @@
 import { Format } from "../../format.slint";
-import { Style } from "../../style.slint";
+import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Navigation, Player, PlaylistView } from "../../states/index.slint";
 import { NavPage, PlaybackContext } from "../../enums/index.slint";
@@ -8,6 +8,33 @@ import { ActionButton } from "../primitives/action-button.slint";
 import { LinkText } from "../primitives/link-text.slint";
 import { ListView } from "../primitives/list-view.slint";
 import { DialogShell } from "dialog-shell.slint";
+
+// @theme .availability-row | states=hover,selected
+component AvailabilityRow inherits TouchArea {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".availability-row";
+    in property <bool> repaired;
+    in property <bool> is-candidate;
+    in property <int> theme-state: (root.has-hover ? ThemeStates.hover : 0)
+        + (root.repaired ? ThemeStates.selected : 0);
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    accessible-role: list-item;
+    Rectangle {
+        border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, 0px);
+        background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, transparent);
+        animate background {
+            duration: Theme.hover-duration(root.has-hover, 0ms);
+            easing: Theme.hover-easing(root.has-hover);
+        }
+    }
+    HorizontalLayout {
+        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, 0px);
+        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-md);
+        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, root.is-candidate ? Theme.spacing-sm : Theme.spacing-md);
+        cross-axis-alignment: center;
+        @children
+    }
+}
 
 // @theme .playlist-availability-dialog
 export component PlaylistAvailabilityDialog inherits DialogShell {
@@ -22,16 +49,24 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
     private property <color> title-ink: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
     private property <color> detail-ink: Style.ink(root.theme-target, "secondary-color", 0, root.theme-parent, Theme.metadata-color);
     private property <length> row-height: Style.metric(root.theme-target, "row-height", 0, root.theme-parent, 82px);
+    private property <length> candidate-height: Style.metric(root.theme-target, "candidate-height", 0, root.theme-parent, 64px);
+    private property <length> list-limit: Style.metric(root.theme-target, "list-max-height", 0, root.theme-parent, 380px);
+    private property <length> details-size: Style.size(root.theme-target, "detail-size", 0, root.theme-parent, Theme.body-size);
+    private property <length> title-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+    private property <color> repaired-ink: Style.ink(root.theme-target, "repaired-color", 0, root.theme-parent, root.detail-ink);
+    private property <color> match-ink: Style.ink(root.theme-target, "match-color", 0, root.theme-parent, root.detail-ink);
+    private property <color> error-ink: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, root.detail-ink);
+    private property <length> inset: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-lg);
     private property <int> selected: -1;
     changed open => { if !root.open { root.selected = -1; } }
     changed playlist-id => { if root.open { PlaylistAvailability.close(); } }
     changed page => { if root.open && root.page != NavPage.playlist { PlaylistAvailability.close(); } }
 
     VerticalLayout {
-        padding-left: Theme.spacing-lg;
-        padding-right: Theme.spacing-lg;
-        padding-bottom: Theme.spacing-lg;
-        spacing: Theme.spacing-sm;
+        padding-left: root.inset;
+        padding-right: root.inset;
+        padding-bottom: root.inset;
+        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
         if PlaylistAvailability.checking: Text {
             text: PlaylistAvailability.check-count > 0
                 ? @tr("Checking playback: {0} of {1}", PlaylistAvailability.checked-count, PlaylistAvailability.check-count)
@@ -92,14 +127,14 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
             }
             ListView {
                 theme-parent: root.theme-context;
-                height: min(max(84px, root.height - 230px), min(380px, PlaylistAvailability.rows[root.selected].candidates.length * 64px));
+                height: min(max(84px, root.height - 230px), min(root.list-limit, PlaylistAvailability.rows[root.selected].candidates.length * root.candidate-height));
                 edge-scrollbar: true;
-                for candidate in PlaylistAvailability.rows[root.selected].candidates: HorizontalLayout {
+                for candidate in PlaylistAvailability.rows[root.selected].candidates: AvailabilityRow {
+                    theme-parent: root.theme-context;
+                    is-candidate: true;
                     width: parent.width;
-                    height: 64px;
-                    spacing: Theme.spacing-sm;
-                    padding-right: Theme.spacing-md;
-                    cross-axis-alignment: center;
+                    height: root.candidate-height;
+                    accessible-label: candidate.track.title;
                     VerticalLayout {
                         horizontal-stretch: 1;
                         min-width: 0px;
@@ -108,12 +143,14 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
                             text: candidate.track.title + (candidate.track.version == "" ? "" : " (" + candidate.track.version + ")");
                             overflow: elide;
                             color: root.title-ink;
+                            font-size: root.title-size;
                         }
                         Text {
                             text: (candidate.track.artists.length > 0 ? candidate.track.artists[0].name + " · " : "")
                                 + candidate.track.album + " · " + Format.track-duration(candidate.track.duration);
                             overflow: elide;
                             color: root.detail-ink;
+                            font-size: root.details-size;
                         }
                     }
                     ActionButton {
@@ -137,70 +174,71 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
         if root.selected < 0 && PlaylistAvailability.rows.length > 0: ListView {
             theme-parent: root.theme-context;
             edge-scrollbar: true;
-            height: min(max(72px, root.height - 230px), min(380px, PlaylistAvailability.rows.length * root.row-height));
-            for entry[index] in PlaylistAvailability.rows: Rectangle {
+            height: min(max(72px, root.height - 230px), min(root.list-limit, PlaylistAvailability.rows.length * root.row-height));
+            for entry[index] in PlaylistAvailability.rows: AvailabilityRow {
+                theme-parent: root.theme-context;
+                repaired: entry.repaired;
                 width: parent.width;
                 height: root.row-height;
-                accessible-role: list-item;
                 accessible-label: entry.title + ", " + entry.artist;
-                HorizontalLayout {
-                    padding-right: Theme.spacing-md;
-                    spacing: Theme.spacing-md;
-                    cross-axis-alignment: center;
-                    VerticalLayout {
-                        min-width: 0px;
-                        horizontal-stretch: 1;
-                        alignment: center;
-                        Text {
-                            text: entry.position + ". " + entry.title;
-                            color: root.title-ink;
-                            font-weight: Theme.font-weight-semibold;
-                            overflow: elide;
-                        }
-                        Text {
-                            text: entry.artist + (entry.artist != "" && entry.album != "" ? " · " : "") + entry.album;
-                            color: root.detail-ink;
-                            font-family: Theme.font-secondary;
-                            overflow: elide;
-                        }
-                        if !entry.repaired && entry.suggestion.track.album-id > 0 && entry.suggestion.track.album != "": LinkText {
-                            theme-parent: root.theme-context;
-                            text: @tr("Available on {0}", entry.suggestion.track.album) + " · " + Format.track-duration(entry.suggestion.track.duration);
-                            text-color: root.detail-ink;
-                            font-family: Theme.font-secondary;
-                            clicked => {
-                                PlaylistAvailability.close();
-                                Navigation.open-album(entry.suggestion.track.album-id);
-                            }
-                        }
-                        if entry.repaired || entry.suggestion.track.album-id <= 0 || entry.suggestion.track.album == "": Text {
-                            text: entry.repaired ? @tr("Replaced") : entry.suggestion.track.id > 0
-                                ? (entry.suggestion.track.album == "" ? @tr("Available recording") : @tr("Available on {0}", entry.suggestion.track.album))
-                                : entry.looking-up ? @tr("Looking for the same recording…")
-                                : entry.lookup-failed ? @tr("Could not check for a replacement.")
-                                : entry.searched && entry.candidates.length == 0 ? @tr("No search results.") : @tr("No verified replacement.");
-                            color: root.detail-ink;
-                            font-family: Theme.font-secondary;
-                            overflow: elide;
-                        }
+                VerticalLayout {
+                    min-width: 0px;
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Text {
+                        text: entry.position + ". " + entry.title;
+                        color: root.title-ink;
+                        font-size: root.title-size;
+                        font-weight: Theme.font-weight-semibold;
+                        overflow: elide;
                     }
-                    if !entry.repaired && entry.candidates.length > 0: ActionButton {
-                        theme-parent: root.theme-context;
-                        label: @tr("Results ({0})", entry.candidates.length);
-                        clicked => { root.selected = index; }
+                    Text {
+                        text: entry.artist + (entry.artist != "" && entry.album != "" ? " · " : "") + entry.album;
+                        color: root.detail-ink;
+                        font-size: root.details-size;
+                        font-family: Theme.font-secondary;
+                        overflow: elide;
                     }
-                    if !entry.repaired && (entry.suggestion.track.id > 0 || entry.pending-candidate > 0) && entry.repairable && PlaylistView.can-edit: ActionButton {
+                    if !entry.repaired && entry.suggestion.track.album-id > 0 && entry.suggestion.track.album != "": LinkText {
                         theme-parent: root.theme-context;
-                        label: entry.pending-candidate > 0 ? @tr("Resume repair") : @tr("Replace");
-                        is-disabled: PlaylistAvailability.writing || PlaylistAvailability.matching || PlaylistAvailability.incomplete;
-                        clicked => { PlaylistAvailability.replace(index, entry.pending-candidate > 0 ? entry.pending-candidate : entry.suggestion.track.id); }
-                    }
-                    if !entry.repaired && entry.suggestion.track.id > 0: ActionButton {
-                        theme-parent: root.theme-context;
-                        label: @tr("Play match");
+                        text: @tr("Available on {0}", entry.suggestion.track.album) + " · " + Format.track-duration(entry.suggestion.track.duration);
+                        text-color: root.match-ink;
+                        font-size: root.details-size;
+                        font-family: Theme.font-secondary;
                         clicked => {
-                            Player.play-context([entry.suggestion], 0, { kind: PlaybackContext.none, id: "", title: "" });
+                            PlaylistAvailability.close();
+                            Navigation.open-album(entry.suggestion.track.album-id);
                         }
+                    }
+                    if entry.repaired || entry.suggestion.track.album-id <= 0 || entry.suggestion.track.album == "": Text {
+                        text: entry.repaired ? @tr("Replaced") : entry.suggestion.track.id > 0
+                            ? (entry.suggestion.track.album == "" ? @tr("Available recording") : @tr("Available on {0}", entry.suggestion.track.album))
+                            : entry.looking-up ? @tr("Looking for the same recording…")
+                            : entry.lookup-failed ? @tr("Could not check for a replacement.")
+                            : entry.searched && entry.candidates.length == 0 ? @tr("No search results.") : @tr("No verified replacement.");
+                        color: entry.repaired ? root.repaired-ink : entry.suggestion.track.id > 0 ? root.match-ink
+                            : entry.lookup-failed ? root.error-ink : root.detail-ink;
+                        font-size: root.details-size;
+                        font-family: Theme.font-secondary;
+                        overflow: elide;
+                    }
+                }
+                if !entry.repaired && entry.candidates.length > 0: ActionButton {
+                    theme-parent: root.theme-context;
+                    label: @tr("Results ({0})", entry.candidates.length);
+                    clicked => { root.selected = index; }
+                }
+                if !entry.repaired && (entry.suggestion.track.id > 0 || entry.pending-candidate > 0) && entry.repairable && PlaylistView.can-edit: ActionButton {
+                    theme-parent: root.theme-context;
+                    label: entry.pending-candidate > 0 ? @tr("Resume repair") : @tr("Replace");
+                    is-disabled: PlaylistAvailability.writing || PlaylistAvailability.matching || PlaylistAvailability.incomplete;
+                    clicked => { PlaylistAvailability.replace(index, entry.pending-candidate > 0 ? entry.pending-candidate : entry.suggestion.track.id); }
+                }
+                if !entry.repaired && entry.suggestion.track.id > 0: ActionButton {
+                    theme-parent: root.theme-context;
+                    label: @tr("Play match");
+                    clicked => {
+                        Player.play-context([entry.suggestion], 0, { kind: PlaybackContext.none, id: "", title: "" });
                     }
                 }
             }

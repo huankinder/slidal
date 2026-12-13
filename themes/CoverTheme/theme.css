@@ -225,15 +225,6 @@
     color: var(--track-title);
 }
 
-.artist-bio-dialog-view {
-    --dialog-fill: var(--menu-fill);
-    --dialog-blur: var(--menu-blur);
-    --dialog-outline: var(--menu-outline);
-    --dialog-radius: var(--menu-radius);
-    --dialog-shadow: #00000035;
-    background: #08090d45;
-}
-
 .artist-tracks {
     --playlist-row-hover: var(--row-hover-wash);
     --playlist-row-selected: var(--row-selection-wash);
@@ -777,19 +768,10 @@
 .explore-tile:pressed { highlight: #ffffff21; }
 
 .explore-customizer {
-    --dialog-fill: var(--menu-fill);
-    --dialog-blur: var(--menu-blur);
-    --dialog-outline: var(--menu-outline);
-    --dialog-radius: var(--menu-radius);
-    --dialog-shadow: #00000035;
-    background: #08090d45;
     panel-width: 520px;
     panel-height: 550px;
     padding: 18px;
     gap: 12px;
-    fade-duration: 90ms;
-    open-duration: 110ms;
-    close-duration: 90ms;
 }
 
 .module-feed {
@@ -1195,6 +1177,142 @@
     drop-shadow-offset-y: 4px;
 }
 
+.equalizer-popup {
+    inset: 12px;
+}
+
+.equalizer-popup > .popup {
+    width: 860px;
+    height: 520px;
+}
+
+.equalizer-editor {
+    background: linear-gradient(155deg, #1a1c24ae, #12151dc7);
+    backdrop-filter: var(--menu-blur);
+    border-radius: var(--menu-radius);
+    border-color: var(--menu-outline);
+    padding: 14px;
+    canvas-background: transparent;
+    canvas-border-width: 0px;
+    controls-placement: below;
+    controls-gap: 12px;
+    color: #c6d0dcbd;
+    font-size: 12px;
+    meter-gap: 4px;
+    meter-inset: 20px;
+    meter-label-gap: 6px;
+    band-1: #83d6be;
+    band-2: #a9aff2;
+    band-3: #ebb38a;
+    band-4: #85c9e6;
+    band-5: #e5a0bd;
+    band-6: #daca87;
+}
+
+.equalizer-editor > .plot {
+    padding-left: 44px;
+    padding-right: 76px;
+    padding-top: 30px;
+    padding-bottom: 32px;
+    color: #c6d0dcbd;
+    grid-color: #edf5ff13;
+    zero-line: #edf5ff38;
+    spectrum-fill: linear-gradient(180deg, #9dc8ec46, #9dc8ec08);
+    spectrum-line: #a8cbea85;
+    spectrum-width: 1px;
+    band-width: 1.5px;
+    band-opacity: 0.26;
+    active-band-opacity: 0.75;
+    response-line: #e0edf5e6;
+    response-width: 2.5px;
+    halo-opacity: 0.24;
+    handle-size: 34px;
+    marker-size: 20px;
+    marker-font-size: 12px;
+    marker-color: #14171c;
+    bypass-opacity: 0.42;
+}
+
+.equalizer-editor > .rack {
+    background: linear-gradient(158deg, #f1f7ff10, #f1f7ff05);
+    backdrop-filter: blur(0px);
+    border-width: 0px;
+    border-radius: 8px;
+    drop-shadow-color: transparent;
+    open-duration: 0ms;
+}
+.equalizer-editor > .controls {
+    padding: 12px;
+    gap: 8px;
+    filter-width: 152px;
+    preamp-color: var(--track-detail);
+    --slider-track: #ffffff24;
+    --slider-knob: #e2edf9;
+    --slider-fill: #dce8f4ce;
+}
+.equalizer-editor > .controls > .preamp {
+    track-height: 4px;
+    knob-size: 10px;
+}
+.equalizer-editor > .controls > .readout {
+    background: #10132033;
+    border-color: #ffffff14;
+    border-radius: var(--control-radius);
+    height: 26px;
+    color: var(--track-title);
+}
+.eq-knob {
+    width: 116px;
+    gap: 5px;
+    color: var(--track-detail);
+    dial-size: 52px;
+    face-size: 40px;
+    face-fill: linear-gradient(150deg, #e1eeff1a, #10131d42);
+    face-border-color: #ffffff1a;
+    arc-track: #ffffff22;
+    pointer-size: 4px;
+    pointer-offset: 13px;
+    pointer-fill: #e5edf5;
+    input-height: 26px;
+    input-radius: var(--control-radius);
+    input-fill: #10132033;
+    input-border-color: #ffffff14;
+}
+.eq-knob:hover { face-fill: #e3efff1f; }
+.eq-knob:pressed { face-fill: #e3efff2d; }
+.eq-knob:focus {
+    face-border-color: #e2eef98a;
+    input-border-color: var(--field-focus-outline);
+}
+.eq-knob > .input {
+    font-size: 13px;
+    color: var(--track-title);
+}
+.dial-arc { stroke-width: 3px; }
+.peak-meter-channel {
+    width: 7px;
+    border-radius: 3px;
+    background: #ffffff12;
+    normal-fill: linear-gradient(180deg, #91daca, #789fbc);
+    hot-fill: linear-gradient(180deg, #f1c47c, #91daca 28%, #789fbc);
+    overload-fill: #f18683;
+    peak-fill: #e7eff5;
+    peak-height: 2px;
+    overload-height: 5px;
+}
+
+.dialog-shell {
+    --dialog-fill: var(--menu-fill);
+    --dialog-blur: var(--menu-blur);
+    --dialog-outline: var(--menu-outline);
+    --dialog-radius: var(--menu-radius);
+    --dialog-shadow: #00000035;
+    background: #08090d45;
+    fade-duration: 90ms;
+    open-duration: 110ms;
+    close-duration: 90ms;
+}
+
 .dialog-shell > .panel {
     background: var(--dialog-fill, initial);
     backdrop-filter: var(--dialog-blur, initial);
@@ -1202,6 +1320,138 @@
     border-radius: var(--dialog-radius, initial);
     drop-shadow-color: var(--dialog-shadow, initial);
 }
+
+.dialog-shell > .panel > .panel-body {
+    font-weight: 650;
+    color: var(--track-title);
+    subtitle-color: var(--track-detail);
+    subtitle-size: 13px;
+}
+
+.dialog-footer {
+    background: transparent;
+    separator: linear-gradient(90deg, transparent, #ffffff19 12%, #ffffff19 88%, transparent);
+    padding: 18px;
+    gap: 8px;
+}
+
+.input-field {
+    height: var(--control-height);
+    background: var(--field-fill);
+    border-radius: var(--control-radius);
+    border-color: var(--control-outline);
+    color: #c5cfd7bd;
+}
+.input-field:focus { border-color: var(--field-focus-outline); }
+.input-field > .input { color: var(--track-title); }
+
+.playlist-editor-dialog {
+    panel-width: 660px;
+    cover-size: 180px;
+    border-radius: var(--control-radius);
+    color: var(--track-detail);
+    error-color: #ffb6b5;
+    --button-height: var(--control-height);
+}
+.playlist-editor-dialog > .privacy {
+    background: #ffffff07;
+    border-color: transparent;
+    border-radius: var(--control-radius);
+    padding: 12px;
+    gap: 6px;
+    color: var(--track-title);
+    description-color: var(--track-detail);
+    --card-toggle: switch;
+    --switch-track: #10132040;
+    --switch-hover: #f0f7ff82;
+    --switch-focus: var(--field-focus-outline);
+    --switch-outline: #f0f7ff42;
+    --switch-on: #c4def85c;
+    --switch-thumb: #d0dce8c0;
+    --switch-thumb-on: #e3eefb;
+}
+.checkbox-card > .toggle { toggle-style: var(--card-toggle, initial); }
+
+.folder-editor-dialog {
+    color: var(--track-detail);
+    error-color: #ffb6b5;
+}
+.folder-picker-dialog {
+    panel-width: 460px;
+    panel-height: 520px;
+    color: var(--track-detail);
+    gap: 12px;
+}
+.folder-picker-dialog > .list {
+    cover-size: 36px;
+    padding-left: 8px;
+    padding-right: 14px;
+}
+.folder-picker-dialog > .item {
+    height: 50px;
+    border-radius: var(--control-radius);
+    border-width: 1px;
+    border-color: transparent;
+}
+.folder-picker-dialog:hover > .item { background: var(--menu-hover); }
+.folder-picker-dialog:pressed > .item { background: var(--menu-selection); }
+.folder-picker-dialog:focus-visible > .item {
+    background: var(--menu-selection);
+    border-color: var(--field-focus-outline);
+}
+
+.collaborators-dialog-view {
+    panel-width: 460px;
+    row-height: 50px;
+    avatar-size: 34px;
+    color: var(--track-title);
+    role-color: var(--track-detail);
+}
+.invite-dialog-view {
+    panel-width: 480px;
+    color: var(--track-credit);
+    error-color: #ffb6b5;
+}
+.invite-dialog-view > .link {
+    height: 40px;
+    padding-left: 12px;
+    background: var(--field-fill);
+    border-radius: var(--control-radius);
+    border-color: var(--control-outline);
+    color: var(--track-title);
+}
+.join-playlist-dialog-view { error-color: #ffb6b5; }
+.about-dialog { error-color: #ffb6b5; }
+
+.confirm-dialog-view {
+    color: var(--track-credit);
+    font-size: 14px;
+    --button-height: var(--control-height);
+}
+
+.playlist-availability-dialog {
+    panel-width: 760px;
+    row-height: 76px;
+    candidate-height: 60px;
+    list-max-height: 456px;
+    padding: 20px;
+    gap: 10px;
+    font-size: 14px;
+    detail-size: 13px;
+    color: var(--track-title);
+    secondary-color: var(--track-detail);
+    match-color: #b7dafa;
+    repaired-color: #a8e0ca;
+    error-color: #ffb6b5;
+}
+.availability-row {
+    padding-left: 10px;
+    padding-right: 16px;
+    gap: 8px;
+    border-radius: var(--control-radius);
+}
+.availability-row:hover { background: var(--menu-hover); }
+.availability-row:selected { background: var(--row-selection-wash); }
 
 .music-page > .customize {
     width: 28px;
@@ -1211,19 +1461,10 @@
 }
 
 .home-customizer {
-    --dialog-fill: var(--menu-fill);
-    --dialog-blur: var(--menu-blur);
-    --dialog-outline: var(--menu-outline);
-    --dialog-radius: var(--menu-radius);
-    --dialog-shadow: #00000035;
-    background: #08090d45;
     panel-width: 520px;
     panel-height: 610px;
     padding: 18px;
     gap: 12px;
-    fade-duration: 90ms;
-    open-duration: 110ms;
-    close-duration: 90ms;
 }
 
 .home-customizer > .my-tracks {
@@ -1247,17 +1488,8 @@
 .home-category:hover { background: var(--menu-hover); }
 
 .playlist-picker-dialog {
-    --dialog-fill: var(--menu-fill);
-    --dialog-blur: var(--menu-blur);
-    --dialog-outline: var(--menu-outline);
-    --dialog-radius: var(--menu-radius);
-    --dialog-shadow: #00000035;
-    background: #08090d45;
     panel-width: 460px;
     panel-height: 520px;
-    fade-duration: 90ms;
-    open-duration: 110ms;
-    close-duration: 90ms;
     gap: 12px;
     color: var(--track-detail);
 }

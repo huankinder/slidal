@@ -77,6 +77,7 @@ class AppWindowController
         std::string title{};
         std::string module_id{};
         int linked_track_id{};
+        int radio_album_id{};
     };
 
     void restore_session();

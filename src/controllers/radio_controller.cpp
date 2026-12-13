@@ -47,15 +47,15 @@ std::string RadioController::artist_radio_param(const slint::SharedString &artis
     return "a:" + id;
 }
 
-void RadioController::open(const std::string &param)
+void RadioController::open(const std::string &param, const std::string &source_title, int album_id)
 {
     if (param.starts_with("a:")) {
-        seed_ = Seed{true, false, param.substr(2), 0};
+        seed_ = Seed{.artist = true, .id = param.substr(2), .title = source_title};
     } else if (param.starts_with("m:")) {
         const std::string mix_id = param.substr(2);
         if (mix_id.empty())
             return;
-        seed_ = Seed{false, true, mix_id, 0};
+        seed_ = Seed{.mix = true, .id = mix_id};
     } else if (param.starts_with("t:")) {
         const std::string_view rest = std::string_view{param}.substr(2);
         const auto split = rest.find(':');
@@ -63,7 +63,8 @@ void RadioController::open(const std::string &param)
             return;
         int fallback_artist_id = 0;
         std::from_chars(rest.data() + split + 1, rest.data() + rest.size(), fallback_artist_id);
-        seed_ = Seed{false, false, std::string{rest.substr(0, split)}, fallback_artist_id};
+        seed_ = Seed{.id = std::string{rest.substr(0, split)}, .fallback_artist_id = fallback_artist_id,
+                     .title = source_title, .album_id = album_id};
     } else {
         return;
     }
@@ -84,6 +85,8 @@ void RadioController::start_load()
 
     auto &view = window_->global<RadioView>();
     view.invoke_clear();
+    view.set_source_title(slint::SharedString{seed_->title});
+    view.set_source_kind(seed_->mix ? MediaKind::Mix : seed_->artist ? MediaKind::Artist : MediaKind::Track);
     view.set_loading(true);
     window_->global<Navigation>().set_page(NavPage::Radio);
 

@@ -1,7 +1,11 @@
 import { Song } from "../models/index.slint";
+import { MediaKind } from "../enums/index.slint";
 
 export global RadioView {
     in-out property <string> mix-id;
+    in-out property <MediaKind> source-kind: MediaKind.mix;
+    in-out property <string> source-title;
+    callback open-source();
     in-out property <string> title;
     in-out property <string> subtitle;
     in-out property <int> duration-seconds;
@@ -14,6 +18,8 @@ export global RadioView {
 
     public function clear() {
         mix-id = "";
+        source-kind = MediaKind.mix;
+        source-title = "";
         is-favorite = false;
         title = "";
         subtitle = "";

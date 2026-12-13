@@ -10,11 +10,12 @@ import {
     PlaylistPicker,
     RadioView,
 } from "../states/index.slint";
-import { PlaybackContext } from "../enums/index.slint";
+import { MediaKind, PlaybackContext } from "../enums/index.slint";
+import { LinkClipboard } from "../states/link-clipboard.slint";
 import { ActionButton } from "../components/primitives/action-button.slint";
-import {
-    CopyLinkButton,
-} from "../components/primitives/copy-link-button.slint";
+import { CopyLinkButton } from "../components/primitives/copy-link-button.slint";
+import { MenuItem } from "../components/primitives/menu-item.slint";
+import { SearchBar } from "../components/search/search-bar.slint";
 import { AddToPlaylistItem, PlaylistMenuPopup } from "../components/media/playlist-menu.slint";
 import { PopupPanel } from "../components/primitives/popup-panel.slint";
 import { SongListView } from "../components/song-list/song-list-view.slint";
@@ -22,20 +23,218 @@ import { PageSurface } from "../components/primitives/page-surface.slint";
 import { LoadState } from "../components/primitives/load-state.slint";
 import { DetailHeader } from "../components/media/detail-header.slint";
 
+// @theme .radio-page > .filter
+component RadioFilter inherits SearchBar {
+    theme-target: ".radio-page > .filter";
+    default-width: 224px;
+    placeholder-text: RadioView.source-kind == MediaKind.mix ? @tr("Search in mix...") : @tr("Search in radio...");
+}
+
+// @theme .radio-page > .page > .controls
+component RadioControls inherits HorizontalLayout {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".radio-page > .page > .controls";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
+    in property <bool> compact-mode;
+    in property <bool> grouped;
+    in property <bool> inline-filter;
+    in-out property <string> filter-text;
+    private property <bool> show-copy: Style.shown(root.theme-target, "copy-link-visibility", 0, root.theme-parent, true);
+    private property <bool> ready: RadioView.complete && RadioView.songs.length > 0;
+    private property <string> share-url: "https://tidal.com/mix/" + RadioView.mix-id;
+    private property <int> scope-more-menu-wrap: Style.scope(root.theme-context, ".radio-page > .page > .controls > .more-menu-wrap",
+        0);
+    private property <int> scope-more-popup: Style.scope(root.scope-more-menu-wrap, ".radio-page > .page > .controls > .more-menu-wrap > .more-popup",
+        0);
+    private property <int> scope-more-menu-layout: Style.scope(root.scope-more-popup, ".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout",
+        0);
+
+    padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
+    alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.stretch);
+    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+
+    ActionButton {
+        theme-parent: root.theme-context;
+        label: @tr("Play");
+        icon-commands: Icons.play;
+        icon-viewbox: 640;
+        primary: true;
+        icon-only: root.compact-mode;
+        is-disabled: RadioView.songs.length == 0;
+        clicked => {
+            Player.play-context(RadioView.songs, 0, { kind: PlaybackContext.radio, id: RadioView.mix-id, title: RadioView.title });
+        }
+    }
+
+    ActionButton {
+        theme-parent: root.theme-context;
+        label: @tr("Shuffle");
+        icon-commands: Icons.shuffle;
+        icon-viewbox: 640;
+        icon-only: root.compact-mode;
+        is-disabled: RadioView.songs.length == 0;
+        clicked => {
+            Player.play-context-shuffled(RadioView.songs, 0, { kind: PlaybackContext.radio, id: RadioView.mix-id, title: RadioView.title });
+        }
+    }
+
+    if !root.grouped: Rectangle {
+        horizontal-stretch: 1;
+    }
+
+    if RadioView.mix-id != "": ActionButton {
+        theme-parent: root.theme-context;
+        icon-only: true;
+        icon-commands: RadioView.is-favorite ? Icons.heart-filled : Icons.heart-outline;
+        icon-viewbox: 640;
+        label: RadioView.is-favorite ? @tr("Remove from favorites") : @tr("Add to favorites");
+        is-active: RadioView.is-favorite;
+        clicked => {
+            Library.toggle-radio-favorite();
+        }
+    }
+
+    if root.show-copy && RadioView.mix-id != "": CopyLinkButton {
+        theme-parent: root.theme-context;
+        copy-label: @tr("Copy mix link");
+        share-url: root.share-url;
+    }
+
+    // @theme .radio-page > .page > .controls > .more-menu-wrap
+    more-menu-wrap := Rectangle {
+        visible: RadioView.mix-id != "" && (RadioView.songs.length > 0 || !root.show-copy);
+        background: Style.paint(".radio-page > .page > .controls > .more-menu-wrap", "background", 0, root.theme-context, transparent);
+        width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap", "width", 0, root.theme-context, Theme.control-md);
+        height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap", "height", 0, root.theme-context, Theme.control-md);
+
+        // @theme .radio-page > .page > .controls > .more-menu-wrap > .more-menu
+        more-menu := ActionButton {
+            theme-parent: root.scope-more-menu-wrap;
+            theme-target: ".radio-page > .page > .controls > .more-menu-wrap > .more-menu";
+            icon-only: true;
+            icon-commands: Icons.more-horizontal;
+            icon-viewbox: 640;
+            label: @tr("More actions");
+            is-disabled: !root.ready && root.show-copy && RadioView.source-kind == MediaKind.mix;
+            is-active: more-popup.is-open;
+            clicked => { more-popup.show(); }
+        }
+
+        // @theme .radio-page > .page > .controls > .more-menu-wrap > .more-popup
+        more-popup := PlaylistMenuPopup {
+            origin: more-menu-wrap.absolute-position;
+            submenu-parent: root.scope-more-menu-layout;
+            anchor-x: more-menu-wrap.width - self.panel-width;
+            anchor-y: more-menu-wrap.height + Theme.spacing-xs;
+            panel-width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "width",
+                0, root.scope-more-menu-wrap, Theme.menu-width);
+            panel-height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "height",
+                0, root.scope-more-menu-wrap, more-menu-layout.preferred-height);
+            destination(id) => { PlaylistPicker.add-radio(id); }
+
+            PopupPanel {
+                theme-parent: root.scope-more-popup;
+                width: 100%;
+                height: 100%;
+
+                // @theme .radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout
+                more-menu-layout := VerticalLayout {
+                    alignment: Style.justify(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "justify-content",
+                        0, root.scope-more-popup, LayoutAlignment.stretch);
+                    padding: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "padding",
+                        0, root.scope-more-popup, Theme.spacing-sm);
+                    spacing: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "gap",
+                        0, root.scope-more-popup, Theme.spacing-xs);
+
+                    // @theme .radio-page > .queue-item
+                    MenuItem {
+                        theme-target: ".radio-page > .queue-item";
+                        theme-parent: root.scope-more-menu-layout;
+                        text: @tr("Add to queue");
+                        icon-commands: Icons.queue;
+                        icon-viewbox: 640;
+                        interactive: root.ready;
+                        opacity: self.interactive ? 1 : Theme.opacity-disabled;
+                        clicked => {
+                            Player.add-songs-to-queue(RadioView.songs);
+                            more-popup.close();
+                        }
+                    }
+
+                    // @theme .radio-page > .playlist-item
+                    AddToPlaylistItem {
+                        theme-target: ".radio-page > .playlist-item";
+                        theme-parent: root.scope-more-menu-layout;
+                        interactive: root.ready;
+                        opacity: self.interactive ? 1 : Theme.opacity-disabled;
+                        expanded: more-popup.expanded;
+                        reveal(y, keyboard) => { more-popup.reveal(y, keyboard); }
+                    }
+
+                    // @theme .radio-page > .copy-item
+                    if !root.show-copy: MenuItem {
+                        theme-target: ".radio-page > .copy-item";
+                        theme-parent: root.scope-more-menu-layout;
+                        text: @tr("Copy link");
+                        icon-commands: Icons.share;
+                        icon-viewbox: 640;
+                        clicked => {
+                            LinkClipboard.copy-with-toast(root.share-url);
+                            more-popup.close();
+                        }
+                    }
+
+                    // @theme .radio-page > .source-item
+                    if RadioView.source-kind == MediaKind.track || RadioView.source-kind == MediaKind.artist: MenuItem {
+                        theme-target: ".radio-page > .source-item";
+                        theme-parent: root.scope-more-menu-layout;
+                        text: RadioView.source-kind == MediaKind.track ? @tr("Go to track") : @tr("Go to artist");
+                        icon-commands: RadioView.source-kind == MediaKind.track ? Icons.music-note : Icons.account;
+                        icon-viewbox: 640;
+                        clicked => {
+                            more-popup.close();
+                            RadioView.open-source();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.grouped: Rectangle {
+        horizontal-stretch: 1;
+    }
+
+    if root.inline-filter: RadioFilter {
+        theme-parent: root.theme-context;
+        text <=> root.filter-text;
+        width: self.field-width;
+        horizontal-stretch: 0;
+    }
+}
+
 // @theme .radio-page
 export component RadioPage inherits PageSurface {
     private property <int> scope-page: Style.scope(root.theme-context, ".radio-page > .page", root.theme-state);
-    private property <int> scope-controls: Style.scope(root.scope-page, ".radio-page > .page > .controls", root.theme-state);
-    private property <int> scope-more-menu-wrap: Style.scope(root.scope-controls, ".radio-page > .page > .controls > .more-menu-wrap",
-        root.theme-state);
-    private property <int> scope-more-popup: Style.scope(root.scope-more-menu-wrap, ".radio-page > .page > .controls > .more-menu-wrap > .more-popup",
-        root.theme-state);
-    private property <int> scope-more-menu-layout: Style.scope(root.scope-more-popup, ".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout",
-        root.theme-state);
     theme-target: ".radio-page";
     callback retry;
 
     private property <bool> compact-mode: root.width < Theme.compact-width-threshold;
+    private property <bool> grouped: Style.control-placement(root.theme-target, "control-placement", 0, root.theme-parent) == "beside-cover";
+    private property <bool> beside: root.grouped && root.width >= Style.metric(root.theme-target, "beside-min-width", 0, root.theme-parent, 490px);
+    private property <bool> show-type: Style.shown(root.theme-target, "type-visibility", 0, root.theme-parent, false);
+    private property <bool> show-source: Style.shown(root.theme-target, "source-visibility", 0, root.theme-parent, false);
+    private property <bool> show-filter: Style.shown(root.theme-target, "filter-visibility", 0, root.theme-parent, false);
+    private property <bool> inline-filter: root.show-filter
+        && root.width >= Style.metric(root.theme-target, "filter-inline-min-width", 0, root.theme-parent, 490px);
+    private property <length> controls-gap: Style.metric(root.theme-target, "controls-gap", 0, root.theme-parent, Theme.spacing-md);
+    private property <length> tracks-gap: Style.metric(root.theme-target, "tracks-gap", 0, root.theme-parent, Theme.spacing-md);
+    private property <string> type-label: RadioView.source-kind == MediaKind.artist ? @tr("Artist radio")
+        : RadioView.source-kind == MediaKind.track ? @tr("Track radio") : @tr("Mix");
+    private property <string> filter-text;
+    private property <string> mix-id: RadioView.mix-id;
+    changed mix-id => { root.filter-text = ""; }
+    changed show-filter => { if !root.show-filter { root.filter-text = ""; } }
     private property <string> track-count-text:
         @tr("{n} track" | "{n} tracks" % RadioView.songs.length);
 
@@ -52,8 +251,13 @@ export component RadioPage inherits PageSurface {
         padding-right: Style.metric(".radio-page > .page", "padding-right", 0, root.theme-context, Theme.spacing-xl);
         padding-top: Style.metric(".radio-page > .page", "padding-top", 0, root.theme-context, Theme.spacing-xl);
 
+        // @theme .radio-page > .header
         DetailHeader {
             theme-parent: root.scope-page;
+            theme-target: ".radio-page > .header";
+            eyebrow: root.show-type ? root.type-label : "";
+            eyebrow-link: root.show-source ? RadioView.source-title : "";
+            open-eyebrow-link => { RadioView.open-source(); }
             cover: RadioView.cover;
             icon: Icons.mixes-radio;
             icon-viewbox: 640;
@@ -64,7 +268,7 @@ export component RadioPage inherits PageSurface {
                 font-size: Style.size(".radio-page > .page", "font-size", 0, root.theme-context, Theme.small-size);
                 color: Style.ink(".radio-page > .page", "color", 0, root.theme-context, Theme.text-secondary);
                 wrap: word-wrap;
-                max-lines: 4;
+                max-lines: max(1, Style.stretch(root.theme-target, "description-lines", 0, root.theme-parent, 4));
                 overflow: elide;
             }
 
@@ -100,124 +304,39 @@ export component RadioPage inherits PageSurface {
                     accessible-role: none;
                 }
             }
+
+            if root.beside: RadioControls {
+                theme-parent: root.scope-page;
+                compact-mode: root.compact-mode;
+                grouped: root.grouped;
+                inline-filter: root.inline-filter;
+                filter-text <=> root.filter-text;
+            }
+        }
+
+        if !root.beside: Rectangle {
+            height: root.controls-gap;
+        }
+
+        if !root.beside: RadioControls {
+            theme-parent: root.scope-page;
+            compact-mode: root.compact-mode;
+            grouped: root.grouped;
+            inline-filter: root.inline-filter;
+            filter-text <=> root.filter-text;
+        }
+
+        if root.show-filter && !root.inline-filter: Rectangle {
+            height: root.controls-gap;
+        }
+        if root.show-filter && !root.inline-filter: RadioFilter {
+            theme-parent: root.scope-page;
+            text <=> root.filter-text;
+            horizontal-stretch: 1;
         }
 
         Rectangle {
-            height: Theme.spacing-md;
-        }
-
-        // @theme .radio-page > .page > .controls
-        controls := HorizontalLayout {
-            padding: Style.metric(".radio-page > .page > .controls", "padding", 0, root.scope-page, 0px);
-            alignment: Style.justify(".radio-page > .page > .controls", "justify-content", 0, root.scope-page, LayoutAlignment.stretch);
-            spacing: Style.metric(".radio-page > .page > .controls", "gap", 0, root.scope-page, Theme.spacing-xs);
-
-            ActionButton {
-                theme-parent: root.scope-controls;
-                label: @tr("Play");
-                icon-commands: Icons.play;
-                icon-viewbox: 640;
-                primary: true;
-                icon-only: root.compact-mode;
-                is-disabled: RadioView.songs.length == 0;
-                clicked => {
-                    Player.play-context(RadioView.songs, 0, { kind: PlaybackContext.radio, id: RadioView.mix-id, title: RadioView.title });
-                }
-            }
-
-            ActionButton {
-                theme-parent: root.scope-controls;
-                label: @tr("Shuffle");
-                icon-commands: Icons.shuffle;
-                icon-viewbox: 640;
-                icon-only: root.compact-mode;
-                is-disabled: RadioView.songs.length == 0;
-                clicked => {
-                    Player.play-context-shuffled(RadioView.songs, 0, { kind: PlaybackContext.radio, id: RadioView.mix-id, title: RadioView.title });
-                }
-            }
-
-            Rectangle {
-                horizontal-stretch: 1;
-            }
-
-            if RadioView.mix-id != "": ActionButton {
-                theme-parent: root.scope-controls;
-                icon-only: true;
-                icon-commands: RadioView.is-favorite ? Icons.heart-filled : Icons.heart-outline;
-                icon-viewbox: 640;
-                label: RadioView.is-favorite ? @tr("Remove from favorites") : @tr("Add to favorites");
-                is-active: RadioView.is-favorite;
-                clicked => {
-                    Library.toggle-radio-favorite();
-                }
-            }
-
-            if RadioView.mix-id != "": CopyLinkButton {
-                theme-parent: root.scope-controls;
-                copy-label: @tr("Copy mix link");
-                share-url: "https://tidal.com/mix/" + RadioView.mix-id;
-            }
-
-            // @theme .radio-page > .page > .controls > .more-menu-wrap
-            more-menu-wrap := Rectangle {
-                visible: RadioView.mix-id != "" && RadioView.songs.length > 0;
-                background: Style.paint(".radio-page > .page > .controls > .more-menu-wrap", "background", 0, root.scope-controls, transparent);
-                width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap", "width", 0, root.scope-controls, Theme.control-md);
-                height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap", "height", 0, root.scope-controls, Theme.control-md);
-
-                // @theme .radio-page > .page > .controls > .more-menu-wrap > .more-menu
-                more-menu := ActionButton {
-                    theme-parent: root.scope-more-menu-wrap;
-                    theme-target: ".radio-page > .page > .controls > .more-menu-wrap > .more-menu";
-                    icon-only: true;
-                    icon-commands: Icons.more-horizontal;
-                    icon-viewbox: 640;
-                    label: @tr("More actions");
-                    is-disabled: !RadioView.complete;
-                    is-active: more-popup.is-open;
-                    clicked => { more-popup.show(); }
-                }
-
-                // @theme .radio-page > .page > .controls > .more-menu-wrap > .more-popup
-                more-popup := PlaylistMenuPopup {
-                    origin: more-menu-wrap.absolute-position;
-                    submenu-parent: root.scope-more-menu-layout;
-                    anchor-x: more-menu-wrap.width - self.panel-width;
-                    anchor-y: more-menu-wrap.height + Theme.spacing-xs;
-                    panel-width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "width",
-                        0, root.scope-more-menu-wrap, Theme.menu-width);
-                    panel-height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "height",
-                        0, root.scope-more-menu-wrap, more-menu-layout.preferred-height);
-                    destination(id) => { PlaylistPicker.add-radio(id); }
-
-                    PopupPanel {
-                        theme-parent: root.scope-more-popup;
-                        width: 100%;
-                        height: 100%;
-
-                        // @theme .radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout
-                        more-menu-layout := VerticalLayout {
-                            alignment: Style.justify(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "justify-content",
-                                0, root.scope-more-popup, LayoutAlignment.stretch);
-                            padding: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "padding",
-                                0, root.scope-more-popup, Theme.spacing-sm);
-                            spacing: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "gap",
-                                0, root.scope-more-popup, Theme.spacing-xs);
-
-                            AddToPlaylistItem {
-                                theme-parent: root.scope-more-menu-layout;
-                                expanded: more-popup.expanded;
-                                reveal(y, keyboard) => { more-popup.reveal(y, keyboard); }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        Rectangle {
-            height: Theme.spacing-md;
+            height: root.tracks-gap;
         }
 
         if RadioView.loading || RadioView.error != "": VerticalLayout {
@@ -252,6 +371,9 @@ export component RadioPage inherits PageSurface {
             page-right-inset: parent.padding-right;
             vertical-stretch: 1;
             songs: RadioView.songs;
+            query: root.filter-text;
+            resizable-columns: Style.shown(root.theme-target, "column-resize-visibility", 0, root.theme-parent, false);
+            empty-text: @tr("No tracks listed");
             compact: root.compact-mode;
             current-track-id: Player.current-track.id;
             is-playing: Player.is-playing;

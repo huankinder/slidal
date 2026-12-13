@@ -22,20 +22,24 @@ class RadioController
 
     [[nodiscard]] static std::string track_radio_param(const Song &song);
     [[nodiscard]] static std::string artist_radio_param(const slint::SharedString &artist_id);
-    void open(const std::string &param);
+    void open(const std::string &param, const std::string &source_title, int album_id);
     void retry();
     void clear();
     void set_song_favorite(int track_id, bool favorite, bool is_video = false);
     void refresh_favorites(tidal::fav_kind kind);
 
-  private:
     struct Seed {
         bool artist{false};
         bool mix{false};
         std::string id;
         int fallback_artist_id{0};
+        std::string title;
+        int album_id{};
     };
 
+    [[nodiscard]] const std::optional<Seed> &source() const { return seed_; }
+
+  private:
     void refresh_favorite();
     void start_load();
     void load_mix(const std::string &mix_id, std::uint64_t generation);

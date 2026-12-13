@@ -472,13 +472,32 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         open_entry(entry, true);
     });
     nav.on_open_track_radio([this](const Song &song) {
-        if (const std::string param = radio_.track_radio_param(song); !param.empty())
-            open_entry({NavEntry::Radio, param}, true);
+        const auto param = radio_.track_radio_param(song);
+        if (param.empty())
+            return;
+        std::string title{song.track.title};
+        if (!song.track.version.empty())
+            title += " (" + std::string{song.track.version} + ")";
+        open_entry({.kind = NavEntry::Radio, .str_param = param, .title = std::move(title),
+                    .radio_album_id = song.track.album_id}, true);
     });
     nav.on_open_artist_radio([this](const slint::SharedString &artist_id,
-                                    const slint::SharedString &) {
+                                    const slint::SharedString &name) {
         if (const std::string param = radio_.artist_radio_param(artist_id); !param.empty())
-            open_entry({NavEntry::Radio, param}, true);
+            open_entry({.kind = NavEntry::Radio, .str_param = param, .title = std::string{name}}, true);
+    });
+    window_->global<RadioView>().on_open_source([this] {
+        const auto &source = radio_.source();
+        if (!source || source->mix)
+            return;
+        if (source->artist) {
+            open_entry({NavEntry::Artist, source->id}, true);
+        } else if (source->album_id > 0) {
+            open_entry({.kind = NavEntry::Album, .str_param = std::to_string(source->album_id),
+                        .linked_track_id = parse_track_id(source->id).value_or(0)}, true);
+        } else {
+            open_share_link("https://tidal.com/track/" + source->id);
+        }
     });
     nav.on_open_feed([this] { open_entry({NavEntry::Feed}, true); });
     window_->global<ActivityView>().on_mark_all_seen([this] { activity_.mark_all_seen(); });
@@ -1324,7 +1343,7 @@ void AppWindowController::open_entry(const NavEntry &entry, bool push,
         artists_.open_collection(entry.str_param, entry.module_id);
         break;
     case NavEntry::Radio:
-        radio_.open(entry.str_param);
+        radio_.open(entry.str_param, entry.title, entry.radio_album_id);
         break;
     case NavEntry::Playlist:
         library_.select(entry.str_param);

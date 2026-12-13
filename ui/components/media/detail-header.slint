@@ -2,6 +2,7 @@ import { Style } from "../../style.slint";
 import { Appearance, ResolvedAppearance, InspectPart, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Badge, ExplicitBadge } from "../primitives/badge.slint";
+import { LinkText } from "../primitives/link-text.slint";
 import { CoverArt } from "cover-art.slint";
 
 // @theme .detail-header
@@ -24,6 +25,8 @@ export component DetailHeader inherits HorizontalLayout {
     in property <string> icon: "";
     in property <int> icon-viewbox: 0;
     in property <string> eyebrow: "";
+    in property <string> eyebrow-link;
+    callback open-eyebrow-link();
     in property <string> eyebrow-badge: "";
     in property <bool> explicit-content;
     in property <string> title;
@@ -51,7 +54,7 @@ export component DetailHeader inherits HorizontalLayout {
         spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
         alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.center);
 
-        if root.eyebrow != "" || root.eyebrow-badge != "" || root.explicit-content: HorizontalLayout {
+        if root.eyebrow != "" || root.eyebrow-link != "" || root.eyebrow-badge != "" || root.explicit-content: HorizontalLayout {
             alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
             spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
 
@@ -62,6 +65,22 @@ export component DetailHeader inherits HorizontalLayout {
                 color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
                 vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
                 accessible-role: none;
+            }
+
+            if root.eyebrow-link != "" && root.eyebrow != "": Text {
+                text: "·";
+                color: Theme.text-tertiary;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+
+            // @theme .detail-header > .eyebrow-link
+            if root.eyebrow-link != "": LinkText {
+                theme-parent: root.theme-context;
+                theme-target: ".detail-header > .eyebrow-link";
+                horizontal-stretch: 0;
+                text: root.eyebrow-link;
+                clicked => { root.open-eyebrow-link(); }
             }
 
             if root.explicit-content: ExplicitBadge {

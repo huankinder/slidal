@@ -270,6 +270,59 @@
     background: #0d111532;
 }
 
+.radio-page {
+    --playlist-row-hover: var(--row-hover-wash);
+    --playlist-row-selected: var(--row-selection-wash);
+    --playlist-row-height: 52px;
+    --playlist-cover-size: 44px;
+    --playlist-cover-slot: 48px;
+    --playlist-alignment: start;
+    --playlist-title-align: left;
+    --playlist-rule-height: 1px;
+    --playlist-rule: linear-gradient(90deg, transparent 0%, #ffffff16 10%, #ffffff16 90%, transparent 100%);
+    --track-add: visible;
+    --track-actions-width: 58px;
+    background: #0d111532;
+    control-placement: beside-cover;
+    beside-min-width: 780px;
+    type-visibility: visible;
+    source-visibility: visible;
+    description-lines: 2;
+    filter-visibility: visible;
+    filter-inline-min-width: 490px;
+    column-resize-visibility: visible;
+    controls-gap: 12px;
+    tracks-gap: 20px;
+}
+
+.radio-page > .header {
+    artwork-size: 160px;
+    artwork-radius: 8px;
+    title-color: var(--track-title);
+}
+
+.detail-header > .eyebrow-link {
+    color: var(--track-detail);
+    hover-color: var(--track-title);
+    font-weight: 600;
+}
+
+.radio-page > .page > .controls {
+    --button-height: var(--control-height);
+    copy-link-visibility: hidden;
+    gap: 5px;
+}
+
+.radio-page > .page > .controls > .more-menu-wrap {
+    width: var(--control-height);
+    height: var(--control-height);
+}
+
+.radio-page > .filter {
+    width: 224px;
+    placeholder-color: var(--track-detail);
+}
+
 .album-page {
     --playlist-row-hover: var(--row-hover-wash);
     --playlist-row-selected: var(--row-selection-wash);

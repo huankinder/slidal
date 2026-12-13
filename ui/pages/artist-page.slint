@@ -235,7 +235,7 @@ export component ArtistPage inherits PageSurface {
                 }
                 if root.bio-link && ArtistView.biography-short != "" && ArtistView.fan-count > 0: Text {
                     text: "·";
-                    color: Theme.text-secondary;
+                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
                 }
                 if root.bio-link && ArtistView.biography-short != "": LinkText {
                     theme-parent: root.theme-context;

@@ -69,7 +69,7 @@ export component DetailHeader inherits HorizontalLayout {
 
             if root.eyebrow-link != "" && root.eyebrow != "": Text {
                 text: "·";
-                color: Theme.text-tertiary;
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
                 vertical-alignment: center;
                 accessible-role: none;
             }

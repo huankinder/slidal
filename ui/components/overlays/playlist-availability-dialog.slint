@@ -52,6 +52,7 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
     private property <length> candidate-height: Style.metric(root.theme-target, "candidate-height", 0, root.theme-parent, 64px);
     private property <length> list-limit: Style.metric(root.theme-target, "list-max-height", 0, root.theme-parent, 380px);
     private property <length> details-size: Style.size(root.theme-target, "detail-size", 0, root.theme-parent, Theme.body-size);
+    private property <string> details-family: Style.family(root.theme-target, "detail-font-family", 0, root.theme-parent, Theme.font-secondary);
     private property <length> title-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
     private property <color> repaired-ink: Style.ink(root.theme-target, "repaired-color", 0, root.theme-parent, root.detail-ink);
     private property <color> match-ink: Style.ink(root.theme-target, "match-color", 0, root.theme-parent, root.detail-ink);
@@ -148,6 +149,7 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
                         Text {
                             text: (candidate.track.artists.length > 0 ? candidate.track.artists[0].name + " · " : "")
                                 + candidate.track.album + " · " + Format.track-duration(candidate.track.duration);
+                            font-family: Style.family(root.theme-target, "runtime-font-family", 0, root.theme-parent, Theme.time-font(Theme.font-primary));
                             overflow: elide;
                             color: root.detail-ink;
                             font-size: root.details-size;
@@ -189,14 +191,14 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
                         text: entry.position + ". " + entry.title;
                         color: root.title-ink;
                         font-size: root.title-size;
-                        font-weight: Theme.font-weight-semibold;
+                        font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
                         overflow: elide;
                     }
                     Text {
                         text: entry.artist + (entry.artist != "" && entry.album != "" ? " · " : "") + entry.album;
                         color: root.detail-ink;
                         font-size: root.details-size;
-                        font-family: Theme.font-secondary;
+                        font-family: root.details-family;
                         overflow: elide;
                     }
                     if !entry.repaired && entry.suggestion.track.album-id > 0 && entry.suggestion.track.album != "": LinkText {
@@ -204,7 +206,7 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
                         text: @tr("Available on {0}", entry.suggestion.track.album) + " · " + Format.track-duration(entry.suggestion.track.duration);
                         text-color: root.match-ink;
                         font-size: root.details-size;
-                        font-family: Theme.font-secondary;
+                        font-family: Style.family(root.theme-target, "runtime-font-family", 0, root.theme-parent, Theme.time-font(root.details-family));
                         clicked => {
                             PlaylistAvailability.close();
                             Navigation.open-album(entry.suggestion.track.album-id);
@@ -219,7 +221,7 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
                         color: entry.repaired ? root.repaired-ink : entry.suggestion.track.id > 0 ? root.match-ink
                             : entry.lookup-failed ? root.error-ink : root.detail-ink;
                         font-size: root.details-size;
-                        font-family: Theme.font-secondary;
+                        font-family: root.details-family;
                         overflow: elide;
                     }
                 }

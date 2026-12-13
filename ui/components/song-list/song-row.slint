@@ -391,7 +391,8 @@ export component SongRow inherits Clickable {
                 width: 100%;
                 height: 100%;
                 text: Format.track-duration(root.song.track.duration);
-                font-family: Style.family(".track-row > .duration", "font-family", root.theme-state, root.theme-context, Theme.font-mono);
+                font-family: Style.family(".track-row > .duration", "font-family", root.theme-state, root.theme-context, Theme.time-font(Theme.font-mono));
+                font-weight: Style.weight(".track-row > .duration", "font-weight", root.theme-state, root.theme-context, Theme.font-weight-body);
                 font-size: Style.size(".track-row > .duration", "font-size", root.theme-state, root.theme-context, Theme.caption-size);
                 color: Style.ink(".track-row > .duration", "color", root.theme-state, root.theme-context, Theme.text-tertiary);
                 horizontal-alignment: Style.text-align(".track-row > .duration", "text-align",

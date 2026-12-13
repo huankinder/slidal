@@ -15,6 +15,11 @@ import { ExplicitBadge } from "../primitives/badge.slint";
 // @theme .media-card | states=hover preview=hover
 export component MediaCard inherits Clickable {
     theme-target: ".media-card";
+    private property <length> subtitle-size: Style.size(root.theme-target, "subtitle-size", root.theme-state, root.theme-parent,
+        Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size));
+    private property <color> subtitle-ink: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent,
+        Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.muted-metadata-color));
+    private property <string> subtitle-family: Style.family(root.theme-target, "secondary-font-family", root.theme-state, root.theme-parent, Theme.font-secondary);
     in property <string> title;
     in property <string> subtitle: "";
     in property <bool> is-explicit;
@@ -140,16 +145,19 @@ export component MediaCard inherits Clickable {
 
         if root.collaborators.length > 0: HorizontalLayout {
             alignment: start;
-            spacing: 3px;
+            spacing: Style.metric(root.theme-target, "credit-gap", root.theme-state, root.theme-parent, 3px);
             prefix := Text {
                 text: root.subtitle + " (" + @tr("with");
                 horizontal-stretch: 0;
-                font-size: Theme.caption-size;
-                color: Theme.muted-metadata-color;
+                font-family: root.subtitle-family;
+                font-size: root.subtitle-size;
+                color: root.subtitle-ink;
             }
             ArtistLinks {
                 theme-parent: root.theme-context;
-                font-size: Theme.caption-size;
+                font-family: root.subtitle-family;
+                font-size: root.subtitle-size;
+                text-color: root.subtitle-ink;
                 artists: root.collaborators;
                 min-width: 0px;
                 max-width: max(0px, root.card-width - prefix.preferred-width - suffix.preferred-width - 2 * parent.spacing);
@@ -158,16 +166,17 @@ export component MediaCard inherits Clickable {
             suffix := Text {
                 text: ")";
                 horizontal-stretch: 0;
-                font-size: Theme.caption-size;
-                color: Theme.muted-metadata-color;
+                font-family: root.subtitle-family;
+                font-size: root.subtitle-size;
+                color: root.subtitle-ink;
             }
         }
 
         if root.subtitle != "" && root.collaborators.length == 0: Text {
             text: root.subtitle;
-            font-family: Style.family(root.theme-target, "secondary-font-family", root.theme-state, root.theme-parent, Theme.font-secondary);
-            font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);
-            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.muted-metadata-color);
+            font-family: root.subtitle-family;
+            font-size: root.subtitle-size;
+            color: root.subtitle-ink;
             horizontal-alignment: Style.text-align(root.theme-target, "text-align",
                 root.theme-state, root.theme-parent, TextHorizontalAlignment.left);
             overflow: elide;

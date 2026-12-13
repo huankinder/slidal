@@ -1,5 +1,6 @@
 import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
+import { LoadState } from "../components/primitives/load-state.slint";
 import { MediaKind, MusicTab, PlaybackContext } from "../enums/index.slint";
 import { HomeView, Layout, Library, Navigation, Player } from "../states/index.slint";
 import { MediaCardRef, Song } from "../models/index.slint";
@@ -71,17 +72,24 @@ export component HomeShelfPage inherits PageSurface {
                 text: HomeView.shelf.title;
                 color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
                 font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-                font-weight: Theme.font-weight-bold;
+                font-weight: Style.weight(root.theme-target, "heading-weight", 0, root.theme-parent, Theme.font-weight-bold);
                 overflow: elide;
                 horizontal-stretch: 1;
             }
-            if HomeView.shelf-loading: Text {
+            if HomeView.shelf-loading && Theme.shared-status: LoadState {
+                theme-parent: root.theme-context;
+                width: Theme.cover-lg;
+                compact: true;
+                covers: false;
+                loading: true;
+            }
+            if HomeView.shelf-loading && !Theme.shared-status: Text {
                 text: @tr("Loading…");
-                color: Theme.text-secondary;
+                color: Style.ink(root.theme-target, "status-color", 0, root.theme-parent, Theme.text-secondary);
             }
             if HomeView.shelf-failed: Text {
                 text: @tr("Couldn't load more items");
-                color: Theme.text-secondary;
+                color: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.text-secondary);
             }
             if HomeView.shelf-failed: LinkText {
                 theme-parent: root.theme-context;

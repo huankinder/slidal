@@ -31,7 +31,7 @@ export component SearchTypeIndex inherits Rectangle {
         padding-bottom: root.inset + Layout.page-bottom-inset;
         Text {
             text: @tr("Search results");
-            font-family: Theme.font-secondary;
+            font-family: Style.family(root.theme-target, "caption-font-family", 0, root.theme-parent, Theme.font-secondary);
             font-size: Style.size(root.theme-target, "caption-size", 0, root.theme-parent, Theme.small-size);
             color: Style.ink(root.theme-target, "caption-color", 0, root.theme-parent, Theme.metadata-color);
         }
@@ -107,7 +107,7 @@ export component SearchTypeIndex inherits Rectangle {
                 if SearchResultsView.groups.length > 0: Text {
                     text: SearchResultsView.category-label(SearchResultsView.category);
                     font-size: Style.size(root.theme-target, "heading-size", 0, root.theme-parent, Theme.section-size);
-                    font-weight: Theme.font-weight-semibold;
+                    font-weight: Style.weight(root.theme-target, "heading-weight", 0, root.theme-parent, Theme.font-weight-semibold);
                     color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
                 }
                 Rectangle {

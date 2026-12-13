@@ -11,6 +11,7 @@ export global Library {
     in property <string> account-plan;
     in property <image> account-picture;
     callback request-account-details();
+    callback retry-collection();
 
     public pure function card-subtitle(card: MediaCardRef, mode: string) -> string {
         if mode == "" || card.item-count < 0 { return card.subtitle; }

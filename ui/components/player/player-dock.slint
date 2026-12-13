@@ -283,7 +283,7 @@ export component PlayerDock inherits Rectangle {
                         Text {
                             text: Format.track-duration(Math.round(Player.progress * Player.duration)) + " / " + Format.track-duration(Player.duration);
                             min-width: 96px;
-                            font-family: Style.family(".player-dock > .info-row", "font-family", 0, root.theme-context, Theme.font-mono);
+                            font-family: Style.family(".player-dock > .info-row", "font-family", 0, root.theme-context, Theme.time-font(Theme.font-mono));
                             font-size: Style.size(".player-dock > .info-row", "font-size", 0, root.theme-context, Theme.caption-size);
                             color: Style.ink(".player-dock > .info-row", "color", 0, root.theme-context, Theme.text-secondary);
                             horizontal-alignment: Style.text-align(".player-dock > .info-row", "text-align",
@@ -341,6 +341,11 @@ export component PlayerDock inherits Rectangle {
 
             // @theme .player-dock > .timeline
             seek-row := HorizontalLayout {
+                private property <string> time-family: Style.family(".player-dock > .timeline", "font-family", 0, root.theme-context, Theme.time-font(Theme.font-primary));
+                private property <length> time-size: Style.size(".player-dock > .timeline", "font-size", 0, root.theme-context, Theme.caption-size);
+                private property <int> time-weight: Style.weight(".player-dock > .timeline", "font-weight", 0, root.theme-context, Theme.font-weight-body);
+                private property <color> time-ink: Style.ink(".player-dock > .timeline", "color", 0, root.theme-context, Theme.text-secondary);
+                private property <length> time-width: Style.metric(".player-dock > .timeline", "time-width", 0, root.theme-context, 0px);
                 x: root.docked ? (parent.width - self.width) / 2 : content.middle-x;
                 private property <length> between: root.info-alignment == LayoutAlignment.space-around ? info-row.slack / 2
                     : root.info-alignment == LayoutAlignment.space-evenly ? info-row.slack / 3
@@ -352,8 +357,12 @@ export component PlayerDock inherits Rectangle {
 
                 if root.docked: Text {
                     text: Format.track-duration(Math.round(Player.progress * Player.duration));
-                    font-size: Theme.caption-size;
-                    color: Theme.text-secondary;
+                    min-width: seek-row.time-width;
+                    font-family: seek-row.time-family;
+                    font-size: seek-row.time-size;
+                    font-weight: seek-row.time-weight;
+                    color: seek-row.time-ink;
+                    horizontal-alignment: right;
                     vertical-alignment: center;
                 }
 
@@ -376,8 +385,11 @@ export component PlayerDock inherits Rectangle {
 
                 if root.docked: Text {
                     text: Format.track-duration(Player.duration);
-                    font-size: Theme.caption-size;
-                    color: Theme.text-secondary;
+                    min-width: seek-row.time-width;
+                    font-family: seek-row.time-family;
+                    font-size: seek-row.time-size;
+                    font-weight: seek-row.time-weight;
+                    color: seek-row.time-ink;
                     vertical-alignment: center;
                 }
             }

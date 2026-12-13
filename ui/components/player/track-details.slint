@@ -3,6 +3,7 @@ import { Theme } from "../../theme.slint";
 import { ListeningView } from "../../states/listening-view.slint";
 import { Navigation, Player } from "../../states/index.slint";
 import { ActionButton } from "../primitives/action-button.slint";
+import { LoadState } from "../primitives/load-state.slint";
 import { CreditGroup } from "../media/credit-group.slint";
 import { ListView } from "../primitives/list-view.slint";
 import { QueueRow } from "queue-row.slint";
@@ -16,7 +17,20 @@ export component TrackDetails inherits Rectangle {
     private property <bool> empty: root.credits ? ListeningView.credits.length == 0 : ListeningView.similar.length == 0;
     private property <color> detail: Style.ink(root.theme-target, "subtitle-color", 0, root.theme-parent, Theme.metadata-color);
 
-    if ListeningView.loading || ListeningView.failed || root.empty: VerticalLayout {
+    private property <bool> show-status: ListeningView.loading || ListeningView.failed || root.empty;
+    if Theme.shared-status && root.show-status: LoadState {
+        theme-parent: root.theme-context;
+        x: Theme.spacing-md;
+        y: ListeningView.loading ? Theme.spacing-sm : max(0px, (parent.height - self.height) / 2);
+        width: max(0px, parent.width - 2 * self.x);
+        covers: !root.credits;
+        loading: ListeningView.loading;
+        error: ListeningView.failed ? @tr("Couldn’t load track details") : "";
+        empty-text: root.credits ? @tr("No credits listed") : @tr("No similar tracks found");
+        can-retry: true;
+        action => { ListeningView.request-details(Player.current-track.id, ListeningView.tab, true); }
+    }
+    if !Theme.shared-status && root.show-status: VerticalLayout {
         alignment: center;
         spacing: Theme.spacing-md;
         Text {

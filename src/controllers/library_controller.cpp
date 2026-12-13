@@ -129,6 +129,12 @@ LibraryController::LibraryController(tidal::TidalClient &client, tidal::Favorite
     };
     publish_weights(settings_.get().playlist_column_weights);
     window_->global<Library>().on_request_account_details([this] { request_account_details(); });
+    window_->global<Library>().on_retry_collection([this] {
+        const auto &library = window_->global<Library>();
+        if (!library.get_loading() && !library.get_error().empty())
+            refresh();
+    });
+    window_->global<PlaylistPicker>().on_retry([this] { ensure_picker_playlists(); });
     columns.on_resize([this, publish_weights](TrackColumn a, int first, TrackColumn b, int second) {
         auto weights = settings_.get().playlist_column_weights;
         const auto index = [](TrackColumn id) {

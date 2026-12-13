@@ -296,7 +296,7 @@ export component RadioPage inherits PageSurface {
 
                 if RadioView.duration-seconds > 0: Text {
                     text: Format.total-duration(RadioView.duration-seconds);
-                    font-family: Style.family(".radio-page > .page", "font-family", 0, root.theme-context, Theme.font-mono);
+                    font-family: Style.family(".radio-page > .page", "font-family", 0, root.theme-context, Theme.time-font(Theme.font-mono));
                     font-size: Style.size(".radio-page > .page", "font-size", 0, root.theme-context, Theme.small-size);
                     color: Style.ink(".radio-page > .page", "color", 0, root.theme-context, Theme.text-secondary);
                     vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment",

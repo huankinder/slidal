@@ -3,6 +3,8 @@ import { Theme } from "../../theme.slint";
 import { MediaKind } from "../../enums/index.slint";
 import { MediaCardRef } from "../../models/index.slint";
 import { SearchView } from "../../states/index.slint";
+import { Icons } from "../../icons.slint";
+import { LoadState } from "../primitives/load-state.slint";
 import { ScrollArea } from "../primitives/list-view.slint";
 import { PopupPanel } from "../primitives/popup-panel.slint";
 import { LinkText } from "../primitives/link-text.slint";
@@ -32,6 +34,7 @@ export component SearchPopup inherits PopupPanel {
     callback see-all-activated();
     callback dismissed();
     callback opening-menu();
+    callback retry();
 
     out property <bool> menu-open: result-actions.menu-open;
 
@@ -86,7 +89,20 @@ export component SearchPopup inherits PopupPanel {
             padding: Style.metric(".search-popup > .scroll > .content", "padding", 0, root.scope-scroll, Theme.spacing-sm);
             spacing: Style.metric(".search-popup > .scroll > .content", "gap", 0, root.scope-scroll, Theme.spacing-xs);
 
-            if SearchView.loading && SearchView.history.length == 0
+            if Theme.shared-status && (SearchView.error != "" || (root.result-count == 0 && SearchView.query != "")): LoadState {
+                theme-parent: root.scope-scroll;
+                resting-height: Theme.control-lg;
+                compact: true;
+                covers: false;
+                icon: Icons.search;
+                loading: SearchView.loading;
+                loading-text: @tr("Searching...");
+                error: SearchView.error;
+                empty-text: @tr("No results");
+                can-retry: true;
+                action => { root.retry(); }
+            }
+            if !Theme.shared-status && SearchView.loading && SearchView.history.length == 0
                 && SearchView.suggestions.length == 0 && SearchView.hits.length == 0 : HorizontalLayout {
                 height: Theme.control-md;
                 padding-left: Style.metric(".search-popup > .scroll > .content", "padding-left", 0, root.scope-scroll, Theme.spacing-sm);
@@ -102,7 +118,7 @@ export component SearchPopup inherits PopupPanel {
                 }
             }
 
-            if SearchView.error != "" : HorizontalLayout {
+            if !Theme.shared-status && SearchView.error != "" : HorizontalLayout {
                 padding: Style.metric(".search-popup > .scroll > .content", "padding", 0, root.scope-scroll, Theme.spacing-sm);
                 cross-axis-alignment: Style.align(".search-popup > .scroll > .content", "align-items",
                     0, root.scope-scroll, CrossAxisAlignment.center);
@@ -116,7 +132,7 @@ export component SearchPopup inherits PopupPanel {
                 }
             }
 
-            if !SearchView.loading && SearchView.error == "" && SearchView.query != ""
+            if !Theme.shared-status && !SearchView.loading && SearchView.error == "" && SearchView.query != ""
                 && SearchView.history.length == 0 && SearchView.suggestions.length == 0
                 && SearchView.hits.length == 0 : HorizontalLayout {
                 height: Theme.control-md;

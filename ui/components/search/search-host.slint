@@ -259,6 +259,7 @@ export component SearchHost inherits Rectangle {
 
     // @theme .search-host > .popup
     popup := SearchPopup {
+        retry => { root.search-requested(SearchView.query); }
         theme-parent: root.theme-context;
         theme-target: ".search-host > .popup";
         anchor-x: bar.anchor-x;

@@ -3,6 +3,8 @@ import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Player, Lyrics } from "../../states/index.slint";
 import { ActionButton } from "../primitives/action-button.slint";
+import { LoadState } from "../primitives/load-state.slint";
+import { ListeningView } from "../../states/listening-view.slint";
 import { LyricLineView } from "lyric-line-view.slint";
 
 // @theme .lyrics-panel
@@ -159,7 +161,21 @@ export component LyricsPanel inherits Rectangle {
         }
     }
 
-    if Lyrics.loading: Rectangle {
+    if Theme.shared-status && (Lyrics.loading || Lyrics.lines.length == 0): LoadState {
+        theme-parent: root.theme-context;
+        x: Theme.spacing-lg;
+        width: max(0px, parent.width - 2 * self.x);
+        y: Lyrics.loading ? lyric-scroll.y + Theme.spacing-sm
+            : max(lyric-scroll.y, (parent.height - root.bottom-inset - self.height) / 2);
+        covers: false;
+        loading: Lyrics.loading;
+        error: Lyrics.error;
+        empty-text: @tr("No lyrics available");
+        can-retry: true;
+        action => { Lyrics.retry(); }
+    }
+
+    if !Theme.shared-status && Lyrics.loading: Rectangle {
         background: root.background;
 
         VerticalLayout {
@@ -179,13 +195,13 @@ export component LyricsPanel inherits Rectangle {
                     height: 100%;
                     border-radius: Theme.radius-s;
                     background: Theme.accent;
-                    x: (parent.width - self.width) * abs(sin(180deg * animation-tick() / 900ms));
+                    x: (parent.width - self.width) * (ListeningView.reduced-motion ? 0.5 : abs(sin(180deg * animation-tick() / 900ms)));
                 }
             }
         }
     }
 
-    if !Lyrics.loading && Lyrics.lines.length == 0: Text {
+    if !Theme.shared-status && !Lyrics.loading && Lyrics.lines.length == 0: Text {
         x: Theme.spacing-lg;
         y: (parent.height - self.height) / 2;
         width: parent.width - 2 * Theme.spacing-lg;

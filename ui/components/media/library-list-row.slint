@@ -73,8 +73,8 @@ export component LibraryListRow inherits Clickable {
 
         if root.item.release-year != "" && root.item.release-year != root.subtitle: Text {
             text: root.item.release-year;
-            font-family: Theme.font-secondary;
-            font-size: Theme.small-size;
+            font-family: Style.family(root.theme-target, "secondary-font-family", 0, root.theme-parent, Theme.font-secondary);
+            font-size: Style.size(root.theme-target, "subtitle-size", 0, root.theme-parent, Theme.small-size);
             color: Style.ink(root.theme-target, "subtitle-color", 0, root.theme-parent, Theme.metadata-color);
         }
 

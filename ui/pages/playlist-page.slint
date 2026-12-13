@@ -224,7 +224,7 @@ export component PlaylistPage inherits PageSurface {
                 Text {
                     private property <ResolvedAppearance> part-style: Appearance.resolve(".playlist-page > .duration", root.theme-state, root.scope-header);
                     text: totals.duration;
-                    font-family: Style.family(".playlist-page > .duration", "font-family", 0, root.scope-header, Theme.font-mono);
+                    font-family: Style.family(".playlist-page > .duration", "font-family", 0, root.scope-header, Theme.time-font(Theme.font-mono));
                     // @css font-size
                     font-size: self.part-style.sized ? self.part-style.size : Theme.small-size;
                     // @css color

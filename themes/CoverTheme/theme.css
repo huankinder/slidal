@@ -28,10 +28,13 @@
     --track-title: #e0e8ee;
     --track-credit: #d3dfe4;
     --track-detail: #cbd6db;
-    --rail-hover: #ffffff0f;
-    --rail-selection: #f0f3f226;
     --row-hover-wash: linear-gradient(90deg, #ffffff0a 0%, #ffffff0a 33%, #ffffff00 100%);
     --row-selection-wash: linear-gradient(90deg, #f0f3f214 0%, #f0f3f214 33%, #f0f3f200 100%);
+    --rail-hover: var(--row-hover-wash);
+    --rail-selection: var(--row-selection-wash);
+    --drop-line: linear-gradient(90deg, #d3dfe400, #d3dfe4a6 9%, #d3dfe4a6 91%, #d3dfe400);
+    --drag-opacity: 0.55;
+    --handle-color: #d3dfe4aa;
     --menu-hover: linear-gradient(90deg, #ffffff17 0%, #ffffff12 45%, #ffffff03 100%);
     --menu-selection: linear-gradient(90deg, #ffffff26 0%, #ffffff1b 45%, #ffffff05 100%);
     --menu-fill: linear-gradient(155deg, #202129ad, #171820c1);
@@ -46,6 +49,8 @@
     refresh-content-visibility: visible;
     font-family: "Quicksand";
     secondary-font-family: "Segoe UI";
+    time-font-family: "Quicksand";
+    inline-status-visibility: visible;
     secondary-color: #ffffffaa;
     interaction-hover-color: var(--interaction-hover);
     hover-in-duration: 50ms;
@@ -124,8 +129,6 @@
     navigation-alignment: start;
     library-gap: 18px;
     collection-gap: 18px;
-    --rail-hover: var(--row-hover-wash);
-    --rail-selection: var(--row-selection-wash);
     width: 240px;
     compact-width: 72px;
     cover-size: 36px;
@@ -141,6 +144,14 @@
     padding-left: 16px;
     height: 32px;
     background: #74747414;
+}
+
+.sidebar-slot {
+    drop-color: var(--drop-line);
+    drop-height: 2px;
+    drag-opacity: var(--drag-opacity);
+    handle-color: var(--handle-color);
+    handle-size: 13px;
 }
 
 .sidebar-destination {
@@ -478,6 +489,7 @@
 
 .track-row > .duration {
     color: var(--track-detail);
+    font-weight: 600;
 }
 
 .track-row > .bpm {
@@ -852,6 +864,8 @@
 
 .feed-row {
     background: transparent;
+    time-weight: 600;
+    color: var(--track-detail);
     compact-fill: #ffffff09;
     border-radius: var(--control-radius);
 }
@@ -942,6 +956,8 @@
 }
 
 .media-card {
+    subtitle-color: var(--track-credit);
+    subtitle-size: 12px;
     padding: var(--tile-padding, initial);
     background: var(--tile-background, initial);
 }
@@ -1180,9 +1196,9 @@
     padding-right: 12px;
     transition-duration: 250ms;
     transition-timing-function: ease-out;
-    color: #ffffff;
-    placeholder-color: #c9c7cd;
-    icon-fill: #d7d7df;
+    color: var(--track-title);
+    placeholder-color: var(--track-detail);
+    icon-fill: var(--track-credit);
     clear-button-visibility: visible;
 }
 
@@ -1239,6 +1255,7 @@
 }
 
 .loading-preview {
+    compact-height: 30px;
     color: #e0e8ee16;
     shimmer-strength: 0.29;
     shimmer-duration: 1750ms;
@@ -1663,6 +1680,11 @@
 .recommendation-heading:hover { color: var(--track-title); }
 
 .home-category {
+    drop-color: var(--drop-line);
+    drop-height: 2px;
+    drag-opacity: var(--drag-opacity);
+    icon-fill: var(--handle-color);
+    handle-size: 13px;
     height: 38px;
     color: var(--track-detail);
     border-radius: var(--control-radius);
@@ -1717,6 +1739,7 @@
 }
 
 .search-type-index {
+    heading-weight: 650;
     padding: 28px;
     gap: 24px;
     filter-width: 120px;
@@ -1767,18 +1790,18 @@
     height: 64px;
     cover-size: 44px;
     gap: 12px;
-    color: #f8f8fb;
-    subtitle-color: #d7d7df;
+    color: var(--track-title);
+    subtitle-color: var(--track-credit);
 }
 
 .suggestion-row {
-    color: #eeeef2;
-    icon-fill: #d7d7df;
+    color: var(--track-title);
+    icon-fill: var(--track-credit);
 }
 
 .history-row {
-    color: #eeeef2;
-    icon-fill: #d7d7df;
+    color: var(--track-title);
+    icon-fill: var(--track-credit);
 }
 
 .credits-page {
@@ -1925,7 +1948,14 @@
     row-height: 52px;
     row-gap: 2px;
 }
-.queue-panel-view > .scroll { cover-size: 52px; }
+.queue-panel-view > .scroll {
+    cover-size: 52px;
+    runtime-color: var(--track-detail);
+    runtime-size: 12px;
+    drop-color: var(--drop-line);
+    drop-height: 2px;
+    drag-opacity: var(--drag-opacity);
+}
 .queue-row { cover-size: 42px; }
 .queue-row:hover { background: var(--row-hover-wash); }
 
@@ -1990,6 +2020,12 @@
 .player-dock > .play-button {
     icon-size: 22px;
     icon-fill: #ffffff;
+}
+
+.player-dock > .timeline {
+    time-width: 42px;
+    font-weight: 600;
+    color: var(--track-credit);
 }
 
 .player-dock > .progress-slider {

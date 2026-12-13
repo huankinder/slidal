@@ -1,9 +1,13 @@
 import { SidebarEntry, SidebarItemKind, SidebarState } from "../../states/sidebar-state.slint";
 import { Theme } from "../../theme.slint";
+import { Style } from "../../style.slint";
 import { Icons } from "../../icons.slint";
 import { IconButton } from "../primitives/icon-button.slint";
 
+// @theme .sidebar-slot
 export component SidebarSlot inherits Rectangle {
+    in property <string> theme-target: ".sidebar-slot";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
     in property <SidebarEntry> entry;
     in property <string> label;
     in property <length> right-inset;
@@ -42,16 +46,18 @@ export component SidebarSlot inherits Rectangle {
             row-content := Rectangle {
                 x: 0px;
                 width: max(0px, parent.width - (SidebarState.editing && root.editable ? visibility-button.width : 0px));
-                opacity: root.entry.hidden || drag.dragging ? 0.55 : 1;
+                opacity: drag.dragging ? Style.opacity(root.theme-target, "drag-opacity", 0, root.theme-parent, 0.55)
+                    : root.entry.hidden ? Style.opacity(root.theme-target, "hidden-opacity", 0, root.theme-parent, 0.55) : 1;
                 @children
             }
             if SidebarState.editing && root.editable && !root.fixed-position: Text {
                 x: 0px;
-                width: Theme.spacing-md;
+                width: Style.metric(root.theme-target, "handle-width", 0, root.theme-parent, Theme.spacing-md);
                 height: parent.height;
                 text: "⠿";
-                font-family: Theme.font-secondary;
-                color: Theme.text-tertiary;
+                font-family: Style.family(root.theme-target, "handle-font-family", 0, root.theme-parent, Theme.font-secondary);
+                font-size: Style.size(root.theme-target, "handle-size", 0, root.theme-parent, Theme.body-size);
+                color: Style.ink(root.theme-target, "handle-color", 0, root.theme-parent, Theme.text-tertiary);
                 vertical-alignment: center;
                 accessible-role: none;
             }
@@ -68,8 +74,8 @@ export component SidebarSlot inherits Rectangle {
         }
         if self.has-drag: Rectangle {
             y: root.after ? parent.height - self.height : 0px;
-            height: 2px;
-            background: Theme.accent-bright;
+            height: Style.metric(root.theme-target, "drop-height", 0, root.theme-parent, 2px);
+            background: Style.paint(root.theme-target, "drop-color", 0, root.theme-parent, Theme.accent-bright);
         }
         Timer {
             private property <length> step: root.pointer-y < root.viewport-top + 24px ? 12px

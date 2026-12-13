@@ -219,7 +219,7 @@ export component AlbumPage inherits PageSurface {
 
                 Text {
                     text: Format.total-duration(AlbumView.duration-seconds);
-                    font-family: Style.family(root.theme-target, "font-family", 0, root.theme-parent, Theme.font-mono);
+                    font-family: Style.family(root.theme-target, "font-family", 0, root.theme-parent, Theme.time-font(Theme.font-mono));
                     font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
                     color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
                     vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",

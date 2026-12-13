@@ -220,7 +220,7 @@ export component MediaInfo inherits HorizontalLayout {
         if root.album-label != "": LinkText {
             theme-parent: root.theme-context;
             text: root.album-label;
-            font-size: Theme.caption-size;
+            font-size: Style.size(root.theme-target, "album-label-size", root.theme-state, root.theme-parent, Theme.caption-size);
             font-family: root.subtitle-family;
             text-color: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent, Theme.muted-metadata-color);
             clicked => { root.album-activated(); }

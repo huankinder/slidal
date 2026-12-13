@@ -1,5 +1,6 @@
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
+import { LoadState } from "../primitives/load-state.slint";
 import { Icons } from "../../icons.slint";
 import { MediaKind, MusicTab, NavPage } from "../../enums/index.slint";
 import { FolderRef, MediaCardRef, PlaylistRef } from "../../models/index.slint";
@@ -286,7 +287,21 @@ export component Sidebar inherits Rectangle {
                             self.absolute-position.y - root.absolute-position.y + self.height);
                     }
                 }
-                if root.rows[index].kind == SidebarItemKind.status: Text {
+                if root.rows[index].kind == SidebarItemKind.status && Theme.shared-status && !root.collapsed: LoadState {
+                    theme-parent: root.theme-context;
+                    x: Theme.spacing-sm;
+                    width: max(0px, parent.width - 2 * self.x);
+                    height: parent.height;
+                    compact: true;
+                    covers: false;
+                    loading: Library.loading;
+                    error: Library.error != "" ? @tr("Playlists unavailable") : "";
+                    empty-text: @tr("No playlists yet");
+                    can-retry: true;
+                    action => { Library.retry-collection(); }
+                    horizontal-alignment: left;
+                }
+                if root.rows[index].kind == SidebarItemKind.status && !Theme.shared-status: Text {
                     visible: !root.collapsed;
                     x: Theme.spacing-sm;
                     width: parent.width - self.x;
@@ -306,6 +321,7 @@ export component Sidebar inherits Rectangle {
                     icon-commands: Icons.warning;
                     icon-viewbox: 640;
                     icon-color: Theme.danger;
+                    clicked => { Library.retry-collection(); }
                 }
             }
         }

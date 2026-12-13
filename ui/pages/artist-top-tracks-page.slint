@@ -54,7 +54,7 @@ export component ArtistTopTracksPage inherits PageSurface {
             Text {
                 text: ArtistTopTracksView.module-id == "" ? @tr("Top tracks for") : root.shelf.title + " ·";
                 font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-                font-weight: Theme.font-weight-bold;
+                font-weight: Style.weight(root.theme-target, "heading-weight", 0, root.theme-parent, Theme.font-weight-bold);
                 color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
                 overflow: elide;
                 horizontal-stretch: 0;
@@ -63,7 +63,7 @@ export component ArtistTopTracksPage inherits PageSurface {
                 theme-parent: root.theme-context;
                 text: ArtistTopTracksView.artist-name;
                 font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-                font-weight: Theme.font-weight-bold;
+                font-weight: Style.weight(root.theme-target, "heading-weight", 0, root.theme-parent, Theme.font-weight-bold);
                 min-width: 0px;
                 clicked => { Navigation.back(); }
             }
@@ -112,7 +112,7 @@ export component ArtistTopTracksPage inherits PageSurface {
             alignment: start;
             Text {
                 text: ArtistTopTracksView.error != "" ? ArtistTopTracksView.error : @tr("Couldn't load more items");
-                color: Theme.text-secondary;
+                color: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.text-secondary);
             }
             LinkText {
                 theme-parent: root.theme-context;

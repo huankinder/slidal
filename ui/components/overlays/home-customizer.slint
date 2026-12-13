@@ -1,5 +1,6 @@
 import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
+import { LoadState } from "../primitives/load-state.slint";
 import { Icons } from "../../icons.slint";
 import { HomeView, HomeCategory } from "../../states/home-view.slint";
 import { ExploreView } from "../../states/explore-view.slint";
@@ -75,10 +76,11 @@ component HomeCategoryRow inherits Rectangle {
                     data: HomeView.drag-category(root.item);
                     HorizontalLayout {
                         spacing: Theme.spacing-sm;
-                        opacity: drag.dragging ? 0.5 : 1;
+                        opacity: drag.dragging ? Style.opacity(root.theme-target, "drag-opacity", 0, root.theme-parent, 0.5) : 1;
                         if !root.restore: Text {
                             text: "⠿";
-                            font-family: Theme.font-secondary;
+                            font-family: Style.family(root.theme-target, "handle-font-family", 0, root.theme-parent, Theme.font-secondary);
+                            font-size: Style.size(root.theme-target, "handle-size", 0, root.theme-parent, Theme.body-size);
                             color: Style.ink(root.theme-target, "icon-fill", 0, root.theme-parent, Theme.text-tertiary);
                             vertical-alignment: center;
                             accessible-role: none;
@@ -123,7 +125,7 @@ component HomeCategoryRow inherits Rectangle {
         }
         if self.has-drag: Rectangle {
             y: root.after ? parent.height - self.height : 0px;
-            height: 2px;
+            height: Style.metric(root.theme-target, "drop-height", 0, root.theme-parent, 2px);
             background: Style.paint(root.theme-target, "drop-color", 0, root.theme-parent, Theme.accent-bright);
         }
     }
@@ -205,7 +207,14 @@ export component ExploreCustomizer inherits DialogShell {
                 clicked => { ExploreView.reset-layout(); }
             }
             Rectangle { horizontal-stretch: 1; }
-            if ExploreView.directory-loading: Text {
+            if ExploreView.directory-loading && Theme.shared-status: LoadState {
+                theme-parent: root.theme-context;
+                width: Theme.cover-lg;
+                compact: true;
+                covers: false;
+                loading: true;
+            }
+            if ExploreView.directory-loading && !Theme.shared-status: Text {
                 text: @tr("Loading…");
                 color: Theme.text-secondary;
             }

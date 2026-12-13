@@ -1,5 +1,6 @@
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
+import { LoadState } from "../primitives/load-state.slint";
 import { ScrollArea } from "../primitives/list-view.slint";
 import { DialogShell } from "./dialog-shell.slint";
 import { ArtistView } from "../../states/index.slint";
@@ -13,11 +14,12 @@ export component ArtistBioDialogView inherits DialogShell {
     panel-label: @tr("About {0}", ArtistView.name);
     dismissed => { ArtistView.bio-dialog-visible = false; }
     callback bio-link(string);
+    private property <bool> show-status: ArtistView.loading || ArtistView.error != "" || ArtistView.biography-short == "";
 
     if root.visible : ScrollArea {
         theme-parent: root.theme-context;
         min-height: Style.metric(root.theme-target, "min-height", 0, root.theme-parent, 0px);
-        preferred-height: bio-text.preferred-height + Theme.spacing-lg;
+        preferred-height: (Theme.shared-status && root.show-status ? Theme.control-xl : bio-text.preferred-height) + Theme.spacing-lg;
         vertical-stretch: 1;
         content-width: self.width;
         content-height: self.preferred-height;
@@ -38,7 +40,18 @@ export component ArtistBioDialogView inherits DialogShell {
                 root.bio-link(link);
             }
         }
-        if ArtistView.loading || ArtistView.error != "" || ArtistView.biography-short == "": Text {
+        if Theme.shared-status && root.show-status: LoadState {
+            theme-parent: root.theme-context;
+            x: Theme.spacing-lg;
+            width: max(0px, parent.width - 2 * self.x);
+            covers: false;
+            compact: true;
+            loading: ArtistView.loading;
+            loading-text: @tr("Loading biography…");
+            error: ArtistView.error;
+            empty-text: @tr("No biography available");
+        }
+        if !Theme.shared-status && root.show-status: Text {
             x: Theme.spacing-lg;
             width: parent.width - 2 * Theme.spacing-lg;
             text: ArtistView.loading ? @tr("Loading biography…")

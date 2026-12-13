@@ -20,7 +20,9 @@ export component LoadingPreview inherits Rectangle {
     private property <int> columns: root.cards ? GridLayout.compute-columns(root.width, root.cell, root.gap, root.limit)
         : GridLayout.compute-columns(root.width, 340px, root.gap, max(1, root.row-columns));
     private property <length> item-width: GridLayout.fitted-cell-width(root.width, root.columns, root.gap);
-    private property <length> row-height: Style.metric(root.theme-target, "row-height", 0, root.theme-parent, 54px);
+    private property <length> row-height: root.compact
+        ? Style.metric(root.theme-target, "compact-height", 0, root.theme-parent, Theme.control-md)
+        : Style.metric(root.theme-target, "row-height", 0, root.theme-parent, 54px);
     private property <length> cover: min(root.row-height, Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, 40px));
     private property <length> art-height: root.wide ? self.item-width * 9 / 16 : self.item-width;
     private property <color> tint: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary.with-alpha(0.09));

@@ -2,6 +2,7 @@ import { Format } from "../../format.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
+import { LoadState } from "../primitives/load-state.slint";
 import { ArtistRef } from "../../models/index.slint";
 import { MediaKind } from "../../enums/index.slint";
 import { Player } from "../../states/index.slint";
@@ -199,9 +200,9 @@ export component QueuePanelView inherits PopupPanel {
                     if root.detailed: Text {
                         horizontal-stretch: 1;
                         text: @tr("{n} track" | "{n} tracks" % root.queue-count) + " · " + Format.runtime-duration(Player.queue-runtime-seconds);
-                        color: Theme.metadata-color;
-                        font-size: Theme.caption-size;
-                        font-family: Theme.font-secondary;
+                        color: Style.ink(".queue-panel-view > .scroll", "runtime-color", 0, root.theme-context, Theme.metadata-color);
+                        font-size: Style.size(".queue-panel-view > .scroll", "runtime-size", 0, root.theme-context, Theme.caption-size);
+                        font-family: Style.family(".queue-panel-view > .scroll", "runtime-font-family", 0, root.theme-context, Theme.time-font(Theme.font-secondary));
                         vertical-alignment: center;
                         overflow: elide;
                     }
@@ -256,11 +257,12 @@ export component QueuePanelView inherits PopupPanel {
                     }
                 }
 
-                if root.show-empty && row == root.row-count - 1: Text {
+                if root.show-empty && row == root.row-count - 1: LoadState {
+                    theme-parent: root.scope-scroll;
                     height: Theme.control-xl;
-                    text: @tr("Your queue is empty");
+                    empty-text: @tr("Your queue is empty");
                     font-size: Style.size(".queue-panel-view > .scroll", "font-size", 0, root.theme-context, Theme.body-size);
-                    color: Style.ink(".queue-panel-view > .scroll", "color", 0, root.theme-context, Theme.text-tertiary);
+                    message-color: Style.ink(".queue-panel-view > .scroll", "color", 0, root.theme-context, Theme.text-tertiary);
                     horizontal-alignment: Style.text-align(".queue-panel-view > .scroll", "text-align",
                         0, root.theme-context, TextHorizontalAlignment.center);
                     vertical-alignment: Style.vertical-align(".queue-panel-view > .scroll", "vertical-alignment",
@@ -287,6 +289,7 @@ export component QueuePanelView inherits PopupPanel {
                         allow-move: true;
                         data: Player.queue-drag(source-index);
                         QueueRow {
+                            opacity: parent.dragging ? Style.opacity(".queue-panel-view > .scroll", "drag-opacity", 0, root.theme-context, 1) : 1;
                             private property <{ history: bool, index: int, url: string }> cover-request: {
                                 history: self.is-history,
                                 index: self.row-index,
@@ -327,8 +330,8 @@ export component QueuePanelView inherits PopupPanel {
                     }
                     if self.has-drag && self.movable: Rectangle {
                         y: drop.after ? parent.height - self.height : 0px;
-                        height: 2px;
-                        background: Theme.accent-bright;
+                        height: Style.metric(".queue-panel-view > .scroll", "drop-height", 0, root.theme-context, 2px);
+                        background: Style.paint(".queue-panel-view > .scroll", "drop-color", 0, root.theme-context, Theme.accent-bright);
                     }
                     Timer {
                         private property <length> step: drop.pointer-y < 32px ? 12px

@@ -162,8 +162,13 @@ export global Theme {
     out property <string> font-primary: Style.family(".app-window", "font-family", 0, 0, "Quicksand");
     out property <string> font-secondary: Style.family(".app-window", "secondary-font-family", 0, 0, root.font-primary);
     out property <string> font-mono: Style.family(".app-window", "monospace-font-family", 0, 0, "JetBrains Mono");
+    private property <string> time-family: Style.family(".app-window", "time-font-family", 0, 0, "");
+    public pure function time-font(fallback: string) -> string {
+        return root.time-family == "" ? fallback : root.time-family;
+    }
     out property <color> metadata-color: Style.ink(".app-window", "secondary-color", 0, 0, root.text-secondary);
     out property <color> muted-metadata-color: Style.ink(".app-window", "secondary-color", 0, 0, root.text-tertiary);
+    out property <bool> shared-status: Style.shown(".app-window", "inline-status-visibility", 0, 0, false);
 
     out property <length> elevation-sm-blur: 4px;
     out property <length> elevation-sm-offset-y: 1px;

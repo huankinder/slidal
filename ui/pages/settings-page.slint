@@ -4,6 +4,7 @@ import { Format } from "../format.slint";
 import { Appearance, ResolvedAppearance } from "../inspection.slint";
 import { Style, ThemeStates } from "../style.slint";
 import { Theme } from "../theme.slint";
+import { LoadState } from "../components/primitives/load-state.slint";
 import { AudioOutputView } from "../states/audio-output-view.slint";
 import { PlumDark } from "../themes/plum-dark.slint";
 import { OliveDark } from "../themes/olive-dark.slint";
@@ -730,11 +731,14 @@ export component SettingsPage inherits PageSurface {
                 }
             }
 
-            if root.empty: Text {
-                text: @tr("No settings match your search");
-                color: Theme.text-secondary;
-                horizontal-alignment: center;
-                height: Theme.control-xl;
+            if root.empty: LoadState {
+                theme-parent: root.theme-context;
+                icon: Icons.search;
+                empty-text: @tr("No settings match your search");
+                message-color: Style.ink(root.theme-target, "empty-color", 0, root.theme-parent, Theme.text-secondary);
+                resting-height: Theme.control-xl;
+                action-label: @tr("Clear search");
+                action => { root.search-text = ""; }
             }
 
             Rectangle {

@@ -107,7 +107,8 @@ export component ModuleRow inherits Clickable {
 
         if root.item.kind == MediaKind.track && root.item.song.track.duration > 0 : Text {
             text: Format.track-duration(root.item.song.track.duration);
-            font-family: Style.family(root.theme-target, "font-family", root.theme-state, root.theme-parent, Theme.font-mono);
+            font-family: Style.family(root.theme-target, "font-family", root.theme-state, root.theme-parent, Theme.time-font(Theme.font-mono));
+            font-weight: Style.weight(root.theme-target, "time-weight", root.theme-state, root.theme-parent, Theme.font-weight-body);
             font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);
             color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary);
             vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",

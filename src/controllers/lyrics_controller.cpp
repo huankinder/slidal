@@ -22,6 +22,12 @@ LyricsController::LyricsController(tidal::TidalClient &client,
 {
     auto &lyrics = window_->global<Lyrics>();
     lyrics.set_lines(model_);
+    lyrics.on_retry([this] {
+        const auto &view = window_->global<Lyrics>();
+        const int id = current_track_id();
+        if (id > 0 && !view.get_loading() && !view.get_error().empty())
+            fetch(id);
+    });
     lyrics.on_toggled(
         [this] {
             if (!window_->global<Lyrics>().get_visible())

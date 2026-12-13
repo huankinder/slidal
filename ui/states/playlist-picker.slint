@@ -10,6 +10,7 @@ export global PlaylistPicker {
     in-out property <string> error: "";
 
     callback choose(string);
+    callback retry();
     // An empty destination opens the full picker.
     callback add-track(int, string, bool, string);
     callback add-playlist(string, string, string);

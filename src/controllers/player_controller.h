@@ -101,7 +101,7 @@ class PlayerController
     void update_queue_runtime();
     void request_queue_cover(bool history, int index);
     void sync_history_model();
-    void invalidate_prefetch();
+    void invalidate_prefetch(bool only_uncommitted = false);
     void push_history(const Track &track);
     [[nodiscard]] bool has_current() const;
     [[nodiscard]] Track current_track() const;
@@ -184,6 +184,7 @@ class PlayerController
     int consecutive_failures_{0};
     std::optional<std::size_t> prefetched_index_;
     bool prefetch_in_flight_{false};
+    std::uint64_t prefetch_generation_{0};
     Loudness current_loudness_;
     Loudness prefetched_loudness_;
     bool radio_extend_in_flight_{false};

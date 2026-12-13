@@ -37,6 +37,7 @@ export global Theme {
 
     // Keep the user's saved built-in choice independent of the active stylesheet.
     out property <ThemeKind> palette-kind: Style.base-palette(".app-window", "base-palette", 0, 0, root.kind);
+    out property <float> artwork-area-weight: Style.opacity(".app-window", "artwork-area-weight", 0, 0, 0);
     private property <bool> light: root.palette-kind == linen-light || root.palette-kind == cobalt-light;
 
     // keep this public so slint stores it once on the global instead of inlining it into every widget binding

@@ -41,6 +41,7 @@ class AppearanceController
     };
 
     struct Styles {
+        float artwork_area_weight = 0;
         std::map<std::string_view, unsigned> relevant;
         std::map<std::tuple<std::string_view, int, unsigned>, ScopedStyle> entries;
         const ScopedStyle *lookup(std::string_view role, int parent, unsigned state) const;
@@ -88,9 +89,10 @@ class AppearanceController
     const ComputedStyle *computed_style(std::string_view role, int parent, unsigned state, float width);
     struct PaletteCache {
         slint::Image cover;
+        float area_weight = 0;
         theme::ArtworkPalette colors = theme::artwork_palette({});
         uint64_t generation = 1;
-        void update(const slint::Image &image);
+        void update(const slint::Image &image, float weight);
     };
     PaletteCache player_palette_;
     PaletteCache album_palette_;

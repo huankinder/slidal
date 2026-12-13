@@ -811,12 +811,13 @@ const AppearanceController::Styles &AppearanceController::styles(float width) co
     return at == active.end() ? defaults : at->second;
 }
 
-void AppearanceController::PaletteCache::update(const slint::Image &image)
+void AppearanceController::PaletteCache::update(const slint::Image &image, float weight)
 {
-    if (image == cover)
+    if (image == cover && weight == area_weight)
         return;
     cover = image;
-    const auto palette = theme::artwork_palette(image);
+    area_weight = weight;
+    const auto palette = theme::artwork_palette(image, weight);
     if (palette != colors) {
         colors = palette;
         ++generation;
@@ -826,7 +827,8 @@ void AppearanceController::PaletteCache::update(const slint::Image &image)
 const AppearanceController::ComputedStyle *AppearanceController::computed_style(std::string_view role, int parent,
                                                                                 unsigned state, float width)
 {
-    const auto *entry = styles(width).lookup(role, parent, state);
+    const auto &active = styles(width);
+    const auto *entry = active.lookup(role, parent, state);
     if (!entry)
         return nullptr;
     auto &computed = entry->style;
@@ -835,9 +837,9 @@ const AppearanceController::ComputedStyle *AppearanceController::computed_style(
 
     // Only subscribe to the cover(s) referenced by this role's declarations.
     if (computed.sources.player)
-        player_palette_.update(window_->global<Player>().get_cover());
+        player_palette_.update(window_->global<Player>().get_cover(), active.artwork_area_weight);
     if (computed.sources.album)
-        album_palette_.update(window_->global<AlbumView>().get_cover());
+        album_palette_.update(window_->global<AlbumView>().get_cover(), active.artwork_area_weight);
     if ((computed.sources.player && computed.player_generation != player_palette_.generation)
         || (computed.sources.album && computed.album_generation != album_palette_.generation)) {
         for (const auto &binding : computed.artwork_values) {
@@ -1044,6 +1046,13 @@ AppearanceController::compile(const theme::Stylesheet &sheet,
                 if (variant == 0)
                     break;
             }
+        }
+        // Read the resolved scalar here. Looking it up through Slint during painting would
+        // recursively resolve the window's own artwork-dependent background.
+        if (const auto *window = group.lookup(".app-window", 0, 0)) {
+            const auto &values = window->style.values;
+            if (const auto setting = values.find("artwork-area-weight"); setting != values.end())
+                group.artwork_area_weight = setting->second.number;
         }
     }
     return candidate;

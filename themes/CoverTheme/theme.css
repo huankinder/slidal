@@ -45,6 +45,7 @@
 
 .app-window {
     base-palette: graphite-dark;
+    artwork-area-weight: 1;
     sign-in-visibility: visible;
     refresh-content-visibility: visible;
     font-family: "Quicksand";

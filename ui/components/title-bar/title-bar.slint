@@ -19,6 +19,8 @@ export component TitleBar inherits Rectangle {
     in property <bool> editing-sidebar;
     in property <bool> settings-in-title;
     in property <bool> toggle-first;
+    private property <string> toggle-icon: Style.sidebar-toggle-icon(root.theme-target, "sidebar-toggle-icon",
+        0, root.theme-parent, root.toggle-first ? "panel" : "arrows");
     callback open-settings();
     callback finish-editing();
     in property <length> inline-history-width;
@@ -84,10 +86,13 @@ export component TitleBar inherits Rectangle {
                     y: (parent.height - self.height) / 2;
                     label: root.editing-sidebar ? @tr("Finish editing sidebar")
                         : root.sidebar-collapsed ? @tr("Expand sidebar") : @tr("Collapse sidebar");
+                    private property <bool> panel-icon: !root.editing-sidebar && root.toggle-icon == "panel";
                     icon-commands: root.editing-sidebar ? Icons.check
-                        : root.toggle-first ? Icons.sidebar-menu
+                        : root.toggle-icon == "menu" ? Icons.sidebar-menu
+                        : self.panel-icon ? (root.sidebar-collapsed ? Icons.panel-expand : Icons.panel-collapse)
                         : root.sidebar-collapsed ? Icons.sidebar-expand : Icons.sidebar-collapse;
-                    icon-viewbox: 640;
+                    icon-viewbox: self.panel-icon ? 24 : 640;
+                    icon-fill-rule: self.panel-icon ? evenodd : nonzero;
                     radius: root.button-radius;
                     clicked => {
                         if root.editing-sidebar { root.finish-editing(); }

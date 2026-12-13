@@ -90,6 +90,7 @@
 }
 
 .title-bar {
+    sidebar-toggle-icon: arrows;
     padding-left: 16px;
     height: 32px;
     background: #74747414;
@@ -1142,6 +1143,7 @@
 
 .player-dock {
     player-layout: docked;
+    audio-output-threshold: 0px;
     height: 88px;
     padding-left: 18px;
     padding-right: 18px;

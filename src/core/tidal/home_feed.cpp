@@ -116,7 +116,7 @@ std::optional<DynamicItem> home_item(Element item)
             track.artists = card.release_artists;
             track.duration = std::max(0, card.duration);
             track.track_number = static_cast<int>(json::integer(*data, "trackNumber"));
-            track.is_explicit = card.is_explicit;
+            track.explicit_rating = json::optional_boolean(*data, "explicit");
             track.isrc = json::str(*data, "isrc");
             track.is_uploaded = json::boolean(*data, "upload") || track.isrc.starts_with("UPL");
             if (const auto album = json::field(*data, "album")) {

@@ -114,6 +114,7 @@ Most of the code was written with AI. I used AI to draft implementations and the
 - [keychain](https://github.com/hrantzsch/keychain) - OS keychain access (MIT)
 - [Quicksand](https://fonts.google.com/specimen/Quicksand) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) fonts ([OFL 1.1 with Reserved Font Name](LICENSES/OFL-1.1-RFN.txt) and [OFL 1.1](LICENSES/OFL-1.1.txt), respectively)
 - [Font Awesome Free v7.3.1](https://fontawesome.com) - icon path data, copyright 2026 Fonticons, Inc. ([CC BY 4.0](LICENSES/CC-BY-4.0.txt))
+- [Solar Icons](https://www.figma.com/community/file/1166831539721848736/solar-icons-set) by 480 Design - sidebar toggle icons adapted to Slint paths ([CC BY 4.0](LICENSES/CC-BY-4.0.txt))
 - [Material Design Icons speaker](https://pictogrammers.com/library/mdi/icon/speaker/) - icon by Google, distributed by Pictogrammers ([Apache 2.0](LICENSES/Apache-2.0.txt))
 - [Tabler Icons](https://tabler.io) - HD and SD badge icon path data (MIT)
 - [Dolby](https://www.dolby.com) - Dolby and Dolby Atmos are trademarks of Dolby Laboratories; the Dolby double-D mark path data in `ui/icons.slint` is used to indicate Dolby Atmos content per TIDAL metadata.

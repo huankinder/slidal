@@ -864,8 +864,11 @@ msgstr "Ta playlista jest pusta"
 msgid "Title"
 msgstr "Tytuł"
 
-msgid "Toggle sidebar"
-msgstr "Przełącz pasek boczny"
+msgid "Collapse sidebar"
+msgstr "Zwiń pasek boczny"
+
+msgid "Expand sidebar"
+msgstr "Rozwiń pasek boczny"
 
 msgid "Top result"
 msgstr "Najlepszy wynik"

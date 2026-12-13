@@ -35,8 +35,10 @@ export component PlayerDock inherits Rectangle {
     callback audio-output-requested();
     callback lyrics-toggled;
 
-    public function focus-more() {
-        if root.docked {
+    public function focus-audio-output() {
+        if root.show-audio-output {
+            audio-output-button.focus();
+        } else if root.docked {
             quality.focus();
         } else {
             more-button.focus();
@@ -65,6 +67,8 @@ export component PlayerDock inherits Rectangle {
 
     private property <bool> show-playback-modes: root.docked || root.dock-width >= 568px;
     private property <bool> show-lyrics: root.dock-width >= 616px;
+    private property <bool> show-audio-output: root.width >= Style.metric(root.theme-target,
+        "audio-output-threshold", 0, root.theme-parent, root.docked ? 0px : 648px);
     private property <length> menu-x;
     private property <length> menu-y;
     private property <length> menu-width: Theme.menu-width;
@@ -407,35 +411,44 @@ export component PlayerDock inherits Rectangle {
                 clicked => { root.show-actions(self.absolute-position.x + self.width, self.absolute-position.y); }
             }
 
-            // @theme .player-dock > .audio-output
-            if root.docked: IconButton {
-                theme-parent: root.theme-context;
-                theme-target: ".player-dock > .audio-output";
-                compact: true;
-                label: @tr("Audio output");
-                icon-commands: Icons.audio-output;
-                icon-viewbox: 24;
-                clicked => { root.audio-output-requested(); }
-            }
+            HorizontalLayout {
+                spacing: root.show-audio-output ? utilities.spacing : 0px;
+                cross-axis-alignment: center;
 
-            // @theme .player-dock > .volume-button
-            volume-button := IconButton {
-                theme-parent: root.theme-context;
-                theme-target: ".player-dock > .volume-button";
-                compact: true;
-                icon-commands: Player.is-muted ? Icons.volume-muted : Icons.volume;
-                icon-viewbox: 640;
-                label: root.inline-volume ? (Player.is-muted ? @tr("Unmute") : @tr("Mute")) : @tr("Show volume controls");
-                is-active: Player.is-muted;
-                clicked => {
-                    if root.inline-volume {
-                        Player.toggle-mute();
-                    } else if (volume-popup.is-open) {
-                        volume-popup.close();
-                    } else {
-                        root.volume-anchor-x = volume-button.absolute-position.x + volume-button.width - root.absolute-position.x;
-                        root.volume-anchor-y = volume-button.absolute-position.y - root.absolute-position.y;
-                        volume-popup.show();
+                // @theme .player-dock > .audio-output
+                audio-output-button := IconButton {
+                    visible: root.show-audio-output;
+                    is-disabled: !root.show-audio-output;
+                    width: root.show-audio-output ? Style.metric(".player-dock > .audio-output", "width",
+                        self.theme-state, root.theme-context, Theme.control-sm) : 0px;
+                    theme-parent: root.theme-context;
+                    theme-target: ".player-dock > .audio-output";
+                    compact: true;
+                    label: @tr("Audio output");
+                    icon-commands: Icons.audio-output;
+                    icon-viewbox: 24;
+                    clicked => { root.audio-output-requested(); }
+                }
+
+                // @theme .player-dock > .volume-button
+                volume-button := IconButton {
+                    theme-parent: root.theme-context;
+                    theme-target: ".player-dock > .volume-button";
+                    compact: true;
+                    icon-commands: Player.is-muted ? Icons.volume-muted : Icons.volume;
+                    icon-viewbox: 640;
+                    label: root.inline-volume ? (Player.is-muted ? @tr("Unmute") : @tr("Mute")) : @tr("Show volume controls");
+                    is-active: Player.is-muted;
+                    clicked => {
+                        if root.inline-volume {
+                            Player.toggle-mute();
+                        } else if (volume-popup.is-open) {
+                            volume-popup.close();
+                        } else {
+                            root.volume-anchor-x = volume-button.absolute-position.x + volume-button.width - root.absolute-position.x;
+                            root.volume-anchor-y = volume-button.absolute-position.y - root.absolute-position.y;
+                            volume-popup.show();
+                        }
                     }
                 }
             }
@@ -513,7 +526,7 @@ export component PlayerDock inherits Rectangle {
         width: Style.metric(".player-dock > .playback-menu", "width", 0, root.theme-context, Math.min(root.width, actions.preferred-width));
         height: Style.metric(".player-dock > .playback-menu", "height", 0, root.theme-context, actions.preferred-height);
         close-policy: PopupClosePolicy.close-on-click-outside;
-        forward-focus: audio-output-item;
+        forward-focus: equalizer-item;
 
         PopupPanel {
             theme-parent: root.scope-playback-menu;
@@ -552,7 +565,7 @@ export component PlayerDock inherits Rectangle {
                     clicked => { root.lyrics-toggled(); playback-menu.close(); }
                 }
                 // @theme .player-dock > .playback-menu > .actions > .audio-output-item
-                audio-output-item := MenuItem {
+                if !root.show-audio-output: MenuItem {
                     theme-parent: root.scope-actions;
                     theme-target: ".player-dock > .playback-menu > .actions > .audio-output-item";
                     fit-content: true;
@@ -561,7 +574,7 @@ export component PlayerDock inherits Rectangle {
                     icon-viewbox: 24;
                     clicked => { playback-menu.close(); root.audio-output-requested(); }
                 }
-                MenuItem {
+                equalizer-item := MenuItem {
                     theme-parent: root.scope-actions;
                     fit-content: true;
                     text: @tr("Equalizer");

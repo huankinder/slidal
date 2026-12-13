@@ -155,6 +155,11 @@ export global Style {
         return value.present ? value.text : fallback;
     }
 
+    public pure function sidebar-toggle-icon(role: string, key: string, state: int, parent: int, fallback: string) -> string {
+        let value = root.lookup(role, key, state, parent);
+        return value.present ? value.text : fallback;
+    }
+
     public pure function toggle-placement(role: string, key: string, state: int, parent: int, fallback: string) -> string {
         let value = root.lookup(role, key, state, parent);
         return value.present ? value.text : fallback;

@@ -353,7 +353,7 @@ Track Track::from_v2(simdjson::dom::element resource, const IncludedMap &include
             track.bpm = static_cast<int>(std::lround(bpm));
         track.key = json::str(*attributes, "key");
         track.key_scale = json::str(*attributes, "keyScale");
-        track.is_explicit = json::boolean(*attributes, "explicit");
+        track.explicit_rating = json::optional_boolean(*attributes, "explicit");
 
         if (const auto tags = json::array(*attributes, "mediaTags"))
             for (auto entry : *tags)
@@ -390,7 +390,7 @@ Track Track::video_from_v2(simdjson::dom::element resource, const IncludedMap &i
         track.title = json::str(*attributes, "title");
         track.version = json::str(*attributes, "version");
         track.duration = iso_duration_seconds(json::str(*attributes, "duration"));
-        track.is_explicit = json::boolean(*attributes, "explicit");
+        track.explicit_rating = json::optional_boolean(*attributes, "explicit");
     }
 
     track.cover = artwork_files(resource, "thumbnailArt", included);

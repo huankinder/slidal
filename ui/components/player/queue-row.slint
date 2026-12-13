@@ -1,5 +1,6 @@
-import { OutsideSearchArea } from "../../focus-cues.slint";
-import { Style, ThemeStates } from "../../style.slint";
+import { FocusCues, OutsideSearchArea } from "../../focus-cues.slint";
+import { Clickable } from "../primitives/clickable.slint";
+import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { ArtistRef, Song } from "../../models/index.slint";
@@ -9,13 +10,11 @@ import { SongInfo } from "../media/song-info.slint";
 import { TrackContextMenu } from "../song-list/track-context-menu.slint";
 import { QuickAddButton } from "../song-list/song-row.slint";
 
-// @theme .queue-row | states=hover,pressed
-export component QueueRow inherits Rectangle {
-    in property <int> theme-parent;
-    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
-    in property <int> theme-state: (row-touch.has-hover ? ThemeStates.hover : 0) + (row-touch.pressed ? ThemeStates.pressed : 0);
+// @theme .queue-row | states=hover,pressed,focus,focus-visible
+export component QueueRow inherits Clickable {
+    theme-target: ".queue-row";
+    private property <bool> reveal-actions: root.has-hover || root.focus-visible || row-menu.is-open || FocusCues.touch-enabled;
     private property <int> scope-actions: Style.scope(root.theme-context, ".queue-row > .actions", root.theme-state);
-    in property <string> theme-target: ".queue-row";
     in property <Song> song;
     in property <int> row-index: -1;
     in property <bool> is-history: false;
@@ -33,34 +32,27 @@ export component QueueRow inherits Rectangle {
 
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, row-touch.has-hover ? Theme.hover-bg : transparent);
-    animate background {
-        duration: Style.time(root.theme-target, "hover-duration", root.theme-state, root.theme-parent,
-            Theme.hover-duration(row-touch.has-hover, Theme.duration-fast));
-        easing: Style.curve(root.theme-target, "hover-timing-function", root.theme-state, root.theme-parent,
-            Theme.hover-easing(row-touch.has-hover));
-    }
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.has-hover ? Theme.hover-bg : transparent);
+    native-hover-duration: Theme.duration-fast;
+    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
+    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent,
+        root.focus-visible ? Theme.accent-dim : transparent);
 
     accessible-role: button;
     accessible-label: root.song.track.title
         + (root.song.track.artists[0].name == "" ? "" : " by " + root.song.track.artists[0].name);
     accessible-action-default => { root.activated(); }
 
-    row-touch := OutsideSearchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            if (!actions-touch.has-hover) {
-                root.activated();
-            }
+    clicked => { root.activated(); }
+    pointer-event(event) => {
+        if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+            root.menu-x = Math.min(root.mouse-x, root.width - root.menu-width);
+            root.menu-y = root.mouse-y + Theme.spacing-xs;
+            row-menu.show();
         }
-        handle-pointer(event) => {
-            if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right) {
-                root.menu-x = Math.min(row-touch.mouse-x, root.width - root.menu-width);
-                root.menu-y = row-touch.mouse-y + Theme.spacing-xs;
-                row-menu.show();
-            }
-        }
+    }
 
+    Rectangle {
         HorizontalLayout {
             padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-xs);
             padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
@@ -82,9 +74,8 @@ export component QueueRow inherits Rectangle {
             actions := Rectangle {
                 background: Style.paint(".queue-row > .actions", "background", root.theme-state, root.theme-context, transparent);
                 horizontal-stretch: 0;
-                visible: row-touch.has-hover;
 
-                actions-touch := OutsideSearchArea {
+                OutsideSearchArea {
                     HorizontalLayout {
                         spacing: Style.metric(".queue-row > .actions", "gap", root.theme-state, root.theme-context, Theme.spacing-xs);
 
@@ -92,7 +83,7 @@ export component QueueRow inherits Rectangle {
                             theme-parent: root.scope-actions;
                             compact: true;
                             flat: true;
-                            revealed: row-touch.has-hover;
+                            revealed: root.reveal-actions;
                             song: root.song;
                             title: root.song.track.title;
                             label: @tr("Add to playlist");
@@ -104,6 +95,7 @@ export component QueueRow inherits Rectangle {
                             theme-parent: root.scope-actions;
                             compact: true;
                             flat: true;
+                            opacity: root.reveal-actions || self.focus-visible ? 1 : 0;
                             icon-commands: Icons.cancel;
                             icon-viewbox: 640;
                             label: root.is-history ? @tr("Remove from history") : @tr("Remove from queue");
@@ -121,6 +113,7 @@ export component QueueRow inherits Rectangle {
                             theme-parent: root.scope-actions;
                             compact: true;
                             flat: true;
+                            opacity: root.reveal-actions || self.focus-visible ? 1 : 0;
                             icon-commands: Icons.more-horizontal;
                             icon-viewbox: 640;
                             label: @tr("Track actions");

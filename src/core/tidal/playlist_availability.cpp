@@ -130,11 +130,10 @@ CatalogueRecording read_recording(simdjson::dom::element resource, const Include
             }
         }
     }
-    const auto explicit_flag = json::field(*attributes, "explicit");
     const auto relationships = json::field(resource, "relationships");
     const auto artists = relationships ? json::field(*relationships, "artists") : std::nullopt;
     const auto ids = artists ? json::array(*artists, "data") : std::nullopt;
-    result.can_match = valid_isrc(result.track.isrc) && !result.track.is_uploaded && explicit_flag && explicit_flag->is_bool()
+    result.can_match = valid_isrc(result.track.isrc) && !result.track.is_uploaded && result.track.explicit_rating.has_value()
         && !json::str(*attributes, "title").empty() && result.track.duration > 0 && ids && ids->size() > 0
         && ids->size() == result.track.artists.size()
         && std::ranges::all_of(result.track.artists, [](const TrackArtist &artist) { return artist.id > 0; });
@@ -272,7 +271,7 @@ std::vector<const Track *> ranked_repair_tracks(const Track &original, const std
 bool same_named_recording(const Track &original, const Track &candidate)
 {
     if (original.id == candidate.id || original.title.empty() || original.title == "Unknown Track"
-        || original.is_explicit != candidate.is_explicit || original.is_uploaded || candidate.is_uploaded
+        || original.explicit_rating != candidate.explicit_rating || original.is_uploaded || candidate.is_uploaded
         || original.duration <= 0 || candidate.duration <= 0 || std::abs(original.duration - candidate.duration) > 2)
         return false;
     return same_credit(original, candidate) && same_title_and_version(original, candidate);

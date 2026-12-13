@@ -1,4 +1,5 @@
 import { OutsideSearchArea } from "focus-cues.slint";
+export { FocusCues } from "focus-cues.slint";
 import { ThemeBackdrop } from "components/primitives/theme-backdrop.slint";
 import { Appearance, InspectorWindow, ThemeInspector } from "inspection.slint";
 import { Style } from "style.slint";
@@ -1106,7 +1107,7 @@ export component AppWindow inherits InspectorWindow {
             if root.audio-output-from-settings {
                 settings-page.focus-audio-output();
             } else {
-                dock.focus-more();
+                dock.focus-audio-output();
             }
         }
     }

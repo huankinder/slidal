@@ -403,6 +403,11 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
             });
         });
 
+#ifdef _WIN32
+    const int digitizer = GetSystemMetrics(SM_DIGITIZER);
+    window_->global<FocusCues>().set_touch_enabled((digitizer & NID_READY) != 0 &&
+                                                   (digitizer & (NID_INTEGRATED_TOUCH | NID_EXTERNAL_TOUCH)) != 0);
+#endif
     window_->on_open_login([this]() { sign_in(); });
     window_->on_open_profile([this]() { open_profile(); });
     window_->on_logout([this]() { sign_out(); });
@@ -1159,7 +1164,7 @@ bool AppWindowController::open_share_link(std::string_view text)
                 recent_store_.record_item({.id = std::to_string(track.id), .title = track.title,
                                             .subtitle = track.artists.empty() ? std::string{} : track.artists.front().name,
                                             .cover = std::move(track.cover), .kind = tidal::MediaCardKind::track,
-                                            .is_explicit = track.is_explicit});
+                                            .is_explicit = track.explicit_rating.value_or(false)});
                 open_entry({.kind = NavEntry::Album, .str_param = std::to_string(track.album_id),
                             .linked_track_id = track.id}, true);
             },

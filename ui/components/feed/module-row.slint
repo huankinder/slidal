@@ -5,6 +5,9 @@ import { Format } from "../../format.slint";
 import { ArtistRef, HomeRowRef } from "../../models/index.slint";
 import { MediaKind } from "../../enums/index.slint";
 import { Clickable } from "../primitives/clickable.slint";
+import { FocusCues } from "../../focus-cues.slint";
+import { IconButton } from "../primitives/icon-button.slint";
+import { Icons } from "../../icons.slint";
 import { MediaInfo } from "../media/media-info.slint";
 import { SongInfo } from "../media/song-info.slint";
 import { TrackContextMenu } from "../song-list/track-context-menu.slint";
@@ -15,6 +18,8 @@ export component ModuleRow inherits Clickable {
     in property <HomeRowRef> item;
     in property <string> subtitle: root.item.subtitle;
     in property <bool> compact;
+    in property <bool> menu-enabled: true;
+    in property <bool> is-explicit;
     in property <bool> is-current: false;
 
     callback activated;
@@ -28,15 +33,19 @@ export component ModuleRow inherits Clickable {
 
     clicked => { root.activated(); }
 
+    function show-menu(x: length, y: length) {
+        if root.item.kind != MediaKind.track {
+            root.menu-requested(root.absolute-position.x + x, root.absolute-position.y + y);
+            return;
+        }
+        root.menu-x = min(x, max(0px, root.width - root.menu-width));
+        root.menu-y = y;
+        row-menu.show();
+    }
+
     pointer-event(event) => {
         if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
-            if root.item.kind != MediaKind.track {
-                root.menu-requested(root.absolute-position.x + root.mouse-x, root.absolute-position.y + root.mouse-y);
-                return;
-            }
-            root.menu-x = Math.min(root.mouse-x, root.width - root.menu-width);
-            root.menu-y = root.mouse-y + Theme.spacing-xs;
-            row-menu.show();
+            root.show-menu(root.mouse-x, root.mouse-y + Theme.spacing-xs);
         }
     }
 
@@ -93,6 +102,7 @@ export component ModuleRow inherits Clickable {
             title: root.item.title;
             title-color: root.is-current ? Theme.accent : Theme.text-primary;
             subtitle: root.subtitle;
+            is-explicit: root.is-explicit;
         }
 
         if root.item.kind == MediaKind.track && root.item.song.track.duration > 0 : Text {
@@ -103,6 +113,23 @@ export component ModuleRow inherits Clickable {
             vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",
                 root.theme-state, root.theme-parent, TextVerticalAlignment.center);
             accessible-role: none;
+        }
+
+        // @theme .feed-row > .more
+        if root.menu-enabled && Style.shown(root.theme-target, "menu-visibility", 0, root.theme-parent, true): IconButton {
+            theme-target: ".feed-row > .more";
+            theme-parent: root.theme-context;
+            compact: true;
+            flat: true;
+            label: @tr("More actions for {0}", root.item.title);
+            icon-commands: Icons.more-horizontal;
+            icon-viewbox: 640;
+            opacity: root.hovered || self.has-hover || root.focus-visible || self.focus-visible || row-menu.is-open
+                || FocusCues.touch-enabled ? 1 : Style.opacity(".feed-row > .more", "idle-opacity", 0, root.theme-context, 0);
+            clicked => {
+                root.show-menu(self.absolute-position.x - root.absolute-position.x,
+                    self.absolute-position.y - root.absolute-position.y + self.height);
+            }
         }
     }
 

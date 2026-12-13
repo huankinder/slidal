@@ -1,5 +1,5 @@
 import { Format } from "../../format.slint";
-import { OutsideSearchArea } from "../../focus-cues.slint";
+import { Clickable } from "../primitives/clickable.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { ArtistRef } from "../../models/index.slint";
@@ -220,10 +220,16 @@ export component QueuePanelView inherits PopupPanel {
                         open-card(kind, id) => { root.open-card(kind, id); root.activated(); }
                     }
 
-                    clear-touch := OutsideSearchArea {
-                        width: clear-text.preferred-width;
+                    // @theme .queue-panel-view > .scroll > .clear
+                    clear-touch := Clickable {
+                        theme-parent: root.scope-scroll;
+                        theme-target: ".queue-panel-view > .scroll > .clear";
+                        width: clear-text.preferred-width + 2 * Theme.spacing-xs;
                         height: Theme.control-sm;
-                        mouse-cursor: pointer;
+                        border-radius: Theme.radius-s;
+                        border-width: 1px;
+                        border-color: Style.ink(".queue-panel-view > .scroll > .clear", "border-color", self.theme-state, root.scope-scroll,
+                            self.focus-visible ? Theme.accent-dim : transparent);
                         accessible-role: button;
                         accessible-label: root.clear-armed ? @tr("Confirm clearing the queue") : @tr("Clear queue");
                         accessible-action-default => { root.clear-queue(); }
@@ -231,12 +237,13 @@ export component QueuePanelView inherits PopupPanel {
 
                         // @theme .queue-panel-view > .scroll > .clear-text
                         clear-text := Text {
+                            width: 100%;
                             height: 100%;
                             text: root.clear-armed ? @tr("Confirm") : @tr("Clear");
                             font-size: Style.size(".queue-panel-view > .scroll > .clear-text", "font-size", 0, root.scope-scroll, Theme.small-size);
                             color: Style.ink(".queue-panel-view > .scroll > .clear-text", "color", 0, root.scope-scroll, root.clear-armed
                                 ? Theme.danger-bright
-                                : (clear-touch.has-hover ? Theme.text-primary : Theme.text-secondary));
+                                : (clear-touch.has-hover || clear-touch.focus-visible ? Theme.text-primary : Theme.text-secondary));
                             animate color {
                                 duration: Theme.hover-duration(clear-touch.has-hover, 0ms);
                                 easing: Theme.hover-easing(clear-touch.has-hover);

@@ -86,7 +86,7 @@ struct Track {
     int bpm{0};
     std::string key;
     std::string key_scale;
-    bool is_explicit{false};
+    std::optional<bool> explicit_rating;
     bool is_dolby_atmos{false};
     std::string isrc;
     bool is_uploaded{false};

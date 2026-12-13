@@ -3,6 +3,9 @@ import { Theme } from "../../theme.slint";
 import { SearchView } from "../../states/search-view.slint";
 import { MediaCardRef } from "../../models/index.slint";
 import { Clickable } from "../primitives/clickable.slint";
+import { IconButton } from "../primitives/icon-button.slint";
+import { ExplicitBadge } from "../primitives/badge.slint";
+import { Icons } from "../../icons.slint";
 import { CoverArt } from "../media/cover-art.slint";
 
 // @theme .top-result
@@ -27,7 +30,8 @@ export component TopResult inherits Clickable {
     native-hover-duration: Theme.duration-fast;
 
     accessible-role: button;
-    accessible-label: @tr("Top result: {0}, {1}", root.result.title, root.detail);
+    accessible-label: @tr("Top result: {0}, {1}", root.result.title, root.detail)
+        + (root.result.is-explicit ? ", " + @tr("Explicit") : "");
     accessible-action-default => { root.activated(); }
 
     HorizontalLayout {
@@ -58,13 +62,23 @@ export component TopResult inherits Clickable {
                 accessible-role: none;
             }
 
-            Text {
-                text: root.result.title;
-                font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.section-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-bold);
-                color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-primary);
-                overflow: elide;
-                accessible-role: none;
+            HorizontalLayout {
+                alignment: start;
+                spacing: Theme.spacing-xs;
+                cross-axis-alignment: center;
+                Text {
+                    text: root.result.title;
+                    font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.section-size);
+                    font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-bold);
+                    color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-primary);
+                    min-width: 0px;
+                    horizontal-stretch: 0;
+                    overflow: elide;
+                    accessible-role: none;
+                }
+                if root.result.is-explicit: ExplicitBadge {
+                    theme-parent: root.theme-context;
+                }
             }
 
             Text {
@@ -74,6 +88,17 @@ export component TopResult inherits Clickable {
                 overflow: elide;
                 accessible-role: none;
             }
+        }
+
+        // @theme .top-result > .more
+        if Style.shown(root.theme-target, "menu-visibility", 0, root.theme-parent, true): IconButton {
+            theme-target: ".top-result > .more";
+            theme-parent: root.theme-context;
+            compact: true;
+            label: @tr("More actions for {0}", root.result.title);
+            icon-commands: Icons.more-horizontal;
+            icon-viewbox: 640;
+            clicked => { root.menu-requested(self.absolute-position.x, self.absolute-position.y + self.height); }
         }
     }
 }

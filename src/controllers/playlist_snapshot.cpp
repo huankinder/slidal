@@ -29,6 +29,7 @@ void write_track(json::Writer &w, const Track &t)
     w.kv("camelot", t.camelot_key);
     w.kv("keyColor", t.key_color_index);
     w.kv("explicit", t.is_explicit);
+    w.kv("explicitKnown", t.explicit_rating_known);
     w.kv("atmos", t.is_dolby_atmos);
     w.kv("upload", t.is_uploaded);
     w.kv("video", t.is_video);
@@ -76,6 +77,7 @@ std::optional<Track> read_track(simdjson::dom::element item)
     t.camelot_key = text("camelot");
     t.key_color_index = number("keyColor");
     t.is_explicit = json::boolean(item, "explicit");
+    t.explicit_rating_known = t.is_explicit || json::boolean(item, "explicitKnown");
     t.is_dolby_atmos = json::boolean(item, "atmos");
     t.is_uploaded = json::boolean(item, "upload");
     t.is_video = json::boolean(item, "video");

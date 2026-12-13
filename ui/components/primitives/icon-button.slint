@@ -10,6 +10,7 @@ export component IconButton inherits Clickable {
         + (root.prominent ? ThemeStates.primary : 0);
     in property <string> inspection-id: root.label;
     in property <string> icon-commands;
+    in property <FillRule> icon-fill-rule: nonzero;
     private property <image> icon-image: Style.bitmap(root.theme-target, "icon-image", root.theme-state, root.theme-parent, @image-url(""));
     in property <int> icon-viewbox: 16;
     in property <string> label;
@@ -70,6 +71,7 @@ export component IconButton inherits Clickable {
         viewbox-width: root.icon-viewbox;
         viewbox-height: root.icon-viewbox;
         commands: root.icon-commands;
+        fill-rule: root.icon-fill-rule;
         fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, root.is-active
             ? root.active-color
             : root.prominent

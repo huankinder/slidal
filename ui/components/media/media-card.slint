@@ -1,3 +1,4 @@
+import { FocusCues } from "../../focus-cues.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { Appearance, InspectPart, ResolvedAppearance, ThemeInspector } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
@@ -172,7 +173,9 @@ export component MediaCard inherits Clickable {
         width: Style.metric(".media-card > .menu-surface", "width", 0, root.theme-context, Theme.control-sm);
         height: Style.metric(".media-card > .menu-surface", "height", 0, root.theme-context, Theme.control-sm);
         private property <float> idle-opacity: Style.opacity(".media-card > .menu-surface", "idle-opacity", 0, root.theme-context, 1);
-        opacity: root.hovered || root.focus-visible || menu-button.focus-visible ? 1 : self.idle-opacity;
+        opacity: root.hovered || root.focus-visible || menu-button.focus-visible ? 1
+            : FocusCues.touch-enabled ? Style.opacity(".media-card > .menu-surface", "touch-opacity", 0, root.theme-context, 1)
+            : self.idle-opacity;
         animate opacity { duration: root.hover-duration; easing: root.hover-easing; }
         border-radius: Style.metric(".media-card > .menu-surface", "border-radius", root.theme-state, root.theme-context, self.width / 2);
         background: Style.paint(".media-card > .menu-surface", "background", root.theme-state, root.theme-context,

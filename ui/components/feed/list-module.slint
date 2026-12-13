@@ -97,6 +97,10 @@ export component ListModule inherits Rectangle {
                     theme-parent: root.scope-module-layout;
                     compact: root.compact;
                     item: self.index < root.entries.length ? root.entries[self.index] : {};
+                    private property <bool> has-card: self.index < root.cards.length && self.item.id != ""
+                        && root.cards[self.index].id == self.item.id;
+                    menu-enabled: self.item.kind == MediaKind.track || self.has-card;
+                    is-explicit: self.has-card && root.cards[self.index].is-explicit;
                     subtitle: root.subtitle(self.index, self.item);
                     is-current: self.item.kind == MediaKind.track && root.current-track-id == self.item.song.track.id;
                     activated => { root.activated(self.index); }

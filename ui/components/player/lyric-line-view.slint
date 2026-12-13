@@ -1,16 +1,23 @@
-import { OutsideSearchArea } from "../../focus-cues.slint";
+import { Clickable } from "../primitives/clickable.slint";
 import { Style, ThemeStates } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 
-// @theme .lyric-line-view | states=hover,pressed,current
-export component LyricLineView inherits Rectangle {
-    in property <int> theme-parent;
-    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
-    in property <int> theme-state: (touch.has-hover ? ThemeStates.hover : 0) + (touch.pressed ? ThemeStates.pressed : 0)
-        + (root.is-active ? ThemeStates.current : 0);
-    in property <string> theme-target: ".lyric-line-view";
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, transparent);
+// @theme .lyric-line-view | states=hover,pressed,current,focus,focus-visible
+export component LyricLineView inherits Clickable {
+    theme-target: ".lyric-line-view";
+    item-state: root.is-active ? ThemeStates.current : 0;
+    interactive: !root.is-gap;
+    accepts-focus: !root.is-gap;
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
+    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
+    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent,
+        root.focus-visible ? Theme.accent-dim : transparent);
+    accessible-role: button;
+    accessible-label: root.lyric-text;
+    accessible-enabled: root.interactive;
+    accessible-action-default => { if root.interactive { root.clicked(); } }
+    clicked => { root.activated(root.time-ms); }
     in property <int> time-ms;
     in property <string> lyric-text;
     in property <bool> is-gap;
@@ -36,15 +43,6 @@ export component LyricLineView inherits Rectangle {
         }
     }
 
-    touch := OutsideSearchArea {
-        mouse-cursor: root.is-gap ? MouseCursor.default : MouseCursor.pointer;
-        clicked => {
-            if !root.is-gap {
-                root.activated(root.time-ms);
-            }
-        }
-    }
-
     if root.is-gap: Path {
         width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
         height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
@@ -65,12 +63,12 @@ export component LyricLineView inherits Rectangle {
         text: root.lyric-text;
         font-weight: Style.weight(".lyric-line-view > .lyric-label", "font-weight", root.theme-state, root.theme-context, Theme.font-weight-body);
         font-size: Style.size(".lyric-line-view > .lyric-label", "font-size", root.theme-state, root.theme-context, Theme.section-size);
-        color: Style.ink(".lyric-line-view > .lyric-label", "color", root.theme-state, root.theme-context, root.is-active || touch.has-hover ? Theme.text-primary
+        color: Style.ink(".lyric-line-view > .lyric-label", "color", root.theme-state, root.theme-context, root.is-active || root.has-hover || root.focus-visible ? Theme.text-primary
             : root.is-past ? Theme.text-secondary
             : Theme.text-tertiary);
         animate color {
-            duration: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, Theme.hover-duration(touch.has-hover, 0ms));
-            easing: Theme.hover-easing(touch.has-hover);
+            duration: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, Theme.hover-duration(root.has-hover, 0ms));
+            easing: Theme.hover-easing(root.has-hover);
         }
         wrap: word-wrap;
         overflow: elide;

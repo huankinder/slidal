@@ -61,15 +61,20 @@ namespace slidal::tidal::json
     return fallback;
 }
 
-[[nodiscard]] inline bool boolean(simdjson::dom::element object, std::string_view key,
-                                  bool fallback = false)
+[[nodiscard]] inline std::optional<bool> optional_boolean(simdjson::dom::element object, std::string_view key)
 {
     if (auto value = field(object, key)) {
         bool result = false;
         if (value->get_bool().get(result) == simdjson::SUCCESS)
             return result;
     }
-    return fallback;
+    return std::nullopt;
+}
+
+[[nodiscard]] inline bool boolean(simdjson::dom::element object, std::string_view key,
+                                  bool fallback = false)
+{
+    return optional_boolean(object, key).value_or(fallback);
 }
 
 [[nodiscard]] inline std::optional<simdjson::dom::array> array(simdjson::dom::element object,

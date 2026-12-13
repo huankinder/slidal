@@ -303,7 +303,8 @@ void PlaylistAvailabilityController::publish(const Request &request)
                 known_track.title = saved.title;
                 known_track.version = saved.version;
                 known_track.duration = saved.duration;
-                known_track.is_explicit = saved.is_explicit;
+                if (saved.explicit_rating_known)
+                    known_track.explicit_rating = saved.is_explicit;
                 known_track.is_uploaded = saved.is_uploaded;
                 known_track.artists.clear();
                 std::string credits;

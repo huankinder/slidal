@@ -1,6 +1,7 @@
 import { Navigation } from "states/navigation.slint";
 // @theme-exempt-file Tracks input for focus indicators without adding a visual element.
 export global FocusCues {
+    in-out property <bool> touch-enabled;
     in-out property <bool> keyboard;
     in-out property <bool> caret-key-down;
     private property <int> search-session;
@@ -16,6 +17,7 @@ export global FocusCues {
     }
 
     public function pointer-event(event: PointerEvent) {
+        if event.touch-finger-id != 0 { self.touch-enabled = true; }
         if event.kind == PointerEventKind.down {
             self.keyboard = false;
             self.caret-key-down = false;

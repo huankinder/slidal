@@ -281,10 +281,13 @@ export component ArtistPage inherits PageSurface {
 
         if !root.ready: LoadState {
             theme-parent: root.theme-context;
-            height: 96px;
+            resting-height: 96px;
+            row-columns: 2;
             loading: ArtistView.loading;
             loading-text: @tr("Loading artist...");
             error: ArtistView.error;
+            can-retry: true;
+            action => { Navigation.retry-current(); }
         }
 
         if root.ready && ArtistView.top-tracks.length > 0: ArtistTracks {

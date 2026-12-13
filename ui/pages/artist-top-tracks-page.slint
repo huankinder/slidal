@@ -123,6 +123,8 @@ export component ArtistTopTracksPage inherits PageSurface {
 
         if ArtistTopTracksView.loading: LoadState {
             theme-parent: root.theme-context;
+            cards: !root.tracks;
+            wide: root.shelf.video;
             loading: true;
             loading-text: @tr("Loading…");
         }
@@ -156,6 +158,7 @@ export component ArtistTopTracksPage inherits PageSurface {
             vertical-stretch: 1;
             songs: ArtistTopTracksView.songs;
             query: root.filter;
+            clear-query => { root.filter = ""; }
             resizable-columns: true;
             can-load-more: root.page-active && !root.failed && ArtistTopTracksView.more;
             load-more => { ArtistTopTracksView.load-more(); }

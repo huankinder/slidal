@@ -69,7 +69,9 @@ export component SearchResultsPage inherits PageSurface {
         if SearchResultsView.loading || SearchResultsView.error != "" || (root.loaded && !root.has-results): search-status := LoadState {
             theme-parent: root.theme-context;
             theme-target: ".search-results-page > .search-status";
-            height: Style.metric(".search-results-page > .search-status", "height", 0, root.theme-context, 96px);
+            resting-height: Style.metric(".search-results-page > .search-status", "height", 0, root.theme-context, 96px);
+            can-retry: true;
+            action => { Navigation.retry-current(); }
             loading: SearchResultsView.loading;
             loading-text: @tr("Searching...");
             error: SearchResultsView.error;

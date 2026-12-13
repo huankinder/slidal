@@ -43,6 +43,7 @@
 .app-window {
     base-palette: graphite-dark;
     sign-in-visibility: visible;
+    refresh-content-visibility: visible;
     font-family: "Quicksand";
     secondary-font-family: "Segoe UI";
     secondary-color: #ffffffaa;
@@ -612,6 +613,7 @@
 }
 
 .card-shelf {
+    shared-preview-visibility: visible;
     shelf-navigation: arrows;
     max-columns: var(--shelf-columns);
     arrow-gap: 8px;
@@ -1221,6 +1223,64 @@
     drop-shadow-color: #00000035;
     drop-shadow-blur: 16px;
     drop-shadow-offset-y: 4px;
+}
+
+.load-state {
+    loading-delay: 200ms;
+    skeleton-visibility: visible;
+    icon-visibility: visible;
+    action-visibility: visible;
+    gap: 12px;
+    color: var(--track-credit);
+    error-color: #ffb6b5;
+    font-size: 14px;
+    icon-size: 16px;
+    icon-fill: #d3dfe4a6;
+}
+
+.loading-preview {
+    color: #e0e8ee16;
+    shimmer-strength: 0.29;
+    shimmer-duration: 1750ms;
+    border-radius: 6px;
+    max-columns: var(--shelf-columns);
+    gap: 16px;
+    row-height: 54px;
+    cover-size: 40px;
+    row-count: 5;
+}
+
+.notification-bar {
+    background: var(--menu-fill);
+    backdrop-filter: var(--menu-blur);
+    border-color: var(--menu-outline);
+    border-radius: var(--menu-radius);
+    max-width: 460px;
+    min-height: 36px;
+    dock-gap: 12px;
+    drop-shadow-color: #00000036;
+    drop-shadow-blur: 16px;
+    drop-shadow-offset-y: 4px;
+    slide-distance: 8px;
+    open-duration: 140ms;
+    close-duration: 115ms;
+    confirmation-duration: 1800ms;
+    success-duration: 3200ms;
+    success-color: #a9dec7;
+    info-color: #c4d7e8;
+    warning-color: #ebca95;
+    error-color: #ffb6b5;
+}
+
+.notification-bar > .content {
+    icon-size: 15px;
+    color: var(--track-title);
+    font-size: 13px;
+    gap: 10px;
+    padding-left: 14px;
+    padding-right: 12px;
+    padding-top: 5px;
+    padding-bottom: 5px;
 }
 
 .settings-page > .audio-output-action { status-visibility: visible; }

@@ -1,8 +1,84 @@
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
+import { Icons } from "../../icons.slint";
+import { ListeningView } from "../../states/listening-view.slint";
+import { GridLayout } from "grid-layout.slint";
+import { ActionButton } from "action-button.slint";
+
+// @theme .loading-preview
+export component LoadingPreview inherits Rectangle {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".loading-preview";
+    in property <bool> cards;
+    in property <bool> wide;
+    in property <bool> covers: true;
+    in property <int> row-columns: 1;
+    in property <bool> compact;
+    private property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+    private property <length> cell: max(1px, Style.metric(root.theme-target, "cell-width", 0, root.theme-parent, Theme.card-width + 2 * Theme.spacing-md));
+    private property <int> limit: max(1, Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 7));
+    private property <int> columns: root.cards ? GridLayout.compute-columns(root.width, root.cell, root.gap, root.limit)
+        : GridLayout.compute-columns(root.width, 340px, root.gap, max(1, root.row-columns));
+    private property <length> item-width: GridLayout.fitted-cell-width(root.width, root.columns, root.gap);
+    private property <length> row-height: Style.metric(root.theme-target, "row-height", 0, root.theme-parent, 54px);
+    private property <length> cover: min(root.row-height, Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, 40px));
+    private property <length> art-height: root.wide ? self.item-width * 9 / 16 : self.item-width;
+    private property <color> tint: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary.with-alpha(0.09));
+    private property <length> radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-m);
+    private property <duration> period: Style.time(root.theme-target, "shimmer-duration", 0, root.theme-parent, 1600ms);
+    private property <float> pulse: Style.opacity(root.theme-target, "shimmer-strength", 0, root.theme-parent, 0.24);
+    private property <bool> moving: root.visible && !ListeningView.reduced-motion && root.period > 0ms && root.pulse > 0;
+    private property <angle> phase: root.moving ? 360deg * animation-tick() / max(1ms, root.period) : 0deg;
+    private property <int> rows: root.compact || root.cards ? 1
+        : clamp(Style.stretch(root.theme-target, "row-count", 0, root.theme-parent, 5), 1, 12);
+    out property <length> extent: root.cards ? root.art-height + 50px : root.rows * root.row-height;
+    clip: true;
+    accessible-role: none;
+
+    for index in (root.visible ? root.columns * root.rows : 0): Rectangle {
+        private property <int> column: Math.mod(index, root.columns);
+        private property <int> row-index: floor(index / root.columns);
+        x: self.column * (root.item-width + root.gap);
+        y: self.row-index * root.row-height;
+        width: root.item-width;
+        height: root.cards ? root.extent : root.row-height;
+        opacity: !root.moving ? 1 : 1 - root.pulse * (0.5 + 0.5 * cos(root.phase - self.column * 32deg - self.row-index * 24deg));
+        if root.cards || root.covers: Rectangle {
+            x: 0px;
+            y: root.cards ? 0px : (parent.height - self.height) / 2;
+            width: root.cards ? parent.width : root.cover;
+            height: root.cards ? root.art-height : root.cover;
+            border-radius: root.radius;
+            background: root.tint;
+        }
+        Rectangle {
+            x: root.cards || !root.covers ? 0px : root.cover + root.gap;
+            y: root.cards ? root.art-height + 12px : (parent.height - 24px) / 2;
+            width: max(0px, parent.width - self.x);
+            height: 24px;
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: min(parent.width * (0.72 - Math.mod(index, 3) * 0.09), root.cards ? parent.width : 300px);
+                height: 9px;
+                border-radius: root.radius;
+                background: root.tint;
+            }
+            Rectangle {
+                x: 0px;
+                y: 17px;
+                width: min(parent.width * (0.39 + Math.mod(index, 2) * 0.1), root.cards ? parent.width : 175px);
+                height: 7px;
+                border-radius: root.radius;
+                background: root.tint;
+                opacity: 0.65;
+            }
+        }
+    }
+}
 
 // @theme .load-state
-export component LoadState inherits Text {
+export component LoadState inherits Rectangle {
     in property <int> theme-parent;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state;
@@ -12,11 +88,81 @@ export component LoadState inherits Text {
     in property <string> loading-text: @tr("Loading...");
     in property <string> empty-text: "";
 
-    text: root.loading ? root.loading-text : (root.error != "" ? root.error : root.empty-text);
-    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, root.error != "" ? Theme.danger : Theme.text-tertiary);
-    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-    horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
-    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
-    wrap: word-wrap;
-    accessible-role: none;
+    in property <length> resting-height;
+    in property <bool> cards;
+    in property <bool> wide;
+    in property <bool> covers: true;
+    in property <int> row-columns: 1;
+    in property <bool> compact;
+    in property <string> icon: Icons.music-note;
+    in property <string> action-label;
+    in property <bool> can-retry;
+    callback action();
+    in property <color> message-color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+    in property <length> font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+    in property <TextHorizontalAlignment> horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
+    in property <TextVerticalAlignment> vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+    private property <bool> failed: !root.loading && root.error != "";
+    private property <bool> preview: root.loading && Style.shown(root.theme-target, "skeleton-visibility", 0, root.theme-parent, false);
+    private property <duration> delay: Style.time(root.theme-target, "loading-delay", 0, root.theme-parent, 0ms);
+    private property <bool> elapsed;
+    private property <bool> revealed: !root.loading || root.elapsed || root.delay == 0ms;
+    private property <bool> has-icon: !root.loading && Style.shown(root.theme-target, "icon-visibility", 0, root.theme-parent, false);
+    private property <bool> has-action: !root.loading && (root.failed ? root.can-retry : root.action-label != "")
+        && Style.shown(root.theme-target, "action-visibility", 0, root.theme-parent, false);
+    private property <string> message: root.loading ? root.loading-text : root.failed ? root.error : root.empty-text;
+    private property <color> ink: root.failed
+        ? Style.ink(root.theme-target, "error-color", 0, root.theme-parent,
+            Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.danger)) : root.message-color;
+    height: root.preview ? skeleton.extent : max(root.resting-height, content.preferred-height);
+    accessible-role: text;
+    accessible-label: root.revealed ? root.message : "";
+    accessible-live-region: polite;
+
+    changed loading => { root.elapsed = false; }
+    Timer {
+        running: root.loading && !root.elapsed && root.delay > 0ms;
+        interval: max(1ms, root.delay);
+        triggered => { root.elapsed = true; }
+    }
+
+    skeleton := LoadingPreview {
+        theme-parent: root.theme-context;
+        visible: root.preview && root.revealed;
+        cards: root.cards;
+        wide: root.wide;
+        covers: root.covers;
+        compact: root.compact;
+        row-columns: root.row-columns;
+    }
+    content := HorizontalLayout {
+        visible: !root.preview && root.revealed;
+        cross-axis-alignment: center;
+        alignment: root.horizontal-alignment == TextHorizontalAlignment.left ? LayoutAlignment.start
+            : root.horizontal-alignment == TextHorizontalAlignment.right ? LayoutAlignment.end : LayoutAlignment.center;
+        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+        if root.has-icon: Path {
+            width: Style.metric(root.theme-target, "icon-size", 0, root.theme-parent, 16px);
+            height: self.width;
+            viewbox-width: 640;
+            viewbox-height: 640;
+            commands: root.failed ? Icons.warning : root.icon;
+            fill: root.failed ? root.ink : Style.ink(root.theme-target, "icon-fill", 0, root.theme-parent, Theme.text-tertiary);
+        }
+        Text {
+            text: root.message;
+            color: root.ink;
+            font-size: root.font-size;
+            horizontal-alignment: root.horizontal-alignment;
+            vertical-alignment: root.vertical-alignment;
+            min-width: 0px;
+            wrap: word-wrap;
+            accessible-role: none;
+        }
+        if root.has-action: ActionButton {
+            theme-parent: root.theme-context;
+            label: root.failed ? @tr("Retry") : root.action-label;
+            clicked => { root.action(); }
+        }
+    }
 }

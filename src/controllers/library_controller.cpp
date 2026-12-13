@@ -181,8 +181,14 @@ void LibraryController::refresh()
     folder_refs_ = std::make_shared<slint::VectorModel<FolderRef>>();
 
     auto &library = window_->global<Library>();
-    library.set_playlists(playlist_refs_);
-    library.set_folders(folder_refs_);
+    const auto playlists = library.get_playlists();
+    const auto folders = library.get_folders();
+    const bool retain = window_->get_retain_library_content() && !user_id_.empty()
+        && ((playlists && playlists->row_count()) || (folders && folders->row_count()));
+    if (!retain) {
+        library.set_playlists(playlist_refs_);
+        library.set_folders(folder_refs_);
+    }
     library.set_loading(true);
     reset_picker_playlists();
     library.set_error(slint::SharedString{});
@@ -290,7 +296,12 @@ void LibraryController::fetch_library_page(std::uint64_t generation, std::string
                 return;
 
             append_collection(page);
-            window_->global<Library>().set_loading(!page.next_cursor.empty());
+            auto &library = window_->global<Library>();
+            if (page.next_cursor.empty()) {
+                library.set_playlists(playlist_refs_);
+                library.set_folders(folder_refs_);
+            }
+            library.set_loading(!page.next_cursor.empty());
             if (on_collection_page_)
                 on_collection_page_(page, false);
 

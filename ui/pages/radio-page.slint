@@ -372,6 +372,7 @@ export component RadioPage inherits PageSurface {
             vertical-stretch: 1;
             songs: RadioView.songs;
             query: root.filter-text;
+            clear-query => { root.filter-text = ""; }
             resizable-columns: Style.shown(root.theme-target, "column-resize-visibility", 0, root.theme-parent, false);
             empty-text: @tr("No tracks listed");
             compact: root.compact-mode;

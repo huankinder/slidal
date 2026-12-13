@@ -504,6 +504,14 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         }
     });
     nav.on_open_feed([this] { open_entry({NavEntry::Feed}, true); });
+    nav.on_retry_current([this] {
+        if (history_cursor_ < 0 || history_cursor_ >= static_cast<int>(history_.size()))
+            return;
+        const auto entry = history_[history_cursor_];
+        if (entry.kind == NavEntry::Music && entry.tab == MusicTab::Home)
+            home_.clear();
+        open_entry(entry, false);
+    });
     window_->global<ActivityView>().on_mark_all_seen([this] { activity_.mark_all_seen(); });
     nav.on_retry_radio([this] { radio_.retry(); });
     nav.on_open_album_credits([this](const slint::SharedString &id, const slint::SharedString &title) {

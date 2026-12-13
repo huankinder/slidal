@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -55,6 +56,7 @@ class LibraryPagesController
   private:
     struct CardView {
         std::vector<tidal::MediaCard> all;
+        std::optional<std::vector<tidal::MediaCard>> replacement;
         std::unordered_map<std::string, std::size_t> index_by_id;
         std::vector<std::size_t> order;
         std::string filter;
@@ -80,7 +82,7 @@ class LibraryPagesController
     void publish_sort_state(ViewKind kind);
     void rebuild_order(ViewKind kind);
     void schedule_cover_patches(ViewKind kind, std::size_t first_card);
-    void reset_cards(ViewKind kind);
+    void reset_cards(ViewKind kind, bool retain_current = false);
 
     [[nodiscard]] CardView &view_for(ViewKind kind)
     {
@@ -101,6 +103,7 @@ class LibraryPagesController
     int tracks_next_order_{0};
     std::shared_ptr<SongSortState> tracks_sort_;
     std::shared_ptr<slint::VectorModel<Song>> tracks_model_;
+    std::optional<std::vector<Song>> replacement_tracks_;
     std::shared_ptr<slint::SortModel<Song>> tracks_sorted_;
 };
 

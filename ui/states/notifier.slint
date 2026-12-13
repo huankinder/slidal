@@ -6,7 +6,7 @@ export global Notifier {
     out property <NotificationSeverity> severity;
     out property <bool> audio-output-action;
     out property <bool> brief;
-    out property <int> confirmation-count;
+    out property <int> revision;
 
     public function show(msg: string, level: NotificationSeverity) {
         message = msg;
@@ -14,12 +14,12 @@ export global Notifier {
         audio-output-action = false;
         brief = false;
         visible = true;
+        revision += 1;
     }
 
     public function confirm(msg: string) {
         show(msg, NotificationSeverity.success);
         brief = true;
-        confirmation-count += 1;
     }
 
     public function show-audio-output-error(msg: string) {

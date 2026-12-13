@@ -1,6 +1,7 @@
 import { MediaKind } from "../../enums/index.slint";
 import { MediaCardRef, Song } from "../../models/index.slint";
-import { Layout, SearchResultsView } from "../../states/index.slint";
+import { Layout, Navigation, SearchResultsView } from "../../states/index.slint";
+import { Icons } from "../../icons.slint";
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { MenuItem } from "../primitives/menu-item.slint";
@@ -49,7 +50,10 @@ export component SearchTypeIndex inherits Rectangle {
         Rectangle { height: root.gap; }
         if SearchResultsView.groups.length == 0 || SearchResultsView.error != "" || SearchResultsView.types-error != "": LoadState {
             theme-parent: root.theme-context;
-            height: Theme.control-lg;
+            resting-height: Theme.control-lg;
+            icon: Icons.search;
+            can-retry: true;
+            action => { Navigation.retry-current(); }
             loading: SearchResultsView.groups.length == 0 && (SearchResultsView.loading || SearchResultsView.loading-types);
             error: SearchResultsView.error != "" ? SearchResultsView.error : SearchResultsView.types-error;
             empty-text: @tr("No results for \"{0}\"", SearchResultsView.query);

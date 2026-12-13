@@ -3,6 +3,8 @@ import { InspectorPart } from "../../inspection.slint";
 import { SettingsView } from "../../states/settings-view.slint";
 import { SongColumns, TrackColumnSlot, TrackColumn, TrackMetrics } from "song-columns.slint";
 import { Theme } from "../../theme.slint";
+import { Icons } from "../../icons.slint";
+import { LoadState } from "../primitives/load-state.slint";
 import { ArtistRef, Song } from "../../models/index.slint";
 import { SongSort } from "../../enums/index.slint";
 import { ListView } from "../primitives/list-view.slint";
@@ -174,6 +176,9 @@ export component SongListView inherits Rectangle {
     in property <bool> show-date-added: false;
     in property <bool> show-disc-headers: false;
     in property <string> empty-text: @tr("This playlist is empty");
+    in property <bool> loading;
+    in property <string> loading-text: @tr("Loading...");
+    callback clear-query();
     in property <bool> embedded: false;
     in property <bool> preview;
     in property <int> first-row;
@@ -375,13 +380,20 @@ export component SongListView inherits Rectangle {
                     }
                 }
 
-                if root.visible-songs.length == 0: Text {
+                if root.visible-songs.length == 0: LoadState {
+                    theme-parent: root.scope-content-layout;
                     y: 0;
                     width: 100%;
-                    height: 96px;
-                    text: root.songs.length == 0 ? root.empty-text : @tr("No tracks match your search");
+                    resting-height: 96px;
+                    loading: root.loading;
+                    loading-text: root.loading-text;
+                    covers: root.show-covers && root.cover-layout;
+                    empty-text: root.songs.length == 0 ? root.empty-text : @tr("No tracks match your search");
+                    icon: root.query != "" ? Icons.search : Icons.music-note;
+                    action-label: root.query != "" ? @tr("Clear search") : "";
+                    action => { root.clear-query(); }
                     font-size: Style.size(".song-list-view > .content-layout > .body", "font-size", 0, root.scope-content-layout, Theme.body-size);
-                    color: Style.ink(".song-list-view > .content-layout > .body", "color", 0, root.scope-content-layout, Theme.text-tertiary);
+                    message-color: Style.ink(".song-list-view > .content-layout > .body", "color", 0, root.scope-content-layout, Theme.text-tertiary);
                     horizontal-alignment: Style.text-align(".song-list-view > .content-layout > .body", "text-align",
                         0, root.scope-content-layout, TextHorizontalAlignment.center);
                     vertical-alignment: Style.vertical-align(".song-list-view > .content-layout > .body", "vertical-alignment",
@@ -407,11 +419,18 @@ export component SongListView inherits Rectangle {
                 height: root.header-gap;
             }
 
-            if root.visible-songs.length == 0: Text {
-                height: 96px;
-                text: root.songs.length == 0 ? root.empty-text : @tr("No tracks match your search");
+            if root.visible-songs.length == 0: LoadState {
+                theme-parent: root.scope-content-layout;
+                resting-height: 96px;
+                loading: root.loading;
+                loading-text: root.loading-text;
+                covers: root.show-covers && root.cover-layout;
+                empty-text: root.songs.length == 0 ? root.empty-text : @tr("No tracks match your search");
+                icon: root.query != "" ? Icons.search : Icons.music-note;
+                action-label: root.query != "" ? @tr("Clear search") : "";
+                action => { root.clear-query(); }
                 font-size: Style.size(".song-list-view > .content-layout", "font-size", 0, root.theme-context, Theme.body-size);
-                color: Style.ink(".song-list-view > .content-layout", "color", 0, root.theme-context, Theme.text-tertiary);
+                message-color: Style.ink(".song-list-view > .content-layout", "color", 0, root.theme-context, Theme.text-tertiary);
                 horizontal-alignment: Style.text-align(".song-list-view > .content-layout", "text-align",
                     0, root.theme-context, TextHorizontalAlignment.center);
                 vertical-alignment: Style.vertical-align(".song-list-view > .content-layout", "vertical-alignment",

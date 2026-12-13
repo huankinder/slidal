@@ -260,10 +260,13 @@ export component AlbumPage inherits PageSurface {
         if AlbumView.loading || AlbumView.error != "": LoadState {
             theme-parent: root.theme-context;
             vertical-stretch: 1;
-            height: 96px;
+            resting-height: 96px;
+            covers: false;
             loading: AlbumView.loading;
             loading-text: @tr("Loading album...");
             error: AlbumView.error;
+            can-retry: true;
+            action => { Navigation.retry-current(); }
         }
 
         if !AlbumView.loading && AlbumView.error == "": SongListView {

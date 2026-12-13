@@ -245,6 +245,9 @@ export component CreditsPage inherits PageSurface {
 
         if CreditsView.loading || (CreditsView.error == "" && CreditsView.sections.length == 0): LoadState {
             theme-parent: root.theme-context;
+            covers: false;
+            row-columns: root.columns;
+            compact: CreditsView.sections.length > 0;
             loading: CreditsView.loading;
             loading-text: @tr("Loading credits...");
             empty-text: @tr("No credits listed");

@@ -91,10 +91,12 @@ export component LibraryTracksPage inherits PageSurface {
 
         if LibraryTracksView.loading || LibraryTracksView.error != "": LoadState {
             theme-parent: root.theme-context;
-            height: 96px;
+            resting-height: 96px;
             loading: LibraryTracksView.loading;
             loading-text: @tr("Loading tracks...");
             error: LibraryTracksView.error;
+            can-retry: true;
+            action => { Navigation.retry-current(); }
         }
 
         if root.loaded: SongListView {
@@ -107,6 +109,7 @@ export component LibraryTracksPage inherits PageSurface {
             vertical-stretch: 1;
             songs: LibraryTracksView.songs;
             query: root.filter-text;
+            clear-query => { root.filter-text = ""; }
             compact: root.compact;
             current-track-id: Player.current-track.id;
             is-playing: Player.is-playing;

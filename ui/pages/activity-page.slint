@@ -318,11 +318,22 @@ export component ActivityPage inherits PageSurface {
                 wrap: word-wrap;
             }
 
-            if root.load-error != "" || root.lines.length == 0: LoadState {
+            if (!ActivityView.loading && root.load-error != "") || root.lines.length == 0: LoadState {
                 theme-parent: root.theme-context;
-                height: Theme.cover-lg;
+                resting-height: Theme.cover-lg;
+                row-columns: root.columns;
                 loading: ActivityView.loading;
                 error: root.load-error;
+                can-retry: true;
+                action-label: root.unread-only || root.filter != ActivityFilter.all ? @tr("Show all") : "";
+                action => {
+                    if root.load-error != "" {
+                        Navigation.retry-current();
+                    } else {
+                        ActivityView.filter = ActivityFilter.all;
+                        ActivityView.unread-only = false;
+                    }
+                }
                 empty-text: root.unread-only ? @tr("No unread items here")
                     : root.filter == ActivityFilter.releases ? @tr("No releases yet")
                     : root.filter == ActivityFilter.mixes ? @tr("No mixes yet")

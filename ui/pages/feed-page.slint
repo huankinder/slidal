@@ -77,7 +77,11 @@ export component FeedPage inherits Rectangle {
             if root.is-loading || root.load-error != "" || (root.modules.length == 0
                 && (!root.catalog || ExploreView.groups.length == 0)): LoadState {
                 theme-parent: root.scope-page-column;
-                height: 96px;
+                resting-height: 96px;
+                cards: true;
+                wide: root.catalog;
+                can-retry: !root.catalog;
+                action => { Navigation.retry-current(); }
                 loading: root.is-loading;
                 error: root.load-error;
                 empty-text: @tr("Nothing to show here yet");

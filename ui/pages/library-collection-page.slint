@@ -338,11 +338,26 @@ export component LibraryCollectionPage inherits PageSurface {
 
         if root.is-loading || root.load-error != "" || root.cards.length == 0: LoadState {
             theme-parent: root.theme-context;
-            height: 96px;
+            resting-height: 96px;
+            cards: !root.list-mode;
+            wide: root.page == NavPage.library-videos;
+            icon: root.filter-text != "" ? Icons.search : root.in-folder ? Icons.folder : Icons.music-note;
             loading: root.is-loading;
             loading-text: @tr("Loading...");
             error: root.load-error;
             empty-text: root.filter-text == "" ? root.empty-text : @tr("No matches");
+            can-retry: true;
+            action-label: root.filter-text != "" ? @tr("Clear search") : root.show-create-playlist ? @tr("New playlist") : "";
+            action => {
+                if root.load-error != "" {
+                    Navigation.retry-current();
+                } else if root.filter-text != "" {
+                    root.filter-text = "";
+                    root.filter-changed("");
+                } else {
+                    root.create-playlist();
+                }
+            }
         }
 
         // @theme .library-collection-page > .cards

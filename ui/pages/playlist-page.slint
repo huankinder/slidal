@@ -445,10 +445,13 @@ export component PlaylistPage inherits PageSurface {
             window-edge-scrollbar: true;
             vertical-stretch: 1;
             songs: PlaylistView.songs;
-            empty-text: PlaylistView.loading ? @tr("Loading playlist...") : @tr("This playlist is empty");
+            loading: PlaylistView.loading && PlaylistView.songs.length == 0;
+            loading-text: @tr("Loading playlist...");
+            empty-text: @tr("This playlist is empty");
             cover-revision: Navigation.page == NavPage.playlist ? PlaylistView.cover-revision : 0;
             request-cover(index, url) => { PlaylistView.request-cover(index, url); }
             query: root.filter-text;
+            clear-query => { root.filter-text = ""; }
             compact: root.compact-mode;
             current-track-id: Player.current-track.id;
             is-playing: Player.is-playing;

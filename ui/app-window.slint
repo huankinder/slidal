@@ -249,6 +249,7 @@ export component AppWindow inherits InspectorWindow {
 
     in-out property <bool> login-busy: false;
     in property <bool> session-checked;
+    out property <bool> retain-library-content: Style.shown(root.theme-target, "refresh-content-visibility", 0, root.theme-parent, false);
     private property <bool> show-welcome: root.session-checked && (!root.is-logged-in || root.login-result-visible)
         && Navigation.page == NavPage.music && Style.shown(root.theme-target, "sign-in-visibility", 0, root.theme-parent, false);
     in-out property <bool> is-logged-in: false;
@@ -1063,29 +1064,16 @@ export component AppWindow inherits InspectorWindow {
         max-y: parent.height - Theme.spacing-sm;
     }
 
-    private property <int> confirmation-count: Notifier.confirmation-count;
-    changed confirmation-count => {
-        confirmation-timer.stop();
-        confirmation-timer.start();
-    }
-    confirmation-timer := Timer {
-        interval: 2s;
-        running: false;
-        triggered => {
-            self.stop();
-            if Notifier.brief { Notifier.dismiss(); }
-        }
-    }
-
-    if !(root.video-mode && Player.video-chrome-hidden): NotificationBar {
+    NotificationBar {
         theme-parent: root.theme-context;
-        available-width: dock.width;
+        suppressed: root.video-mode && Player.video-chrome-hidden;
+        available-width: root.show-welcome ? root.width : dock.width;
         open-audio-output => {
             root.audio-output-from-settings = false;
             audio-output-dialog.show(false);
         }
-        x: dock.absolute-position.x + (dock.width - self.width) / 2;
-        y: dock.absolute-position.y - self.height - Theme.spacing-sm + self.slide-offset;
+        x: (root.show-welcome ? 0px : dock.absolute-position.x) + (self.available-width - self.width) / 2;
+        y: (root.show-welcome ? root.height : dock.absolute-position.y) - self.height - self.dock-gap + self.slide-offset;
     }
 
     // @theme .app-window > .playlist-editor-dialog

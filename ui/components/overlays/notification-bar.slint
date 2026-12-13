@@ -4,6 +4,8 @@ import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { NotificationSeverity } from "../../enums/index.slint";
 import { Notifier } from "../../states/index.slint";
+import { ListeningView } from "../../states/listening-view.slint";
+import { Appearance, ResolvedAppearance } from "../../inspection.slint";
 import { AudioOutputView } from "../../states/audio-output-view.slint";
 import { ActionButton } from "../primitives/action-button.slint";
 import { IconButton } from "../primitives/icon-button.slint";
@@ -16,6 +18,8 @@ export component NotificationBar inherits Rectangle {
     private property <int> scope-content: Style.scope(root.theme-context, ".notification-bar > .content", root.theme-state);
     in property <string> theme-target: ".notification-bar";
     in property <length> available-width;
+    in property <bool> suppressed;
+    out property <length> dock-gap: Style.metric(root.theme-target, "dock-gap", 0, root.theme-parent, Theme.spacing-sm);
     out property <length> slide-offset;
     callback open-audio-output();
 
@@ -26,29 +30,64 @@ export component NotificationBar inherits Rectangle {
         : root.severity == NotificationSeverity.error ? @tr("Error")
         : @tr("Information");
 
-    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Math.min(content.preferred-width, root.available-width));
+    private property <int> revision: Notifier.revision;
+    private property <duration> timeout: Notifier.brief
+        ? Style.time(root.theme-target, "confirmation-duration", 0, root.theme-parent, 2s)
+        : root.severity == NotificationSeverity.success
+            ? Style.time(root.theme-target, "success-duration", 0, root.theme-parent, 0ms) : 0ms;
+    changed revision => {
+        dismiss-timer.stop();
+        if root.timeout > 0ms { dismiss-timer.start(); }
+    }
+    dismiss-timer := Timer {
+        interval: max(1ms, root.timeout);
+        running: false;
+        triggered => {
+            self.stop();
+            if Notifier.visible && root.timeout > 0ms { Notifier.dismiss(); }
+        }
+    }
+
+    private property <ResolvedAppearance> surface: Appearance.resolve(root.theme-target, 0, root.theme-parent);
+    // @css backdrop-filter
+    backdrop-blur: root.surface.blur;
+    private property <length> width-limit: root.show-audio-actions ? root.available-width
+        : min(root.available-width, Style.metric(root.theme-target, "max-width", 0, root.theme-parent, root.available-width));
+    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, min(content.preferred-width, root.width-limit));
     height: Style.metric(root.theme-target, "height", 0, root.theme-parent,
-        Math.max(Notifier.brief ? Theme.control-sm : Theme.control-xl, content.preferred-height));
+        max(Style.metric(root.theme-target, "min-height", 0, root.theme-parent,
+            Notifier.brief ? Theme.control-sm : Theme.control-xl), content.preferred-height));
     border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-xl);
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.panel-bg);
     border-width: Style.metric(root.theme-target, "border-width", 0, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", 0, root.theme-parent, Theme.border);
     drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, root.theme-parent, Theme.shadow-color);
     drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, Theme.elevation-md-blur);
-    drop-shadow-offset-y: Theme.elevation-md-offset-y;
+    drop-shadow-offset-y: Style.metric(root.theme-target, "drop-shadow-offset-y", 0, root.theme-parent, Theme.elevation-md-offset-y);
 
-    visible: Notifier.visible || root.opacity > 0;
+    visible: !root.suppressed && (Notifier.visible || root.opacity > 0);
 
     states [
         hidden when !Notifier.visible: {
             opacity: 0;
-            slide-offset: Theme.spacing-sm + Theme.spacing-xs;
+            slide-offset: ListeningView.reduced-motion ? 0px
+                : Style.metric(root.theme-target, "slide-distance", 0, root.theme-parent, Theme.spacing-sm + Theme.spacing-xs);
         }
         shown when Notifier.visible: {
             opacity: 1;
             slide-offset: 0px;
-            in { animate opacity, slide-offset { duration: Theme.duration-fast; easing: ease-out; } }
-            out { animate opacity, slide-offset { duration: Theme.duration-normal; easing: ease-in; } }
+            in {
+                animate opacity, slide-offset {
+                    duration: ListeningView.reduced-motion ? 0ms : Style.time(root.theme-target, "open-duration", 0, root.theme-parent, Theme.duration-fast);
+                    easing: Style.curve(root.theme-target, "open-timing-function", 0, root.theme-parent, ease-out);
+                }
+            }
+            out {
+                animate opacity, slide-offset {
+                    duration: ListeningView.reduced-motion ? 0ms : Style.time(root.theme-target, "close-duration", 0, root.theme-parent, Theme.duration-normal);
+                    easing: Style.curve(root.theme-target, "close-timing-function", 0, root.theme-parent, ease-in);
+                }
+            }
         }
     ]
 
@@ -74,10 +113,11 @@ export component NotificationBar inherits Rectangle {
                 : root.severity == NotificationSeverity.warning ? Icons.warning
                 : root.severity == NotificationSeverity.error ? Icons.cancel
                 : Icons.circle-info;
-            fill: Style.paint(".notification-bar > .content", "icon-fill", 0, root.theme-context, root.severity == NotificationSeverity.success ? Theme.success
-                : root.severity == NotificationSeverity.warning ? Theme.warning
-                : root.severity == NotificationSeverity.error ? Theme.danger-bright
-                : Theme.text-secondary);
+            fill: Style.paint(".notification-bar > .content", "icon-fill", 0, root.theme-context,
+                root.severity == NotificationSeverity.success ? Style.ink(root.theme-target, "success-color", 0, root.theme-parent, Theme.success)
+                : root.severity == NotificationSeverity.warning ? Style.ink(root.theme-target, "warning-color", 0, root.theme-parent, Theme.warning)
+                : root.severity == NotificationSeverity.error ? Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.danger-bright)
+                : Style.ink(root.theme-target, "info-color", 0, root.theme-parent, Theme.text-secondary));
         }
 
         Text {
@@ -110,7 +150,7 @@ export component NotificationBar inherits Rectangle {
             clicked => { root.open-audio-output(); }
         }
 
-        if !Notifier.brief: IconButton {
+        if !Notifier.brief || root.timeout == 0ms: IconButton {
             theme-parent: root.scope-content;
             icon-commands: Icons.cancel;
             icon-viewbox: 640;

@@ -6,6 +6,8 @@ import { Player } from "../../states/player.slint";
 import { ReleaseSort } from "release-sort.slint";
 import { MediaCard } from "media-card.slint";
 import { ScrollBar } from "../primitives/scroll-bar.slint";
+import { LoadState } from "../primitives/load-state.slint";
+import { ListeningView } from "../../states/listening-view.slint";
 import { IconButton } from "../primitives/icon-button.slint";
 import { LinkText } from "../primitives/link-text.slint";
 import { RecommendationHeading, ViewAllLink } from "../feed/shelf-heading.slint";
@@ -39,6 +41,7 @@ export component CardShelf inherits Rectangle {
     in property <[MediaCardRef]> source;
     in property <[MediaCardRef]> items;
     in property <bool> is-loading: false;
+    private property <bool> shared-preview: Style.shown(root.theme-target, "shared-preview-visibility", 0, root.theme-parent, false);
     in property <bool> title-only;
     in property <bool> video;
     private property <bool> wide: root.video && root.widescreen;
@@ -190,13 +193,21 @@ export component CardShelf inherits Rectangle {
                 : 0px));
             clip: true;
 
-            if root.is-loading: HorizontalLayout {
+            if root.is-loading && root.shared-preview: LoadState {
+                theme-parent: root.scope-viewport;
+                y: 0px;
+                loading: true;
+                cards: true;
+                wide: root.wide;
+            }
+
+            if root.is-loading && !root.shared-preview: HorizontalLayout {
                 x: 0;
                 y: 0;
                 height: root.row-height;
                 padding-left: cards.padding-left;
                 spacing: Style.metric(".card-shelf > .shelf-layout > .viewport", "gap", 0, root.scope-shelf-layout, cards.spacing);
-                opacity: 0.5 + 0.5 * abs(sin(180deg * animation-tick() / 1400ms));
+                opacity: ListeningView.reduced-motion ? 1 : 0.5 + 0.5 * abs(sin(180deg * animation-tick() / 1400ms));
 
                 for slot in (root.columns > 0 ? root.columns : 5): Rectangle {
                     width: root.card-width;

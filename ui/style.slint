@@ -20,6 +20,10 @@ export struct StyleValue {
     paint: brush,
     text: string,
     bitmap: image,
+    clip-x: int,
+    clip-y: int,
+    clip-width: int,
+    clip-height: int,
     layers: [ThemeRadialLayer],
     origin: string
 }
@@ -61,6 +65,10 @@ export global Style {
     public pure function bitmap(role: string, key: string, state: int, parent: int, fallback: image) -> image {
         let resolved = root.lookup(role, key, state, parent);
         return resolved.present ? resolved.bitmap : fallback;
+    }
+
+    public pure function tile-art(role: string, key: string, state: int, parent: int, path: string) -> StyleValue {
+        return root.lookup(role, key + "/" + path, state, parent);
     }
 
     public pure function order(role: string, key: string, state: int, parent: int, fallback: int) -> int {

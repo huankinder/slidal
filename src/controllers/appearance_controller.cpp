@@ -477,6 +477,52 @@ StyleValue decode_binding(theme::Property kind, const std::string &text)
     return result;
 }
 
+// Keep one decoded image per sheet. Slint clips the appropriate region for each named tile.
+void tile_images(const std::string &text, const Path &directory, const theme::Declaration &decl,
+                 auto &load_image, auto &values)
+{
+    if (text == "none")
+        return;
+    for (const auto &sheet : arguments(text)) {
+        if (!sheet.starts_with("sheet(") || !sheet.ends_with(')'))
+            throw std::runtime_error("Expected sheet(quoted file, columns, rows, page keys...)");
+        const auto parts = arguments(std::string_view{sheet}.substr(6, sheet.size() - 7));
+        if (parts.size() < 4 || parts[0].size() < 3 || parts[0].front() != '"' || parts[0].back() != '"')
+            throw std::runtime_error("Missing tile image or page keys");
+        const auto dimension = [](const std::string &s) {
+            const auto value = number(s, "");
+            if (value < 1 || value > 256 || value != std::trunc(value))
+                throw std::runtime_error("Expected a sheet dimension between 1 and 256");
+            return static_cast<int>(value);
+        };
+        const int columns = dimension(parts[1]);
+        const int rows = dimension(parts[2]);
+        if (parts.size() - 3 > static_cast<std::size_t>(columns * rows))
+            throw std::runtime_error("Too many keys for the tile sheet");
+        const auto path = local_path(directory, parts[0].substr(1, parts[0].size() - 2));
+        if (!std::filesystem::exists(path))
+            continue;
+        const auto image = load_image(path);
+        const int width = static_cast<int>(image.size().width) / columns;
+        const int height = static_cast<int>(image.size().height) / rows;
+        if (width < 1 || height < 1)
+            throw std::runtime_error("Tile image is smaller than the sheet dimensions");
+        for (int i = 0; i < static_cast<int>(parts.size()) - 3; ++i) {
+            const auto &key = parts[i + 3];
+            if (key == "-")
+                continue;
+            auto &tile = values[decl.property + "/" + key];
+            tile.present = true;
+            tile.bitmap = image;
+            tile.clip_x = i % columns * width;
+            tile.clip_y = i / columns * height;
+            tile.clip_width = width;
+            tile.clip_height = height;
+            tile.origin = std::string_view{decl.location()};
+        }
+    }
+}
+
 template <typename Computed, typename ImageLoader>
 void apply_value(const theme::Value &value, Computed &computed, ImageLoader &load_image, const Path &preview_directory)
 {
@@ -521,15 +567,20 @@ void apply_value(const theme::Value &value, Computed &computed, ImageLoader &loa
             if (text != "linear" && text != "ease-out")
                 throw std::runtime_error("Expected linear or ease-out");
             style.ease_out_motion = text == "ease-out";
-        } else if (decl.kind == theme::Property::Image || decl.kind == theme::Property::LocalImage) {
-            static const std::regex url(R"css(url\("([^"]+)"\))css");
-            std::smatch m;
-            if (!std::regex_match(text, m, url))
-                throw std::runtime_error("Expected url(\"file\")");
+        } else if (decl.kind == theme::Property::Image || decl.kind == theme::Property::LocalImage ||
+                   decl.kind == theme::Property::TileArt) {
             const auto &source = value.variables.empty() ? decl.file : value.variables.back()->file;
             if (source.empty() && preview_directory.empty())
                 throw std::runtime_error("A theme directory is required for relative image URLs");
             auto directory = source.empty() ? preview_directory : source.parent_path();
+            if (decl.kind == theme::Property::TileArt) {
+                tile_images(text, directory, decl, load_image, computed.values);
+                return;
+            }
+            static const std::regex url(R"css(url\("([^"]+)"\))css");
+            std::smatch m;
+            if (!std::regex_match(text, m, url))
+                throw std::runtime_error("Expected url(\"file\")");
             auto image = load_image(local_path(directory, m[1].str()));
             if (decl.kind == theme::Property::Image) {
                 style.texture = image;

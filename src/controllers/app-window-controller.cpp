@@ -356,7 +356,7 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
       artwork_(client_, covers_, window_),
       lyrics_(client_, window_),
       home_(client_, covers_, window_, settings_store_),
-      explore_(client_, covers_, window_, "HOME_FREE", NavPage::Music),
+      explore_(client_, covers_, window_, settings_store_),
       uploads_(client_, covers_, window_, "HOME_UPLOADS", NavPage::Music),
       settings_(settings_store_, player_, client_, window_)
 {
@@ -448,6 +448,10 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         } else {
             open_share_link("https://tidal.com/track/" + source.card.id);
         }
+    });
+    window_->global<ExploreView>().on_open_page([this](const slint::SharedString &path) {
+        if (tidal::is_explore_page(path))
+            open_entry({NavEntry::Music, std::string{path}, MusicTab::Explore}, true, NavTransition::Drill);
     });
     nav.on_open_home_shelf([this](const slint::SharedString &id) {
         open_entry({NavEntry::HomeShelf, std::string{id}, window_->global<MusicView>().get_tab()}, true);
@@ -671,6 +675,7 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
     nav.on_forward([this] { dismiss_search(); go_forward(); });
     library_.set_on_user_identified([this](std::string_view user, std::string_view country) {
         home_.identify(user, country);
+        explore_.identify(user, country);
         if (!user.empty())
             player_.restore_session(user);
     });
@@ -1313,7 +1318,7 @@ void AppWindowController::open_entry(const NavEntry &entry, bool push,
         open_home_shelf(entry.str_param, entry.tab);
         break;
     case NavEntry::Music:
-        if (navigation.get_page() == NavPage::HomeShelf
+        if (entry.tab != MusicTab::Explore && navigation.get_page() == NavPage::HomeShelf
             && window_->global<MusicView>().get_tab() == entry.tab
             && window_->global<HomeView>().get_shelf().cards) {
             navigation.set_page(NavPage::Music);
@@ -1325,7 +1330,7 @@ void AppWindowController::open_entry(const NavEntry &entry, bool push,
             home_.open();
             break;
         case MusicTab::Explore:
-            explore_.open();
+            explore_.open(entry.str_param);
             break;
         case MusicTab::Uploads:
             uploads_.open();
@@ -1427,7 +1432,7 @@ void AppWindowController::sign_out()
     lyrics_.reset();
     home_.clear(true);
     clear_home_shelf();
-    explore_.clear();
+    explore_.clear(true);
     uploads_.clear();
     activity_.clear();
     history_.clear();

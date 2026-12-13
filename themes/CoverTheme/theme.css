@@ -677,6 +677,121 @@
 .activity-page > .more { icon-fill: var(--track-detail); }
 .activity-page:hover > .more { background: var(--button-hover); }
 
+.explore-directory {
+    gap: 20px;
+    separator-height: 1px;
+    separator: linear-gradient(90deg, transparent 0%, #ffffff16 10%, #ffffff16 90%, transparent 100%);
+    font-size: 27px;
+    font-weight: 650;
+}
+
+.explore-directory > .customize {
+    width: 28px;
+    height: 28px;
+    icon-size: 15px;
+    border-radius: var(--control-radius);
+}
+
+.explore-section {
+    max-columns: 5;
+    column-width: 192px;
+    tile-height: 100px;
+    genre-rows: 2;
+    rows: 1;
+    gap: 14px;
+    heading-font-size: 19px;
+    heading-font-weight: 650;
+    heading-gap: 10px;
+    arrow-gap: 8px;
+}
+
+/* Quick links and full directories share the same responsive grid. */
+.explore-section:primary {
+    column-width: 145px;
+    tile-height: 40px;
+    gap: 12px;
+}
+
+.explore-section > .shortcut {
+    background: linear-gradient(155deg, #ffffff12, #ffffff08);
+    border-color: transparent;
+    border-radius: var(--control-radius);
+    font-size: 14px;
+    font-weight: 600;
+    icon-size: 16px;
+    color: var(--track-title);
+}
+.explore-section:hover > .shortcut { background: var(--button-hover); }
+.explore-section:pressed > .shortcut { background: var(--button-pressed); }
+.explore-section:focus-visible > .shortcut { border-color: var(--field-focus-outline); }
+
+.explore-section:active {
+    max-columns: 6;
+    column-width: 165px;
+    tile-height: 78px;
+    gap: 12px;
+}
+
+/* Keys follow the TIDAL destinations, independent of language and display order. */
+.explore-tile {
+    tile-images:
+        sheet("explore/genres-1.png", 3, 3,
+              pages/genre_hip_hop, pages/genre_pop, pages/genre_rnb,
+              pages/genre_indierock, pages/genre_dance_electronic, pages/genre_latin,
+              pages/genre_country, pages/genre_jazz, pages/genre_reggae),
+        sheet("explore/genres-2.png", 3, 3,
+              pages/genre_classical, pages/genre_metal, pages/genre_kids,
+              pages/genre_blues, pages/genre_kpop, pages/genre_gospel,
+              pages/genre_americana, pages/genre_world, pages/genre_retro),
+        sheet("explore/decades.png", 3, 3,
+              pages/m_1950s, pages/m_1960s, pages/m_1970s,
+              pages/m_1980s, pages/m_1990s, pages/m_2000s,
+              pages/m_2010s, pages/mood_djselector, pages/mood_party);
+    image-inset: 5;
+    artwork-opacity: 0.78;
+    artwork-wash: linear-gradient(90deg, #14151acc 0%, #16161d98 30%, #18191c32 66%, transparent 100%);
+    background: #10111743;
+    tone-1: linear-gradient(125deg, #201e3080, #9582bc5c);
+    tone-2: linear-gradient(115deg, #15223085, #427d9e75);
+    tone-3: linear-gradient(125deg, #30182786, #bb66735c);
+    tone-4: linear-gradient(115deg, #14262686, #52a79965);
+    tone-5: linear-gradient(125deg, #26243387, #7182be64);
+    tone-6: linear-gradient(115deg, #341f1c86, #da975360);
+    tone-7: linear-gradient(125deg, #16202486, #8eaf825b);
+    border-radius: 7px;
+    padding: 16px;
+    padding-right: 50px;
+    color: #eef1f4;
+    font-weight: 650;
+    font-size: 17px;
+    text-align: left;
+}
+.explore-tile:active {
+    artwork-opacity: 0.53;
+    artwork-wash: linear-gradient(135deg, #11131b66, #12121a80);
+    padding: 10px;
+    font-size: 16px;
+    text-align: center;
+}
+.explore-tile:hover { highlight: #ffffff14; }
+.explore-tile:pressed { highlight: #ffffff21; }
+
+.explore-customizer {
+    --dialog-fill: var(--menu-fill);
+    --dialog-blur: var(--menu-blur);
+    --dialog-outline: var(--menu-outline);
+    --dialog-radius: var(--menu-radius);
+    --dialog-shadow: #00000035;
+    background: #08090d45;
+    panel-width: 520px;
+    panel-height: 550px;
+    padding: 18px;
+    gap: 12px;
+    fade-duration: 90ms;
+    open-duration: 110ms;
+    close-duration: 90ms;
+}
+
 .module-feed {
     my-tracks-visibility: visible;
     source-visibility: visible;

@@ -1,6 +1,45 @@
 import { HomeModuleRef } from "../models/index.slint";
+import { HomeCategory } from "home-view.slint";
+
+export struct ExploreTileRef {
+    path: string,
+    title: string,
+    icon: string,
+    action: string,
+    artwork: image,
+    tone: int,
+}
+
+export struct ExploreGroupRef {
+    key: string,
+    title: string,
+    directory: string,
+    tiles: [ExploreTileRef],
+    shortcuts: bool,
+    expanded: bool,
+}
 
 export global ExploreView {
+    in property <bool> catalog;
+    in property <bool> overview;
+    in property <string> path;
+    in property <string> title;
+    in property <[ExploreGroupRef]> groups;
+    in property <bool> editable;
+    in property <[HomeCategory]> categories;
+    in property <string> editing-group;
+    in property <string> editing-title;
+    in property <bool> directory-loading;
+    in property <bool> directory-failed;
+    in-out property <bool> customizing;
+    callback open-page(string);
+    callback retry();
+    callback edit-group(string);
+    callback toggle-category(string);
+    callback move-category(DropEvent, string, bool);
+    callback reset-layout();
+    callback remember-position(string, length);
+    pure callback position-for(string) -> length;
     in-out property <[HomeModuleRef]> modules;
     in-out property <bool> loading: false;
     in property <bool> has-more;

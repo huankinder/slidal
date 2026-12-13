@@ -14,6 +14,7 @@
 #include "controllers/library_pages_controller.h"
 #include "controllers/lyrics_controller.h"
 #include "controllers/home_controller.h"
+#include "controllers/explore_controller.h"
 #include "controllers/player_controller.h"
 #include "controllers/playlist_controller.h"
 #include "controllers/radio_controller.h"
@@ -133,12 +134,13 @@ class AppWindowController
     ArtworkController artwork_;
     LyricsController lyrics_;
     HomeController home_;
-    FeedController<ExploreView> explore_;
+    ExploreController explore_;
     FeedController<UploadsView> uploads_;
     struct ShelfPages {
         std::shared_ptr<slint::VectorModel<MediaCardRef>> cards;
         std::string next_cursor;
         tidal::HomeLink native_link;
+        tidal::ExploreLink explore_link;
         std::size_t offset{};
         std::set<std::string> loaded_cursors;
         std::set<std::pair<MediaKind, std::string>> items;

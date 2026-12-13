@@ -18,6 +18,8 @@ export component ModuleFeed inherits Rectangle {
     in property <[HomeModuleRef]> modules: [];
     in property <int> current-track-id: 0;
     in property <bool> home-feed;
+    in property <bool> explore-feed;
+    private property <bool> styled-feed: root.home-feed || root.explore-feed;
     private property <bool> source-headings: Style.shown(root.theme-target, "source-visibility", 0, root.theme-parent, true);
     private property <bool> my-tracks: Style.shown(root.theme-target, "my-tracks-visibility", 0, root.theme-parent, true);
     private property <length> separator-height: Style.metric(root.theme-target, "separator-height", 0, root.theme-parent, 0px);
@@ -47,7 +49,7 @@ export component ModuleFeed inherits Rectangle {
             height: stack.preferred-height;
 
             // Paint within the existing gap so separators never change the shelf positions.
-            if root.home-feed && i > 0 && root.separator-height > 0px: Rectangle {
+            if root.styled-feed && i > 0 && root.separator-height > 0px: Rectangle {
                 y: -round((feed-layout.spacing + self.height) / 2px) * 1px;
                 width: parent.width;
                 height: min(root.separator-height, feed-layout.spacing);
@@ -64,8 +66,8 @@ export component ModuleFeed inherits Rectangle {
                     source-prefix: module.source-prefix;
                     my-tracks: module.shortcuts && root.my-tracks && HomeView.show-my-tracks;
                     heading-inset: options.visible ? options.width + Theme.spacing-sm : 0px;
-                    heading-size: root.home-feed ? root.heading-size : Theme.section-size;
-                    heading-weight: root.home-feed ? root.heading-weight : Theme.font-weight-semibold;
+                    heading-size: root.styled-feed ? root.heading-size : Theme.section-size;
+                    heading-weight: root.styled-feed ? root.heading-weight : Theme.font-weight-semibold;
                     theme-parent: root.scope-feed-layout;
                     title: module.title;
                     compact: module.compact;
@@ -88,14 +90,14 @@ export component ModuleFeed inherits Rectangle {
                     source: root.source-headings ? module.source : [];
                     source-prefix: module.source-prefix;
                     heading-inset: options.visible ? options.width + Theme.spacing-sm : 0px;
-                    heading-size: root.home-feed ? root.heading-size : Theme.section-size;
-                    heading-weight: root.home-feed ? root.heading-weight : Theme.font-weight-semibold;
+                    heading-size: root.styled-feed ? root.heading-size : Theme.section-size;
+                    heading-weight: root.styled-feed ? root.heading-weight : Theme.font-weight-semibold;
                     theme-parent: root.scope-feed-layout;
                     theme-target: ".module-feed > .shelf";
                     title: module.custom-mixes ? @tr("Custom mixes") : module.title;
                     title-only: module.title-only;
                     has-more: module.module-id != "" && (module.native-view-all || module.next-cursor != "");
-                    play-enabled: root.home-feed;
+                    play-enabled: root.styled-feed;
                     menu-enabled: true;
                     menu-requested(card, x, y) => { root.menu-requested(card, x, y); }
                     view-all => { root.view-all(module.module-id); }

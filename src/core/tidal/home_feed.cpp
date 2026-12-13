@@ -41,47 +41,60 @@ std::optional<DynamicItem> home_item(Element item)
     const auto data = json::field(item, "data");
     if (!data || !data->is_object())
         return std::nullopt;
-    const auto type = json::str(item, "type");
+    return parse_media_item(json::str(item, "type"), *data);
+}
+} // namespace
+
+std::optional<DynamicItem> parse_media_item(std::string_view type, simdjson::dom::element object)
+{
     DynamicItem result;
     auto &card = result.card;
-    card.id = identifier(*data);
-    card.title = json::str(*data, "title");
-    card.is_explicit = json::boolean(*data, "explicit");
-    card.duration = static_cast<int>(json::integer(*data, "duration", -1));
+    card.id = identifier(object);
+    card.title = json::str(object, "title");
+    card.is_explicit = json::boolean(object, "explicit");
+    card.duration = static_cast<int>(json::integer(object, "duration", -1));
     if (type == "ARTIST") {
         card.kind = MediaCardKind::artist;
-        card.title = json::str(*data, "name");
-        card.cover = artwork(json::str(*data, "picture"));
+        card.title = json::str(object, "name");
+        card.cover = artwork(json::str(object, "picture"));
         if (card.cover.empty())
-            card.cover = artwork(json::str(*data, "selectedAlbumCoverFallback"));
+            card.cover = artwork(json::str(object, "selectedAlbumCoverFallback"));
     } else if (type == "PLAYLIST") {
         card.kind = MediaCardKind::playlist;
-        card.id = json::str(*data, "uuid", card.id);
-        auto cover = json::str(*data, "squareImage");
+        card.id = json::str(object, "uuid", card.id);
+        auto cover = json::str(object, "squareImage");
         if (cover.empty())
-            cover = json::str(*data, "image");
+            cover = json::str(object, "image");
         card.cover = artwork(std::move(cover));
-        card.item_count = static_cast<int>(json::integer(*data, "numberOfTracks", -1));
-        card.owner_id = identifier(*data, "userId");
-        if (const auto creator = json::field(*data, "creator")) {
+        card.item_count = static_cast<int>(json::integer(object, "numberOfTracks", -1));
+        card.owner_id = identifier(object, "userId");
+        if (const auto creator = json::field(object, "creator")) {
             if (card.owner_id.empty())
                 card.owner_id = identifier(*creator);
             card.subtitle = json::str(*creator, "name");
         }
-        if (card.subtitle.empty() && json::str(*data, "type") == "EDITORIAL")
+        if (card.subtitle.empty() && json::str(object, "type") == "EDITORIAL")
             card.subtitle = "TIDAL";
     } else if (type == "MIX") {
         card.kind = MediaCardKind::mix;
-        card.title = nested_text(*data, "titleTextInfo");
-        card.subtitle = nested_text(*data, "shortSubtitleTextInfo");
+        card.title = nested_text(object, "titleTextInfo");
+        card.subtitle = nested_text(object, "shortSubtitleTextInfo");
         if (card.subtitle.empty())
-            card.subtitle = nested_text(*data, "subtitleTextInfo");
-        if (const auto images = json::array(*data, "mixImages")) {
+            card.subtitle = nested_text(object, "subtitleTextInfo");
+        if (const auto images = json::array(object, "mixImages")) {
             for (auto image : *images)
                 card.cover.push_back({json::str(image, "url"), static_cast<int>(json::integer(image, "width"))});
         }
+        if (card.title.empty()) {
+            card.title = json::str(object, "title");
+            card.subtitle = json::str(object, "shortSubtitle", json::str(object, "subTitle"));
+            if (auto images = json::field(object, "images")) {
+                if (auto thumbnail = json::field(*images, "SMALL"))
+                    card.cover = artwork(json::str(*thumbnail, "url"));
+            }
+        }
     } else if (type == "ALBUM" || type == "TRACK" || type == "VIDEO") {
-        if (auto artists = json::array(*data, "artists")) {
+        if (auto artists = json::array(object, "artists")) {
             for (auto artist : *artists) {
                 auto name = json::str(artist, "name");
                 if (name.empty())
@@ -96,35 +109,35 @@ std::optional<DynamicItem> home_item(Element item)
                 card.release_artists.push_back({id, std::move(name)});
             }
         }
-        card.cover = artwork(json::str(*data, "cover"));
+        card.cover = artwork(json::str(object, "cover"));
         if (type == "ALBUM") {
             card.kind = MediaCardKind::album;
-            card.album_type = json::str(*data, "type");
-            card.release_date = json::str(*data, "releaseDate");
-            card.item_count = static_cast<int>(json::integer(*data, "numberOfTracks", -1));
+            card.album_type = json::str(object, "type");
+            card.release_date = json::str(object, "releaseDate");
+            card.item_count = static_cast<int>(json::integer(object, "numberOfTracks", -1));
         } else if (type == "VIDEO") {
             card.kind = MediaCardKind::video;
-            card.cover = artwork(json::str(*data, "imageId"));
+            card.cover = artwork(json::str(object, "imageId"));
         } else {
             result.is_track = true;
             auto &track = result.track;
-            track.id = static_cast<int>(json::integer(*data, "id"));
+            track.id = static_cast<int>(json::integer(object, "id"));
             if (track.id <= 0)
                 return std::nullopt;
             track.title = card.title;
-            track.version = json::str(*data, "version");
+            track.version = json::str(object, "version");
             track.artists = card.release_artists;
             track.duration = std::max(0, card.duration);
-            track.track_number = static_cast<int>(json::integer(*data, "trackNumber"));
-            track.explicit_rating = json::optional_boolean(*data, "explicit");
-            track.isrc = json::str(*data, "isrc");
-            track.is_uploaded = json::boolean(*data, "upload") || track.isrc.starts_with("UPL");
-            if (const auto album = json::field(*data, "album")) {
+            track.track_number = static_cast<int>(json::integer(object, "trackNumber"));
+            track.explicit_rating = json::optional_boolean(object, "explicit");
+            track.isrc = json::str(object, "isrc");
+            track.is_uploaded = json::boolean(object, "upload") || track.isrc.starts_with("UPL");
+            if (const auto album = json::field(object, "album")) {
                 track.album_id = static_cast<int>(json::integer(*album, "id"));
                 track.album = json::str(*album, "title");
                 card.cover = artwork(json::str(*album, "cover"));
             }
-            if (const auto modes = json::array(*data, "audioModes")) {
+            if (const auto modes = json::array(object, "audioModes")) {
                 for (auto mode : *modes) {
                     std::string_view value;
                     if (!mode.get_string().get(value) && value == "DOLBY_ATMOS")
@@ -144,6 +157,8 @@ std::optional<DynamicItem> home_item(Element item)
     return result;
 }
 
+namespace
+{
 void read_link(HomeSection &section, std::string_view url)
 {
     if (url.empty())

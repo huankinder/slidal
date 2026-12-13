@@ -11,6 +11,8 @@
 namespace slidal
 {
 
+HomeModuleRef build_feed_row(CoverLoader &covers, const tidal::HomeSection &section);
+
 class HomeController
 {
   public:
@@ -33,7 +35,6 @@ class HomeController
     void changed();
     void fallback();
     void publish();
-    HomeModuleRef build_row(const tidal::HomeSection &section);
 
     tidal::TidalClient &client_;
     CoverLoader &covers_;

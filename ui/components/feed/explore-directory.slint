@@ -1,0 +1,260 @@
+import { Style, StyleValue, ThemeStates } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { Icons } from "../../icons.slint";
+import { MediaKind } from "../../enums/index.slint";
+import { Navigation } from "../../states/index.slint";
+import { ExploreView, ExploreGroupRef, ExploreTileRef } from "../../states/explore-view.slint";
+import { Clickable } from "../primitives/clickable.slint";
+import { GridLayout } from "../primitives/grid-layout.slint";
+import { IconButton } from "../primitives/icon-button.slint";
+import { ActionButton } from "../primitives/action-button.slint";
+import { ShelfArrow } from "../media/card-shelf.slint";
+import { HomeShelfMenu } from "home-shelf-menu.slint";
+import { ViewAllLink } from "shelf-heading.slint";
+
+// @theme .explore-tile | states=active
+component ExploreTile inherits Clickable {
+    theme-target: ".explore-tile";
+    in property <ExploreTileRef> tile;
+    in property <bool> expanded;
+    item-state: root.expanded ? ThemeStates.active : 0;
+    private property <StyleValue> art: Style.tile-art(root.theme-target, "tile-images", 0, root.theme-parent, root.tile.path);
+    private property <image> photo: root.art.present ? root.art.bitmap : root.tile.artwork;
+    private property <bool> show-art: Style.shown(root.theme-target, "artwork-visibility", 0, root.theme-parent, true);
+    private property <length> inset: Style.metric(root.theme-target, "padding", root.theme-state, root.theme-parent, Theme.spacing-md);
+    private property <int> bleed: min(floor(min(root.art.clip-width, root.art.clip-height) / 3),
+        Style.stretch(root.theme-target, "image-inset", 0, root.theme-parent, 0));
+    private property <brush> tone: root.tile.tone == 0 ? Style.paint(root.theme-target, "tone-1", 0, root.theme-parent, transparent)
+        : root.tile.tone == 1 ? Style.paint(root.theme-target, "tone-2", 0, root.theme-parent, transparent)
+        : root.tile.tone == 2 ? Style.paint(root.theme-target, "tone-3", 0, root.theme-parent, transparent)
+        : root.tile.tone == 3 ? Style.paint(root.theme-target, "tone-4", 0, root.theme-parent, transparent)
+        : root.tile.tone == 4 ? Style.paint(root.theme-target, "tone-5", 0, root.theme-parent, transparent)
+        : root.tile.tone == 5 ? Style.paint(root.theme-target, "tone-6", 0, root.theme-parent, transparent)
+        : Style.paint(root.theme-target, "tone-7", 0, root.theme-parent, transparent);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, Theme.card-bg);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
+    clip: true;
+    accessible-role: button;
+    accessible-label: root.tile.title;
+    accessible-action-default => { root.clicked(); }
+    clicked => {
+        if root.tile.action == "" { ExploreView.open-page(root.tile.path); }
+        else if root.tile.action == "EXTURL" { Platform.open-url(root.tile.path); }
+        else {
+            Navigation.open-card(root.tile.action == "PLAYLIST" ? MediaKind.playlist
+                : root.tile.action == "ARTIST" ? MediaKind.artist
+                : root.tile.action == "VIDEO" ? MediaKind.video
+                : root.tile.action == "MIX" ? MediaKind.mix : MediaKind.album, root.tile.path);
+        }
+    }
+
+    Rectangle { background: root.tone; }
+    if root.photo.width > 0 && root.show-art: Rectangle {
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.photo;
+            source-clip-x: root.art.clip-x + root.bleed;
+            source-clip-y: root.art.clip-y + root.bleed;
+            source-clip-width: root.art.present ? root.art.clip-width - 2 * root.bleed : self.source.width;
+            source-clip-height: root.art.present ? root.art.clip-height - 2 * root.bleed : self.source.height;
+            image-fit: Style.fit(root.theme-target, "image-fit", root.theme-state, root.theme-parent, ImageFit.cover);
+            opacity: Style.opacity(root.theme-target, "artwork-opacity", root.theme-state, root.theme-parent, 0.3);
+            animate opacity {
+                duration: root.hover-duration;
+                easing: root.hover-easing;
+            }
+        }
+        Rectangle {
+            background: Style.paint(root.theme-target, "artwork-wash", root.theme-state, root.theme-parent, transparent);
+        }
+    }
+    Rectangle {
+        border-radius: root.border-radius;
+        border-width: root.focus-visible ? 1px : 0px;
+        border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, Theme.accent);
+        background: Style.paint(root.theme-target, "highlight", root.theme-state, root.theme-parent,
+            root.has-hover ? Theme.hover-bg : transparent);
+        animate background {
+            duration: root.hover-duration;
+            easing: root.hover-easing;
+        }
+    }
+    Text {
+        x: root.inset;
+        width: max(1px, root.width - root.inset - Style.metric(root.theme-target, "padding-right",
+            root.theme-state, root.theme-parent, root.inset));
+        height: root.height;
+        horizontal-alignment: Style.text-align(root.theme-target, "text-align", root.theme-state, root.theme-parent, TextHorizontalAlignment.center);
+        vertical-alignment: center;
+        wrap: word-wrap;
+        overflow: elide;
+        text: root.tile.title;
+        color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-primary);
+        font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
+        font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-semibold);
+    }
+}
+
+// @theme .explore-section | states=active,primary
+component ExploreSection inherits TouchArea {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".explore-section";
+    in property <ExploreGroupRef> group;
+    in property <int> theme-state: root.group.shortcuts ? ThemeStates.primary : root.group.expanded ? ThemeStates.active : 0;
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    private property <length> gap: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
+    private property <bool> show-menu: Style.shown(root.theme-target, "shelf-menu-visibility", 0, root.theme-parent, true);
+    private property <length> tile-height: Style.metric(root.theme-target, "tile-height", root.theme-state, root.theme-parent,
+        root.group.shortcuts ? Theme.control-lg : 80px);
+    private property <length> column-width: Style.metric(root.theme-target, "column-width", root.theme-state, root.theme-parent, 160px);
+    private property <int> limit: Style.stretch(root.theme-target, "max-columns", root.theme-state, root.theme-parent, 5);
+    private property <int> columns: GridLayout.compute-columns(root.width, max(1px, root.column-width), root.gap,
+        max(1, min(root.limit, root.group.tiles.length)));
+    private property <length> tile-width: GridLayout.fitted-cell-width(root.width, root.columns, root.gap);
+    private property <int> page-rows: root.group.key == "pages/genre_page"
+        ? Style.stretch(root.theme-target, "genre-rows", root.theme-state, root.theme-parent, 2)
+        : Style.stretch(root.theme-target, "rows", root.theme-state, root.theme-parent, 1);
+    private property <int> rows: min(GridLayout.row-count(root.group.tiles.length, root.columns),
+        root.group.shortcuts || root.group.expanded ? root.group.tiles.length : max(1, root.page-rows));
+    private property <int> page-size: root.columns * root.rows;
+    private property <int> end: max(0, root.group.tiles.length - root.page-size);
+    private property <int> start;
+    private property <string> group-key: root.group.key;
+    changed group-key => { root.start = 0; }
+    changed end => { root.start = min(root.end, root.start); }
+    private property <bool> heading: !root.group.shortcuts && (!root.group.expanded || root.group.title != "");
+    private property <length> top: root.heading ? Theme.control-md
+        + Style.metric(root.theme-target, "heading-gap", root.theme-state, root.theme-parent, Theme.spacing-sm) : 0px;
+
+    width: 100%;
+    height: root.top + max(0px, root.rows * (root.tile-height + root.gap) - root.gap);
+
+    if root.heading: HorizontalLayout {
+        y: 0px;
+        width: parent.width;
+        height: Theme.control-md;
+        cross-axis-alignment: center;
+        spacing: Style.metric(root.theme-target, "arrow-gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
+        Text {
+            text: root.group.title;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            overflow: elide;
+            font-size: Style.size(root.theme-target, "heading-font-size", root.theme-state, root.theme-parent, Theme.section-size);
+            font-weight: Style.weight(root.theme-target, "heading-font-weight", root.theme-state, root.theme-parent, Theme.font-weight-semibold);
+            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-primary);
+        }
+        if root.end > 0: ShelfArrow {
+            theme-parent: root.theme-context;
+            label: @tr("Previous items in {0}", root.group.title);
+            icon-commands: Icons.chevron-left;
+            is-disabled: root.start == 0;
+            clicked => { root.start = max(0, root.start - root.page-size); }
+        }
+        if root.end > 0: ShelfArrow {
+            theme-parent: root.theme-context;
+            label: @tr("Next items in {0}", root.group.title);
+            icon-commands: Icons.chevron-right;
+            is-disabled: root.start >= root.end;
+            clicked => { root.start = min(root.end, root.start + root.page-size); }
+        }
+        if !root.group.expanded && root.group.directory != "": ViewAllLink {
+            theme-parent: root.theme-context;
+            text: @tr("View all");
+            accessible-label: @tr("View all items in {0}", root.group.title);
+            horizontal-stretch: 0;
+            height: Theme.control-md;
+            clicked => { ExploreView.open-page(root.group.directory); }
+        }
+        if ExploreView.overview && ExploreView.editable && root.show-menu: HomeShelfMenu {
+            theme-parent: root.theme-context;
+            explore: true;
+            shelf: { category: root.group.key, title: root.group.title };
+            reveal: root.has-hover;
+        }
+    }
+
+    for _[index] in min(root.page-size, max(0, root.group.tiles.length - root.start)): Rectangle {
+        private property <ExploreTileRef> tile: root.group.tiles[root.start + index];
+        x: mod(index, root.columns) * (root.tile-width + root.gap);
+        y: root.top + floor(index / root.columns) * (root.tile-height + root.gap);
+        width: root.tile-width;
+        height: root.tile-height;
+        if !root.group.shortcuts: ExploreTile {
+            theme-parent: root.theme-context;
+            width: parent.width;
+            height: parent.height;
+            tile: parent.tile;
+            expanded: root.group.expanded;
+        }
+        // @theme .explore-section > .shortcut
+        if root.group.shortcuts: ActionButton {
+            theme-target: ".explore-section > .shortcut";
+            theme-parent: root.theme-context;
+            width: parent.width;
+            height: parent.height;
+            label: parent.tile.title;
+            icon-commands: parent.tile.icon == "videos" ? Icons.video
+                : parent.tile.icon == "top" ? Icons.playlists
+                : parent.tile.icon == "hires" ? Icons.quality-hires
+                : parent.tile.icon == "clean_content" ? Icons.check : Icons.albums;
+            icon-viewbox: 640;
+            clicked => { ExploreView.open-page(parent.tile.path); }
+        }
+    }
+}
+
+// @theme .explore-directory
+export component ExploreDirectory inherits Rectangle {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".explore-directory";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
+    private property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-lg);
+    private property <length> rule: Style.metric(root.theme-target, "separator-height", 0, root.theme-parent, 0px);
+    private property <bool> show-customize: Style.shown(root.theme-target, "customize-visibility", 0, root.theme-parent, true);
+    width: 100%;
+    height: stack.preferred-height + (ExploreView.modules.length > 0 ? root.gap : 0px);
+    stack := VerticalLayout {
+        width: 100%;
+        alignment: start;
+        spacing: root.gap;
+        HorizontalLayout {
+            cross-axis-alignment: center;
+            spacing: Theme.spacing-sm;
+            Text {
+                text: ExploreView.title == "" ? @tr("Explore") : ExploreView.title;
+                horizontal-stretch: 1;
+                min-width: 0px;
+                overflow: elide;
+                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+            }
+            // @theme .explore-directory > .customize
+            if ExploreView.editable && root.show-customize: IconButton {
+                theme-target: ".explore-directory > .customize";
+                theme-parent: root.theme-context;
+                compact: true;
+                flat: true;
+                label: @tr("Customize Explore");
+                icon-commands: Icons.edit;
+                icon-viewbox: 640;
+                clicked => {
+                    ExploreView.edit-group(ExploreView.overview ? "" : ExploreView.path);
+                    ExploreView.customizing = true;
+                }
+            }
+        }
+        for group[i] in ExploreView.groups: ExploreSection {
+            theme-parent: root.theme-context;
+            group: group;
+            if i > 0 && root.rule > 0px: Rectangle {
+                y: -round((root.gap + self.height) / 2px) * 1px;
+                height: min(root.gap, root.rule);
+                width: parent.width;
+                background: Style.paint(root.theme-target, "separator", 0, root.theme-parent, transparent);
+            }
+        }
+    }
+}

@@ -2,7 +2,8 @@ import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { ArtistRef, HomeModuleRef, HomeRowRef } from "../models/index.slint";
 import { MediaKind, PlaybackContext } from "../enums/index.slint";
-import { HomeView, Layout, Navigation, Player } from "../states/index.slint";
+import { HomeView, ExploreView, Layout, Navigation, Player } from "../states/index.slint";
+import { ExploreDirectory } from "../components/feed/explore-directory.slint";
 import { LinkText } from "../components/primitives/link-text.slint";
 import { ModuleFeed } from "../components/feed/module-feed.slint";
 import { MediaItemMenu } from "../components/media/media-item-menu.slint";
@@ -24,9 +25,14 @@ export component FeedPage inherits Rectangle {
     in property <bool> loading-more;
     in property <bool> load-failed;
     callback load-more();
-    changed context-kind => { scroll.content-y = 0px; }
+    private property <bool> catalog: root.context-kind == PlaybackContext.explore && ExploreView.catalog;
+    private property <string> explore-path: root.catalog && root.loaded ? ExploreView.path : "";
+    changed context-kind => { if !root.catalog { scroll.content-y = 0px; } }
+    changed explore-path => {
+        if root.explore-path != "" { scroll.content-y = ExploreView.position-for(root.explore-path); }
+    }
     private property <int> home-revision: HomeView.revision;
-    changed home-revision => { scroll.content-y = 0px; }
+    changed home-revision => { if root.context-kind == PlaybackContext.home { scroll.content-y = 0px; } }
     in property <string> load-error: "";
     in property <PlaybackContext> context-kind: PlaybackContext.feed;
 
@@ -46,6 +52,9 @@ export component FeedPage inherits Rectangle {
     }
 
     scroll := ScrollArea {
+        scrolled => {
+            if root.explore-path != "" { ExploreView.remember-position(root.explore-path, self.content-y); }
+        }
         theme-parent: root.theme-context;
         width: 100%;
         height: 100%;
@@ -62,7 +71,11 @@ export component FeedPage inherits Rectangle {
             padding-top: Style.metric(".feed-page > .page-column", "padding-top", 0, root.theme-context, Theme.spacing-sm);
             alignment: Style.justify(".feed-page > .page-column", "justify-content", 0, root.theme-context, LayoutAlignment.start);
 
-            if root.is-loading || root.load-error != "" || root.modules.length == 0: LoadState {
+            if root.catalog && root.loaded: ExploreDirectory {
+                theme-parent: root.scope-page-column;
+            }
+            if root.is-loading || root.load-error != "" || (root.modules.length == 0
+                && (!root.catalog || ExploreView.groups.length == 0)): LoadState {
                 theme-parent: root.scope-page-column;
                 height: 96px;
                 loading: root.is-loading;
@@ -70,10 +83,17 @@ export component FeedPage inherits Rectangle {
                 empty-text: @tr("Nothing to show here yet");
             }
 
-            if root.loaded: ModuleFeed {
+            if root.catalog && root.load-error != "": LinkText {
+                theme-parent: root.scope-page-column;
+                text: @tr("Retry");
+                clicked => { ExploreView.retry(); }
+            }
+
+            if root.loaded && root.modules.length > 0: ModuleFeed {
                 theme-parent: root.scope-page-column;
                 modules: root.modules;
                 home-feed: root.context-kind == PlaybackContext.home;
+                explore-feed: root.catalog;
                 view-all(id) => { Navigation.open-home-shelf(id); }
                 menu-requested(card, x, y) => { item-menu.open(card, {}, x, y); }
                 current-track-id: Player.current-track.id;

@@ -34,6 +34,8 @@ void AppWindowController::open_home_shelf(const std::string &module_id, MusicTab
         if (tab == MusicTab::Home) {
             if (const auto *section = home_.find(module_id))
                 shelf_pages_.native_link = section->link;
+        } else if (tab == MusicTab::Explore) {
+            shelf_pages_.explore_link = explore_.link_for(module_id);
         }
 
         // Keep the preview's card model live while its pending artwork arrives.
@@ -56,7 +58,9 @@ void AppWindowController::open_home_shelf(const std::string &module_id, MusicTab
         view.set_more_cards(shelf_pages_.cards);
         view.set_shelf_loading(false);
         view.set_shelf_failed(false);
-        view.set_shelf_has_more(!shelf_pages_.next_cursor.empty() || !shelf_pages_.native_link.section.empty());
+        const auto &explore = shelf_pages_.explore_link;
+        view.set_shelf_has_more(!shelf_pages_.next_cursor.empty() || !shelf_pages_.native_link.section.empty()
+                                || explore.offset < explore.total);
         navigation.set_page(NavPage::HomeShelf);
         return;
     }
@@ -142,6 +146,33 @@ void AppWindowController::load_home_shelf_page()
     view.set_shelf_loading(true);
     view.set_shelf_failed(false);
     const auto current = [this, cards = shelf_pages_.cards] { return shelf_pages_.cards == cards; };
+    if (!shelf_pages_.explore_link.path.empty()) {
+        const auto &link = shelf_pages_.explore_link;
+        auto params = explore_.params();
+        params.emplace_back("offset", std::to_string(link.offset));
+        params.emplace_back("limit", "30");
+        client_.get_json<tidal::HomeItems>(
+            {tidal::routes::desktop_base, link.path, "application/json"}, std::move(params),
+            [type = link.type](auto root) { return tidal::parse_explore_items(root, type); },
+            [this, current](tidal::HomeItems page) {
+                if (!current())
+                    return;
+                const auto added = append_shelf_items(std::move(page.items));
+                auto &link = shelf_pages_.explore_link;
+                link.offset += page.received;
+                const auto &view = window_->global<HomeView>();
+                view.set_shelf_has_more(added > 0 && link.offset < link.total);
+                view.set_shelf_loading(false);
+            },
+            [this, current](tidal::Error) {
+                if (!current())
+                    return;
+                const auto &view = window_->global<HomeView>();
+                view.set_shelf_failed(true);
+                view.set_shelf_loading(false);
+            });
+        return;
+    }
     if (!shelf_pages_.native_link.section.empty()) {
         constexpr std::size_t limit = 30;
         const auto &link = shelf_pages_.native_link;

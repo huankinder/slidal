@@ -32,7 +32,9 @@ add_executable(slidal WIN32
     src/controllers/app-window-controller.cpp
     src/controllers/home_shelf.cpp
     src/controllers/home_controller.cpp
+    src/controllers/explore_controller.cpp
     src/core/tidal/home_feed.cpp
+    src/core/tidal/explore.cpp
     src/core/tidal/auth.cpp
     src/core/last_fm/auth.cpp
     src/core/last_fm/playback_reporter.cpp

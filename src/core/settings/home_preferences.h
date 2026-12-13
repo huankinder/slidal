@@ -8,21 +8,9 @@
 namespace slidal
 {
 
-struct HomePreferences {
+struct SectionLayout {
     std::vector<std::string> order;
-    std::vector<std::string> hidden{"UPLOADS_FOR_PURCHASE"};
-    std::map<std::string, std::string> hidden_sources;
-
-    void reset_layout()
-    {
-        order.clear();
-        hidden = HomePreferences{}.hidden;
-    }
-
-    bool shows(const std::string &key, const std::string &source) const
-    {
-        return !is_hidden(key) && (source.empty() || !hidden_sources.contains(source));
-    }
+    std::vector<std::string> hidden;
 
     bool is_hidden(const std::string &key) const
     {
@@ -52,6 +40,26 @@ struct HomePreferences {
         std::erase(order, from);
         auto target = std::find(order.begin(), order.end(), to);
         order.insert(after ? target + 1 : target, from);
+    }
+};
+
+struct ExplorePreferences : SectionLayout {
+    ExplorePreferences() { hidden = {"featured"}; }
+};
+
+struct HomePreferences : SectionLayout {
+    HomePreferences() { hidden = {"UPLOADS_FOR_PURCHASE"}; }
+    std::map<std::string, std::string> hidden_sources;
+
+    void reset_layout()
+    {
+        order.clear();
+        hidden = HomePreferences{}.hidden;
+    }
+
+    bool shows(const std::string &key, const std::string &source) const
+    {
+        return !is_hidden(key) && (source.empty() || !hidden_sources.contains(source));
     }
 };
 

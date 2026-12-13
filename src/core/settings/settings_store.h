@@ -60,6 +60,7 @@ struct Settings {
     bool sidebar_collapsed{false};
     SidebarPreferences sidebar;
     std::map<std::string, HomePreferences> home_layouts;
+    std::map<std::string, ExplorePreferences> explore_layouts;
     std::array<int, 4> playlist_column_weights{};
     std::map<std::string, PendingTrackRepair> pending_track_repairs;
     std::map<std::pair<std::string, std::string>, PlaylistSortPreference> playlist_sorts;
@@ -109,6 +110,7 @@ class SettingsStore
     void set_sidebar_collapsed(bool collapsed);
     void set_sidebar_preferences(const SidebarPreferences &preferences);
     void set_home_preferences(const std::string &user, const HomePreferences &preferences);
+    void set_explore_preferences(const std::string &user, const ExplorePreferences &preferences);
     void set_autoplay(bool enabled);
     void set_language(std::string_view language);
     void set_bit_perfect(bool enabled, bool strict);

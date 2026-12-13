@@ -278,7 +278,7 @@ void HomeController::publish()
         if (shelf->data.shortcuts && shelf->data.items.empty() && preferences_.is_hidden("MY_TRACKS_SHORTCUT"))
             continue;
         if (!shelf->row)
-            shelf->row = build_row(shelf->data);
+            shelf->row = build_feed_row(covers_, shelf->data);
         rows.push_back(*shelf->row);
     }
     const auto &view = window_->global<HomeView>();
@@ -296,7 +296,7 @@ void HomeController::publish()
     view.set_error({});
 }
 
-HomeModuleRef HomeController::build_row(const tidal::HomeSection &section)
+HomeModuleRef build_feed_row(CoverLoader &covers, const tidal::HomeSection &section)
 {
     HomeModuleRef row{};
     row.module_id = slint::SharedString{section.id};
@@ -305,7 +305,7 @@ HomeModuleRef HomeController::build_row(const tidal::HomeSection &section)
     row.shortcuts = section.shortcuts;
     if (section.source) {
         row.source_prefix = slint::SharedString{section.source_prefix};
-        row.source = build_card_model(covers_, std::span{&section.source->card, 1});
+        row.source = build_card_model(covers, std::span{&section.source->card, 1});
     }
     row.title = slint::SharedString{section.title};
     row.native_view_all = !section.link.section.empty();
@@ -320,7 +320,7 @@ HomeModuleRef HomeController::build_row(const tidal::HomeSection &section)
     for (const auto &item : section.items) {
         auto card = to_card_ref(item.card);
         const auto url = tidal::cover_url(item.card.cover, k_card_cover_size);
-        card.cover = covers_.get(url);
+        card.cover = covers.get(url);
         const auto index = cards->row_count();
         cards->push_back(card);
         if (!card.subtitle.empty())
@@ -343,7 +343,7 @@ HomeModuleRef HomeController::build_row(const tidal::HomeSection &section)
         }
         if (url.empty() || card.cover.size().width)
             continue;
-        covers_.when_ready(url, [index, cards = std::weak_ptr{cards}, entries = std::weak_ptr{entries},
+        covers.when_ready(url, [index, cards = std::weak_ptr{cards}, entries = std::weak_ptr{entries},
                                  songs = std::weak_ptr{songs}](slint::Image image) {
             if (auto model = cards.lock()) {
                 auto card = model->row_data(index).value();

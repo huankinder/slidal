@@ -1,6 +1,6 @@
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
-import { Layout, HomeView } from "../../states/index.slint";
+import { Layout, HomeView, ExploreView } from "../../states/index.slint";
 import { HomeModuleRef } from "../../models/index.slint";
 import { Icons } from "../../icons.slint";
 import { IconButton } from "../primitives/icon-button.slint";
@@ -11,6 +11,7 @@ import { PopupPanel } from "../primitives/popup-panel.slint";
 export component HomeShelfMenu inherits IconButton {
     theme-target: ".home-shelf-menu";
     in property <HomeModuleRef> shelf;
+    in property <bool> explore;
     in property <bool> reveal;
     private property <bool> genre: root.shelf.category == "BASED_ON_YOUR_INTERESTS";
     private property <bool> context: root.shelf.category == "BECAUSE_YOU_LISTENED_TO";
@@ -63,17 +64,32 @@ export component HomeShelfMenu inherits IconButton {
                     clicked => {
                         let key = root.shelf.category;
                         menu.close();
-                        HomeView.toggle-category(key);
+                        if root.explore { ExploreView.toggle-category(key); }
+                        else { HomeView.toggle-category(key); }
+                    }
+                }
+                if root.explore && root.shelf.category != "featured": MenuItem {
+                    theme-parent: root.theme-context;
+                    text: @tr("Edit tiles…");
+                    clicked => {
+                        menu.close();
+                        ExploreView.edit-group(root.shelf.category);
+                        ExploreView.customizing = true;
                     }
                 }
                 MenuItem {
                     theme-parent: root.theme-context;
-                    text: @tr("Customize Home…");
+                    text: root.explore ? @tr("Customize Explore…") : @tr("Customize Home…");
                     icon-commands: Icons.edit;
                     icon-viewbox: 640;
                     clicked => {
                         menu.close();
-                        HomeView.customizing = true;
+                        if root.explore {
+                            ExploreView.edit-group("");
+                            ExploreView.customizing = true;
+                        } else {
+                            HomeView.customizing = true;
+                        }
                     }
                 }
             }

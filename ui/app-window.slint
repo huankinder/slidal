@@ -43,7 +43,7 @@ import {
 } from "components/overlays/collaborators-dialog.slint";
 import { InviteDialogView } from "components/overlays/invite-dialog.slint";
 import { PlaylistAvailabilityDialog } from "components/overlays/playlist-availability-dialog.slint";
-import { HomeCustomizer } from "components/overlays/home-customizer.slint";
+import { ExploreCustomizer, HomeCustomizer } from "components/overlays/home-customizer.slint";
 export { PlaylistAvailability, UnavailableTrack } from "states/playlist-availability.slint";
 import {
     JoinPlaylistDialogView,
@@ -1047,6 +1047,10 @@ export component AppWindow inherits InspectorWindow {
     }
 
     HomeCustomizer {
+        theme-parent: root.theme-context;
+    }
+
+    ExploreCustomizer {
         theme-parent: root.theme-context;
     }
 

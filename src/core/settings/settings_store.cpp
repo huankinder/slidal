@@ -229,6 +229,16 @@ void SettingsStore::load()
     };
     read_keys(root, "sidebar_order", settings_.sidebar.order);
     read_keys(root, "sidebar_hidden", settings_.sidebar.hidden);
+    if (auto layouts = tidal::json::array(root, "explore_layouts")) {
+        for (auto layout : *layouts) {
+            const auto user = tidal::json::str(layout, "user");
+            if (user.empty())
+                continue;
+            auto &preferences = settings_.explore_layouts[user];
+            read_keys(layout, "order", preferences.order);
+            read_keys(layout, "hidden", preferences.hidden);
+        }
+    }
     if (auto layouts = tidal::json::array(root, "home_layouts")) {
         for (auto layout : *layouts) {
             const auto user = tidal::json::str(layout, "user");
@@ -370,6 +380,15 @@ bool SettingsStore::save() const
         };
         write_keys(w, "sidebar_order", settings_.sidebar.order);
         write_keys(w, "sidebar_hidden", settings_.sidebar.hidden);
+        w.arr("explore_layouts", [&](auto &layouts) {
+            for (const auto &[user, preferences] : settings_.explore_layouts) {
+                layouts.obj_item([&](auto &layout) {
+                    layout.kv("user", user);
+                    write_keys(layout, "order", preferences.order);
+                    write_keys(layout, "hidden", preferences.hidden);
+                });
+            }
+        });
         w.arr("home_layouts", [&](auto &layouts) {
             for (const auto &[user, preferences] : settings_.home_layouts) {
                 layouts.obj_item([&](auto &layout) {
@@ -546,6 +565,14 @@ void SettingsStore::set_playlist_sort(std::string user, std::string playlist, Pl
         settings_.playlist_sorts.erase(key);
     else
         settings_.playlist_sorts[key] = sort;
+    save();
+}
+
+void SettingsStore::set_explore_preferences(const std::string &user, const ExplorePreferences &preferences)
+{
+    if (user.empty())
+        return;
+    settings_.explore_layouts[user] = preferences;
     save();
 }
 

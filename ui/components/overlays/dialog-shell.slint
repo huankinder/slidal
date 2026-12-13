@@ -30,9 +30,9 @@ export component DialogShell inherits Rectangle {
     in property <bool> panel-closable: true;
     in property <bool> return-dismisses: false;
     in property <bool> busy: false;
-    private property <duration> fade-duration: Style.time(root.theme-target, "fade-duration", 0, root.theme-parent, Theme.duration-dialog-fade);
-    private property <duration> open-duration: Style.time(root.theme-target, "open-duration", 0, root.theme-parent, Theme.duration-dialog-enter);
-    private property <duration> close-duration: Style.time(root.theme-target, "close-duration", 0, root.theme-parent, Theme.duration-dialog-exit);
+    private property <duration> fade-duration: Theme.motion(Style.time(root.theme-target, "fade-duration", 0, root.theme-parent, Theme.duration-dialog-fade));
+    private property <duration> open-duration: Theme.motion(Style.time(root.theme-target, "open-duration", 0, root.theme-parent, Theme.duration-dialog-enter));
+    private property <duration> close-duration: Theme.motion(Style.time(root.theme-target, "close-duration", 0, root.theme-parent, Theme.duration-dialog-exit));
     callback dismissed();
     callback focus-target();
 
@@ -57,11 +57,17 @@ export component DialogShell inherits Rectangle {
             panel.transform-scale: 1;
             in {
                 animate opacity { duration: root.fade-duration; easing: linear; }
-                animate panel.transform-scale { duration: root.open-duration; easing: cubic-bezier(0, 0, 0, 1); }
+                animate panel.transform-scale {
+                    duration: root.open-duration;
+                    easing: Style.curve(root.theme-target, "open-timing-function", 0, root.theme-parent, cubic-bezier(0, 0, 0, 1));
+                }
             }
             out {
                 animate opacity { duration: root.fade-duration; easing: linear; }
-                animate panel.transform-scale { duration: root.close-duration; easing: cubic-bezier(0, 0, 0, 1); }
+                animate panel.transform-scale {
+                    duration: root.close-duration;
+                    easing: Style.curve(root.theme-target, "close-timing-function", 0, root.theme-parent, cubic-bezier(0, 0, 0, 1));
+                }
             }
         }
     ]

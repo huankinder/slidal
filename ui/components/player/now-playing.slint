@@ -30,28 +30,30 @@ export component NowPlaying inherits Rectangle {
     private property <duration> slide-time: Style.time(root.theme-target, "slide-duration", 0, root.theme-parent, 220ms);
     out property <float> lift: ListeningView.expanded ? 1 : 0;
     animate lift {
-        duration: ListeningView.reduced-motion || !ListeningView.can-expand ? 0ms : root.slide-time;
-        easing: cubic-bezier(0.32, 0.72, 0, 1);
+        duration: Theme.motion-disabled || !ListeningView.can-expand ? 0ms : root.slide-time;
+        easing: Style.curve(root.theme-target, "slide-timing-function", 0, root.theme-parent, cubic-bezier(0.32, 0.72, 0, 1));
     }
     out property <bool> showing: ListeningView.expanded || root.lift > 0;
     private property <float> shift: root.split ? 1 : 0;
     animate shift {
-        duration: root.live-resize || root.lift < 1 || ListeningView.reduced-motion ? 0ms : root.motion;
-        easing: cubic-bezier(0.2, 0.74, 0.24, 1);
+        duration: root.live-resize || root.lift < 1 || Theme.motion-disabled ? 0ms : root.motion;
+        easing: Style.curve(root.theme-target, "split-timing-function", 0, root.theme-parent, cubic-bezier(0.2, 0.74, 0.24, 1));
     }
     private property <bool> video-art: Style.shown(root.theme-target, "animated-artwork-visibility", 0, root.theme-parent, false);
     private property <int> loops: Style.stretch(root.theme-target, "artwork-plays", 0, root.theme-parent, 10);
     private property <int> tilt: Style.stretch(root.theme-target, "tilt-degrees", 0, root.theme-parent, 0);
     private property <length> perspective: Style.metric(root.theme-target, "perspective", 0, root.theme-parent, 1000px);
     private property <float> shine: Style.opacity(root.theme-target, "shine-opacity", 0, root.theme-parent, 0);
-    private property <bool> animate-art: root.video-art && !ListeningView.reduced-motion && root.loops > 0;
+    private property <bool> animate-art: root.video-art && !Theme.motion-disabled && root.loops > 0;
     private property <int> album: root.showing && art.visible
         ? (Player.current-track.album-id > 0 ? Player.current-track.album-id : -Player.current-track.id) : 0;
     private property <string> artwork-key: root.album + "/" + (root.animate-art ? root.loops : 0);
     changed artwork-key => { ListeningView.request-artwork(root.album, root.animate-art, root.loops); }
-    private property <length> panel-width: root.compact ? root.width - 2 * Theme.spacing-md : root.width / 2 - root.inset - root.gap / 2;
+    private property <length> compact-inset: min(root.width / 2, Style.metric(root.theme-target, "compact-inset", 0, root.theme-parent, Theme.spacing-md));
+    private property <length> panel-width: max(0px, root.compact ? root.width - 2 * root.compact-inset : root.width / 2 - root.inset - root.gap / 2);
+    private property <length> artwork-gap: Style.metric(root.theme-target, "artwork-gap", 0, root.theme-parent, 16px);
     private property <length> centered-size: max(1px, min(root.limit, root.height * root.proportion,
-        root.height - tabs.height - 16px, root.width - 2 * root.inset));
+        root.height - tabs.height - root.artwork-gap, root.width - 2 * root.inset));
     private property <length> split-size: min(root.centered-size, root.panel-width);
     private property <bool> active: ListeningView.expanded;
     visible: root.showing;
@@ -74,10 +76,10 @@ export component NowPlaying inherits Rectangle {
             height: self.width;
             x: (root.width - self.width) / 2 - root.shift * (root.width / 2 - root.inset - root.panel-width / 2);
             y: tabs.height + (root.height - tabs.height - self.height) / 2;
-            background: #00000001;
+            background: Style.paint(root.theme-target, "artwork-background", 0, root.theme-parent, #00000001);
             drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, root.theme-parent, #0003);
             drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, 32px);
-            drop-shadow-offset-y: 10px;
+            drop-shadow-offset-y: Style.metric(root.theme-target, "drop-shadow-offset-y", 0, root.theme-parent, 10px);
             CoverArt {
                 theme-parent: root.theme-context;
                 visible: ListeningView.art-frame.width == 0;
@@ -95,7 +97,7 @@ export component NowPlaying inherits Rectangle {
                 image-fit: cover;
             }
             pointer := OutsideSearchArea {
-                enabled: !ListeningView.reduced-motion && (root.tilt > 0 || root.shine > 0);
+                enabled: !Theme.motion-disabled && (root.tilt > 0 || root.shine > 0);
                 function update-pose() {
                     if self.width <= 0px { return; }
                     ListeningView.artwork-pointer(self.has-hover ? self.mouse-x / self.width : -1,
@@ -114,18 +116,19 @@ export component NowPlaying inherits Rectangle {
         if root.showing && root.split: ListeningBody {
             theme-parent: root.theme-context;
             tab: root.tab;
-            x: root.width - root.panel-width - (root.compact ? Theme.spacing-md : root.inset);
+            x: root.width - root.panel-width - (root.compact ? root.compact-inset : root.inset);
             y: tabs.height;
             width: root.panel-width;
             height: max(0px, root.height - self.y);
             opacity: root.compact ? 1 : clamp((root.shift - 0.35) / 0.65, 0, 1);
         }
 
+        // @theme .now-playing > .tabs
         tabs := HorizontalLayout {
             y: 0px;
             height: self.preferred-height;
-            padding: Theme.spacing-md;
-            spacing: Theme.spacing-xs;
+            padding: Style.metric(".now-playing > .tabs", "padding", 0, root.theme-context, Theme.spacing-md);
+            spacing: Style.metric(".now-playing > .tabs", "gap", 0, root.theme-context, Theme.spacing-xs);
             cross-axis-alignment: center;
             Rectangle { horizontal-stretch: 1; }
             // @theme .now-playing > .tab | states=hover,active,pressed
@@ -137,8 +140,10 @@ export component NowPlaying inherits Rectangle {
                 is-active: root.tab == name;
                 clicked => { ListeningView.toggle(name); }
             }
+            // @theme .now-playing > .collapse
             IconButton {
                 theme-parent: root.theme-context;
+                theme-target: ".now-playing > .collapse";
                 label: @tr("Back to browsing");
                 icon-commands: Icons.chevron-right;
                 icon-viewbox: 640;

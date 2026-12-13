@@ -157,7 +157,7 @@ export component MediaCard inherits Clickable {
                 theme-parent: root.theme-context;
                 font-family: root.subtitle-family;
                 font-size: root.subtitle-size;
-                text-color: root.subtitle-ink;
+                text-color: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent, Theme.metadata-color);
                 artists: root.collaborators;
                 min-width: 0px;
                 max-width: max(0px, root.card-width - prefix.preferred-width - suffix.preferred-width - 2 * parent.spacing);

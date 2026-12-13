@@ -22,8 +22,8 @@ export component CompactHeader inherits Rectangle {
     private property <length> inset: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-xl);
     private property <float> progress: root.shown ? 1 : 0;
     animate progress {
-        duration: root.motion;
-        easing: ease-out;
+        duration: Theme.motion(root.motion);
+        easing: Style.curve(root.theme-target, "transition-timing-function", 0, root.theme-parent, ease-out);
     }
     width: 100%;
     height: Style.metric(root.theme-target, "height", 0, root.theme-parent, 60px);

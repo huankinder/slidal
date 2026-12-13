@@ -1,5 +1,6 @@
 // @theme-exempt-file Paints the containing surface's registered layers without a separate style target.
 import { Style, ThemeRadialLayer } from "../../style.slint";
+import { Theme } from "../../theme.slint";
 
 export component ThemeBackdrop inherits Rectangle {
     in property <[ThemeRadialLayer]> layers;
@@ -12,7 +13,7 @@ export component ThemeBackdrop inherits Rectangle {
         height: 100%;
         background: Style.radial-brush(root.layers[index], self.width, self.height);
         animate background {
-            duration: root.motion;
+            duration: Theme.motion(root.motion);
             easing: linear;
         }
     }

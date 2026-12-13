@@ -67,7 +67,7 @@ export component LyricLineView inherits Clickable {
             : root.is-past ? Theme.text-secondary
             : Theme.text-tertiary);
         animate color {
-            duration: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, Theme.hover-duration(root.has-hover, 0ms));
+            duration: Theme.motion(Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, Theme.hover-duration(root.has-hover, 0ms)));
             easing: Theme.hover-easing(root.has-hover);
         }
         wrap: word-wrap;

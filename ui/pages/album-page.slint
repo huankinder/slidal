@@ -317,6 +317,7 @@ export component AlbumPage inherits PageSurface {
 
             if root.footer-totals: Text {
                 text: root.track-label + " · " + Format.total-duration(AlbumView.duration-seconds);
+                font-family: Style.family(".album-page > .metadata-footer", "runtime-font-family", 0, root.theme-context, Theme.time-font(Theme.font-primary));
                 font-size: Style.size(".album-page > .metadata-footer", "font-size", 0, root.theme-context, Theme.caption-size);
                 color: Style.ink(".album-page > .metadata-footer", "color", 0, root.theme-context, Theme.text-tertiary);
                 accessible-role: none;

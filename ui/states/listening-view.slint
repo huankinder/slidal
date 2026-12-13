@@ -26,7 +26,6 @@ export global ListeningView {
     in property <image> poster;
     in property <image> art-frame;
     in property <bool> projected;
-    in property <bool> reduced-motion;
     callback request-artwork(int, bool, int);
     callback artwork-pointer(float, float, float, float, float, float);
     private property <int> track-id: Player.current-track.id;

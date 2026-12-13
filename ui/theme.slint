@@ -24,6 +24,12 @@ global HoverDefaults {
 }
 
 export global Theme {
+    in property <bool> system-reduced-motion;
+    out property <bool> motion-disabled: root.system-reduced-motion || !Style.shown(".app-window", "motion-visibility", 0, 0, true);
+    public pure function motion(time: duration) -> duration {
+        return root.motion-disabled ? 0ms : time;
+    }
+
     in-out property <ThemeKind> kind: cobalt-dark;
     callback theme-changed(ThemeKind);
 
@@ -184,18 +190,18 @@ export global Theme {
     out property <float> opacity-tint-hover: 0.30;
     out property <float> opacity-tint-rest: 0.14;
 
-    out property <duration> duration-fast: 120ms;
+    out property <duration> duration-fast: root.motion(120ms);
 
     public pure function hover-duration(inside: bool, fallback: duration) -> duration {
         let time = inside ? HoverDefaults.enter-time : HoverDefaults.exit-time;
-        return time < 0ms ? fallback : time;
+        return root.motion(time < 0ms ? fallback : time);
     }
 
     public pure function hover-easing(inside: bool) -> easing {
         return inside ? HoverDefaults.enter-curve : HoverDefaults.exit-curve;
     }
 
-    out property <duration> duration-normal: 240ms;
+    out property <duration> duration-normal: root.motion(240ms);
     out property <duration> duration-slow: 1000ms;
 
     out property <duration> duration-dialog-fade: 83ms;

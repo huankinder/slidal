@@ -2,7 +2,6 @@ import { Style } from "../../style.slint";
 import { Appearance, ResolvedAppearance, ShortcutScope } from "../../inspection.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
-import { ListeningView } from "../../states/listening-view.slint";
 import { ActionButton } from "../primitives/action-button.slint";
 
 // @theme .sign-in-page
@@ -15,7 +14,7 @@ export component SignInPage inherits Rectangle {
     in property <bool> success;
     callback sign-in();
     callback finished();
-    private property <duration> motion: ListeningView.reduced-motion ? 0ms
+    private property <duration> motion: Theme.motion-disabled ? 0ms
         : Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, Theme.duration-fast);
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.app-bg);
     init => { sign-in-button.focus(); }
@@ -87,7 +86,7 @@ export component SignInPage inherits Rectangle {
                             height: 100%;
                             border-radius: parent.border-radius;
                             background: Style.paint(".sign-in-page > .panel", "progress-color", 0, root.theme-context, Theme.accent);
-                            x: (parent.width - self.width) * (ListeningView.reduced-motion || self.period <= 0ms
+                            x: (parent.width - self.width) * (Theme.motion-disabled || self.period <= 0ms
                                 ? 0.5 : 0.5 - 0.5 * cos(360deg * animation-tick() / max(1ms, self.period)));
                         }
                     }
@@ -169,7 +168,7 @@ export component LoginOverlay inherits Rectangle {
                         height: 100%;
                         border-radius: Theme.radius-s;
                         background: Theme.accent;
-                        x: (parent.width - self.width) * abs(sin(180deg * animation-tick() / 900ms));
+                        x: (parent.width - self.width) * (Theme.motion-disabled ? 0.5 : abs(sin(180deg * animation-tick() / 900ms)));
                     }
                 }
             }

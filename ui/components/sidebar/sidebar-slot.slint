@@ -61,8 +61,10 @@ export component SidebarSlot inherits Rectangle {
                 vertical-alignment: center;
                 accessible-role: none;
             }
+            // @theme .sidebar-slot > .visibility-button
             visibility-button := IconButton {
-                theme-parent: root.theme-parent;
+                theme-parent: root.theme-context;
+                theme-target: ".sidebar-slot > .visibility-button";
                 visible: SidebarState.editing && root.editable;
                 x: parent.width - self.width;
                 y: (parent.height - self.height) / 2;

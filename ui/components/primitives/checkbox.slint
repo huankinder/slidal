@@ -60,8 +60,8 @@ export component Checkbox inherits Clickable {
             background: Style.paint(".checkbox > .thumb", "background", root.theme-state, root.theme-context,
                 root.checked ? Theme.on-accent : Theme.text-secondary);
             animate x, background {
-                duration: Style.time(".checkbox > .thumb", "transition-duration", 0, root.theme-context, 140ms);
-                easing: ease-out;
+                duration: Theme.motion(Style.time(".checkbox > .thumb", "transition-duration", 0, root.theme-context, 140ms));
+                easing: Style.curve(".checkbox > .thumb", "transition-timing-function", 0, root.theme-context, ease-out);
             }
         }
 

@@ -1,7 +1,6 @@
 import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
-import { ListeningView } from "../../states/listening-view.slint";
 import { GridLayout } from "grid-layout.slint";
 import { ActionButton } from "action-button.slint";
 
@@ -29,7 +28,7 @@ export component LoadingPreview inherits Rectangle {
     private property <length> radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-m);
     private property <duration> period: Style.time(root.theme-target, "shimmer-duration", 0, root.theme-parent, 1600ms);
     private property <float> pulse: Style.opacity(root.theme-target, "shimmer-strength", 0, root.theme-parent, 0.24);
-    private property <bool> moving: root.visible && !ListeningView.reduced-motion && root.period > 0ms && root.pulse > 0;
+    private property <bool> moving: root.visible && !Theme.motion-disabled && root.period > 0ms && root.pulse > 0;
     private property <angle> phase: root.moving ? 360deg * animation-tick() / max(1ms, root.period) : 0deg;
     private property <int> rows: root.compact || root.cards ? 1
         : clamp(Style.stretch(root.theme-target, "row-count", 0, root.theme-parent, 5), 1, 12);

@@ -46,7 +46,8 @@ export component PlaylistMenuPopup inherits PopupWindow {
 
     private property <int> submenu-context: Style.scope(root.submenu-parent, ".playlist-submenu", 0);
     private property <length> inset: Style.metric(".playlist-submenu", "padding", 0, root.submenu-parent, Theme.spacing-sm);
-    private property <length> flyout-width: Style.metric(".playlist-submenu", "width", 0, root.submenu-parent, Theme.menu-width + Theme.spacing-xl);
+    private property <length> flyout-gap: root.direct ? 0px : Style.metric(".playlist-submenu", "panel-gap", 0, root.submenu-parent, 0px);
+    private property <length> flyout-width: root.flyout-gap + Style.metric(".playlist-submenu", "width", 0, root.submenu-parent, Theme.menu-width + Theme.spacing-xl);
     private property <length> panel-left: clamp(root.origin.x + root.anchor-x, 0px, max(0px, Style.window-width - root.panel-width));
     private property <length> panel-top: clamp(root.origin.y + root.anchor-y, 0px, max(0px, Layout.window-height - root.panel-height));
     private property <bool> flip: root.panel-left + root.panel-width + root.flyout-width > Style.window-width
@@ -120,9 +121,9 @@ export component PlaylistMenuPopup inherits PopupWindow {
             theme-target: ".playlist-submenu";
             visible: root.expanded;
             theme-parent: root.submenu-parent;
-            x: root.flip ? 0px : root.panel-width;
+            x: root.flip ? 0px : root.panel-width + root.flyout-gap;
             y: clamp(main.y + root.trigger-y - root.inset, 0px, max(0px, root.height - self.height));
-            width: root.extra-width;
+            width: max(0px, root.extra-width - root.flyout-gap);
             height: choices-layout.preferred-height;
             choices-layout := VerticalLayout {
                 padding: root.inset;

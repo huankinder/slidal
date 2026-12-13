@@ -207,7 +207,7 @@ ArtworkController::ArtworkController(tidal::TidalClient &client, CoverLoader &co
       renderer_(std::make_shared<Renderer>(window_))
 {
     auto &view = window_->global<ListeningView>();
-    view.set_reduced_motion(reduced_motion());
+    window_->global<Theme>().set_system_reduced_motion(reduced_motion());
     view.on_request_artwork([this](int album, bool animated, int loops) { select(album, animated, loops); });
     view.on_artwork_pointer([this](float x, float y, float side, float tilt, float distance, float shine) {
         renderer_->update([&](auto &state) {

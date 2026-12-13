@@ -4,7 +4,6 @@ import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { NotificationSeverity } from "../../enums/index.slint";
 import { Notifier } from "../../states/index.slint";
-import { ListeningView } from "../../states/listening-view.slint";
 import { Appearance, ResolvedAppearance } from "../../inspection.slint";
 import { AudioOutputView } from "../../states/audio-output-view.slint";
 import { ActionButton } from "../primitives/action-button.slint";
@@ -70,7 +69,7 @@ export component NotificationBar inherits Rectangle {
     states [
         hidden when !Notifier.visible: {
             opacity: 0;
-            slide-offset: ListeningView.reduced-motion ? 0px
+            slide-offset: Theme.motion-disabled ? 0px
                 : Style.metric(root.theme-target, "slide-distance", 0, root.theme-parent, Theme.spacing-sm + Theme.spacing-xs);
         }
         shown when Notifier.visible: {
@@ -78,13 +77,13 @@ export component NotificationBar inherits Rectangle {
             slide-offset: 0px;
             in {
                 animate opacity, slide-offset {
-                    duration: ListeningView.reduced-motion ? 0ms : Style.time(root.theme-target, "open-duration", 0, root.theme-parent, Theme.duration-fast);
+                    duration: Theme.motion-disabled ? 0ms : Style.time(root.theme-target, "open-duration", 0, root.theme-parent, Theme.duration-fast);
                     easing: Style.curve(root.theme-target, "open-timing-function", 0, root.theme-parent, ease-out);
                 }
             }
             out {
                 animate opacity, slide-offset {
-                    duration: ListeningView.reduced-motion ? 0ms : Style.time(root.theme-target, "close-duration", 0, root.theme-parent, Theme.duration-normal);
+                    duration: Theme.motion-disabled ? 0ms : Style.time(root.theme-target, "close-duration", 0, root.theme-parent, Theme.duration-normal);
                     easing: Style.curve(root.theme-target, "close-timing-function", 0, root.theme-parent, ease-in);
                 }
             }

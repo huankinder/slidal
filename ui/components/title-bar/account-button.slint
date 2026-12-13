@@ -116,8 +116,10 @@ export component AccountButton inherits Clickable {
                     }
                 }
 
+                // @theme .account-button > .menu > .menu-layout > .logout-item
                 MenuItem {
                     theme-parent: root.scope-menu-layout;
+                    theme-target: ".account-button > .menu > .menu-layout > .logout-item";
                     text: @tr("Sign out");
                     icon-commands: Icons.sign-out;
                     icon-viewbox: 512;

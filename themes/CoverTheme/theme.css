@@ -71,6 +71,13 @@
     background: transparent;
 }
 
+.page-surface {
+    enter-duration: 190ms;
+    enter-fade-duration: 105ms;
+    enter-offset: 12px;
+    enter-scale: 0.98;
+}
+
 .sign-in-page {
     background: linear-gradient(140deg, #30363e, #202228 52%, #333135);
     transition-duration: 125ms;
@@ -99,6 +106,10 @@
 
 .account-button {
     identity-visibility: visible;
+}
+
+.account-button:hover {
+    background: var(--button-hover);
 }
 
 .account-button > .menu {
@@ -423,6 +434,8 @@
 }
 
 .track-row > .quick-add {
+    idle-opacity: 0;
+    idle-color: var(--track-credit);
     visibility: var(--track-add, initial);
 }
 
@@ -1241,6 +1254,22 @@
     drop-shadow-offset-y: 4px;
 }
 
+.scroll-bar {
+    thumb-color: #d3dfe4aa;
+    thumb-radius: 3px;
+    track-color: #10121830;
+    track-radius: 3px;
+    min-thumb-length: 28px;
+}
+
+.scroll-bar:hover {
+    thumb-color: #e0e8eedb;
+}
+
+.scroll-bar:pressed {
+    thumb-color: #e0e8ee;
+}
+
 .load-state {
     loading-delay: 200ms;
     skeleton-visibility: visible;
@@ -1917,7 +1946,13 @@
     shine-opacity: 0.15;
     slide-duration: 270ms;
     transition-duration: 150ms;
+    artwork-gap: 16px;
+    compact-inset: 16px;
     background: linear-gradient(180deg, #00000000 60%, #12101545);
+}
+.now-playing > .tabs {
+    padding: 16px;
+    gap: 4px;
 }
 .now-playing > .tab {
     background: transparent;
@@ -1931,6 +1966,26 @@
     visibility: visible;
     width: 384px;
     transition-duration: 155ms;
+    slide-timing-function: ease-out;
+}
+
+.listening-panel > .header {
+    padding: 8px;
+    gap: 4px;
+}
+
+.listening-panel > .tab {
+    color: var(--track-credit);
+}
+
+.listening-panel:active > .tab {
+    color: var(--track-title);
+    background: var(--button-active);
+}
+
+.listening-panel:active > .pin {
+    active-color: var(--track-title);
+    background: var(--button-active);
 }
 
 .listening-panel > .surface {
@@ -1960,6 +2015,8 @@
 .queue-row:hover { background: var(--row-hover-wash); }
 
 .lyrics-panel {
+    scroll-duration: 120ms;
+    scroll-timing-function: ease-out;
     active-position: 0.38;
     edge-fade: 78px;
 }
@@ -1994,6 +2051,12 @@
 .player-dock > .info-row > .song-info {
     cover-size: 52px;
     gap: 16px;
+}
+
+.player-dock > .info-row > .song-info > .expand {
+    background: #10121873;
+    icon-fill: var(--track-title);
+    hover-duration: 90ms;
 }
 
 .player-dock > .quality {

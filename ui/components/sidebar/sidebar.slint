@@ -145,7 +145,10 @@ export component Sidebar inherits Rectangle {
 
     width: root.target-width;
     min-height: Style.metric(root.theme-target, "min-height", 0, root.theme-parent, 0px);
-    animate width { duration: Theme.duration-fast; easing: ease-out; }
+    animate width {
+        duration: Theme.motion(Style.time(root.theme-target, "resize-duration", 0, root.theme-parent, Theme.duration-fast));
+        easing: Style.curve(root.theme-target, "resize-timing-function", 0, root.theme-parent, ease-out);
+    }
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.app-bg);
     clip: true;
 

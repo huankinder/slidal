@@ -17,12 +17,15 @@ import { AtmosBadge, Badge, ExplicitBadge, UploadedBadge } from "../primitives/b
 import { TrackContextMenu } from "track-context-menu.slint";
 import { LinkText } from "../primitives/link-text.slint";
 
+// @theme .quick-add-button
 export component QuickAddButton inherits IconButton {
+    theme-target: ".quick-add-button";
     in property <Song> song;
     in property <string> title;
     in property <bool> revealed;
     private property <[PlaylistRef]> targets;
-    opacity: root.revealed || root.focus-visible || quick-menu.is-open ? 1 : 0;
+    opacity: root.revealed || root.focus-visible || quick-menu.is-open ? 1
+        : Style.opacity(root.theme-target, "idle-opacity", 0, root.theme-parent, 0);
     clicked => {
         // Slint fixes the popup hit area before the popup's init handler runs.
         root.targets = SidebarState.playlist-targets("");

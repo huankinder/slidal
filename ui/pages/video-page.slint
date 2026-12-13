@@ -3,7 +3,6 @@ import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
 import { Icons, WindowControlIcons } from "../icons.slint";
 import { Appearance, ResolvedAppearance } from "../inspection.slint";
-import { ListeningView } from "../states/listening-view.slint";
 import { ArtistLinks } from "../components/media/artist-links.slint";
 import { Navigation, Player } from "../states/index.slint";
 import { PageSurface } from "../components/primitives/page-surface.slint";
@@ -17,7 +16,7 @@ export component VideoPage inherits PageSurface {
     in property <bool> controls-busy;
     callback toggle-fullscreen();
     out property <bool> theater: Style.video-layout(root.theme-target, "video-layout", 0, root.theme-parent) == "theater";
-    out property <duration> fade-duration: ListeningView.reduced-motion ? 0ms
+    out property <duration> fade-duration: Theme.motion-disabled ? 0ms
         : Style.time(root.theme-target, "fade-duration", 0, root.theme-parent, Theme.duration-fast);
     private property <bool> show-expand: Style.shown(root.theme-target, "fullscreen-visibility", 0, root.theme-parent, root.theater);
     private property <bool> show-artist: Style.shown(root.theme-target, "artist-visibility", 0, root.theme-parent, root.theater);

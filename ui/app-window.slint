@@ -494,7 +494,10 @@ export component AppWindow inherits InspectorWindow {
                         pinned-panel when listening.reserved > 0px: {
                             width: shell-row.width - sidebar.width - listening.reserved;
                             in-out {
-                                animate width { duration: root.live-resize ? 0ms : listening.motion; easing: ease-out; }
+                                animate width {
+                                    duration: root.live-resize ? 0ms : listening.motion;
+                                    easing: listening.slide-curve;
+                                }
                             }
                         }
                         docked-lyrics when root.lyrics-shown && LyricsMode.docked: {

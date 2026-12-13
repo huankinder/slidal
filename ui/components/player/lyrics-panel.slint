@@ -4,7 +4,6 @@ import { Theme } from "../../theme.slint";
 import { Player, Lyrics } from "../../states/index.slint";
 import { ActionButton } from "../primitives/action-button.slint";
 import { LoadState } from "../primitives/load-state.slint";
-import { ListeningView } from "../../states/listening-view.slint";
 import { LyricLineView } from "lyric-line-view.slint";
 
 // @theme .lyrics-panel
@@ -107,8 +106,8 @@ export component LyricsPanel inherits Rectangle {
             content-height: lyric-list.preferred-height;
             content-width: self.width;
             animate content-y {
-                duration: Theme.duration-fast;
-                easing: ease-out;
+                duration: Theme.motion(Style.time(root.theme-target, "scroll-duration", 0, root.theme-parent, Theme.duration-fast));
+                easing: Style.curve(root.theme-target, "scroll-timing-function", 0, root.theme-parent, ease-out);
             }
             flicked => { root.follow = false; }
 
@@ -195,7 +194,7 @@ export component LyricsPanel inherits Rectangle {
                     height: 100%;
                     border-radius: Theme.radius-s;
                     background: Theme.accent;
-                    x: (parent.width - self.width) * (ListeningView.reduced-motion ? 0.5 : abs(sin(180deg * animation-tick() / 900ms)));
+                    x: (parent.width - self.width) * (Theme.motion-disabled ? 0.5 : abs(sin(180deg * animation-tick() / 900ms)));
                 }
             }
         }

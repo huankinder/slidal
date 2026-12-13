@@ -33,7 +33,7 @@ component HoverScrollBase inherits Rectangle {
 
     public function scroll-to-y(offset: length) {
         let target = clamp(offset, 0px, max(0px, root.content-height - root.visible-height));
-        flick.scroll-to({ x: 0px, y: target }, ScrollBehavior.smooth);
+        flick.scroll-to({ x: 0px, y: target }, Theme.motion-disabled ? ScrollBehavior.instant : ScrollBehavior.smooth);
     }
 
     clip: true;
@@ -75,7 +75,9 @@ component HoverScrollBase inherits Rectangle {
             content-y <=> flick.content-y;
             content-height: root.content-height;
             viewport-height: root.visible-height;
-            opacity: hover-capture.has-hover ? 1 : 0;
+            opacity: hover-capture.has-hover
+                ? Style.opacity(root.theme-target, "scrollbar-opacity", 0, root.theme-parent, 1)
+                : Style.opacity(root.theme-target, "scrollbar-idle-opacity", 0, root.theme-parent, 0);
             visible: self.has-overflow;
             animate opacity {
                 duration: Theme.hover-duration(hover-capture.has-hover, Theme.duration-fast);

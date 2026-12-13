@@ -19,7 +19,7 @@ export component PopupPanel inherits Rectangle {
     drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, Theme.elevation-md-blur);
     drop-shadow-offset-y: Style.metric(root.theme-target, "drop-shadow-offset-y", 0, root.theme-parent, Theme.elevation-md-offset-y);
 
-    private property <duration> open-duration: Style.time(root.theme-target, "open-duration", 0, root.theme-parent, 0ms);
+    private property <duration> open-duration: Theme.motion(Style.time(root.theme-target, "open-duration", 0, root.theme-parent, 0ms));
     private property <float> open-opacity: Style.opacity(root.theme-target, "open-opacity", 0, root.theme-parent, 0);
     private property <bool> entered: false;
     changed visible => { if !root.visible { root.entered = false; } }

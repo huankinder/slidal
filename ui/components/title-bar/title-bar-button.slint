@@ -20,8 +20,8 @@ export component TitleBarButton inherits Rectangle {
     background: Style.paint(root.theme-target, "background",
         root.theme-state, root.theme-parent, touch.has-hover ? root.hover-background : transparent);
     animate background {
-        duration: Style.time(root.theme-target, "hover-duration", root.theme-state, root.theme-parent,
-            Theme.hover-duration(touch.has-hover, Theme.duration-fast));
+        duration: Theme.motion(Style.time(root.theme-target, "hover-duration", root.theme-state, root.theme-parent,
+            Theme.hover-duration(touch.has-hover, Theme.duration-fast)));
         easing: Style.curve(root.theme-target, "hover-timing-function", root.theme-state, root.theme-parent,
             Theme.hover-easing(touch.has-hover));
     }

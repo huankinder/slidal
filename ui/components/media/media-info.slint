@@ -43,7 +43,9 @@ export component MediaInfo inherits HorizontalLayout {
     in property <color> subtitle-color: root.dim ? Theme.muted-metadata-color : Theme.metadata-color;
     private property <color> subtitle-ink: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent,
         Style.ink(root.theme-target, "color", 0, root.theme-parent, root.subtitle-color));
-    private property <string> subtitle-family: Style.family(root.theme-target, "secondary-font-family", 0, root.theme-parent, Theme.font-secondary);
+    in property <bool> timed-subtitle;
+    private property <string> subtitle-family: Style.family(root.theme-target, "secondary-font-family", 0, root.theme-parent,
+        root.timed-subtitle ? Theme.time-font(Theme.font-secondary) : Theme.font-secondary);
     callback open-artist(ArtistRef);
     callback artist-menu-requested(length, length);
     callback open-video();

@@ -68,10 +68,11 @@ export component TitleBar inherits Rectangle {
                     visible: !root.toggle-first || self.width >= self.preferred-width;
                     height: 100%;
                     text: root.title;
+                    font-family: Style.family(root.theme-target, "font-family", 0, root.theme-parent, Theme.font-primary);
                     font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
                     font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
                     color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                    horizontal-alignment: left;
+                    horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.left);
                     vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
                     overflow: elide;
                 }
@@ -107,17 +108,21 @@ export component TitleBar inherits Rectangle {
             }
 
             Rectangle { horizontal-stretch: 1; }
+            // @theme .title-bar > .settings
             settings := IconButton {
                 visible: root.settings-in-title;
                 theme-parent: root.theme-context;
+                theme-target: ".title-bar > .settings";
                 label: @tr("Settings");
                 height: min(root.bar-height, self.width);
                 icon-commands: Icons.settings;
                 icon-viewbox: 640;
                 clicked => { root.open-settings(); }
             }
+            // @theme .title-bar > .account
             account := AccountButton {
                 theme-parent: root.theme-context;
+                theme-target: ".title-bar > .account";
                 bar-height: root.height;
                 is-logged-in: root.is-logged-in;
                 open-login => { root.open-login(); }

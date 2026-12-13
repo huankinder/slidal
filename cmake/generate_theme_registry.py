@@ -128,7 +128,7 @@ class Inventory:
         self.uses = []
         self.instance_targets = {}
         self.scoped_classes = set()
-        self.passed_scopes = set()
+        self.passed_scopes = {}
         self.shared_states = set()
         self.state_sources = []
         self.scope_roles = {}
@@ -250,15 +250,21 @@ class Inventory:
         for file, component, parent, selector, kind, offset, line in self.mounts:
             symbol = self.component_symbol(file, kind)
             cls = self.classes.get(symbol)
+            mount = file, offset
             base = cls
             while base:
-                if base in self.scoped_classes and (file, offset) not in self.passed_scopes:
+                if base in self.scoped_classes and mount not in self.passed_scopes:
                     raise ValueError(f'{file}:{line} {kind} must pass its enclosing theme-parent')
                 base = self.entries[base].base
-            child = self.instance_targets.get((file, offset), selector if selector != parent else cls)
+            mode = 'Owner' if not cls or mount in self.shared_states else 'Independent'
+            target = self.instance_targets.get(mount, cls)
+            child = selector if selector != parent else target
             if child and child != parent:
-                shares_state = not cls or (file, offset) in self.shared_states
-                self.entries[parent].children.add((child, 'Owner' if shares_state else 'Independent'))
+                self.entries[parent].children.add((child, mode))
+            # A local ID groups nested elements but doesn't change the mounted
+            # component's theme-target. Also follow the scope it actually reads.
+            if target and mount in self.passed_scopes:
+                self.scope_reads.append((file, component, self.passed_scopes[mount], target, mode))
         for source, target in self.state_sources:
             states = set((self.entries[target].states + ',' + self.entries[source].states).split(','))
             self.entries[target].states = ','.join(sorted(filter(None, states)))
@@ -319,11 +325,13 @@ class Inventory:
                 continue
             if event == 'binding':
                 parent.own_bindings.add(match[2])
+                end = expression_end(masked, match.end())
+                expression = text[match.end():end].strip()
                 if match[2] == 'theme-parent':
                     if match[1] and parent.definition:
                         self.scoped_classes.add(parent.owner)
                     else:
-                        self.passed_scopes.add((file, parent.offset))
+                        self.passed_scopes[file, parent.offset] = expression
                 if match[2] == 'theme-target':
                     literal = re.match(r'\s*"([^"]+)"', text[match.end():])
                     if literal:
@@ -335,8 +343,6 @@ class Inventory:
                         if not match[1]:
                             cls = supertype if parent.definition else parent.element
                             self.parents[parent.owner] = (file, cls, parent.own_bindings)
-                end = expression_end(masked, match.end())
-                expression = text[match.end():end].strip()
                 if (parent.ui and match[2].endswith('-parent') and match[2] != 'theme-parent'
                         and re.fullmatch(r'root\.[\w-]+', expression)):
                     kind = supertype if parent.definition else parent.element

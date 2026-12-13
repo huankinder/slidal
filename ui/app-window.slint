@@ -254,6 +254,8 @@ export component AppWindow inherits InspectorWindow {
     callback activate-section(SidebarSection);
     callback music-tab-selected(MusicTab);
     callback search-requested(string);
+    callback is-share-link(string) -> bool;
+    callback open-share-link(string) -> bool;
     callback search-cleared();
     callback search-hit(MediaKind, string);
     callback search-history-deleted(string, string);
@@ -916,6 +918,8 @@ export component AppWindow inherits InspectorWindow {
             bottom-inset: dock.docked && !(root.video-mode && Player.video-chrome-hidden) ? dock.height : 0px;
             hide-content-controls: root.video-mode && Player.video-chrome-hidden;
             search-requested(query) => { root.search-requested(query); }
+            is-share-link(query) => { return root.is-share-link(query); }
+            open-share-link(query) => { return root.open-share-link(query); }
             search-cleared => { root.search-cleared(); }
             search-hit(kind, id) => { root.search-hit(kind, id); }
             search-history-deleted(id, query) => { root.search-history-deleted(id, query); }

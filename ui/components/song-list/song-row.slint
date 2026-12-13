@@ -67,6 +67,7 @@ export component SongRow inherits Clickable {
     private property <bool> quick-add: Style.shown(".track-row > .quick-add", "visibility", 0, root.theme-context, false);
     in property <int> number: 1;
     in property <bool> is-current: false;
+    in property <bool> is-linked;
     in property <bool> is-playing: false;
     in property <bool> alternate: false;
     in property <bool> show-track-analysis: false;
@@ -105,7 +106,9 @@ export component SongRow inherits Clickable {
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.hovered
+    background: root.is-linked && !root.is-current && !root.hovered && !root.selected
+        ? Style.paint(root.theme-target, "linked-background", root.theme-state, root.theme-parent, Theme.selected-bg-dim)
+        : Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.hovered
         ? Theme.hover-bg
         : root.is-current || root.preview-selected
         ? Theme.selected-bg-dim

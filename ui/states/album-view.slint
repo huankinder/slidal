@@ -9,6 +9,7 @@ export global AlbumView {
     in-out property <[ArtistRef]> artists;
     in-out property <image> cover;
     in-out property <int> track-count;
+    in-out property <int> linked-track-id;
     in-out property <int> duration-seconds;
     in-out property <int> disc-count: 1;
     in-out property <string> release-date;
@@ -34,6 +35,7 @@ export global AlbumView {
         artists = [];
         cover = @image-url("");
         track-count = 0;
+        linked-track-id = 0;
         duration-seconds = 0;
         disc-count = 1;
         release-date = "";

@@ -486,6 +486,24 @@ std::optional<LibrarySnapshot> parse_library(simdjson::dom::element root)
     return snapshot;
 }
 
+std::optional<MediaCard> parse_media_card(simdjson::dom::element root)
+{
+    const auto data = json::field(root, "data");
+    if (!data || json::str(*data, "id").empty())
+        return std::nullopt;
+    const auto type = json::str(*data, "type");
+    const auto included = build_included_map(root);
+    if (type == "albums")
+        return album_card(*data, included);
+    if (type == "artists")
+        return artist_card(*data, included);
+    if (type == "playlists")
+        return playlist_card(*data, included);
+    if (type == "videos")
+        return video_card(*data, included);
+    return std::nullopt;
+}
+
 std::optional<Playlist> parse_playlist_detail(simdjson::dom::element root)
 {
     if (!root.is_object())

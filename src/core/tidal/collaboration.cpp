@@ -1,5 +1,6 @@
 #include "collaboration.h"
 
+#include "../uuid.h"
 #include "json.h"
 
 #include <algorithm>
@@ -66,32 +67,22 @@ std::string playlist_invite_link(std::string_view playlist_id, std::string_view 
 
 std::string extract_invite_code(std::string_view text)
 {
-    const auto is_uuid_at = [&](std::size_t start) {
-        if (start + 36 > text.size())
-            return false;
-        for (std::size_t offset = 0; offset < 36; ++offset) {
-            const char character = text[start + offset];
-            if (offset == 8 || offset == 13 || offset == 18 || offset == 23) {
-                if (character != '-')
-                    return false;
-            } else if (!((character >= '0' && character <= '9') || (character >= 'a' && character <= 'f') || (character >= 'A' && character <= 'F'))) {
-                return false;
-            }
+    constexpr std::string_view code_prefix = "code=";
+    for (std::size_t start = 0; start + code_prefix.size() <= text.size(); ++start) {
+        if (text.compare(start, code_prefix.size(), code_prefix) == 0) {
+            const auto code = text.substr(start + code_prefix.size(), uuid_text_length);
+            if (is_uuid(code))
+                return std::string{code};
         }
-        return true;
-    };
-
-    for (std::size_t start = 0; start + 5 <= text.size(); ++start) {
-        if (text.compare(start, 5, "code=") == 0 && is_uuid_at(start + 5))
-            return std::string{text.substr(start + 5, 36)};
     }
 
     std::string last;
-    for (std::size_t start = 0; start + 36 <= text.size(); ++start) {
-        if (!is_uuid_at(start))
+    for (std::size_t start = 0; start + uuid_text_length <= text.size(); ++start) {
+        const auto candidate = text.substr(start, uuid_text_length);
+        if (!is_uuid(candidate))
             continue;
-        last = std::string{text.substr(start, 36)};
-        start += 35;
+        last = candidate;
+        start += uuid_text_length - 1;
     }
     if (!last.empty())
         return last;

@@ -162,6 +162,8 @@ export component SongListView inherits Rectangle {
     in property <[Song]> songs;
     in property <string> query: "";
     in property <int> current-track-id: -1;
+    in property <int> linked-track-id;
+    callback reveal-linked-row(length, length);
     in property <bool> is-playing: false;
     in property <length> bottom-inset: 0px;
     in property <bool> show-covers: true;
@@ -418,6 +420,15 @@ export component SongListView inherits Rectangle {
 
             for _[i] in root.row-count: SongListRow {
                 private property <Song> entry: root.visible-songs[root.first-row + i];
+                is-linked: root.linked-track-id > 0 && self.entry.track.id == root.linked-track-id;
+                private property <length> linked-y: self.is-linked ? self.absolute-position.y : 0px;
+                private property <bool> revealed: false;
+                changed linked-y => {
+                    if self.is-linked && !self.revealed && self.linked-y != 0px {
+                        self.revealed = true;
+                        root.reveal-linked-row(self.linked-y, self.height);
+                    }
+                }
                 theme-parent: root.scope-content-layout;
                 columns: root.columns;
                 metrics: root.metrics;

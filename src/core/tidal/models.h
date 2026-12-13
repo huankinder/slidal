@@ -270,6 +270,7 @@ struct DynamicModulesPage {
 };
 
 [[nodiscard]] std::optional<LibrarySnapshot> parse_library(simdjson::dom::element root);
+[[nodiscard]] std::optional<MediaCard> parse_media_card(simdjson::dom::element root);
 
 [[nodiscard]] std::optional<Playlist> parse_playlist_detail(simdjson::dom::element root);
 

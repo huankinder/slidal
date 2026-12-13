@@ -1038,6 +1038,12 @@ msgstr "Nie udało się wczytać najpopularniejszych utworów"
 msgid "Couldn't load track"
 msgstr "Nie udało się wczytać utworu"
 
+msgid "This TIDAL link can't be opened"
+msgstr "Nie można otworzyć tego linku TIDAL"
+
+msgid "Couldn't load the linked TIDAL item"
+msgstr "Nie udało się wczytać zawartości z linku TIDAL"
+
 msgid "Couldn't load tracks"
 msgstr "Nie udało się wczytać utworów"
 

@@ -40,6 +40,7 @@ add_executable(slidal WIN32
     src/core/last_fm/request.cpp
     src/core/tidal/token_store.cpp
     src/core/tidal/url_policy.cpp
+    src/core/tidal/share_link.cpp
     src/core/tidal/json_api.cpp
     src/core/tidal/models.cpp
     src/core/tidal/playlist_availability.cpp

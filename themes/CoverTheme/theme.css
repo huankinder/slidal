@@ -336,6 +336,7 @@
 }
 
 .track-row {
+    linked-background: linear-gradient(90deg, #c0e8ff28 0%, #c0e8ff12 65%, transparent 100%);
     gap: var(--track-gap, initial);
     height: var(--playlist-row-height, initial);
     --track-link-hover: var(--track-title);

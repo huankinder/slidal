@@ -59,6 +59,8 @@ export component SearchHost inherits Rectangle {
     }
 
     callback search-requested(string);
+    callback is-share-link(string) -> bool;
+    callback open-share-link(string) -> bool;
     callback search-cleared();
     callback search-hit(MediaKind, string);
     callback search-history-deleted(string, string);
@@ -101,6 +103,11 @@ export component SearchHost inherits Rectangle {
             return;
         }
         root.search-cleared();
+        if root.is-share-link(text) {
+            search-debounce.stop();
+            SearchView.visible = false;
+            return;
+        }
         SearchView.query = text;
         SearchView.loading = true;
         SearchView.visible = true;
@@ -150,6 +157,11 @@ export component SearchHost inherits Rectangle {
     }
 
     function activate-search() {
+        if root.open-share-link(bar.text) {
+            bar.text = "";
+            root.dismiss();
+            return;
+        }
         if keynav
             && SearchView.query == ""
             && SearchView.active-index >= 0

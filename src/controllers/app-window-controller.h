@@ -76,6 +76,7 @@ class AppWindowController
         LibrarySection section{LibrarySection::Tracks};
         std::string title{};
         std::string module_id{};
+        int linked_track_id{};
     };
 
     void restore_session();
@@ -89,6 +90,7 @@ class AppWindowController
     void open_profile();
     void sign_out();
     void dismiss_search();
+    bool open_share_link(std::string_view text);
     void play_card(MediaKind kind, const slint::SharedString &id, const slint::SharedString &title, bool shuffled);
     void open_home_shelf(const std::string &module_id);
     void load_home_shelf_page();
@@ -142,6 +144,7 @@ class AppWindowController
     SettingsController settings_;
     std::vector<NavEntry> history_;
     int history_cursor_{-1};
+    std::uint64_t share_link_generation_{};
 };
 
 } // namespace slidal

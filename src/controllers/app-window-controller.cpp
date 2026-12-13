@@ -11,6 +11,7 @@
 #include "core/tidal/auth.h"
 #include "core/tidal/config.h"
 #include "core/tidal/json.h"
+#include "core/tidal/share_link.h"
 #include "core/tidal/url_policy.h"
 #include "core/webview_runtime.h"
 
@@ -376,7 +377,10 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
             return slint::CloseRequestResponse::HideWindow;
         });
     player_.set_position_sink([this](std::int64_t position) { lyrics_.set_position(position); });
-    player_.set_track_sink([this](int track_id) { lyrics_.on_track_changed(track_id); });
+    player_.set_track_sink([this](int track_id) {
+        window_->global<AlbumView>().set_linked_track_id(0);
+        lyrics_.on_track_changed(track_id);
+    });
     player_.set_video_page_sink(
         [this](const std::string &id) { open_entry({NavEntry::Video, id}, true); });
 
@@ -547,7 +551,14 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         });
     window_->on_search_requested(
         [this](const slint::SharedString &query) { search_.request(query); });
-    window_->on_search_cleared([this]() { search_.clear(); });
+    window_->on_is_share_link([](const slint::SharedString &query) {
+        return tidal::parse_share_link(query).has_value();
+    });
+    window_->on_open_share_link([this](const slint::SharedString &query) { return open_share_link(query); });
+    window_->on_search_cleared([this]() {
+        ++share_link_generation_;
+        search_.clear();
+    });
     window_->on_search_history_deleted([this](const slint::SharedString &id,
                                               const slint::SharedString &query) {
         search_.remove_history(id, query);
@@ -567,6 +578,9 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
             break;
         case MediaKind::Playlist:
             open_entry({NavEntry::Playlist, std::string{id}}, true);
+            break;
+        case MediaKind::Mix:
+            open_entry({NavEntry::Radio, "m:" + std::string{id}}, true);
             break;
         case MediaKind::Track:
             if (const auto track = search_.hit_track(id)) {
@@ -1078,7 +1092,85 @@ void AppWindowController::notify_favorite_error(const tidal::Error &error)
 
 void AppWindowController::dismiss_search()
 {
+    ++share_link_generation_;
     window_->global<SearchView>().set_visible(false);
+}
+
+bool AppWindowController::open_share_link(std::string_view text)
+{
+    const auto link = tidal::parse_share_link(text);
+    if (!link)
+        return false;
+
+    search_.clear();
+    const auto generation = ++share_link_generation_;
+    const auto notify_error = [this, generation](tidal::Error) {
+        if (generation == share_link_generation_)
+            window_->global<Notifier>().invoke_show(window_->global<UiMessages>().invoke_could_not_load_tidal_link(),
+                                                     NotificationSeverity::Error);
+    };
+    const auto open_card = [this, generation, notify_error](tidal::Route route, tidal::Params params, NavEntry::Kind destination) {
+        client_.get_json<tidal::MediaCard>(
+            route, std::move(params), tidal::parse_media_card,
+            [this, generation, destination](tidal::MediaCard card) {
+                if (generation != share_link_generation_)
+                    return;
+                if (destination == NavEntry::Radio) {
+                    card.kind = tidal::MediaCardKind::mix;
+                    card.subtitle.clear();
+                }
+                recent_store_.record_item(card);
+                if (destination == NavEntry::Video)
+                    play_video_and_open(std::move(card.id));
+                else if (destination == NavEntry::Radio)
+                    open_entry({destination, "m:" + card.id}, true);
+                else
+                    open_entry({destination, std::move(card.id)}, true);
+            },
+            notify_error);
+    };
+    using Kind = tidal::ShareLink::Kind;
+    switch (link->kind) {
+    case Kind::Album:
+        open_card(tidal::routes::album(link->id), {{"include", "coverArt,artists"}}, NavEntry::Album);
+        break;
+    case Kind::Artist:
+        open_card(tidal::routes::artist(link->id), {{"include", "profileArt"}}, NavEntry::Artist);
+        break;
+    case Kind::Playlist:
+        open_card(tidal::routes::playlist(link->id), {{"include", "coverArt"}}, NavEntry::Playlist);
+        break;
+    case Kind::Mix:
+        open_card(tidal::routes::playlist(link->id), {{"include", "coverArt"}}, NavEntry::Radio);
+        break;
+    case Kind::Video:
+        open_card(tidal::routes::video(link->id), {{"include", "thumbnailArt"}}, NavEntry::Video);
+        break;
+    case Kind::Track:
+        client_.get_json<tidal::Track>(
+            tidal::routes::track(link->id), {{"include", "albums,albums.coverArt,artists"}}, tidal::parse_track,
+            [this, generation, notify_error](tidal::Track track) {
+                if (generation != share_link_generation_)
+                    return;
+                if (track.album_id <= 0) {
+                    notify_error({});
+                    return;
+                }
+                recent_store_.record_item({.id = std::to_string(track.id), .title = track.title,
+                                            .subtitle = track.artists.empty() ? std::string{} : track.artists.front().name,
+                                            .cover = std::move(track.cover), .kind = tidal::MediaCardKind::track,
+                                            .is_explicit = track.is_explicit});
+                open_entry({.kind = NavEntry::Album, .str_param = std::to_string(track.album_id),
+                            .linked_track_id = track.id}, true);
+            },
+            notify_error);
+        break;
+    case Kind::Unsupported:
+        window_->global<Notifier>().invoke_show(window_->global<UiMessages>().invoke_unsupported_tidal_link(),
+                                                 NotificationSeverity::Informational);
+        break;
+    }
+    return true;
 }
 
 void AppWindowController::play_video_and_open(std::string id)
@@ -1132,7 +1224,8 @@ void AppWindowController::open_entry(const NavEntry &entry, bool push,
             const NavEntry &current_entry = history_[static_cast<size_t>(history_cursor_)];
             if (current_entry.kind == entry.kind && current_entry.str_param == entry.str_param
                 && current_entry.tab == entry.tab && current_entry.section == entry.section
-                && current_entry.module_id == entry.module_id)
+                && current_entry.module_id == entry.module_id
+                && current_entry.linked_track_id == entry.linked_track_id)
                 return;
         }
 
@@ -1206,6 +1299,7 @@ void AppWindowController::open_entry(const NavEntry &entry, bool push,
         break;
     case NavEntry::Album:
         albums_.open(entry.str_param);
+        window_->global<AlbumView>().set_linked_track_id(entry.linked_track_id);
         break;
     case NavEntry::Artist:
         artists_.open(entry.str_param);
@@ -1279,6 +1373,7 @@ void AppWindowController::forget_playlist(const slint::SharedString &id)
 
 void AppWindowController::sign_out()
 {
+    ++share_link_generation_;
     tokens_.clear();
     favorites_.clear();
     player_.sign_out_reset();

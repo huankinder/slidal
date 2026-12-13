@@ -271,6 +271,8 @@ export component AlbumPage inherits PageSurface {
             embedded: true;
             songs: AlbumView.songs;
             current-track-id: Player.current-track.id;
+            linked-track-id: AlbumView.linked-track-id;
+            reveal-linked-row(window-y, row-height) => { scroller.reveal-y(window-y, row-height); }
             is-playing: Player.is-playing;
             show-covers: false;
             show-album: false;

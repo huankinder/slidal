@@ -19,6 +19,14 @@ export component ScrollPage inherits Rectangle {
         root.content-y = clamp(root.content-y + delta, min(0px, root.height - page-column.height), 0px);
     }
 
+    public function reveal-y(window-y: length, row-height: length) {
+        let relative-y = window-y - root.absolute-position.y;
+        let visible = max(0px, root.height - root.bottom-inset);
+        if relative-y < 0px || relative-y + row-height > visible {
+            root.scroll-by((visible - row-height) / 2 - relative-y);
+        }
+    }
+
     ScrollArea {
         content-y <=> root.content-y;
         theme-parent: root.theme-context;

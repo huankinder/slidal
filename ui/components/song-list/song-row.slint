@@ -253,7 +253,7 @@ export component SongRow inherits Clickable {
                         y: root.with-credits ? 0px : (parent.height - self.height) / 2;
                         height: self.preferred-height;
                         horizontal-alignment: Style.text-align(".track-row > .title", "text-align",
-                            root.theme-state, root.theme-context, TextHorizontalAlignment.center);
+                            root.theme-state, root.theme-context, TextHorizontalAlignment.start);
                         // @css font-size
                         font-size: root.title-style.sized ? root.title-style.size : Theme.body-size;
                         font-weight: Style.weight(".track-row > .title", "font-weight",

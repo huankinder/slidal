@@ -62,7 +62,7 @@ export component SideRow inherits SideClickable {
             root.heading-action || root.flush-end ? 0px : Theme.spacing-sm);
         spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, root.label-gap);
         alignment: Style.justify(root.theme-target, "justify-content",
-            root.theme-state, root.theme-parent, root.heading ? LayoutAlignment.stretch : LayoutAlignment.start);
+            root.theme-state, root.theme-parent, root.compact ? LayoutAlignment.start : LayoutAlignment.stretch);
 
         if root.icon-commands != "" && (root.compact || (!root.trailing-icon && !root.heading)): Rectangle {
             width: Theme.icon-sm;

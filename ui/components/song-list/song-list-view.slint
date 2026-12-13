@@ -120,7 +120,7 @@ export component SongListView inherits Rectangle {
         {
             id: TrackColumn.date-added,
             fixed-width: root.resizable-columns ? -1px : root.column-date-added,
-            minimum: Style.metric(".track-row > .date-added", "min-width", 0, root.scope-track-metrics, 48px),
+            minimum: Style.metric(".track-row > .date-added", "min-width", 0, root.scope-track-metrics, root.column-date-added),
             stretch: root.resizable-columns ? root.column-weight(TrackColumn.date-added,
                 Style.stretch(".track-row > .date-added", "column-stretch", 0, root.scope-track-metrics, 1)) : 0,
             order: root.column-date-added-order,

@@ -348,7 +348,7 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
       now_playing_(client_, covers_, window_),
       artwork_(client_, covers_, window_),
       lyrics_(client_, window_),
-      home_(client_, covers_, window_),
+      home_(client_, covers_, window_, settings_store_),
       explore_(client_, covers_, window_, "HOME_FREE", NavPage::Music),
       uploads_(client_, covers_, window_, "HOME_UPLOADS", NavPage::Music),
       settings_(settings_store_, player_, client_, window_)
@@ -422,6 +422,10 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
     auto &nav = window_->global<Navigation>();
     nav.on_open_home_shelf([this](const slint::SharedString &id) {
         open_entry({NavEntry::HomeShelf, std::string{id}}, true);
+    });
+    window_->global<HomeView>().on_refresh([this] {
+        clear_home_shelf();
+        home_.refresh();
     });
     window_->global<HomeView>().on_load_shelf_page([this] { load_home_shelf_page(); });
     window_->global<HomeView>().on_shelf_song([this](const slint::SharedString &id) {

@@ -2,6 +2,7 @@
 
 #include "controllers/feed_controller.h"
 #include "controllers/personal_mixes_loader.h"
+#include "core/settings/settings_store.h"
 #include "core/tidal/home_feed.h"
 
 #include <optional>
@@ -13,9 +14,11 @@ namespace slidal
 class HomeController
 {
   public:
-    HomeController(tidal::TidalClient &client, CoverLoader &covers, slint::ComponentHandle<AppWindow> window);
+    HomeController(tidal::TidalClient &client, CoverLoader &covers, slint::ComponentHandle<AppWindow> window,
+                   SettingsStore &settings);
     void identify(std::string_view user, std::string_view country);
     void open();
+    void refresh();
     void clear(bool sign_out = false);
     const tidal::HomeSection *find(std::string_view id) const;
     tidal::Params params() const;
@@ -26,6 +29,8 @@ class HomeController
         std::optional<HomeModuleRef> row;
     };
     void load_more();
+    void request_page(bool refresh);
+    void changed();
     void fallback();
     void publish();
     HomeModuleRef build_row(const tidal::HomeSection &section);
@@ -33,6 +38,9 @@ class HomeController
     tidal::TidalClient &client_;
     CoverLoader &covers_;
     slint::ComponentHandle<AppWindow> window_;
+    SettingsStore &settings_;
+    HomePreferences preferences_;
+    std::vector<std::string> categories_;
     FeedController<HomeView> fallback_;
     PersonalMixesLoader mixes_;
     std::string user_;

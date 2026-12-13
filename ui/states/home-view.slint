@@ -1,5 +1,11 @@
 import { HomeModuleRef, MediaCardRef, Song } from "../models/index.slint";
 
+export struct HomeCategory {
+    key: string,
+    title: string,
+    hidden: bool,
+}
+
 export global HomeView {
     in-out property <[HomeModuleRef]> modules;
     in-out property <bool> loading: false;
@@ -8,6 +14,27 @@ export global HomeView {
     in property <bool> loading-more;
     in property <bool> load-failed;
     callback load-more();
+    in property <[HomeCategory]> categories;
+    in property <bool> personalized;
+    in property <bool> custom-order;
+    in-out property <bool> customizing;
+    in property <bool> refreshing;
+    in property <bool> refresh-failed;
+    in property <int> revision;
+    callback refresh();
+    callback reset-layout();
+    callback toggle-category(string);
+    pure callback drag-category(HomeCategory) -> data-transfer;
+    pure callback accept-category(DropEvent, string) -> DragAction;
+    callback move-category(DropEvent, string, bool);
+
+    public pure function category-name(key: string, title: string) -> string {
+        if key == "BASED_ON_YOUR_INTERESTS" { return @tr("Genre discoveries"); }
+        if key == "BECAUSE_YOU_LISTENED_TO" { return @tr("Because you listened to"); }
+        if key == "SHORTCUT_LIST" { return @tr("Shortcuts"); }
+        if key == "UPLOADS_FOR_PURCHASE" { return @tr("Uploads for purchase"); }
+        return title;
+    }
     in-out property <HomeModuleRef> shelf;
     in-out property <[MediaCardRef]> more-cards;
     in-out property <bool> shelf-loading;

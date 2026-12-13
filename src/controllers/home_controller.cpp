@@ -3,8 +3,10 @@
 #include "controllers/card_rows.h"
 #include "controllers/song_rows.h"
 
+#include <any>
 #include <chrono>
 #include <format>
+#include <random>
 
 namespace slidal
 {
@@ -24,11 +26,40 @@ std::string time_offset()
 }
 } // namespace
 
-HomeController::HomeController(tidal::TidalClient &client, CoverLoader &covers, slint::ComponentHandle<AppWindow> window)
-    : client_(client), covers_(covers), window_(std::move(window)),
+HomeController::HomeController(tidal::TidalClient &client, CoverLoader &covers, slint::ComponentHandle<AppWindow> window,
+                               SettingsStore &settings)
+    : client_(client), covers_(covers), window_(std::move(window)), settings_(settings),
       fallback_(client, covers, window_, "HOME_STATIC", NavPage::Music), mixes_(client, covers)
 {
-    window_->global<HomeView>().on_load_more([this] { load_more(); });
+    const auto &view = window_->global<HomeView>();
+    view.on_load_more([this] { load_more(); });
+    view.on_reset_layout([this] {
+        preferences_ = {};
+        changed();
+    });
+    view.on_toggle_category([this](const slint::SharedString &key) {
+        preferences_.toggle(std::string{key});
+        changed();
+    });
+    view.on_drag_category([](const HomeCategory &item) {
+        slint::DataTransfer data;
+        if (!item.key.empty())
+            data.set_user_data(item);
+        return data;
+    });
+    view.on_accept_category([](const slint::language::DropEvent &event, const slint::SharedString &key) {
+        const auto data = event.data.user_data();
+        const auto *source = std::any_cast<HomeCategory>(&data);
+        using Action = slint::language::DragAction;
+        return source && source->key != key ? Action::Move : Action::None;
+    });
+    view.on_move_category([this](const slint::language::DropEvent &event, const slint::SharedString &key, bool after) {
+        const auto data = event.data.user_data();
+        if (const auto *source = std::any_cast<HomeCategory>(&data)) {
+            preferences_.move(categories_, std::string{source->key}, std::string{key}, after);
+            changed();
+        }
+    });
 }
 
 void HomeController::identify(std::string_view user, std::string_view country)
@@ -36,6 +67,9 @@ void HomeController::identify(std::string_view user, std::string_view country)
     identified_ = true;
     user_ = user;
     country_ = country;
+    const auto &layouts = settings_.get().home_layouts;
+    const auto found = layouts.find(user_);
+    preferences_ = found == layouts.end() ? HomePreferences{} : found->second;
     if (opened_)
         load_more();
 }
@@ -63,7 +97,13 @@ void HomeController::clear(bool sign_out)
     seen_.clear();
     cursor_.clear();
     refresh_id_.clear();
+    categories_.clear();
     const auto &view = window_->global<HomeView>();
+    view.set_categories(std::make_shared<slint::VectorModel<HomeCategory>>());
+    view.set_customizing(false);
+    view.set_personalized(false);
+    view.set_refresh_failed(false);
+    view.set_refreshing(false);
     view.set_has_more(false);
     view.set_loading_more(false);
     view.set_load_failed(false);
@@ -71,6 +111,7 @@ void HomeController::clear(bool sign_out)
         identified_ = false;
         user_.clear();
         country_.clear();
+        preferences_ = {};
     }
 }
 
@@ -106,17 +147,48 @@ void HomeController::load_more()
         fallback();
         return;
     }
+    request_page(false);
+}
+
+void HomeController::refresh()
+{
+    const auto &view = window_->global<HomeView>();
+    if (view.get_loading_more() || country_.empty())
+        return;
+    ++generation_;
+    view.set_refresh_failed(false);
+    view.set_refreshing(true);
+    request_page(true);
+}
+
+void HomeController::request_page(bool refresh)
+{
+    const auto &view = window_->global<HomeView>();
     view.set_load_failed(false);
     view.set_loading_more(true);
-    auto query = params();
+    const auto refresh_id = refresh ? std::to_string(std::random_device{}() % 1000000000) : refresh_id_;
+    auto query = tidal::home_params(client_.locale(), country_, refresh_id);
     query.emplace_back("timeOffset", time_offset());
-    if (!cursor_.empty())
+    if (!refresh && !cursor_.empty())
         query.emplace_back("cursor", cursor_);
     client_.get_json<tidal::HomeFeed>(
         tidal::home_route(), std::move(query), tidal::parse_home_feed,
-        [this, generation = generation_](tidal::HomeFeed page) {
+        [this, generation = generation_, refresh, refresh_id](tidal::HomeFeed page) {
             if (generation != generation_)
                 return;
+            const auto &view = window_->global<HomeView>();
+            if (refresh) {
+                view.set_refreshing(false);
+                if (page.sections.empty()) {
+                    view.set_refresh_failed(true);
+                    view.set_loading_more(false);
+                    return;
+                }
+                refresh_id_ = refresh_id;
+                shelves_.clear();
+                seen_.clear();
+                view.set_revision(view.get_revision() + 1);
+            }
             for (auto &section : page.sections) {
                 if (!find(section.id))
                     shelves_.push_back({std::move(section), std::nullopt});
@@ -127,34 +199,65 @@ void HomeController::load_more()
                 return;
             }
             publish();
-            const auto &view = window_->global<HomeView>();
             view.set_has_more(!cursor_.empty());
             view.set_loading_more(false);
         },
-        [this, generation = generation_](tidal::Error) {
+        [this, generation = generation_, refresh](tidal::Error) {
             if (generation != generation_)
                 return;
+            const auto &view = window_->global<HomeView>();
+            if (refresh) {
+                view.set_refreshing(false);
+                view.set_refresh_failed(true);
+                view.set_loading_more(false);
+                return;
+            }
             if (shelves_.empty()) {
                 fallback();
                 return;
             }
-            const auto &view = window_->global<HomeView>();
             view.set_load_failed(true);
             view.set_loading_more(false);
         });
 }
 
+void HomeController::changed()
+{
+    settings_.set_home_preferences(user_, preferences_);
+    publish();
+}
+
 void HomeController::publish()
 {
+    std::vector<Shelf *> ordered;
+    for (auto &shelf : shelves_)
+        ordered.push_back(&shelf);
+    if (!preferences_.order.empty()) {
+        std::stable_sort(ordered.begin(), ordered.end(), [this](const Shelf *a, const Shelf *b) {
+            return preferences_.rank(a->data.category) < preferences_.rank(b->data.category);
+        });
+    }
+
+    categories_.clear();
+    std::vector<HomeCategory> categories;
     std::vector<HomeModuleRef> rows;
-    for (auto &shelf : shelves_) {
-        if (shelf.data.category == "UPLOADS_FOR_PURCHASE")
+    for (auto *shelf : ordered) {
+        const auto &key = shelf->data.category;
+        const bool hidden = preferences_.is_hidden(key);
+        if (std::find(categories_.begin(), categories_.end(), key) == categories_.end()) {
+            categories_.push_back(key);
+            categories.push_back({slint::SharedString{key}, slint::SharedString{shelf->data.title}, hidden});
+        }
+        if (hidden)
             continue;
-        if (!shelf.row)
-            shelf.row = build_row(shelf.data);
-        rows.push_back(*shelf.row);
+        if (!shelf->row)
+            shelf->row = build_row(shelf->data);
+        rows.push_back(*shelf->row);
     }
     const auto &view = window_->global<HomeView>();
+    view.set_personalized(!categories.empty() && !user_.empty());
+    view.set_categories(std::make_shared<slint::VectorModel<HomeCategory>>(std::move(categories)));
+    view.set_custom_order(!preferences_.order.empty());
     view.set_modules(std::make_shared<slint::VectorModel<HomeModuleRef>>(std::move(rows)));
     view.set_loading(false);
     view.set_error({});

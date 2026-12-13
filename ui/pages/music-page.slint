@@ -11,6 +11,7 @@ import {
 } from "../states/index.slint";
 import { FeedPage } from "feed-page.slint";
 import { PageSurface } from "../components/primitives/page-surface.slint";
+import { IconButton } from "../components/primitives/icon-button.slint";
 
 // @theme .music-page > .music-tab-button | states=hover,pressed
 component MusicTabButton inherits Rectangle {
@@ -145,5 +146,20 @@ export component MusicPage inherits PageSurface {
         context-kind: MusicView.tab == MusicTab.home ? PlaybackContext.home
             : MusicView.tab == MusicTab.explore ? PlaybackContext.explore
             : PlaybackContext.uploads;
+    }
+
+    // @theme .music-page > .customize
+    if MusicView.tab == MusicTab.home && HomeView.personalized: IconButton {
+        theme-parent: root.theme-context;
+        theme-target: ".music-page > .customize";
+        visible: Style.shown(".music-page > .customize", "visibility", 0, root.theme-context, true);
+        compact: true;
+        flat: true;
+        x: parent.width - self.width - Style.metric(".music-page > .customize", "inset", 0, root.theme-context, Theme.spacing-xl);
+        y: max(0px, (root.top-inset + (root.show-tabs ? Theme.control-md : 0px) - self.height) / 2);
+        label: @tr("Customize Home");
+        icon-commands: Icons.edit;
+        icon-viewbox: 640;
+        clicked => { HomeView.customizing = true; }
     }
 }

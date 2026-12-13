@@ -1,0 +1,177 @@
+import { Style, ThemeStates } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { Icons } from "../../icons.slint";
+import { HomeView, HomeCategory } from "../../states/home-view.slint";
+import { DialogShell } from "dialog-shell.slint";
+import { IconButton } from "../primitives/icon-button.slint";
+import { ActionButton } from "../primitives/action-button.slint";
+import { LinkText } from "../primitives/link-text.slint";
+import { ScrollArea } from "../primitives/list-view.slint";
+
+// @theme .home-category | states=hover,selected
+component HomeCategoryRow inherits Rectangle {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".home-category";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
+    in property <int> theme-state: (touch.has-hover ? ThemeStates.hover : 0)
+        + (!root.item.hidden ? ThemeStates.selected : 0);
+    in property <HomeCategory> item;
+    in property <length> viewport-top;
+    in property <length> viewport-bottom;
+    callback scroll-by(length);
+    private property <length> pointer-y;
+    private property <bool> after;
+    private property <string> label: HomeView.category-name(root.item.key, root.item.title);
+    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, 40px);
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
+    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent,
+        touch.has-hover ? Theme.hover-bg : transparent);
+    animate background {
+        duration: Theme.hover-duration(touch.has-hover, Theme.duration-fast);
+        easing: Theme.hover-easing(touch.has-hover);
+    }
+
+    drop := DropArea {
+        can-drop(event) => {
+            root.after = event.position.y >= self.height / 2;
+            root.pointer-y = self.absolute-position.y + event.position.y;
+            return HomeView.accept-category(event, root.item.key);
+        }
+        dropped(event) => {
+            HomeView.move-category(event, root.item.key, event.position.y >= self.height / 2);
+            return DragAction.move;
+        }
+        Timer {
+            private property <length> step: root.pointer-y < root.viewport-top + 28px ? 10px
+                : root.pointer-y > root.viewport-bottom - 28px ? -10px : 0px;
+            running: drop.has-drag && self.step != 0px;
+            interval: 30ms;
+            triggered => { root.scroll-by(self.step); }
+        }
+        touch := TouchArea {
+            HorizontalLayout {
+                padding-left: Theme.spacing-sm;
+                padding-right: Theme.spacing-xs;
+                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+                cross-axis-alignment: center;
+                drag := DragArea {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    height: root.height;
+                    allow-copy: false;
+                    allow-move: true;
+                    data: HomeView.drag-category(root.item);
+                    HorizontalLayout {
+                        spacing: Theme.spacing-sm;
+                        opacity: drag.dragging ? 0.5 : 1;
+                        Text {
+                            text: "⠿";
+                            font-family: Theme.font-secondary;
+                            color: Style.ink(root.theme-target, "icon-fill", 0, root.theme-parent, Theme.text-tertiary);
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+                        Text {
+                            text: root.label;
+                            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent,
+                                root.item.hidden ? Theme.text-tertiary : Theme.text-primary);
+                            font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
+                            overflow: elide;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                        }
+                    }
+                }
+                // @theme .home-category > .toggle
+                IconButton {
+                    theme-parent: root.theme-context;
+                    theme-target: ".home-category > .toggle";
+                    compact: true;
+                    flat: true;
+                    label: root.item.hidden ? @tr("Show {0}", root.label) : @tr("Hide {0}", root.label);
+                    icon-commands: root.item.hidden ? Icons.plus : Icons.check;
+                    icon-viewbox: 640;
+                    clicked => { HomeView.toggle-category(root.item.key); }
+                }
+            }
+        }
+        if self.has-drag: Rectangle {
+            y: root.after ? parent.height - self.height : 0px;
+            height: 2px;
+            background: Style.paint(root.theme-target, "drop-color", 0, root.theme-parent, Theme.accent-bright);
+        }
+    }
+}
+
+// @theme .home-customizer
+export component HomeCustomizer inherits DialogShell {
+    theme-target: ".home-customizer";
+    open: HomeView.customizing;
+    dismissed => { HomeView.customizing = false; }
+    panel-label: @tr("Customize Home");
+    panel-subtitle: @tr("Drag to reorder. Use the check or plus to hide or show a section.");
+    panel-height: Style.metric(root.theme-target, "panel-height", 0, root.theme-parent, 600px);
+    panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, 510px);
+    private property <length> inset: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-lg);
+    private property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+
+    if root.visible: VerticalLayout {
+        padding-left: root.inset;
+        padding-right: root.inset;
+        padding-bottom: root.inset;
+        spacing: root.gap;
+        vertical-stretch: 1;
+
+        // @theme .home-customizer > .sections
+        sections := ScrollArea {
+            theme-parent: root.theme-context;
+            theme-target: ".home-customizer > .sections";
+            vertical-stretch: 1;
+            content-width: self.width;
+            content-height: content.preferred-height;
+            content := VerticalLayout {
+                alignment: start;
+                height: self.preferred-height;
+                width: max(0px, sections.visible-width - Theme.spacing-sm);
+                for entry in HomeView.categories: HomeCategoryRow {
+                    theme-parent: root.theme-context;
+                    item: entry;
+                    viewport-top: sections.absolute-position.y;
+                    viewport-bottom: self.viewport-top + sections.visible-height;
+                    scroll-by(amount) => {
+                        sections.content-y = clamp(sections.content-y + amount, min(0px, sections.visible-height - sections.content-height), 0px);
+                    }
+                }
+            }
+        }
+
+        if HomeView.refresh-failed || HomeView.load-failed: Text {
+            text: HomeView.refresh-failed ? @tr("Refresh failed. Your current recommendations are still here.")
+                : @tr("Some sections could not be loaded.");
+            font-size: Theme.small-size;
+            color: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.text-secondary);
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: root.gap;
+            cross-axis-alignment: center;
+            // @theme .home-customizer > .reset
+            LinkText {
+                theme-target: ".home-customizer > .reset";
+                theme-parent: root.theme-context;
+                text: @tr("Reset layout");
+                clicked => { HomeView.reset-layout(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            // @theme .home-customizer > .refresh
+            ActionButton {
+                theme-target: ".home-customizer > .refresh";
+                theme-parent: root.theme-context;
+                label: HomeView.refreshing ? @tr("Refreshing…") : @tr("Refresh recommendations");
+                is-disabled: HomeView.loading-more;
+                clicked => { HomeView.refresh(); }
+            }
+        }
+    }
+}

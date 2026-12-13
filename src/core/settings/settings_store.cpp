@@ -217,8 +217,9 @@ void SettingsStore::load()
     if (tab == "queue" || tab == "lyrics" || tab == "credits" || tab == "similar")
         settings_.now_playing_tab = tab;
     settings_.sidebar.classic_library_open = tidal::json::boolean(root, "classic_library_open", true);
-    auto read_keys = [&](const char *key, std::vector<std::string> &keys) {
-        if (auto rows = tidal::json::array(root, key)) {
+    auto read_keys = [](auto object, const char *key, std::vector<std::string> &keys) {
+        if (auto rows = tidal::json::array(object, key)) {
+            keys.clear();
             for (auto item : *rows) {
                 std::string_view value;
                 if (!item.get_string().get(value) && !value.empty())
@@ -226,8 +227,18 @@ void SettingsStore::load()
             }
         }
     };
-    read_keys("sidebar_order", settings_.sidebar.order);
-    read_keys("sidebar_hidden", settings_.sidebar.hidden);
+    read_keys(root, "sidebar_order", settings_.sidebar.order);
+    read_keys(root, "sidebar_hidden", settings_.sidebar.hidden);
+    if (auto layouts = tidal::json::array(root, "home_layouts")) {
+        for (auto layout : *layouts) {
+            const auto user = tidal::json::str(layout, "user");
+            if (user.empty())
+                continue;
+            auto &preferences = settings_.home_layouts[user];
+            read_keys(layout, "order", preferences.order);
+            read_keys(layout, "hidden", preferences.hidden);
+        }
+    }
     if (auto rows = tidal::json::array(root, "sidebar_library_layouts")) {
         for (auto row : *rows) {
             const auto theme = tidal::json::str(row, "theme");
@@ -343,14 +354,23 @@ bool SettingsStore::save() const
         w.kv("player_panel_tab", settings_.player_panel_tab);
         w.kv("now_playing_tab", settings_.now_playing_tab);
         w.kv("classic_library_open", settings_.sidebar.classic_library_open);
-        auto write_keys = [&](const char *key, const std::vector<std::string> &keys) {
-            w.arr(key, [&](tidal::json::Writer &rows) {
+        auto write_keys = [](auto &object, const char *key, const std::vector<std::string> &keys) {
+            object.arr(key, [&](tidal::json::Writer &rows) {
                 for (const auto &id : keys)
                     rows.item(id);
             });
         };
-        write_keys("sidebar_order", settings_.sidebar.order);
-        write_keys("sidebar_hidden", settings_.sidebar.hidden);
+        write_keys(w, "sidebar_order", settings_.sidebar.order);
+        write_keys(w, "sidebar_hidden", settings_.sidebar.hidden);
+        w.arr("home_layouts", [&](auto &layouts) {
+            for (const auto &[user, preferences] : settings_.home_layouts) {
+                layouts.obj_item([&](auto &layout) {
+                    layout.kv("user", user);
+                    write_keys(layout, "order", preferences.order);
+                    write_keys(layout, "hidden", preferences.hidden);
+                });
+            }
+        });
         w.arr("sidebar_library_layouts", [&](auto &rows) {
             for (const auto &[theme, layout] : settings_.sidebar.library_layouts) {
                 rows.obj_item([&](auto &row) {
@@ -510,6 +530,14 @@ void SettingsStore::set_playlist_sort(std::string user, std::string playlist, Pl
         settings_.playlist_sorts.erase(key);
     else
         settings_.playlist_sorts[key] = sort;
+    save();
+}
+
+void SettingsStore::set_home_preferences(const std::string &user, const HomePreferences &preferences)
+{
+    if (user.empty())
+        return;
+    settings_.home_layouts[user] = preferences;
     save();
 }
 

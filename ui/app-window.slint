@@ -42,6 +42,7 @@ import {
 } from "components/overlays/collaborators-dialog.slint";
 import { InviteDialogView } from "components/overlays/invite-dialog.slint";
 import { PlaylistAvailabilityDialog } from "components/overlays/playlist-availability-dialog.slint";
+import { HomeCustomizer } from "components/overlays/home-customizer.slint";
 export { PlaylistAvailability, UnavailableTrack } from "states/playlist-availability.slint";
 import {
     JoinPlaylistDialogView,
@@ -1036,6 +1037,10 @@ export component AppWindow inherits InspectorWindow {
     folder-editor-dialog := FolderEditorDialog {
         theme-parent: root.theme-context;
         theme-target: ".app-window > .folder-editor-dialog";
+    }
+
+    HomeCustomizer {
+        theme-parent: root.theme-context;
     }
 
     // @theme .app-window > .playlist-picker-dialog

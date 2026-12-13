@@ -68,9 +68,6 @@
     tab-bar-visibility: hidden;
 }
 
-.feed-row:hover { background: var(--row-hover-wash); }
-.feed-row:current { background: var(--row-selection-wash); }
-
 .sidebar {
     layout: expanded;
     library-layout: no-heading;
@@ -905,6 +902,38 @@
     border-radius: var(--dialog-radius, initial);
     drop-shadow-color: var(--dialog-shadow, initial);
 }
+
+.music-page > .customize {
+    width: 28px;
+    height: 28px;
+    icon-size: 15px;
+    border-radius: var(--control-radius);
+}
+
+.home-customizer {
+    --dialog-fill: var(--menu-fill);
+    --dialog-blur: var(--menu-blur);
+    --dialog-outline: var(--menu-outline);
+    --dialog-radius: var(--menu-radius);
+    --dialog-shadow: #00000035;
+    background: #08090d45;
+    panel-width: 520px;
+    panel-height: 610px;
+    padding: 18px;
+    gap: 12px;
+    fade-duration: 90ms;
+    open-duration: 110ms;
+    close-duration: 90ms;
+}
+
+.home-category {
+    height: 38px;
+    color: var(--track-detail);
+    border-radius: var(--control-radius);
+}
+
+.home-category:selected { color: var(--track-title); }
+.home-category:hover { background: var(--menu-hover); }
 
 .playlist-picker-dialog {
     --dialog-fill: var(--menu-fill);

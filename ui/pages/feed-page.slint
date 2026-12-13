@@ -20,6 +20,8 @@ export component FeedPage inherits Rectangle {
     in property <[HomeModuleRef]> modules: [];
     in property <bool> is-loading: false;
     in property <bool> home-active;
+    private property <int> home-revision: HomeView.revision;
+    changed home-revision => { scroll.content-y = 0px; }
     in property <string> load-error: "";
     in property <PlaybackContext> context-kind: PlaybackContext.feed;
 
@@ -32,7 +34,8 @@ export component FeedPage inherits Rectangle {
 
     Timer {
         running: root.home-active && HomeView.has-more && !HomeView.loading-more && !HomeView.load-failed
-            && scroll.visible-height > 0px && scroll.content-height + scroll.content-y < scroll.visible-height * 1.8;
+            && scroll.visible-height > 0px && (HomeView.customizing || HomeView.custom-order
+                || scroll.content-height + scroll.content-y < scroll.visible-height * 1.8);
         interval: 60ms;
         triggered => { HomeView.load-more(); }
     }

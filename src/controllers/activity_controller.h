@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app-window.h"
+#include "controllers/activity_rows.h"
 #include "controllers/cover_loader.h"
 #include "core/tidal/activity.h"
 #include <array>
@@ -15,6 +16,7 @@ class ActivityController
     ActivityController(tidal::TidalClient &client, CoverLoader &covers, slint::ComponentHandle<AppWindow> window)
         : client_(client), covers_(covers), window_(std::move(window))
     {
+        window_->global<ActivityView>().on_project(activity_lines);
         window_->global<ActivityView>().set_rows(rows_);
     }
     void open();

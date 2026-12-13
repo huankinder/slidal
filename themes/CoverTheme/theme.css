@@ -589,6 +589,94 @@
     idle-color: var(--track-title);
 }
 
+.activity-page {
+    filter-visibility: visible;
+    toolbar-min-width: 760px;
+    max-columns: 1;
+    column-min-width: 480px;
+    column-gap: 32px;
+    gap: 12px;
+    color: var(--track-title);
+}
+
+.activity-page > .filter {
+    height: 32px;
+    padding: 10px;
+    background: transparent;
+    border-color: transparent;
+    color: var(--track-detail);
+}
+.activity-page:hover > .filter { background: var(--button-hover); }
+.activity-page:active > .filter {
+    background: var(--button-active);
+    color: var(--track-title);
+}
+.activity-page:focus-visible > .filter { border-color: var(--field-focus-outline); }
+.activity-page > .unread-label { color: var(--track-credit); }
+.activity-page > .unread-toggle {
+    toggle-style: switch;
+    --switch-track: #10132040;
+    --switch-hover: #f0f7ff82;
+    --switch-focus: var(--field-focus-outline);
+    --switch-outline: #f0f7ff42;
+    --switch-on: #c4def85c;
+    --switch-thumb: #d0dce8c0;
+    --switch-thumb-on: #e3eefb;
+}
+.activity-page > .mark-seen { height: var(--control-height); }
+
+.activity-page > .activity-list-entry {
+    heading-height: 36px;
+    font-size: 19px;
+    font-weight: 650;
+    color: var(--track-title);
+    gap: 5px;
+    padding-bottom: 4px;
+    separator-height: 1px;
+    separator: linear-gradient(90deg, transparent 0%, #ffffff16 10%, #ffffff16 90%, transparent 100%);
+}
+
+.activity-page > .activity-media-row {
+    height: 64px;
+    padding-left: 6px;
+    padding-right: 6px;
+    gap: 10px;
+    background: transparent;
+    border-radius: var(--control-radius);
+    inline-type-visibility: visible;
+    artist-links-visibility: visible;
+    relative-date-visibility: visible;
+    play-visibility: visible;
+    menu-visibility: visible;
+    unread-dot-visibility: visible;
+    unread-size: 6px;
+    unread-color: #bcdfe9;
+    date-color: var(--track-detail);
+    font-size: 12px;
+}
+.activity-page:hover > .activity-media-row { background: var(--row-hover-wash); }
+.activity-page:selected > .activity-media-row { background: var(--row-selection-wash); }
+.activity-page:pressed > .activity-media-row { background: var(--row-selection-wash); }
+
+.activity-page > .info {
+    cover-size: 52px;
+    color: var(--track-title);
+    subtitle-color: var(--track-credit);
+    type-color: var(--track-detail);
+    type-size: 12px;
+}
+.activity-page > .play {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--control-radius);
+    background: #202126c9;
+    icon-size: 15px;
+    icon-fill: #f3f2f5;
+}
+.activity-page:hover > .play { background: #34353be3; }
+.activity-page > .more { icon-fill: var(--track-detail); }
+.activity-page:hover > .more { background: var(--button-hover); }
+
 .module-feed {
     my-tracks-visibility: visible;
     source-visibility: visible;

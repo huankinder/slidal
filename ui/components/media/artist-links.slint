@@ -20,6 +20,7 @@ export component ArtistLinks inherits Rectangle {
     in property <color> text-color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.metadata-color);
 
     callback open-artist(ArtistRef);
+    callback menu-requested(length, length);
 
     preferred-width: chain.preferred-width;
     preferred-height: chain.preferred-height;
@@ -69,6 +70,11 @@ export component ArtistLinks inherits Rectangle {
                     font-weight: Style.weight(".artist-links > .chain > .slot > .run", "font-weight", 0, root.scope-slot, root.font-weight);
                     text-color: Style.ink(".artist-links > .chain > .slot > .run", "color", 0, root.scope-slot, root.text-color);
                     clicked => { root.open-artist(artist); }
+                    pointer-event(event) => {
+                        if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+                            root.menu-requested(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                        }
+                    }
                 }
             }
 

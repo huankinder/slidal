@@ -24,6 +24,7 @@ export component MediaInfo inherits HorizontalLayout {
     in property <bool> highlighted: false;
     in property <bool> dim: false;
     in property <string> title;
+    in property <string> type-label;
     in property <string> title-link;
     in property <string> title-link-target: ".link-text";
     callback title-link-activated();
@@ -44,6 +45,7 @@ export component MediaInfo inherits HorizontalLayout {
         Style.ink(root.theme-target, "color", 0, root.theme-parent, root.subtitle-color));
     private property <string> subtitle-family: Style.family(root.theme-target, "secondary-font-family", 0, root.theme-parent, Theme.font-secondary);
     callback open-artist(ArtistRef);
+    callback artist-menu-requested(length, length);
     callback open-video();
     in property <string> album-label;
     callback album-activated();
@@ -156,6 +158,14 @@ export component MediaInfo inherits HorizontalLayout {
                 accessible-label: root.title;
             }
 
+            if root.type-label != "": Text {
+                text: @tr("· {0}", root.type-label);
+                font-size: Style.size(root.theme-target, "type-size", root.theme-state, root.theme-parent, Theme.caption-size);
+                color: Style.ink(root.theme-target, "type-color", root.theme-state, root.theme-parent, Theme.text-tertiary);
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+
             if root.title-link != "": LinkText {
                 theme-parent: root.theme-parent;
                 theme-target: root.title-link-target;
@@ -193,6 +203,7 @@ export component MediaInfo inherits HorizontalLayout {
             font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
             text-color: root.subtitle-ink;
             open-artist(artist) => { root.open-artist(artist); }
+            menu-requested(x, y) => { root.artist-menu-requested(x, y); }
         }
 
         if root.artists.length == 0 && root.subtitle != "": Text {

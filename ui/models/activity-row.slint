@@ -1,3 +1,5 @@
+import { ArtistRef } from "artist-ref.slint";
+
 export struct ActivityRow {
     id: string,
     target: string,
@@ -6,8 +8,12 @@ export struct ActivityRow {
     description: string,
     album-type: string,
     artists: string,
+    credits: [ArtistRef],
+    is-explicit: bool,
     month: string,
     day: string,
+    short-day: string,
+    age-days: int,
     unread: bool,
     cover: image,
 }

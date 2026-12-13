@@ -17,6 +17,9 @@ void ActivityController::clear()
     marking_seen_ = false;
     mark_seen_failed_ = false;
     started_ = false;
+    const auto &view = window_->global<ActivityView>();
+    view.set_filter(ActivityFilter::All);
+    view.set_unread_only(false);
     publish();
     status();
 }
@@ -120,26 +123,37 @@ void ActivityController::publish()
     std::stable_sort(sorted.begin(), sorted.end(), [](auto a, auto b) { return a->timestamp > b->timestamp; });
     const auto revision = ++revision_;
     size_t index = 0;
-    std::optional<std::chrono::year_month> previous_month;
+    const auto today = std::chrono::floor<std::chrono::days>(local_time_or_utc(
+        std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now())));
     for (auto entry : sorted) {
         ActivityRow row;
         row.id = slint::SharedString{entry->id};
         row.title = slint::SharedString{entry->title};
         row.description = slint::SharedString{entry->description};
         row.album_type = slint::SharedString{entry->album_type};
-        row.artists = slint::SharedString{entry->artists};
+        std::string names;
+        std::vector<ArtistRef> credits;
+        for (const auto &artist : entry->artists) {
+            if (artist.name.empty())
+                continue;
+            if (!names.empty())
+                names += ", ";
+            names += artist.name;
+            credits.push_back(to_artist_ref(artist));
+        }
+        row.artists = slint::SharedString{names};
+        row.credits = std::make_shared<slint::VectorModel<ArtistRef>>(std::move(credits));
+        row.is_explicit = entry->is_explicit;
         row.target = slint::SharedString{entry->target};
         row.unread = entry->unread;
         row.mix = entry->mix;
-        const auto time = std::chrono::sys_seconds{std::chrono::seconds{tidal::iso_timestamp_seconds(entry->timestamp)}};
+        const auto time = std::chrono::sys_seconds{std::chrono::seconds{entry->timestamp}};
         const auto day = std::chrono::floor<std::chrono::days>(local_time_or_utc(time));
         const std::chrono::year_month_day date{day};
-        const auto month = date.year() / date.month();
         row.day = slint::SharedString{format_ymd(date)};
-        if (previous_month != month) {
-            row.month = slint::SharedString{std::format("{:%B %Y}", date)};
-            previous_month = month;
-        }
+        row.short_day = slint::SharedString{std::format("{:%b} {}", date, static_cast<unsigned>(date.day()))};
+        row.age_days = static_cast<int>((today - day).count());
+        row.month = slint::SharedString{std::format("{:%B %Y}", date)};
         row.cover = covers_.get(entry->artwork);
         if (index == rows_->row_count())
             rows_->push_back(row);
@@ -157,5 +171,6 @@ void ActivityController::publish()
     }
     while (rows_->row_count() > sorted.size())
         rows_->erase(rows_->row_count() - 1);
+    window_->global<ActivityView>().set_revision(static_cast<int>(revision));
 }
 }

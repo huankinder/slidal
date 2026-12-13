@@ -1,7 +1,19 @@
 import { ActivityRow } from "../models/index.slint";
 
+export enum ActivityFilter { all, releases, mixes }
+
+export struct ActivityLine {
+    month: string,
+    first: int,
+    second: int,
+}
+
 export global ActivityView {
     in-out property <[ActivityRow]> rows;
+    in property <int> revision;
+    in-out property <ActivityFilter> filter: ActivityFilter.all;
+    in-out property <bool> unread-only;
+    pure callback project([ActivityRow], ActivityFilter, bool, int, int) -> [ActivityLine];
     in-out property <bool> loading;
     in-out property <bool> releases-failed;
     in-out property <bool> mixes-failed;

@@ -1,11 +1,15 @@
 #pragma once
 
 #include "client.h"
+#include "models.h"
 
 namespace slidal::tidal
 {
 struct FeedActivity {
-    std::string id, target, title, description, album_type, artists, timestamp, artwork;
+    std::string id, target, title, description, album_type, artwork;
+    std::vector<TrackArtist> artists;
+    std::int64_t timestamp{};
+    bool is_explicit{};
     bool mix{}, inbox{}, unread{};
 };
 

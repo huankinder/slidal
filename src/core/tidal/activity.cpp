@@ -31,7 +31,7 @@ std::optional<ActivityPageData> parse_page(simdjson::dom::element root, bool inb
         FeedActivity entry;
         entry.id = json::str(item, "id");
         entry.target = json::str(*subject, "id");
-        entry.timestamp = json::str(*attrs, "lastAt");
+        entry.timestamp = iso_timestamp_seconds(json::str(*attrs, "lastAt"));
         entry.unread = json::boolean(*attrs, "unread");
         entry.mix = mix;
         entry.inbox = inbox;
@@ -39,15 +39,10 @@ std::optional<ActivityPageData> parse_page(simdjson::dom::element root, bool inb
         entry.title = mix ? json::str(*media, "name", json::str(*details, "period"))
                           : json::str(*media, "title");
         entry.description = json::str(*media, "description");
-        if (!mix && entry.description.empty()) {
+        if (!mix) {
             entry.album_type = json::str(*media, "albumType");
-            for (const auto &artist : parse_artists(*subject, included)) {
-                if (artist.name.empty())
-                    continue;
-                if (!entry.artists.empty())
-                    entry.artists += ", ";
-                entry.artists += artist.name;
-            }
+            entry.artists = parse_artists(*subject, included);
+            entry.is_explicit = json::boolean(*media, "explicit");
         }
         if (!entry.id.empty() && !entry.target.empty() && !entry.title.empty())
             page.items.push_back(std::move(entry));

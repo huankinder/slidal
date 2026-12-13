@@ -1,48 +1,76 @@
-import { Style } from "../style.slint";
+import { Style, ThemeStates } from "../style.slint";
 import { Theme } from "../theme.slint";
-import { ActivityRow } from "../models/index.slint";
-import { ActivityView } from "../states/activity-view.slint";
-import { Layout } from "../states/layout.slint";
-import { Navigation } from "../states/navigation.slint";
+import { Icons } from "../icons.slint";
+import { FocusCues } from "../focus-cues.slint";
+import { ActivityRow, MediaCardRef } from "../models/index.slint";
+import { ActivityView, ActivityFilter, ActivityLine } from "../states/activity-view.slint";
+import { Layout, Navigation, Player } from "../states/index.slint";
 import { MediaKind } from "../enums/index.slint";
 import { PageSurface } from "../components/primitives/page-surface.slint";
 import { ListView } from "../components/primitives/list-view.slint";
 import { Clickable } from "../components/primitives/clickable.slint";
+import { LinkText } from "../components/primitives/link-text.slint";
+import { Checkbox } from "../components/primitives/checkbox.slint";
+import { IconButton } from "../components/primitives/icon-button.slint";
 import { ActionButton } from "../components/primitives/action-button.slint";
 import { LoadState } from "../components/primitives/load-state.slint";
 import { MediaInfo } from "../components/media/media-info.slint";
+import { MediaItemMenu } from "../components/media/media-item-menu.slint";
 
-// @theme .activity-page > .activity-media-row
+// @theme .activity-page > .activity-media-row | states=hover,pressed,selected,focus-visible
 component ActivityMediaRow inherits Clickable {
     theme-target: ".activity-page > .activity-media-row";
     in property <ActivityRow> item;
+    in property <bool> menu-open;
+    callback menu-requested(MediaCardRef, length, length);
+    private property <bool> inline-type: Style.shown(root.theme-target, "inline-type-visibility", 0, root.theme-parent, false);
+    private property <bool> link-artists: Style.shown(root.theme-target, "artist-links-visibility", 0, root.theme-parent, false);
+    private property <bool> relative-date: Style.shown(root.theme-target, "relative-date-visibility", 0, root.theme-parent, false);
+    private property <bool> unread-dot: Style.shown(root.theme-target, "unread-dot-visibility", 0, root.theme-parent, false);
+    private property <bool> show-play: Style.shown(root.theme-target, "play-visibility", 0, root.theme-parent, false);
+    private property <bool> show-menu: Style.shown(root.theme-target, "menu-visibility", 0, root.theme-parent, false);
+    private property <bool> reveal: root.has-hover || root.focus-visible || root.menu-open || FocusCues.touch-enabled;
     private property <MediaKind> kind: root.item.mix ? MediaKind.mix : MediaKind.album;
-    private property <string> subtitle: root.item.description != "" || root.item.mix ? root.item.description
-        : root.item.album-type == "SINGLE"
-            ? (root.item.artists == "" ? @tr("Single") : @tr("Single by {0}", root.item.artists))
-        : root.item.album-type == "EP"
-            ? (root.item.artists == "" ? @tr("EP") : @tr("EP by {0}", root.item.artists))
-        : root.item.artists == "" ? @tr("Album") : @tr("Album by {0}", root.item.artists);
-    private property <string> label: root.subtitle == ""
-        ? root.item.title : root.item.title + ", " + root.subtitle;
+    private property <string> release-type: root.item.mix ? @tr("Mix")
+        : root.item.album-type == "SINGLE" ? @tr("Single") : root.item.album-type == "EP" ? @tr("EP") : @tr("Album");
+    private property <string> credit: root.item.mix || root.item.artists == "" ? root.item.description : root.item.artists;
+    private property <string> subtitle: root.inline-type ? root.credit
+        : root.item.description != "" || root.item.mix ? root.item.description
+        : root.item.artists == "" ? root.release-type
+        : root.item.album-type == "SINGLE" ? @tr("Single by {0}", root.item.artists)
+        : root.item.album-type == "EP" ? @tr("EP by {0}", root.item.artists) : @tr("Album by {0}", root.item.artists);
+    private property <string> date-label: !root.relative-date ? root.item.day
+        : root.item.age-days == 0 ? @tr("Today") : root.item.age-days == 1 ? @tr("Yesterday") : root.item.short-day;
+    private property <MediaCardRef> card: {
+        id: root.item.target,
+        title: root.item.title,
+        kind: root.kind,
+        cover: root.item.cover,
+        subtitle: root.credit,
+        artist-id: root.item.credits.length == 1 ? root.item.credits[0].id : 0,
+        is-explicit: root.item.is-explicit,
+        item-count: -1,
+        duration: -1
+    };
 
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.cover-md + 2 * Theme.spacing-sm);
+    item-state: root.menu-open ? ThemeStates.selected : 0;
+    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.cover-md + 2 * Theme.spacing-sm);
     border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
     border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
     border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
     background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.is-pressed
-        ? Theme.selected-bg
-        : root.has-hover
-        ? Theme.hover-bg
-        : Theme.row-alt-bg);
+        ? Theme.selected-bg : root.has-hover ? Theme.hover-bg : Theme.row-alt-bg);
     native-hover-duration: Theme.duration-fast;
 
     accessible-role: button;
-    accessible-label: root.item.unread ? @tr("{0}, New", root.label) : root.label;
+    accessible-label: root.item.title + ", " + root.release-type + (root.credit == "" ? "" : ", " + root.credit)
+        + ", " + root.item.day + (root.item.unread ? ", " + @tr("New") : "");
     accessible-action-default => { root.clicked(); }
-
-    clicked => {
-        Navigation.open-card(root.kind, root.item.target);
+    clicked => { Navigation.open-card(root.kind, root.item.target); }
+    pointer-event(event) => {
+        if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+            root.menu-requested(root.card, root.absolute-position.x + root.mouse-x, root.absolute-position.y + root.mouse-y);
+        }
     }
 
     HorizontalLayout {
@@ -51,26 +79,81 @@ component ActivityMediaRow inherits Clickable {
         spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
         cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
 
-        MediaInfo {
+        // @theme .activity-page > .info
+        info := MediaInfo {
+            theme-target: ".activity-page > .info";
             theme-parent: root.theme-context;
             horizontal-stretch: 1;
+            min-width: 0px;
             cover: root.item.cover;
             kind: root.kind;
             highlighted: root.has-hover;
             title: root.item.title;
+            type-label: root.inline-type ? root.release-type : "";
             subtitle: root.subtitle;
+            artists: root.link-artists ? root.item.credits : [];
+            is-explicit: root.item.is-explicit && root.inline-type;
+            open-artist(artist) => { if artist.id > 0 { Navigation.open-artist(artist.id); } }
+            artist-menu-requested(x, y) => { root.menu-requested(root.card, x, y); }
+
+            // @theme .activity-page > .play
+            if root.show-play: IconButton {
+                theme-target: ".activity-page > .play";
+                theme-parent: root.theme-context;
+                x: (info.cover-size - self.width) / 2;
+                y: (info.cover-size - self.height) / 2;
+                label: @tr("Play {0}", root.item.title);
+                icon-commands: Icons.play;
+                icon-viewbox: 640;
+                opacity: root.reveal || self.has-hover || self.focus-visible ? 1 : 0;
+                animate opacity { duration: root.hover-duration; easing: root.hover-easing; }
+                clicked => { Player.play-card(root.card); }
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+                        root.menu-requested(root.card, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                    }
+                }
+            }
         }
 
-        if root.item.unread: Text {
+        if root.item.unread && !root.unread-dot: Text {
             text: @tr("New");
             color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.accent);
             font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);
         }
 
+        if root.item.unread && root.unread-dot: Rectangle {
+            width: Style.metric(root.theme-target, "unread-size", 0, root.theme-parent, 6px);
+            height: self.width;
+            border-radius: self.width / 2;
+            background: Style.paint(root.theme-target, "unread-color", root.theme-state, root.theme-parent, Theme.accent);
+        }
+
         Text {
-            text: root.item.day;
-            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary);
+            text: root.date-label;
+            color: Style.ink(root.theme-target, "date-color", root.theme-state, root.theme-parent,
+                Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary));
             font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);
+            horizontal-alignment: right;
+        }
+
+        // @theme .activity-page > .more
+        if root.show-menu: IconButton {
+            theme-target: ".activity-page > .more";
+            theme-parent: root.theme-context;
+            label: @tr("More actions for {0}", root.item.title);
+            icon-commands: Icons.more-horizontal;
+            icon-viewbox: 640;
+            compact: true;
+            flat: true;
+            opacity: root.reveal || self.has-hover || self.focus-visible ? 1 : 0;
+            animate opacity { duration: root.hover-duration; easing: root.hover-easing; }
+            clicked => { root.menu-requested(root.card, self.absolute-position.x + self.width, self.absolute-position.y + self.height); }
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+                    root.menu-requested(root.card, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            }
         }
     }
 }
@@ -81,19 +164,23 @@ component ActivityListEntry inherits VerticalLayout {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state;
     in property <string> theme-target: ".activity-page > .activity-list-entry";
+    in property <ActivityLine> line;
+    in property <int> columns;
+    in property <length> column-gap;
+    in property <length> bottom-inset;
+    in property <string> menu-id;
+    callback menu-requested(string, MediaCardRef, length, length);
+    private property <length> rule-height: Style.metric(root.theme-target, "separator-height", 0, root.theme-parent, 0px);
     spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, 0px);
     padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
     alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.stretch);
-    in property <ActivityRow> item;
-    in property <length> bottom-inset;
-
     padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-xl);
     padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-xl);
-    padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-sm + root.bottom-inset);
+    padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-sm) + root.bottom-inset;
 
-    if root.item.month != "": Text {
-        height: Theme.control-lg;
-        text: root.item.month;
+    if root.line.month != "": Text {
+        height: Style.metric(root.theme-target, "heading-height", 0, root.theme-parent, Theme.control-lg);
+        text: root.line.month;
         vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
         color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
         font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.section-size);
@@ -101,15 +188,86 @@ component ActivityListEntry inherits VerticalLayout {
         overflow: elide;
     }
 
-    ActivityMediaRow {
+    if root.line.month != "" && root.rule-height > 0px: Rectangle {
+        height: root.rule-height;
+        background: Style.paint(root.theme-target, "separator", 0, root.theme-parent, transparent);
+    }
+
+    HorizontalLayout {
+        spacing: root.column-gap;
+        alignment: start;
+        for _[column] in (root.line.second < 0 ? 1 : 2): ActivityMediaRow {
+            theme-parent: root.theme-context;
+            width: max(0px, (root.width - root.padding-left - root.padding-right
+                - (root.columns - 1) * root.column-gap) / root.columns);
+            item: ActivityView.rows[column == 0 ? root.line.first : root.line.second];
+            menu-open: root.menu-id != "" && root.menu-id == self.item.id;
+            menu-requested(card, x, y) => { root.menu-requested(self.item.id, card, x, y); }
+        }
+    }
+}
+
+// @theme .activity-page > .filters
+component ActivityFilters inherits HorizontalLayout {
+    in property <int> theme-parent;
+    in property <string> theme-target: ".activity-page > .filters";
+    out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
+    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+    cross-axis-alignment: center;
+    horizontal-stretch: 1;
+
+    // @theme .activity-page > .filter
+    for option in [ActivityFilter.all, ActivityFilter.releases, ActivityFilter.mixes]: ActionButton {
+        theme-target: ".activity-page > .filter";
         theme-parent: root.theme-context;
-        item: root.item;
+        label: option == ActivityFilter.all ? @tr("All")
+            : option == ActivityFilter.releases ? @tr("Releases") : @tr("Mixes");
+        is-active: ActivityView.filter == option;
+        clicked => { ActivityView.filter = option; }
+    }
+
+    Rectangle { horizontal-stretch: 1; }
+
+    // @theme .activity-page > .unread-label
+    LinkText {
+        theme-parent: root.theme-context;
+        theme-target: ".activity-page > .unread-label";
+        text: @tr("Unread only");
+        horizontal-stretch: 0;
+        accepts-focus: false;
+        clicked => { ActivityView.unread-only = !ActivityView.unread-only; }
+    }
+
+    // @theme .activity-page > .unread-toggle
+    Checkbox {
+        theme-parent: root.theme-context;
+        theme-target: ".activity-page > .unread-toggle";
+        label: @tr("Unread only");
+        checked: ActivityView.unread-only;
+        toggled(value) => { ActivityView.unread-only = value; }
     }
 }
 
 // @theme .activity-page
 export component ActivityPage inherits PageSurface {
     theme-target: ".activity-page";
+    private property <bool> filters: Style.shown(root.theme-target, "filter-visibility", 0, root.theme-parent, false);
+    private property <bool> stack: root.width < Style.metric(root.theme-target, "toolbar-min-width", 0, root.theme-parent, 740px);
+    private property <ActivityFilter> filter: root.filters ? ActivityView.filter : ActivityFilter.all;
+    private property <bool> unread-only: root.filters && ActivityView.unread-only;
+    private property <length> column-gap: Style.metric(root.theme-target, "column-gap", 0, root.theme-parent, Theme.spacing-xl);
+    private property <length> min-column: Style.metric(root.theme-target, "column-min-width", 0, root.theme-parent, 480px);
+    private property <length> side-insets: Style.metric(".activity-page > .activity-list-entry", "padding-left", 0, root.theme-context, Theme.spacing-xl)
+        + Style.metric(".activity-page > .activity-list-entry", "padding-right", 0, root.theme-context, Theme.spacing-xl);
+    private property <int> columns: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 1) >= 2
+        && root.width - root.side-insets >= 2 * root.min-column + root.column-gap ? 2 : 1;
+    private property <[ActivityLine]> lines: ActivityView.project(ActivityView.rows, root.filter, root.unread-only,
+        root.columns, ActivityView.revision);
+    private property <string> menu-id;
+    changed filter => { timeline.content-y = 0px; }
+    changed unread-only => { timeline.content-y = 0px; }
+    changed page-active => { if !root.page-active { actions.dismiss(); } }
+
     private property <string> load-error: ActivityView.releases-failed ? @tr("Couldn't load new releases")
         : ActivityView.mixes-failed ? @tr("Couldn't load listening mixes") : "";
 
@@ -127,7 +285,7 @@ export component ActivityPage inherits PageSurface {
                 cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
 
                 Text {
-                    horizontal-stretch: 1;
+                    horizontal-stretch: root.filters && !root.stack ? 0 : 1;
                     text: @tr("Feed");
                     color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
                     font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
@@ -135,12 +293,22 @@ export component ActivityPage inherits PageSurface {
                     overflow: elide;
                 }
 
+                if root.filters && !root.stack: ActivityFilters {
+                    theme-parent: root.theme-context;
+                }
+
+                // @theme .activity-page > .mark-seen
                 ActionButton {
                     theme-parent: root.theme-context;
+                    theme-target: ".activity-page > .mark-seen";
                     label: ActivityView.marking-seen ? @tr("Marking as seen...") : @tr("Mark all as seen");
                     is-disabled: !ActivityView.can-mark-all-seen;
                     clicked => { ActivityView.mark-all-seen(); }
                 }
+            }
+
+            if root.filters && root.stack: ActivityFilters {
+                theme-parent: root.theme-context;
             }
 
             if ActivityView.mark-seen-failed: Text {
@@ -150,23 +318,44 @@ export component ActivityPage inherits PageSurface {
                 wrap: word-wrap;
             }
 
-            if root.load-error != "" || ActivityView.rows.length == 0: LoadState {
+            if root.load-error != "" || root.lines.length == 0: LoadState {
                 theme-parent: root.theme-context;
                 height: Theme.cover-lg;
                 loading: ActivityView.loading;
                 error: root.load-error;
-                empty-text: @tr("New releases and mixes will show up here");
+                empty-text: root.unread-only ? @tr("No unread items here")
+                    : root.filter == ActivityFilter.releases ? @tr("No releases yet")
+                    : root.filter == ActivityFilter.mixes ? @tr("No mixes yet")
+                    : @tr("New releases and mixes will show up here");
             }
         }
 
-        ListView {
+        timeline := ListView {
             theme-parent: root.theme-context;
             vertical-stretch: 1;
-            for item[index] in ActivityView.rows: ActivityListEntry {
+            edge-scrollbar: true;
+            window-edge-scrollbar: true;
+            for line[index] in root.lines: ActivityListEntry {
                 theme-parent: root.theme-context;
-                item: item;
-                bottom-inset: index == ActivityView.rows.length - 1 ? Layout.page-bottom-inset : 0px;
+                width: timeline.visible-width;
+                line: line;
+                columns: root.columns;
+                column-gap: root.column-gap;
+                bottom-inset: index == root.lines.length - 1 ? Layout.page-bottom-inset : 0px;
+                menu-id: actions.menu-open ? root.menu-id : "";
+                menu-requested(id, card, x, y) => {
+                    root.menu-id = id;
+                    actions.open(card, {}, x, y);
+                }
             }
         }
+    }
+
+    actions := MediaItemMenu {
+        theme-parent: root.theme-context;
+        available-width: root.width;
+        available-height: max(0px, root.height - Layout.page-bottom-inset);
+        offer-queue: true;
+        hit-activated(kind, id) => { Navigation.open-card(kind, id); }
     }
 }

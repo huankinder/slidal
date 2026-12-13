@@ -1,0 +1,84 @@
+import { Style } from "../../style.slint";
+import { Theme } from "../../theme.slint";
+import { MediaCardRef } from "../../models/index.slint";
+import { HomeView, Navigation } from "../../states/index.slint";
+import { Clickable } from "../primitives/clickable.slint";
+import { LinkText } from "../primitives/link-text.slint";
+import { CoverArt } from "../media/cover-art.slint";
+import { ExplicitBadge } from "../primitives/badge.slint";
+
+// @theme .recommendation-heading | states=hover,focus-visible
+export component RecommendationHeading inherits Clickable {
+    theme-target: ".recommendation-heading";
+    in property <string> module-id;
+    in property <string> prefix;
+    in property <MediaCardRef> source;
+    in property <length> heading-size;
+    in property <int> heading-weight;
+    horizontal-stretch: 1;
+    min-width: 0px;
+    accessible-role: button;
+    accessible-label: root.prefix + " " + root.source.title;
+    accessible-action-default => { root.clicked(); }
+    clicked => { HomeView.open-source(root.module-id); }
+    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
+    border-width: 1px;
+    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent,
+        root.focus-visible ? Theme.accent-dim : transparent);
+
+    HorizontalLayout {
+        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        cross-axis-alignment: center;
+        if Style.shown(root.theme-target, "artwork-visibility", 0, root.theme-parent, true): CoverArt {
+            theme-parent: root.theme-context;
+            width: Style.metric(root.theme-target, "cover-size", root.theme-state, root.theme-parent, Theme.cover-md);
+            height: self.width;
+            cover: root.source.cover;
+            kind: root.source.kind;
+            highlighted: root.has-hover;
+        }
+        VerticalLayout {
+            alignment: center;
+            min-width: 0px;
+            if root.prefix != "": Text {
+                text: root.prefix;
+                font-size: Style.size(root.theme-target, "caption-size", root.theme-state, root.theme-parent, Theme.caption-size);
+                color: Style.ink(root.theme-target, "caption-color", root.theme-state, root.theme-parent, Theme.text-secondary);
+                overflow: elide;
+                accessible-role: none;
+            }
+            HorizontalLayout {
+                alignment: start;
+                cross-axis-alignment: center;
+                spacing: Theme.spacing-xs;
+                Text {
+                    text: root.source.title;
+                    min-width: 0px;
+                    horizontal-stretch: 0;
+                    font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, root.heading-size);
+                    font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, root.heading-weight);
+                    color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent,
+                        root.has-hover ? Theme.accent : Theme.text-primary);
+                    overflow: elide;
+                    accessible-role: none;
+                }
+                if root.source.is-explicit: ExplicitBadge { theme-parent: root.theme-context; }
+            }
+        }
+    }
+}
+
+// @theme .view-all-link
+export component ViewAllLink inherits LinkText {
+    theme-target: ".view-all-link";
+    in property <string> module-id;
+    private property <bool> returned: root.module-id != "" && Navigation.returned-shelf == root.module-id;
+    function restore() {
+        if root.returned {
+            root.ensure-visible(ScrollBehavior.instant);
+            root.focus();
+        }
+    }
+    init => { root.restore(); }
+    changed returned => { root.restore(); }
+}

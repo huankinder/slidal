@@ -92,7 +92,9 @@ class AppWindowController
     void dismiss_search();
     bool open_share_link(std::string_view text);
     void play_card(MediaKind kind, const slint::SharedString &id, const slint::SharedString &title, bool shuffled);
-    void open_home_shelf(const std::string &module_id);
+    void open_home_shelf(const std::string &module_id, MusicTab tab);
+    void index_shelf_item(MediaKind kind, Song song);
+    std::size_t append_shelf_items(std::vector<tidal::DynamicItem> items);
     void load_home_shelf_page();
     void clear_home_shelf();
     void play_video_and_open(std::string id);
@@ -139,7 +141,11 @@ class AppWindowController
         std::size_t offset{};
         std::set<std::string> loaded_cursors;
         std::set<std::pair<MediaKind, std::string>> items;
-        std::map<std::string, tidal::Track> tracks;
+        MusicTab tab{MusicTab::Home};
+        MediaKind first_kind{MediaKind::None};
+        bool mixed{};
+        std::shared_ptr<slint::VectorModel<Song>> songs;
+        std::shared_ptr<slint::VectorModel<int>> track_indices;
     } shelf_pages_;
     SettingsController settings_;
     std::vector<NavEntry> history_;

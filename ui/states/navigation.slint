@@ -10,6 +10,7 @@ export global Navigation {
     in-out property <int> tick: 0;
     callback open-feed();
     callback open-home-shelf(string);
+    in property <string> returned-shelf;
     callback back();
     callback forward();
     callback open-album(int);

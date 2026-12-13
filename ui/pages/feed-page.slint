@@ -19,7 +19,12 @@ export component FeedPage inherits Rectangle {
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <[HomeModuleRef]> modules: [];
     in property <bool> is-loading: false;
-    in property <bool> home-active;
+    in property <bool> feed-active;
+    in property <bool> has-more;
+    in property <bool> loading-more;
+    in property <bool> load-failed;
+    callback load-more();
+    changed context-kind => { scroll.content-y = 0px; }
     private property <int> home-revision: HomeView.revision;
     changed home-revision => { scroll.content-y = 0px; }
     in property <string> load-error: "";
@@ -33,11 +38,11 @@ export component FeedPage inherits Rectangle {
     }
 
     Timer {
-        running: root.home-active && HomeView.has-more && !HomeView.loading-more && !HomeView.load-failed
-            && scroll.visible-height > 0px && (HomeView.customizing || HomeView.custom-order
+        running: root.feed-active && root.has-more && !root.loading-more && !root.load-failed
+            && scroll.visible-height > 0px && ((root.context-kind == PlaybackContext.home && (HomeView.customizing || HomeView.custom-order))
                 || scroll.content-height + scroll.content-y < scroll.visible-height * 1.8);
         interval: 60ms;
-        triggered => { HomeView.load-more(); }
+        triggered => { root.load-more(); }
     }
 
     scroll := ScrollArea {
@@ -91,10 +96,10 @@ export component FeedPage inherits Rectangle {
                 open-album(id) => { Navigation.open-album(id); }
             }
 
-            if root.home-active && HomeView.load-failed: LinkText {
+            if root.feed-active && root.load-failed: LinkText {
                 theme-parent: root.scope-page-column;
                 text: @tr("Retry loading recommendations");
-                clicked => { HomeView.load-more(); }
+                clicked => { root.load-more(); }
             }
 
             Rectangle {

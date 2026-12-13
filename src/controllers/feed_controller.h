@@ -25,6 +25,8 @@ class FeedController
                    slint::ComponentHandle<AppWindow> window, std::string page_type, NavPage page)
         : feed_(client, covers, std::move(page_type)), window_(std::move(window)), page_(page)
     {
+        if constexpr (!std::is_same_v<View, HomeView>)
+            window_->global<View>().on_load_more([this] { load_more(); });
     }
 
     void open()
@@ -33,21 +35,36 @@ class FeedController
         load();
     }
 
-    void load()
+    void load_more()
     {
+        if (feed_.has_more() && !feed_.busy())
+            load(true);
+    }
 
+    void load(bool more = false)
+    {
+        if (feed_.busy())
+            return;
         auto &view = window_->global<View>();
         view.set_error(slint::SharedString{});
-        view.set_loading(!has_modules());
+        view.set_loading(!more && !has_modules());
+        view.set_loading_more(more);
+        view.set_load_failed(false);
 
         feed_.load([this](std::shared_ptr<slint::Model<HomeModuleRef>> modules) { publish(std::move(modules)); },
-                   [this](const tidal::Error &error) {
+                   [this, more](const tidal::Error &error) {
+                       if (more) {
+                           auto &view = window_->global<View>();
+                           view.set_loading_more(false);
+                           view.set_load_failed(true);
+                           return;
+                       }
                        const auto &messages = window_->template global<UiMessages>();
                        auto fallback = std::is_same_v<View, ExploreView>
                            ? messages.invoke_could_not_load_explore()
                            : messages.invoke_could_not_load_home();
                        fail(ui_error(window_, error.message, std::move(fallback)));
-                   });
+                   }, more);
     }
 
     // Rows prepended above the feed modules, replacing duplicate personal mixes.
@@ -64,6 +81,9 @@ class FeedController
         last_feed_.reset();
         auto &view = window_->global<View>();
         view.set_modules(no_modules());
+        view.set_has_more(false);
+        view.set_loading_more(false);
+        view.set_load_failed(false);
         view.set_loading(false);
         view.set_error(slint::SharedString{});
     }
@@ -117,6 +137,8 @@ class FeedController
 
         auto &view = window_->global<View>();
         view.set_modules(std::move(combined));
+        view.set_has_more(feed_.has_more());
+        view.set_loading_more(feed_.busy());
         view.set_loading(false);
         view.set_error(slint::SharedString{});
     }

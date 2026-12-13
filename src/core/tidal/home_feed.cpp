@@ -212,7 +212,8 @@ std::optional<HomeFeed> parse_home_feed(Element root)
         if (section.id.empty() || section.id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != std::string::npos)
             continue;
         const auto type = json::str(module, "type");
-        section.compact = type == "COMPACT_GRID_CARD" || type == "TRACK_LIST" || type == "SHORTCUT_LIST";
+        section.shortcuts = type == "SHORTCUT_LIST" || section.id == "SHORTCUT_LIST";
+        section.compact = type == "COMPACT_GRID_CARD" || type == "TRACK_LIST" || section.shortcuts;
         section.category = section.id;
         if (section.id.starts_with("BASED_ON_YOUR_INTERESTS_"))
             section.category = "BASED_ON_YOUR_INTERESTS";
@@ -222,16 +223,18 @@ std::optional<HomeFeed> parse_home_feed(Element root)
             section.category = "UPLOADS_FOR_PURCHASE";
         read_link(section, json::str(module, "viewAll"));
         if (const auto header = json::field(module, "header")) {
-            if (const auto context = home_item(*header)) {
+            if (auto context = home_item(*header)) {
+                section.source_prefix = section.title;
                 section.source_key = json::str(*header, "type") + ":" + context->card.id;
                 section.source_label = context->card.title;
+                section.source = std::move(context);
                 if (!section.title.empty())
                     section.title += " ";
                 section.title += section.source_label;
             }
         }
         auto items = parse_home_items(module);
-        if (!items || items->items.empty())
+        if (!items || (items->items.empty() && !section.shortcuts))
             continue;
         section.items = std::move(items->items);
         feed.sections.push_back(std::move(section));

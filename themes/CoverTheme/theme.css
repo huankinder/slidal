@@ -537,6 +537,8 @@
 }
 
 .module-feed {
+    my-tracks-visibility: visible;
+    source-visibility: visible;
     separator-height: 1px;
     separator: linear-gradient(90deg, transparent 0%, #ffffff16 10%, #ffffff16 90%, transparent 100%);
     heading-font-size: 19px;
@@ -613,6 +615,22 @@
     card-hover-background: var(--shelf-card-hover);
     artwork-hover-fill: var(--shelf-artwork-hover);
     title-only-caption-height: var(--shelf-title-only-height);
+}
+
+.home-shelf-page {
+    view-all-layout: auto;
+    column-resize-visibility: visible;
+    --playlist-row-hover: var(--row-hover-wash);
+    --playlist-row-selected: var(--row-selection-wash);
+    --playlist-row-height: 52px;
+    --playlist-cover-size: 44px;
+    --playlist-cover-slot: 48px;
+    --playlist-alignment: start;
+    --playlist-title-align: left;
+    --playlist-rule-height: 1px;
+    --playlist-rule: linear-gradient(90deg, transparent 0%, #ffffff16 10%, #ffffff16 90%, transparent 100%);
+    --track-add: visible;
+    --track-actions-width: 58px;
 }
 
 .home-shelf-page > .cards {
@@ -951,6 +969,17 @@
     open-duration: 110ms;
     close-duration: 90ms;
 }
+
+.home-customizer > .my-tracks {
+    toggle-style: switch;
+}
+
+.recommendation-heading {
+    cover-size: 42px;
+    gap: 12px;
+    caption-size: 12px;
+}
+.recommendation-heading:hover { color: var(--track-title); }
 
 .home-category {
     height: 38px;

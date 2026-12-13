@@ -187,6 +187,11 @@ export global Style {
         return root.lookup(role, key, state, parent).text;
     }
 
+    public pure function view-all-layout(role: string, key: string, state: int, parent: int, fallback: string) -> string {
+        let value = root.lookup(role, key, state, parent);
+        return value.present ? value.text : fallback;
+    }
+
     public pure function shelf-navigation(role: string, key: string, state: int, parent: int) -> string {
         return root.lookup(role, key, state, parent).text;
     }

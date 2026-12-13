@@ -1299,12 +1299,16 @@ std::optional<DynamicModulesPage> parse_dynamic_modules_page(simdjson::dom::elem
 
     const IncludedMap included = build_included_map(root);
     DynamicModulesPage page;
-    if (const auto items = json::array(root, "included")) {
-        for (auto item : *items) {
-            if (json::str(item, "type") != "dynamicModules")
-                continue;
+    const auto items = json::array(root, "data");
+    if (!items)
+        return std::nullopt;
+    for (auto item : *items) {
+        if (json::str(item, "type") != "dynamicModules")
+            continue;
+        if (const auto module = resolve(included, "dynamicModules", json::str(item, "id")))
+            page.modules.push_back(module_from(*module, included));
+        else if (json::field(item, "attributes"))
             page.modules.push_back(module_from(item, included));
-        }
     }
     page.next_cursor = next_page_cursor(root);
     return page;

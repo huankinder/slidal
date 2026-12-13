@@ -1,6 +1,7 @@
 #include "app-window-controller.h"
 
 #include "controllers/ui_error.h"
+#include "controllers/card_rows.h"
 
 #include "controllers/song_rows.h"
 #include "controllers/ui_dispatch.h"
@@ -434,23 +435,28 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         open_entry({NavEntry::Music, {}, tab}, true);
     });
     auto &nav = window_->global<Navigation>();
+    window_->global<HomeView>().on_open_source([this](const slint::SharedString &id) {
+        const auto *section = home_.find(id);
+        if (!section || !section->source)
+            return;
+        const auto &source = *section->source;
+        if (!source.is_track) {
+            window_->global<Navigation>().invoke_open_card(to_media_kind(source.card.kind), slint::SharedString{source.card.id});
+        } else if (source.track.album_id > 0) {
+            open_entry({.kind = NavEntry::Album, .str_param = std::to_string(source.track.album_id),
+                        .linked_track_id = source.track.id}, true);
+        } else {
+            open_share_link("https://tidal.com/track/" + source.card.id);
+        }
+    });
     nav.on_open_home_shelf([this](const slint::SharedString &id) {
-        open_entry({NavEntry::HomeShelf, std::string{id}}, true);
+        open_entry({NavEntry::HomeShelf, std::string{id}, window_->global<MusicView>().get_tab()}, true);
     });
     window_->global<HomeView>().on_refresh([this] {
         clear_home_shelf();
         home_.refresh();
     });
     window_->global<HomeView>().on_load_shelf_page([this] { load_home_shelf_page(); });
-    window_->global<HomeView>().on_shelf_song([this](const slint::SharedString &id) {
-        const auto track = shelf_pages_.tracks.find(std::string{id});
-        return track == shelf_pages_.tracks.end() ? Song{} : to_song(track->second);
-    });
-    window_->global<HomeView>().on_play_shelf_track([this](const slint::SharedString &id) {
-        const auto track = shelf_pages_.tracks.find(std::string{id});
-        if (track != shelf_pages_.tracks.end())
-            player_.play_track(track->second);
-    });
     nav.on_open_album([this](int album_id) {
         open_entry({NavEntry::Album, std::to_string(album_id)}, true);
     });
@@ -744,6 +750,8 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
                 albums_.set_track_favorite(*track_id, favorite);
                 artists_.set_track_favorite(*track_id, favorite);
                 search_.set_track_favorite(*track_id, favorite);
+                if (shelf_pages_.songs)
+                    apply_track_favorite(*shelf_pages_.songs, *track_id, favorite);
                 library_.set_track_favorite(*track_id, favorite);
                 library_pages_.set_track_favorite(*track_id, favorite);
                 radio_.set_song_favorite(*track_id, favorite);
@@ -783,6 +791,8 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
                 albums_.refresh_favorites(kind);
                 artists_.refresh_favorites(kind);
                 search_.refresh_favorites();
+                if (shelf_pages_.songs)
+                    seed_track_favorites(*shelf_pages_.songs, favorites_, kind);
                 [[fallthrough]];
             case tidal::fav_kind::video:
                 library_.refresh_favorites(kind);
@@ -1224,6 +1234,7 @@ void AppWindowController::open_entry(const NavEntry &entry, bool push,
 
     dismiss_search();
 
+    navigation.set_returned_shelf({});
     if (push) {
         if (entry.kind != NavEntry::Search && history_cursor_ >= 0) {
             const NavEntry &current_entry = history_[static_cast<size_t>(history_cursor_)];
@@ -1280,11 +1291,11 @@ void AppWindowController::open_entry(const NavEntry &entry, bool push,
         activity_.open();
         break;
     case NavEntry::HomeShelf:
-        open_home_shelf(entry.str_param);
+        open_home_shelf(entry.str_param, entry.tab);
         break;
     case NavEntry::Music:
-        if (entry.tab == MusicTab::Home && navigation.get_page() == NavPage::HomeShelf
-            && window_->global<MusicView>().get_tab() == MusicTab::Home
+        if (navigation.get_page() == NavPage::HomeShelf
+            && window_->global<MusicView>().get_tab() == entry.tab
             && window_->global<HomeView>().get_shelf().cards) {
             navigation.set_page(NavPage::Music);
             break;
@@ -1342,9 +1353,13 @@ void AppWindowController::go_back()
 {
     if (history_cursor_ <= 0)
         return;
+    const auto &origin = history_[history_cursor_];
     --history_cursor_;
     window_->global<Navigation>().set_transition(NavTransition::SlideBack);
-    open_entry(history_[history_cursor_], false);
+    const auto &destination = history_[history_cursor_];
+    open_entry(destination, false);
+    if (origin.kind == NavEntry::HomeShelf && destination.kind == NavEntry::Music)
+        window_->global<Navigation>().set_returned_shelf(slint::SharedString{origin.str_param});
 }
 
 void AppWindowController::go_forward()

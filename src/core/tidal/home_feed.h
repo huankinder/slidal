@@ -17,6 +17,9 @@ struct HomeSection {
     std::string category;
     std::string source_key;
     std::string source_label;
+    std::string source_prefix;
+    std::optional<DynamicItem> source;
+    bool shortcuts{};
     bool compact{};
     HomeLink link;
     std::vector<DynamicItem> items;

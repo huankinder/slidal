@@ -1,7 +1,11 @@
 import { Style } from "../style.slint";
 import { Theme } from "../theme.slint";
-import { MediaKind } from "../enums/index.slint";
-import { HomeView, Layout, Navigation } from "../states/index.slint";
+import { MediaKind, MusicTab, PlaybackContext } from "../enums/index.slint";
+import { HomeView, Layout, Library, Navigation, Player } from "../states/index.slint";
+import { MediaCardRef, Song } from "../models/index.slint";
+import { ListView } from "../components/primitives/list-view.slint";
+import { SongListView } from "../components/song-list/song-list-view.slint";
+import { ModuleRow } from "../components/feed/module-row.slint";
 import { MediaGrid } from "../components/media/media-grid.slint";
 import { MediaItemMenu } from "../components/media/media-item-menu.slint";
 import { PageSurface } from "../components/primitives/page-surface.slint";
@@ -11,13 +15,49 @@ import { LinkText } from "../components/primitives/link-text.slint";
 export component HomeShelfPage inherits PageSurface {
     theme-target: ".home-shelf-page";
     private property <string> module-id: HomeView.shelf.module-id;
-    changed module-id => { grid.scroll-to-top(); }
+    private property <string> layout-mode: Style.view-all-layout(root.theme-target, "view-all-layout", 0, root.theme-parent, "auto");
+    private property <int> count: HomeView.shelf.cards.length + HomeView.more-cards.length;
+    private property <bool> tracks-only: root.count > 0 && root.count == HomeView.shelf.tracks.length;
+    private property <bool> show-grid: root.layout-mode == "grid" || (root.layout-mode == "auto"
+        && !HomeView.shelf-mixed && HomeView.shelf.tracks.length == 0);
+    private property <bool> can-load: root.page-active && HomeView.shelf-has-more
+        && !HomeView.shelf-loading && !HomeView.shelf-failed;
 
-    Timer {
-        running: root.page-active && grid.needs-more-cards && HomeView.shelf-has-more
-            && !HomeView.shelf-loading && !HomeView.shelf-failed;
-        interval: 16ms;
-        triggered => { HomeView.load-shelf-page(); }
+    pure function card-at(index: int) -> MediaCardRef {
+        return index < HomeView.shelf.cards.length ? HomeView.shelf.cards[index]
+            : HomeView.more-cards[index - HomeView.shelf.cards.length];
+    }
+
+    pure function track-index(index: int) -> int {
+        return index < HomeView.shelf-track-indices.length ? HomeView.shelf-track-indices[index] : -1;
+    }
+
+    pure function song-at(index: int) -> Song {
+        let track = root.track-index(index);
+        return track >= 0 && track < HomeView.shelf.tracks.length ? HomeView.shelf.tracks[track] : {};
+    }
+
+    function play-track(index: int) {
+        if index < 0 || index >= HomeView.shelf.tracks.length { return; }
+        Player.play-context(HomeView.shelf.tracks, index, {
+            kind: HomeView.shelf-tab == MusicTab.home ? PlaybackContext.home
+                : HomeView.shelf-tab == MusicTab.explore ? PlaybackContext.explore : PlaybackContext.uploads,
+            id: root.module-id,
+            title: HomeView.shelf.title
+        });
+    }
+
+    function activate(index: int) {
+        let card = root.card-at(index);
+        if card.kind == MediaKind.track {
+            root.play-track(root.track-index(index));
+        } else {
+            Navigation.open-card(card.kind, card.id);
+        }
+    }
+
+    function show-menu(index: int, x: length, y: length) {
+        item-menu.open(root.card-at(index), root.song-at(index), x, y);
     }
 
     VerticalLayout {
@@ -50,7 +90,14 @@ export component HomeShelfPage inherits PageSurface {
             }
         }
         // @theme .home-shelf-page > .cards
-        grid := MediaGrid {
+        if root.show-grid: grid := MediaGrid {
+            private property <string> shelf-id: root.module-id;
+            changed shelf-id => { self.scroll-to-top(); }
+            Timer {
+                running: root.can-load && grid.needs-more-cards;
+                interval: 16ms;
+                triggered => { HomeView.load-shelf-page(); }
+            }
             theme-parent: root.theme-context;
             theme-target: ".home-shelf-page > .cards";
             width: parent.width - parent.padding-left;
@@ -59,20 +106,78 @@ export component HomeShelfPage inherits PageSurface {
             title-only: HomeView.shelf.title-only;
             play-enabled: true;
             menu-enabled: true;
-            menu-requested(index, x, y) => {
-                let card = self.card-at(index);
-                item-menu.open(card, card.kind == MediaKind.track ? HomeView.shelf-song(card.id) : {}, x, y);
-            }
+            menu-requested(index, x, y) => { root.show-menu(index, x, y); }
             cards: HomeView.shelf.cards;
             more-cards: HomeView.more-cards;
             bottom-inset: Layout.page-bottom-inset;
             vertical-stretch: 1;
-            activated(index) => {
-                let item = self.card-at(index);
-                if item.kind == MediaKind.track {
-                    HomeView.play-shelf-track(item.id);
-                } else {
-                    Navigation.open-card(item.kind, item.id);
+            activated(index) => { root.activate(index); }
+        }
+
+        if !root.show-grid && root.tracks-only: SongListView {
+            theme-parent: root.theme-context;
+            width: parent.width - parent.padding-left;
+            cross-axis-self-alignment: start;
+            page-right-inset: parent.padding-right;
+            vertical-stretch: 1;
+            songs: HomeView.shelf.tracks;
+            resizable-columns: Style.shown(root.theme-target, "column-resize-visibility", 0, root.theme-parent, false);
+            can-load-more: root.can-load;
+            load-more => { HomeView.load-shelf-page(); }
+            current-track-id: Player.current-track.id;
+            is-playing: Player.is-playing;
+            bottom-inset: Layout.page-bottom-inset;
+            play(index) => { root.play-track(index); }
+            toggle-favorite(index) => { Library.toggle-track-favorite(HomeView.shelf.tracks[index].track.id); }
+            open-artist(artist) => { Navigation.open-artist(artist.id); }
+            open-album(index) => { Navigation.open-album(HomeView.shelf.tracks[index].track.album-id); }
+        }
+
+        if !root.show-grid && !root.tracks-only: Rectangle {
+            width: parent.width - parent.padding-left;
+            cross-axis-self-alignment: start;
+            vertical-stretch: 1;
+            private property <length> right-inset: parent.padding-right;
+            private property <string> shelf-id: root.module-id;
+            changed shelf-id => { items.content-y = 0px; }
+            Timer {
+                running: root.can-load && items.visible-height > 0px
+                    && items.content-height + items.content-y <= items.visible-height * 1.4 + Layout.page-bottom-inset;
+                interval: 60ms;
+                triggered => { HomeView.load-shelf-page(); }
+            }
+
+            // @theme .home-shelf-page > .items
+            items := ListView {
+                theme-parent: root.theme-context;
+                theme-target: ".home-shelf-page > .items";
+                width: 100%;
+                height: 100%;
+                page-right-inset: parent.right-inset;
+                edge-scrollbar: true;
+                for _[i] in root.count: VerticalLayout {
+                    width: max(0px, items.visible-width - items.page-right-inset);
+                    private property <MediaCardRef> card: root.card-at(i);
+                    ModuleRow {
+                        theme-parent: items.theme-context;
+                        width: parent.width;
+                        item: {
+                            kind: parent.card.kind,
+                            id: parent.card.id,
+                            title: parent.card.title,
+                            subtitle: parent.card.subtitle,
+                            cover: parent.card.cover,
+                            duration: parent.card.duration,
+                            song: root.song-at(i)
+                        };
+                        is-explicit: parent.card.is-explicit;
+                        is-current: self.item.kind == MediaKind.track && Player.current-track.id == self.item.song.track.id;
+                        activated => { root.activate(i); }
+                        menu-requested(x, y) => { root.show-menu(i, x, y); }
+                        open-artist(artist) => { Navigation.open-artist(artist.id); }
+                        open-album(id) => { Navigation.open-album(id); }
+                    }
+                    Rectangle { height: i == root.count - 1 ? Layout.page-bottom-inset : 0px; }
                 }
             }
         }

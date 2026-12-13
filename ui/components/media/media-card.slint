@@ -10,12 +10,14 @@ import { ArtistLinks } from "artist-links.slint";
 import { Clickable } from "../primitives/clickable.slint";
 import { CoverArt } from "cover-art.slint";
 import { IconButton } from "../primitives/icon-button.slint";
+import { ExplicitBadge } from "../primitives/badge.slint";
 
 // @theme .media-card | states=hover preview=hover
 export component MediaCard inherits Clickable {
     theme-target: ".media-card";
     in property <string> title;
     in property <string> subtitle: "";
+    in property <bool> is-explicit;
     in property <[ArtistRef]> collaborators;
     in property <bool> wide;
     in property <image> cover;
@@ -68,7 +70,8 @@ export component MediaCard inherits Clickable {
     hover-active: root.hovered;
 
     accessible-role: button;
-    accessible-label: root.subtitle == "" ? root.title : root.title + ", " + root.subtitle;
+    accessible-label: (root.subtitle == "" ? root.title : root.title + ", " + root.subtitle)
+        + (root.is-explicit ? ", " + @tr("Explicit") : "");
     accessible-action-default => { root.activated(); }
 
     VerticalLayout {
@@ -114,16 +117,25 @@ export component MediaCard inherits Clickable {
             }
         }
 
-        Text {
-            text: root.title;
-            font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
-            font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-semibold);
-            color: Style.ink(root.theme-target, "color",
-                root.theme-state, root.theme-parent, root.hovered ? Theme.text-primary : Theme.text-secondary);
-            horizontal-alignment: Style.text-align(root.theme-target, "text-align",
-                root.theme-state, root.theme-parent, TextHorizontalAlignment.left);
-            overflow: elide;
-            accessible-role: none;
+        HorizontalLayout {
+            spacing: Theme.spacing-xs;
+            cross-axis-alignment: center;
+            Text {
+                text: root.title;
+                min-width: 0px;
+                horizontal-stretch: root.is-explicit ? 0 : 1;
+                font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
+                font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-semibold);
+                color: Style.ink(root.theme-target, "color",
+                    root.theme-state, root.theme-parent, root.hovered ? Theme.text-primary : Theme.text-secondary);
+                horizontal-alignment: Style.text-align(root.theme-target, "text-align",
+                    root.theme-state, root.theme-parent, TextHorizontalAlignment.left);
+                overflow: elide;
+                accessible-role: none;
+            }
+            if root.is-explicit && Style.shown(root.theme-target, "explicit-visibility", 0, root.theme-parent, true): ExplicitBadge {
+                theme-parent: root.theme-context;
+            }
         }
 
         if root.collaborators.length > 0: HorizontalLayout {

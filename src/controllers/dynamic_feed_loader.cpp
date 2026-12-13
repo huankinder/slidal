@@ -106,110 +106,128 @@ DynamicFeedLoader::DynamicFeedLoader(tidal::TidalClient &client, CoverLoader &co
 {
 }
 
-void DynamicFeedLoader::load(ModulesReady on_ready, Failed on_error)
+void DynamicFeedLoader::load(ModulesReady on_ready, Failed on_error, bool more)
 {
-    if (cached_) {
+    if (!more && cached_) {
         on_ready(cached_);
         return;
     }
+    if (busy_ || (more && !has_more()))
+        return;
 
+    busy_ = true;
     auto load = std::make_shared<Load>();
-    load->generation = ++generation_;
+    load->generation = generation_;
     load->on_ready = std::move(on_ready);
     load->on_error = std::move(on_error);
+    auto failed = [this, load](tidal::Error error) {
+        if (load->generation != generation_)
+            return;
+        busy_ = false;
+        load->on_error(std::move(error));
+    };
 
-    fetch_page(load);
-}
-
-void DynamicFeedLoader::clear()
-{
-    ++generation_;
-    cached_.reset();
-}
-
-void DynamicFeedLoader::fetch_page(const std::shared_ptr<Load> &load)
-{
-    tidal::Params params = client_.desktop_params();
-    params.emplace_back("filter[pageType]", page_type_);
+    auto params = client_.desktop_params();
     params.emplace_back("refreshSeed", refresh_seed_);
     params.emplace_back("include", std::string{k_page_include});
+    if (more) {
+        params.emplace_back("page[cursor]", next_cursor_);
+        client_.get_json<tidal::DynamicModulesPage>(
+            tidal::routes::dynamic_page_modules(page_id_), std::move(params), tidal::parse_dynamic_modules_page,
+            [this, load](tidal::DynamicModulesPage page) {
+                if (load->generation == generation_)
+                    accept_page(load, std::move(page.modules), std::move(page.next_cursor));
+            },
+            std::move(failed));
+        return;
+    }
+
+    params.emplace_back("filter[pageType]", page_type_);
     if (page_type_ != k_free_page_type)
         params.emplace_back("filter[subject]", "users:me");
-
     client_.get_json<tidal::DynamicPage>(
         tidal::routes::dynamic_pages(), std::move(params), tidal::parse_dynamic_page,
         [this, load](tidal::DynamicPage page) {
             if (load->generation != generation_)
                 return;
-            // TIDAL supplies a display title but no separate marketplace shelf type.
-            std::erase_if(page.modules, [](const tidal::DynamicModule &module) {
-                return module.title == "Uploads for purchase";
-            });
-            load->modules = std::move(page.modules);
-            fetch_missing_items(load);
+            page_id_ = std::move(page.id);
+            accept_page(load, std::move(page.modules), std::move(page.next_cursor));
         },
-        [this, load](tidal::Error error) {
-            if (load->generation != generation_)
-                return;
-            load->on_error(std::move(error));
-        });
+        std::move(failed));
+}
+
+void DynamicFeedLoader::clear()
+{
+    ++generation_;
+    busy_ = false;
+    page_id_.clear();
+    next_cursor_.clear();
+    cursors_.clear();
+    module_ids_.clear();
+    cached_.reset();
+}
+
+void DynamicFeedLoader::accept_page(const std::shared_ptr<Load> &load,
+                                    std::vector<tidal::DynamicModule> modules, std::string cursor)
+{
+    next_cursor_ = !cursor.empty() && cursors_.insert(cursor).second ? std::move(cursor) : std::string{};
+    for (auto &module : modules) {
+        if (module.id.empty() || module.title == "Uploads for purchase" ||
+            (module.layout != tidal::DynamicLayout::grid && module.layout != tidal::DynamicLayout::list) ||
+            !module_ids_.insert(module.id).second)
+            continue;
+        if (module.items.empty() || std::ranges::any_of(module.items, &tidal::DynamicItem::is_track))
+            load->missing.push_back(load->modules.size());
+        load->modules.push_back(std::move(module));
+    }
+
+    if (!cached_ && !load->missing.empty())
+        load->on_ready(build_modules(*load));
+    fetch_missing_items(load);
 }
 
 void DynamicFeedLoader::fetch_missing_items(const std::shared_ptr<Load> &load)
 {
-    std::vector<std::string> missing;
-    for (const auto &module : load->modules) {
-        const bool rendered = module.layout == tidal::DynamicLayout::grid || module.layout == tidal::DynamicLayout::list;
-        const bool has_tracks =
-            std::any_of(module.items.begin(), module.items.end(),
-                        [](const tidal::DynamicItem &item) { return item.is_track; });
-        if (rendered && (module.items.empty() || has_tracks))
-            missing.push_back(module.id);
-    }
-
-    if (missing.empty()) {
-        cached_ = build_modules(*load);
-        load->on_ready(cached_);
-        return;
-    }
-
-    load->pending = missing.size();
-    load->on_ready(build_modules(*load));
-    for (auto &module_id : missing) {
-        tidal::Params params = client_.desktop_params();
+    // Limit simultaneous detail requests even when every shelf contains tracks.
+    constexpr std::size_t concurrency = 3;
+    while (load->pending < concurrency && load->next_missing < load->missing.size()) {
+        const auto index = load->missing[load->next_missing++];
+        ++load->pending;
+        auto params = client_.desktop_params();
         params.emplace_back("include", std::string{k_module_include});
-
+        params.emplace_back("refreshSeed", refresh_seed_);
         client_.get_json<tidal::DynamicModule>(
-            tidal::routes::dynamic_module(module_id), std::move(params),
+            tidal::routes::dynamic_module(load->modules[index].id), std::move(params),
             tidal::parse_dynamic_module,
-            [this, load, module_id](tidal::DynamicModule module) {
+            [this, load, index](tidal::DynamicModule module) {
                 if (load->generation != generation_)
                     return;
-                for (auto &existing : load->modules) {
-                    if (existing.id == module_id) {
-                        existing.items = std::move(module.items);
-                        existing.items_next_cursor = std::move(module.items_next_cursor);
-                        break;
-                    }
+                auto &existing = load->modules[index];
+                if (!module.items.empty()) {
+                    existing.items = std::move(module.items);
+                    existing.items_next_cursor = std::move(module.items_next_cursor);
                 }
-                settle(load);
+                --load->pending;
+                fetch_missing_items(load);
             },
             [this, load](tidal::Error) {
                 if (load->generation != generation_)
                     return;
-                settle(load);
+                --load->pending;
+                fetch_missing_items(load);
             });
     }
-}
-
-void DynamicFeedLoader::settle(const std::shared_ptr<Load> &load)
-{
-    if (load->pending > 0)
-        --load->pending;
-    if (load->pending > 0)
+    if (load->pending)
         return;
 
-    cached_ = build_modules(*load);
+    auto page = build_modules(*load);
+    if (!cached_) {
+        cached_ = std::move(page);
+    } else {
+        for (std::size_t i = 0; i < page->row_count(); ++i)
+            cached_->push_back(page->row_data(i).value());
+    }
+    busy_ = false;
     load->on_ready(cached_);
 }
 
@@ -251,6 +269,15 @@ DynamicFeedLoader::build_modules(const Load &load)
                 entry.song = to_song(item.track);
 
                 const std::string url = tidal::cover_url(item.track.cover, k_row_cover_size);
+                MediaCardRef card{};
+                card.id = entry.id;
+                card.kind = entry.kind;
+                card.title = entry.title;
+                card.subtitle = entry.subtitle;
+                card.duration = entry.duration;
+                card.is_explicit = entry.song.track.is_explicit;
+                local_pending.push_back({0, cards.size(), CoverTarget::card, url});
+                cards.push_back(std::move(card));
                 local_pending.push_back({0, entries.size(), CoverTarget::entry, url});
                 local_pending.push_back({0, tracks.size(), CoverTarget::track, url});
 
@@ -265,11 +292,13 @@ DynamicFeedLoader::build_modules(const Load &load)
                 entry.id = slint::SharedString{item.card.id};
                 entry.title = slint::SharedString{item.card.title};
                 entry.subtitle = slint::SharedString{item.card.subtitle};
-                entry.duration = 0;
+                entry.duration = item.card.duration;
                 entry.track_index = 0;
 
-                local_pending.push_back({0, entries.size(), CoverTarget::entry,
-                                         tidal::cover_url(item.card.cover, k_row_cover_size)});
+                const auto url = tidal::cover_url(item.card.cover, k_row_cover_size);
+                local_pending.push_back({0, entries.size(), CoverTarget::entry, url});
+                local_pending.push_back({0, cards.size(), CoverTarget::card, url});
+                cards.push_back(to_card_ref(item.card));
                 entries.push_back(std::move(entry));
                 continue;
             }
@@ -289,6 +318,7 @@ DynamicFeedLoader::build_modules(const Load &load)
         HomeModuleRef row;
         row.module_id = slint::SharedString{module.id};
         row.next_cursor = slint::SharedString{module.items_next_cursor};
+        row.refresh_seed = slint::SharedString{refresh_seed_};
         row.title_only = !cards.empty() && std::none_of(cards.begin(), cards.end(),
             [](const MediaCardRef &card) { return !card.subtitle.empty(); });
         row.title = slint::SharedString{module.title};

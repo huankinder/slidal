@@ -86,6 +86,7 @@ export component MediaGrid inherits Rectangle {
                     hover-background: Style.paint(root.theme-target, "card-hover-background", 0, root.theme-parent, Theme.hover-bg);
                     artwork-hover-fill: Style.paint(root.theme-target, "artwork-hover-fill", 0, root.theme-parent, transparent);
                     title: self.item.title;
+                    is-explicit: self.item.is-explicit;
                     subtitle: root.title-only ? "" : root.release-meta && self.item.release-info != ""
                         ? self.item.release-info : Library.card-subtitle(self.item, root.playlist-subtitle);
                     collaborators: root.release-meta ? self.item.collaborators : [];

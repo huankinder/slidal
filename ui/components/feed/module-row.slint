@@ -44,7 +44,7 @@ export component ModuleRow inherits Clickable {
     }
 
     pointer-event(event) => {
-        if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+        if root.menu-enabled && event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
             root.show-menu(root.mouse-x, root.mouse-y + Theme.spacing-xs);
         }
     }

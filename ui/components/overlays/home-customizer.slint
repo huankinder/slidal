@@ -5,6 +5,7 @@ import { HomeView, HomeCategory } from "../../states/home-view.slint";
 import { DialogShell } from "dialog-shell.slint";
 import { IconButton } from "../primitives/icon-button.slint";
 import { ActionButton } from "../primitives/action-button.slint";
+import { Checkbox } from "../primitives/checkbox.slint";
 import { LinkText } from "../primitives/link-text.slint";
 import { ScrollArea } from "../primitives/list-view.slint";
 
@@ -146,6 +147,26 @@ export component HomeCustomizer inherits DialogShell {
                     root.show-hidden = index == 1;
                     sections.content-y = 0px;
                 }
+            }
+        }
+
+        if !root.show-hidden && HomeView.has-shortcuts
+            && Style.shown(root.theme-target, "my-tracks-visibility", 0, root.theme-parent, true): HorizontalLayout {
+            cross-axis-alignment: center;
+            Text {
+                text: @tr("Show My Tracks in Shortcuts");
+                font-size: Theme.body-size;
+                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            // @theme .home-customizer > .my-tracks
+            Checkbox {
+                theme-parent: root.theme-context;
+                theme-target: ".home-customizer > .my-tracks";
+                label: @tr("Show My Tracks in Shortcuts");
+                checked: HomeView.show-my-tracks;
+                toggled(value) => { HomeView.toggle-my-tracks(); }
             }
         }
 

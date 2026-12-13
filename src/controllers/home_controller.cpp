@@ -33,6 +33,10 @@ HomeController::HomeController(tidal::TidalClient &client, CoverLoader &covers, 
 {
     const auto &view = window_->global<HomeView>();
     view.on_load_more([this] { load_more(); });
+    view.on_toggle_my_tracks([this] {
+        preferences_.toggle("MY_TRACKS_SHORTCUT");
+        changed();
+    });
     view.on_reset_layout([this] {
         preferences_.reset_layout();
         changed();
@@ -118,6 +122,7 @@ void HomeController::clear(bool sign_out)
     view.set_hidden_sources(std::make_shared<slint::VectorModel<HomeCategory>>());
     view.set_customizing(false);
     view.set_personalized(false);
+    view.set_has_shortcuts(false);
     view.set_refresh_failed(false);
     view.set_refreshing(false);
     view.set_has_more(false);
@@ -157,7 +162,11 @@ void HomeController::fallback()
 void HomeController::load_more()
 {
     const auto &view = window_->global<HomeView>();
-    if (!identified_ || fallback_active_ || view.get_loading_more() || (!shelves_.empty() && cursor_.empty()))
+    if (fallback_active_) {
+        fallback_.load_more();
+        return;
+    }
+    if (!identified_ || view.get_loading_more() || (!shelves_.empty() && cursor_.empty()))
         return;
     if (country_.empty()) {
         fallback();
@@ -266,6 +275,8 @@ void HomeController::publish()
         }
         if (!preferences_.shows(key, shelf->data.source_key))
             continue;
+        if (shelf->data.shortcuts && shelf->data.items.empty() && preferences_.is_hidden("MY_TRACKS_SHORTCUT"))
+            continue;
         if (!shelf->row)
             shelf->row = build_row(shelf->data);
         rows.push_back(*shelf->row);
@@ -275,6 +286,8 @@ void HomeController::publish()
     for (const auto &[key, label] : preferences_.hidden_sources)
         hidden_sources.push_back({slint::SharedString{key}, slint::SharedString{label}, true});
     view.set_hidden_sources(std::make_shared<slint::VectorModel<HomeCategory>>(std::move(hidden_sources)));
+    view.set_has_shortcuts(std::ranges::any_of(shelves_, [](const Shelf &shelf) { return shelf.data.shortcuts; }));
+    view.set_show_my_tracks(!preferences_.is_hidden("MY_TRACKS_SHORTCUT"));
     view.set_personalized(!categories.empty() && !user_.empty());
     view.set_categories(std::make_shared<slint::VectorModel<HomeCategory>>(std::move(categories)));
     view.set_custom_order(!preferences_.order.empty());
@@ -289,6 +302,11 @@ HomeModuleRef HomeController::build_row(const tidal::HomeSection &section)
     row.module_id = slint::SharedString{section.id};
     row.category = slint::SharedString{section.category};
     row.source_label = slint::SharedString{section.source_label};
+    row.shortcuts = section.shortcuts;
+    if (section.source) {
+        row.source_prefix = slint::SharedString{section.source_prefix};
+        row.source = build_card_model(covers_, std::span{&section.source->card, 1});
+    }
     row.title = slint::SharedString{section.title};
     row.native_view_all = !section.link.section.empty();
     row.compact = section.compact;

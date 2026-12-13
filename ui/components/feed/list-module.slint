@@ -2,9 +2,10 @@ import { Style } from "../../style.slint";
 import { Theme } from "../../theme.slint";
 import { ArtistRef, HomeRowRef, MediaCardRef } from "../../models/index.slint";
 import { Library } from "../../states/library.slint";
-import { MediaKind } from "../../enums/index.slint";
+import { LibrarySection, MediaKind } from "../../enums/index.slint";
+import { Navigation } from "../../states/navigation.slint";
 import { ModuleRow } from "module-row.slint";
-import { LinkText } from "../primitives/link-text.slint";
+import { RecommendationHeading, ViewAllLink } from "shelf-heading.slint";
 
 // @theme .list-module
 export component ListModule inherits Rectangle {
@@ -15,6 +16,10 @@ export component ListModule inherits Rectangle {
     in property <string> theme-target: ".list-module";
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <string> title;
+    in property <string> module-id;
+    in property <string> source-prefix;
+    in property <[MediaCardRef]> source;
+    in property <bool> my-tracks;
     in property <[HomeRowRef]> entries: [];
     in property <[MediaCardRef]> cards: [];
     private property <string> owned-subtitle: Style.playlist-subtitle(root.theme-target, "owned-playlist-subtitle",
@@ -30,9 +35,10 @@ export component ListModule inherits Rectangle {
     private property <length> column-gap: Style.metric(root.theme-target, "column-gap", 0, root.theme-parent, Theme.spacing-lg);
     private property <length> column-width: Style.metric(root.theme-target, "column-width", 0, root.theme-parent, 340px);
     private property <int> limit: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 3);
-    private property <int> columns: !root.compact ? 1 : max(1, min(root.limit, root.entries.length,
+    private property <int> item-count: root.entries.length + (root.my-tracks ? 1 : 0);
+    private property <int> columns: !root.compact ? 1 : max(1, min(root.limit, root.item-count,
         floor((root.width + root.column-gap) / max(1px, root.column-width + root.column-gap))));
-    private property <int> rows: ceil(root.entries.length / root.columns);
+    private property <int> rows: ceil(root.item-count / root.columns);
 
     callback activated(int);
     callback view-all;
@@ -63,7 +69,15 @@ export component ListModule inherits Rectangle {
             padding-right: root.heading-inset;
             min-height: root.heading-inset > 0px ? Theme.control-md : 0px;
             cross-axis-alignment: center;
-            Text {
+            if root.source.length > 0: RecommendationHeading {
+                theme-parent: root.scope-module-layout;
+                module-id: root.module-id;
+                prefix: root.source-prefix;
+                source: root.source[0];
+                heading-size: root.heading-size;
+                heading-weight: root.heading-weight;
+            }
+            if root.source.length == 0: Text {
                 text: root.title;
                 font-size: Style.size(".list-module > .module-layout", "font-size", 0, root.theme-context, root.heading-size);
                 font-weight: Style.weight(".list-module > .module-layout", "font-weight", 0, root.theme-context, root.heading-weight);
@@ -74,7 +88,8 @@ export component ListModule inherits Rectangle {
                 accessible-role: none;
             }
             // @theme .list-module > .view-all
-            if root.has-more: LinkText {
+            if root.has-more: ViewAllLink {
+                module-id: root.module-id;
                 theme-target: ".list-module > .view-all";
                 theme-parent: root.scope-module-layout;
                 height: Theme.control-md;
@@ -91,19 +106,23 @@ export component ListModule inherits Rectangle {
                 spacing: root.column-gap;
                 alignment: start;
                 for c in root.columns: ModuleRow {
-                    private property <int> index: r * root.columns + c;
+                    private property <int> index: r * root.columns + c - (root.my-tracks ? 1 : 0);
                     visible: self.index < root.entries.length;
                     width: max(0px, (root.width - 2 * module-layout.padding - (root.columns - 1) * root.column-gap) / root.columns);
                     theme-parent: root.scope-module-layout;
                     compact: root.compact;
-                    item: self.index < root.entries.length ? root.entries[self.index] : {};
-                    private property <bool> has-card: self.index < root.cards.length && self.item.id != ""
+                    item: self.index < 0 ? { title: @tr("My Tracks"), kind: MediaKind.none }
+                        : self.index < root.entries.length ? root.entries[self.index] : {};
+                    private property <bool> has-card: self.index >= 0 && self.index < root.cards.length && self.item.id != ""
                         && root.cards[self.index].id == self.item.id;
                     menu-enabled: self.item.kind == MediaKind.track || self.has-card;
                     is-explicit: self.has-card && root.cards[self.index].is-explicit;
                     subtitle: root.subtitle(self.index, self.item);
                     is-current: self.item.kind == MediaKind.track && root.current-track-id == self.item.song.track.id;
-                    activated => { root.activated(self.index); }
+                    activated => {
+                        if self.index < 0 { Navigation.open-library(LibrarySection.tracks); }
+                        else { root.activated(self.index); }
+                    }
                     menu-requested(x, y) => { root.menu-requested(self.index, x, y); }
                     open-artist(artist) => { root.open-artist(artist); }
                     open-album(id) => { root.open-album(id); }

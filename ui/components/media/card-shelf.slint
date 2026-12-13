@@ -8,6 +8,7 @@ import { MediaCard } from "media-card.slint";
 import { ScrollBar } from "../primitives/scroll-bar.slint";
 import { IconButton } from "../primitives/icon-button.slint";
 import { LinkText } from "../primitives/link-text.slint";
+import { RecommendationHeading, ViewAllLink } from "../feed/shelf-heading.slint";
 import { GridLayout } from "../primitives/grid-layout.slint";
 
 // @theme .shelf-arrow
@@ -33,6 +34,9 @@ export component CardShelf inherits Rectangle {
     in property <string> theme-target: ".card-shelf";
     background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
     in property <string> title;
+    in property <string> module-id;
+    in property <string> source-prefix;
+    in property <[MediaCardRef]> source;
     in property <[MediaCardRef]> items;
     in property <bool> is-loading: false;
     in property <bool> title-only;
@@ -119,7 +123,15 @@ export component CardShelf inherits Rectangle {
             padding-right: root.heading-inset;
             spacing: Style.metric(root.theme-target, "arrow-gap", 0, root.theme-parent, Theme.spacing-xs);
             cross-axis-alignment: center;
-            Text {
+            if root.source.length > 0: RecommendationHeading {
+                theme-parent: root.scope-shelf-layout;
+                module-id: root.module-id;
+                prefix: root.source-prefix;
+                source: root.source[0];
+                heading-size: root.heading-size;
+                heading-weight: root.heading-weight;
+            }
+            if root.source.length == 0: Text {
                 text: root.title;
                 font-size: Style.size(".card-shelf > .shelf-layout", "font-size", 0, root.theme-context, root.heading-size);
                 font-weight: Style.weight(".card-shelf > .shelf-layout", "font-weight", 0, root.theme-context, root.heading-weight);
@@ -156,7 +168,8 @@ export component CardShelf inherits Rectangle {
                 clicked => { root.turn-page(1); }
             }
             // @theme .card-shelf > .view-all
-            if root.has-more: LinkText {
+            if root.has-more: ViewAllLink {
+                module-id: root.module-id;
                 theme-parent: root.scope-shelf-layout;
                 theme-target: ".card-shelf > .view-all";
                 text: @tr("View all");
@@ -253,6 +266,7 @@ export component CardShelf inherits Rectangle {
                             hover-background: Style.paint(root.theme-target, "card-hover-background", 0, root.theme-parent, Theme.hover-bg);
                             artwork-hover-fill: Style.paint(root.theme-target, "artwork-hover-fill", 0, root.theme-parent, transparent);
                             title: item.title;
+                            is-explicit: item.is-explicit;
                             subtitle: root.release-meta && item.release-info != "" ? item.release-info : item.subtitle;
                             collaborators: root.release-meta ? item.collaborators : [];
                             wide: root.wide;

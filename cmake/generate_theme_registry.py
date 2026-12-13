@@ -39,17 +39,16 @@ if len(set(STATES.values())) != len(STATES) or any(b <= 0 or b & (b - 1) for b i
     raise ValueError('ThemeStates must define distinct positive state bits')
 
 
-def style_call(expression):
-    direct = CALL.match(expression)
-    if direct or 'Style.' not in expression:
-        return direct
-    # A conditional, clamp or arithmetic expression can wrap a live binding.
-    # Keep offsets intact so CALL can read the original quoted selector and key.
+def style_calls(expression):
+    if 'Style.' not in expression:
+        return
+    # Each branch of a conditional may read a different theme property.
+    # Mask literals without shifting the original selector and key offsets.
     masked = LEXICAL.sub(lambda token: ' ' * len(token[0]), expression)
     for accessor in re.finditer(r'\bStyle\.([\w-]+)\(', masked):
-        if accessor[1] in ACCESSORS:
-            return CALL.match(expression, accessor.start())
-    return None
+        call = CALL.match(expression, accessor.start())
+        if accessor[1] in ACCESSORS or (accessor.start() == 0 and call):
+            yield call
 
 
 def slug(name):
@@ -367,11 +366,10 @@ class Inventory:
                     self.scope_roles[file, parent.component, match[2]] = branch[2]
                     state_mode = 'Base' if branch[3] == '0' else 'Owner'
                     self.scope_reads.append((file, parent.component, branch[1], branch[2], state_mode))
-                call = style_call(expression)
-                accessor = re.match(r'Style\.([\w-]+)\(', expression)
-                if accessor and accessor[1] in ACCESSORS and not call:
-                    raise ValueError(f'{file}:{line} expected a public selector or root.theme-target and a literal CSS property')
-                if call:
+                binding = None
+                for call in style_calls(expression):
+                    if not call:
+                        raise ValueError(f'{file}:{line} expected a public selector or root.theme-target and a literal CSS property')
                     kind, target, key, state = call.groups()
                     if kind not in ACCESSORS:
                         raise ValueError(f'{file}:{line} unknown Style accessor {kind}')
@@ -387,7 +385,7 @@ class Inventory:
                     self.bindings.append((owner, key, binding, kind, dynamic, state.strip() == '0',
                                           match[2] if parent.definition else None))
                     if parent.definition and match[1]:
-                        self.carriers[file, parent.component, match[2]] = f'{owner} {key}'
+                        self.carriers.setdefault((file, parent.component, match[2]), f'{owner} {key}')
                 if parent.element == 'InspectPart' and match[2] == 'selector':
                     selector = text[match.end():expression_end(masked, match.end())].strip()
                     if selector == 'root.theme-target':
@@ -416,7 +414,7 @@ class Inventory:
                 stop = expression_end(masked, match.end())
                 value = ' '.join(text[match.end():stop].split())
                 site = Site(file, line, parent.element, name, value)
-                if call:
+                if binding is not None:
                     site = binding
                 elif ref := re.fullmatch(r'(root|[A-Z][\w-]*)\.([\w-]+)', value):
                     self.readers.append((site, parent.component, ref[1], ref[2]))

@@ -617,6 +617,7 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
         [this](const Song &song) { playlists_.remove_track(song); });
     nav.on_back([this] { dismiss_search(); go_back(); });
     nav.on_forward([this] { dismiss_search(); go_forward(); });
+    library_.set_on_user_identified([this](std::string_view user) { player_.restore_session(user); });
     library_.set_on_collection_page(
         [this](const tidal::LibrarySnapshot &page, bool reset) {
             library_pages_.collection_page(page, reset);
@@ -859,7 +860,11 @@ AppWindowController::AppWindowController(slint::ComponentHandle<AppWindow> windo
     restore_session();
 }
 
-AppWindowController::~AppWindowController() = default;
+AppWindowController::~AppWindowController()
+{
+    if (is_primary() && window_->get_is_logged_in())
+        player_.save_session(window_->global<Library>().get_user_id());
+}
 
 void AppWindowController::restore_session()
 {
@@ -892,6 +897,7 @@ void AppWindowController::restore_session()
 void AppWindowController::open_music()
 {
     open_entry({NavEntry::Music, {}, MusicTab::Home}, true);
+    window_->global<ListeningView>().invoke_restore_panel(slint::SharedString{settings_store_.get().player_panel_tab});
 }
 
 void AppWindowController::sign_in()

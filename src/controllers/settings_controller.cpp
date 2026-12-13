@@ -176,8 +176,8 @@ SettingsController::SettingsController(SettingsStore &settings, PlayerController
     const auto &panel = window_->global<ListeningView>();
     panel.set_last_tab(slint::SharedString{settings_.get().now_playing_tab});
     panel.set_pinned(settings_.get().player_panel_pinned);
-    panel.on_remember([this](const slint::SharedString &tab, bool pinned) {
-        settings_.set_player_panel(std::string(tab), pinned);
+    panel.on_remember([this](const slint::SharedString &tab, bool pinned, const slint::SharedString &panel_tab) {
+        settings_.set_player_panel(std::string(tab), pinned, std::string(panel_tab));
     });
     view.on_library_view_for([this](const slint::SharedString &category, int /* revision */) {
         const auto &views = settings_.get().library_views;

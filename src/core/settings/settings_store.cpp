@@ -210,6 +210,9 @@ void SettingsStore::load()
 
     settings_.sidebar.library_open = tidal::json::boolean(root, "sidebar_library_open", true);
     settings_.player_panel_pinned = tidal::json::boolean(root, "player_panel_pinned");
+    const auto panel_tab = tidal::json::str(root, "player_panel_tab");
+    if (settings_.player_panel_pinned && (panel_tab == "queue" || panel_tab == "lyrics"))
+        settings_.player_panel_tab = panel_tab;
     const auto tab = tidal::json::str(root, "now_playing_tab");
     if (tab == "queue" || tab == "lyrics" || tab == "credits" || tab == "similar")
         settings_.now_playing_tab = tab;
@@ -337,6 +340,7 @@ bool SettingsStore::save() const
         w.kv("sidebar_collapsed", settings_.sidebar_collapsed ? 1 : 0);
         w.kv("sidebar_library_open", settings_.sidebar.library_open);
         w.kv("player_panel_pinned", settings_.player_panel_pinned);
+        w.kv("player_panel_tab", settings_.player_panel_tab);
         w.kv("now_playing_tab", settings_.now_playing_tab);
         w.kv("classic_library_open", settings_.sidebar.classic_library_open);
         auto write_keys = [&](const char *key, const std::vector<std::string> &keys) {
@@ -509,9 +513,15 @@ void SettingsStore::set_playlist_sort(std::string user, std::string playlist, Pl
     save();
 }
 
-void SettingsStore::set_player_panel(std::string tab, bool pinned)
+void SettingsStore::set_player_panel(std::string tab, bool pinned, std::string panel_tab)
 {
+    if (!pinned)
+        panel_tab.clear();
+    if (settings_.now_playing_tab == tab && settings_.player_panel_pinned == pinned
+        && settings_.player_panel_tab == panel_tab)
+        return;
     settings_.now_playing_tab = std::move(tab);
+    settings_.player_panel_tab = std::move(panel_tab);
     settings_.player_panel_pinned = pinned;
     save();
 }

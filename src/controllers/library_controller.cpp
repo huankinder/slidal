@@ -113,6 +113,11 @@ void LibraryController::set_on_collection_page(
     on_collection_page_ = std::move(listener);
 }
 
+void LibraryController::set_on_user_identified(std::function<void(std::string_view)> listener)
+{
+    on_user_identified_ = std::move(listener);
+}
+
 void LibraryController::refresh()
 {
     const auto generation = ++library_generation_;
@@ -161,6 +166,8 @@ void LibraryController::fetch_user_id()
                 }
             }
             window_->global<Library>().set_user_id(slint::SharedString{user_id_});
+            if (received_identity && !user_id_.empty() && on_user_identified_)
+                on_user_identified_(user_id_);
             if (!current_owner_id_.empty() && window_->global<Navigation>().get_page() == NavPage::Playlist) {
                 auto &view = window_->global<PlaylistView>();
                 view.set_is_owned(current_owner_id_ == user_id_);

@@ -44,4 +44,9 @@ std::filesystem::path recent_searches_file()
     return app_dir() / "recent_searches.json";
 }
 
+std::filesystem::path playback_file()
+{
+    return app_dir() / "playback.json";
+}
+
 } // namespace slidal

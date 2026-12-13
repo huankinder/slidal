@@ -56,6 +56,8 @@ class PlayerController
     void set_video_page_sink(std::function<void(const std::string &)> sink);
     void apply_quality_change();
     void apply_normalization_change(float target_lufs);
+    void save_session(std::string_view user) const;
+    void restore_session(std::string_view user);
     void sign_out_reset();
 
   private:
@@ -78,6 +80,9 @@ class PlayerController
     void recover_bit_perfect(bool use_processing);
     void block_bit_perfect(slint::SharedString reason);
     void set_audio_playing(bool play);
+    void seek_to(std::uint64_t position_ms);
+    std::uint64_t playback_position() const;
+    std::uint64_t playback_duration() const;
     void play_video(std::string video_id, const Track &track, bool use_processing = false);
     void notify_video_page(const Track &track);
     void begin_track_from_queue_front();
@@ -94,9 +99,7 @@ class PlayerController
     void insert_queue_rows(std::size_t index, std::size_t count);
     void remove_queue_rows(std::size_t index, std::size_t count);
     void update_queue_runtime();
-    void hydrate_queue_covers();
-    void request_cover(std::shared_ptr<slint::VectorModel<Song>> model, const Track &track,
-                       std::size_t index);
+    void request_queue_cover(bool history, int index);
     void sync_history_model();
     void invalidate_prefetch();
     void push_history(const Track &track);
@@ -146,8 +149,6 @@ class PlayerController
     slint::Timer video_frame_timer_;
     slint::Timer settings_timer_;
 
-    // ponytail: all playback state is session-only PODs; JSON snapshot for
-    // resume-after-restart when wanted.
     std::vector<Track> queue_;
     std::vector<Track> context_full_;
     std::vector<Track> preceding_;
@@ -157,7 +158,6 @@ class PlayerController
         std::make_shared<slint::VectorModel<Song>>();
     std::shared_ptr<slint::VectorModel<Song>> history_model_ =
         std::make_shared<slint::VectorModel<Song>>();
-    std::size_t queue_cover_cursor_{0};
     bool shuffled_{false};
     RepeatMode repeat_mode_{RepeatMode::Off};
     int volume_{70};
@@ -173,6 +173,7 @@ class PlayerController
     media::MediaMetadata media_metadata_;
     std::optional<media::PlaybackStatus> media_status_;
     bool media_stopped_{false};
+    bool awaiting_resume_{false};
     bool play_requested_{false};
     bool audio_loading_{false};
     bool resolving_audio_{false};

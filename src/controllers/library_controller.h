@@ -39,6 +39,7 @@ class LibraryController
     void ensure_picker_playlists();
     [[nodiscard]] const tidal::LibrarySnapshot &collection() const { return collection_; }
     void set_on_collection_page(std::function<void(const tidal::LibrarySnapshot &, bool)> listener);
+    void set_on_user_identified(std::function<void(std::string_view)> listener);
     void clear();
     void select(std::string_view playlist_id);
     slint::Image playlist_cover(const std::string &playlist_id) const;
@@ -97,6 +98,7 @@ class LibraryController
     std::shared_ptr<slint::VectorModel<PlaylistRef>> extra_playlists_;
     std::unordered_set<std::string> picker_ids_;
     std::function<void(const tidal::LibrarySnapshot &, bool)> on_collection_page_;
+    std::function<void(std::string_view)> on_user_identified_;
     std::unordered_map<std::string, CachedItems> items_cache_;
     PlaylistSnapshotStore snapshots_;
     struct SnapshotLoad {

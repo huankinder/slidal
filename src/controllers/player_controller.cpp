@@ -2,8 +2,10 @@
 
 #include "controllers/ui_error.h"
 
+#include "controllers/playback_snapshot.h"
 #include "controllers/song_rows.h"
 #include "controllers/ui_dispatch.h"
+#include "core/app_paths.h"
 #include "core/audio/dash_stream.h"
 #include "core/audio/flac_decoder.h"
 #include "core/audio/fmp4_decoder.h"
@@ -43,7 +45,6 @@ constexpr auto k_pip_frame_interval = std::chrono::milliseconds(80);
 constexpr std::uint64_t k_restart_threshold_ms = 3000;
 constexpr std::uint64_t k_prefetch_remaining_ms = 30000;
 constexpr std::size_t k_history_limit = 50;
-constexpr std::size_t k_queue_cover_hydrate_limit = 200;
 constexpr int k_max_consecutive_failures = 3;
 
 struct QueueDrag {
@@ -375,7 +376,7 @@ PlayerController::PlayerController(tidal::TidalClient &client, tidal::FavoritesS
 
     player.set_queue(queue_model_);
     player.set_history(history_model_);
-    player.on_queue_panel_opened([this] { hydrate_queue_covers(); });
+    player.on_request_queue_cover([this](bool history, int index) { request_queue_cover(history, index); });
 
     player.on_play_context(
         [this](std::shared_ptr<slint::Model<Song>> songs, int index, const PlayContext &context) { play_context(std::move(songs), index, false, context); });
@@ -406,17 +407,9 @@ PlayerController::PlayerController(tidal::TidalClient &client, tidal::FavoritesS
     player.on_seek(
         [this](float position) {
             const float clamped = std::clamp(position, 0.0f, 1.0f);
-            const auto duration = video_active_ ? video_engine_.duration_ms() : engine_.duration_ms();
+            const auto duration = playback_duration();
             const auto target_ms = static_cast<std::uint64_t>(clamped * static_cast<float>(duration));
-            if (video_active_)
-                video_engine_.seek_ms(target_ms);
-            else
-                engine_.seek_ms(target_ms);
-            window_->global<Player>().set_progress(clamped);
-            tick();
-            push_media_position();
-            if (media_controls_)
-                media_controls_->notify_seek(target_ms);
+            seek_to(target_ms);
         });
     player.on_volume_changed(
         [this](int volume) {
@@ -494,7 +487,6 @@ PlayerController::PlayerController(tidal::TidalClient &client, tidal::FavoritesS
         const auto row = queue_model_->row_data(from).value();
         queue_model_->erase(from);
         queue_model_->insert(to, row);
-        hydrate_queue_covers();
     });
     player.on_queue_clear([this] { queue_clear(); });
     player.on_history_remove(
@@ -521,6 +513,53 @@ PlayerController::~PlayerController()
     default_device_monitor_.reset();
     engine_.shutdown();
     last_fm_.end(engine_.rendered_ns());
+}
+
+void PlayerController::save_session(std::string_view user) const
+{
+    if (user.empty() || !has_current() || current_track().is_video)
+        return;
+    PlaybackSnapshot state;
+    state.current = current_track();
+    state.source = window_->global<Player>().get_queue_context();
+    state.position_ms = audio_loading_ ? restore_position_ms_ : playback_position();
+    state.queue = queue_;
+    state.context = context_full_;
+    state.preceding = preceding_;
+    state.history = history_;
+    state.manual_count = manual_count_;
+    state.shuffled = shuffled_;
+    state.repeat = repeat_mode_;
+    state.save(playback_file(), user);
+}
+
+void PlayerController::restore_session(std::string_view user)
+{
+    // Never replace a selection made while the account lookup was in flight.
+    if (has_current() || !queue_.empty())
+        return;
+    auto state = PlaybackSnapshot::load(playback_file(), user);
+    if (!state)
+        return;
+
+    queue_ = std::move(state->queue);
+    context_full_ = std::move(state->context);
+    preceding_ = std::move(state->preceding);
+    history_ = std::move(state->history);
+    manual_count_ = state->manual_count;
+    shuffled_ = state->shuffled;
+    repeat_mode_ = state->repeat;
+    auto &player = window_->global<Player>();
+    player.set_queue_context(state->source);
+    player.set_is_shuffled(shuffled_);
+    player.set_repeat_mode(repeat_mode_);
+    rebuild_queue_model();
+    sync_history_model();
+
+    awaiting_resume_ = true;
+    restore_position_ms_ = state->position_ms;
+    apply_track(state->current, ++generation_);
+    tick();
 }
 
 bool PlayerController::disconnect_last_fm()
@@ -568,9 +607,11 @@ void PlayerController::play_context(std::shared_ptr<slint::Model<Song>> songs, i
     if (toggle_current && !shuffled_request) {
         const Track current = player.get_current_track();
         const bool same_media = current.id == clicked->track.id && current.is_video == clicked->track.is_video;
+        const auto source = player.get_queue_context();
+        const bool restored_here = awaiting_resume_ && source.kind == context.kind && source.id == context.id;
         if (same_media && (clicked->track.is_video
                                ? video_engine_.state() != video::VideoEngine::State::stopped
-                               : audio_loading_ || engine_.state() != audio::AudioEngine::State::stopped)) {
+                               : restored_here || audio_loading_ || engine_.state() != audio::AudioEngine::State::stopped)) {
             toggle_playback();
             return;
         }
@@ -727,6 +768,7 @@ void PlayerController::play_history(int position)
 
 void PlayerController::start_track(const Track &track)
 {
+    awaiting_resume_ = false;
     restore_position_ms_ = 0;
     use_processing_ = false;
     play_requested_ = true;
@@ -761,7 +803,7 @@ void PlayerController::renegotiate_audio_output()
         recover_bit_perfect(false);
         return;
     }
-    if (!has_current() || current_track().is_video || media_stopped_ ||
+    if (!has_current() || current_track().is_video || media_stopped_ || awaiting_resume_ ||
         (!audio_loading_ && engine_.state() == audio::AudioEngine::State::stopped))
         return;
 
@@ -917,14 +959,8 @@ void PlayerController::go_back()
     if (!has_current())
         return;
 
-    const auto position = video_active_ ? video_engine_.position_ms() : engine_.position_ms();
-    if (position > k_restart_threshold_ms) {
-        if (video_active_)
-            video_engine_.seek_ms(0);
-        else
-            engine_.seek_ms(0);
-        if (media_controls_)
-            media_controls_->notify_seek(0);
+    if (playback_position() > k_restart_threshold_ms) {
+        seek_to(0);
         return;
     }
 
@@ -1058,11 +1094,6 @@ void PlayerController::insert_queue_rows(std::size_t index, std::size_t count)
 {
     for (std::size_t offset = 0; offset < count; ++offset)
         queue_model_->insert(index + offset, queue_song(covers_, queue_[index + offset]));
-    const std::size_t hydrate = std::min(count, k_queue_cover_hydrate_limit);
-    for (std::size_t offset = 0; offset < hydrate; ++offset) {
-        const std::size_t row = index + offset;
-        request_cover(queue_model_, queue_[row], row);
-    }
     update_queue_runtime();
 }
 
@@ -1081,43 +1112,24 @@ void PlayerController::update_queue_runtime()
     window_->global<Player>().set_queue_runtime_seconds(static_cast<int>(runtime));
 }
 
-void PlayerController::request_cover(std::shared_ptr<slint::VectorModel<Song>> model,
-                                     const Track &track, std::size_t index)
+void PlayerController::request_queue_cover(bool history, int index)
 {
-    const std::string url{track.cover_url};
-    if (url.empty())
+    const auto &model = history ? history_model_ : queue_model_;
+    if (index < 0 || static_cast<std::size_t>(index) >= model->row_count())
         return;
 
     const auto song = model->row_data(index);
-    if (!song || song->cover.size().width != 0)
+    if (!song || song->cover.size().width != 0 || song->track.cover_url.empty())
         return;
 
-    const int track_id = track.id;
-    covers_.when_ready(url,
-                       [model = std::move(model), index, track_id](slint::Image image) {
-                           auto row = model->row_data(index);
-                           if (!row || row->track.id != track_id || row->cover.size().width != 0)
-                               return;
-                           row->cover = image;
-                           model->set_row_data(index, *row);
-                       });
-}
-
-void PlayerController::hydrate_queue_covers()
-{
-    // ponytail: 200 rows per open, cursor rotates; per-visible hydration needs ListView.
-    if (!queue_.empty()) {
-        const std::size_t start = queue_cover_cursor_ % queue_.size();
-        const std::size_t count = std::min(k_queue_cover_hydrate_limit, queue_.size() - start);
-        for (std::size_t offset = 0; offset < count; ++offset) {
-            const std::size_t index = start + offset;
-            request_cover(queue_model_, queue_[index], index);
-        }
-        queue_cover_cursor_ = (start + count) % queue_.size();
-    }
-
-    for (std::size_t index = 0; index < history_.size(); ++index)
-        request_cover(history_model_, history_[index], index);
+    const std::string url{song->track.cover_url};
+    covers_.when_ready(url, [model, index, url](slint::Image image) {
+        auto row = model->row_data(index);
+        if (!row || row->cover.size().width != 0 || std::string_view(row->track.cover_url) != url)
+            return;
+        row->cover = std::move(image);
+        model->set_row_data(index, *row);
+    });
 }
 
 void PlayerController::sync_history_model()
@@ -1127,8 +1139,6 @@ void PlayerController::sync_history_model()
     for (const Track &track : history_)
         rows.push_back(queue_song(covers_, track));
     history_model_->set_vector(std::move(rows));
-    if (!history_.empty())
-        request_cover(history_model_, history_.back(), history_.size() - 1);
 }
 
 void PlayerController::push_history(const Track &track)
@@ -1408,10 +1418,45 @@ void PlayerController::toggle_playback()
 void PlayerController::set_audio_playing(bool play)
 {
     play_requested_ = play;
+    if (awaiting_resume_) {
+        if (play) {
+            awaiting_resume_ = false;
+            resolve_current_audio();
+        }
+        return;
+    }
     if (!play)
         engine_.pause();
     else if (!resolving_audio_)
         engine_.play();
+}
+
+std::uint64_t PlayerController::playback_position() const
+{
+    if (awaiting_resume_)
+        return restore_position_ms_;
+    return video_active_ ? video_engine_.position_ms() : engine_.position_ms();
+}
+
+std::uint64_t PlayerController::playback_duration() const
+{
+    if (awaiting_resume_)
+        return static_cast<std::uint64_t>(current_track().duration) * 1000;
+    return video_active_ ? video_engine_.duration_ms() : engine_.duration_ms();
+}
+
+void PlayerController::seek_to(std::uint64_t position_ms)
+{
+    if (awaiting_resume_)
+        restore_position_ms_ = std::min(position_ms, playback_duration());
+    else if (video_active_)
+        video_engine_.seek_ms(position_ms);
+    else
+        engine_.seek_ms(position_ms);
+    tick();
+    push_media_position();
+    if (media_controls_)
+        media_controls_->notify_seek(position_ms);
 }
 
 void PlayerController::ensure_media_controls()
@@ -1459,14 +1504,7 @@ void PlayerController::ensure_media_controls()
             [this, position, track_token] {
                 if (position < 0 || (track_token && track_token != generation_))
                     return;
-                if (video_active_)
-                    video_engine_.seek_ms(static_cast<std::uint64_t>(position));
-                else
-                    engine_.seek_ms(static_cast<std::uint64_t>(position));
-                tick();
-                push_media_position();
-                if (media_controls_)
-                    media_controls_->notify_seek(static_cast<std::uint64_t>(position));
+                seek_to(static_cast<std::uint64_t>(position));
             });
     };
 
@@ -1480,6 +1518,7 @@ void PlayerController::ensure_media_controls()
             ++generation_;
             invalidate_prefetch();
             media_stopped_ = true;
+            awaiting_resume_ = false;
             audio_loading_ = false;
             resolving_audio_ = false;
             play_requested_ = false;
@@ -1539,14 +1578,10 @@ void PlayerController::push_media_position()
     if (!media_controls_ || media_stopped_ || audio_loading_)
         return;
 #ifdef __linux__
-    if (generation_ != playing_generation_)
+    if (!awaiting_resume_ && generation_ != playing_generation_)
         return;
 #endif
-    const std::uint64_t duration =
-        video_active_ ? video_engine_.duration_ms() : engine_.duration_ms();
-    const std::uint64_t position =
-        video_active_ ? video_engine_.position_ms() : engine_.position_ms();
-    media_controls_->set_position(position, duration);
+    media_controls_->set_position(playback_position(), playback_duration());
 }
 
 void PlayerController::update_media_status()
@@ -1558,6 +1593,7 @@ void PlayerController::update_media_status()
                              ? media::PlaybackStatus::playing
                              : media::PlaybackStatus::paused)
                       : audio_loading_ ? (play_requested_ ? media::PlaybackStatus::playing : media::PlaybackStatus::paused)
+                      : awaiting_resume_ ? media::PlaybackStatus::paused
                       : (engine_.state() == audio::AudioEngine::State::playing
                              ? media::PlaybackStatus::playing
                          : engine_.state() == audio::AudioEngine::State::stopped
@@ -1649,8 +1685,7 @@ void PlayerController::tick()
     if (media_controls_) {
         const bool can_advance = !queue_.empty() || (repeat_mode_ == RepeatMode::All && !context_full_.empty());
         const bool can_go_back = !history_.empty() || !preceding_.empty() ||
-                                 (video_active_ ? video_engine_.position_ms() : engine_.position_ms()) >
-                                     k_restart_threshold_ms;
+                                 playback_position() > k_restart_threshold_ms;
         media_controls_->set_navigation(can_advance, has_current() && can_go_back);
         push_media_position();
     }
@@ -1681,8 +1716,8 @@ void PlayerController::tick()
     if (engine_.state() == audio::AudioEngine::State::playing && generation_ == playing_generation_)
         consecutive_failures_ = 0;
     last_fm_.sample(engine_.rendered_ns());
-    const std::uint64_t duration = engine_.duration_ms();
-    const std::uint64_t position = engine_.position_ms();
+    const std::uint64_t duration = playback_duration();
+    const std::uint64_t position = playback_position();
     player.set_progress(duration > 0
                             ? std::clamp(static_cast<float>(position) / static_cast<float>(duration),
                                          0.0f, 1.0f)
@@ -1798,6 +1833,7 @@ void PlayerController::play_video_solo(std::string video_id)
 
 void PlayerController::play_video(std::string video_id, const Track &track, bool use_processing)
 {
+    awaiting_resume_ = false;
     audio_loading_ = false;
     resolving_audio_ = false;
     last_fm_.end(engine_.rendered_ns());
@@ -2130,6 +2166,10 @@ void PlayerController::finish_video()
 
 void PlayerController::sign_out_reset()
 {
+    std::error_code ec;
+    std::filesystem::remove(playback_file(), ec);
+    awaiting_resume_ = false;
+    restore_position_ms_ = 0;
     last_fm_.end(engine_.rendered_ns());
     media_stopped_ = false;
     audio_loading_ = false;
@@ -2144,8 +2184,15 @@ void PlayerController::sign_out_reset()
     history_.clear();
     sync_history_model();
     queue_clear();
+    context_full_.clear();
+    preceding_.clear();
+    shuffled_ = false;
+    repeat_mode_ = RepeatMode::Off;
 
     auto &player = window_->global<Player>();
+    player.set_is_shuffled(shuffled_);
+    player.set_repeat_mode(repeat_mode_);
+    player.set_queue_context(PlayContext{});
     player.set_current_track(Track{});
     player.set_title_line(slint::SharedString{});
     player.set_cover(slint::Image());

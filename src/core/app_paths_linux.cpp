@@ -80,4 +80,9 @@ std::filesystem::path recent_searches_file()
     return app_path("XDG_STATE_HOME", ".local/state", "recent_searches.json");
 }
 
+std::filesystem::path playback_file()
+{
+    return app_path("XDG_STATE_HOME", ".local/state", "playback.json");
+}
+
 } // namespace slidal

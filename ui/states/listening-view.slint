@@ -17,7 +17,7 @@ export global ListeningView {
     private property <bool> immersive-enabled: Style.shown(".now-playing", "visibility", 0, 0, false);
     out property <bool> immersive: root.enabled && root.immersive-enabled;
     out property <bool> can-expand: root.immersive && Player.has-track && !Player.is-video;
-    callback remember(string, bool);
+    callback remember(string, bool, string);
     in property <[CreditRole]> credits;
     in property <[Song]> similar;
     in property <bool> loading;
@@ -41,7 +41,14 @@ export global ListeningView {
 
     public function toggle-pin() {
         root.pinned = !root.pinned;
-        root.remember(root.last-tab, root.pinned);
+        root.remember(root.last-tab, root.pinned, root.browsing-tab);
+    }
+
+    public function restore-panel(name: string) {
+        if root.enabled && root.pinned && !root.expanded && root.tab == ""
+            && (name == "queue" || name == "lyrics") {
+            root.select-tab(name);
+        }
     }
 
     public function expand() {
@@ -66,7 +73,9 @@ export global ListeningView {
         root.tab = name;
         if root.expanded && root.last-tab != name {
             root.last-tab = name;
-            root.remember(name, root.pinned);
+            root.remember(name, root.pinned, root.browsing-tab);
+        } else if !root.expanded && root.enabled && root.pinned {
+            root.remember(root.last-tab, root.pinned, name);
         }
         if Lyrics.visible != (name == "lyrics") {
             Lyrics.visible = name == "lyrics";

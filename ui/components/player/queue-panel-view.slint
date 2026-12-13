@@ -38,7 +38,6 @@ export component QueuePanelView inherits PopupPanel {
     private property <length> row-gap: Style.metric(root.theme-target, "row-gap", 0, root.theme-parent, Theme.spacing-xs);
 
     init => {
-        Player.queue-panel-opened();
         scroll-arm.start();
     }
 
@@ -281,6 +280,25 @@ export component QueuePanelView inherits PopupPanel {
                         allow-move: true;
                         data: Player.queue-drag(source-index);
                         QueueRow {
+                            private property <{ history: bool, index: int, url: string }> cover-request: {
+                                history: self.is-history,
+                                index: self.row-index,
+                                url: self.song.cover.width == 0 ? self.song.track.cover-url : "",
+                            };
+                            changed cover-request => {
+                                if self.cover-request.url != "" { load-cover.restart(); }
+                            }
+                            // Defer cached image updates until the virtual row has finished layout.
+                            load-cover := Timer {
+                                interval: 16ms;
+                                running: true;
+                                triggered => {
+                                    self.running = false;
+                                    if parent.cover-request.url != "" {
+                                        Player.request-queue-cover(parent.is-history, parent.row-index);
+                                    }
+                                }
+                            }
                             height: entry-height;
                             detailed: root.detailed;
                             theme-parent: root.scope-scroll;

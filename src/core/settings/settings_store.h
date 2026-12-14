@@ -2,6 +2,7 @@
 
 #include "core/tidal/playback.h"
 #include "core/audio/equalizer.h"
+#include "core/audio/volume.h"
 #include "sidebar_preferences.h"
 #include "home_preferences.h"
 
@@ -54,7 +55,7 @@ struct Settings {
     VideoQualityTier video_quality{VideoQualityTier::best};
     LoudnessMode normalization_mode{LoudnessMode::album};
     float normalization_target{-16.0f};
-    int volume{70};
+    audio::Volume volume;
     audio::EqSettings equalizer;
     ThemeId theme_kind{ThemeId::cobalt_dark};
     bool sidebar_collapsed{false};
@@ -98,7 +99,7 @@ class SettingsStore
     void set_normalization_mode(LoudnessMode mode);
     void set_normalization_target(float target);
     void set_equalizer(const audio::EqSettings &equalizer);
-    void set_volume(int volume);
+    void set_volume(audio::Volume volume);
     void set_theme_kind(ThemeId kind);
     bool set_pending_repair(const std::string &item, PendingTrackRepair repair);
     void finish_repair(const std::string &item);

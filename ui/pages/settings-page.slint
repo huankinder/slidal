@@ -452,6 +452,20 @@ export component SettingsPage inherits PageSurface {
                 SettingsComboBox {
                     theme-parent: playback.theme-context;
                     query: playback.filter;
+                    title: @tr("Volume curve");
+                    description: SettingsView.linear-volume
+                        ? @tr("Each step changes the signal level by the same amount")
+                        : @tr("Each step changes the volume by the same number of decibels");
+                    icon: Icons.volume;
+                    icon-viewbox: 640;
+                    model: [@tr("Perceptual (Slidal)"), @tr("Linear (TIDAL)")];
+                    current-index: SettingsView.linear-volume ? 1 : 0;
+                    selected(index, value) => { SettingsView.linear-volume-changed(index == 1); }
+                }
+
+                SettingsComboBox {
+                    theme-parent: playback.theme-context;
+                    query: playback.filter;
                     private property <[{
                         mode: NormalizationMode,
                         label: string,

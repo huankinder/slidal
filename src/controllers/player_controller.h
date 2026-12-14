@@ -55,6 +55,7 @@ class PlayerController
     void set_track_sink(std::function<void(int)> sink);
     void set_video_page_sink(std::function<void(const std::string &)> sink);
     void apply_quality_change();
+    void set_volume_curve(audio::VolumeCurve curve);
     void apply_normalization_change(float target_lufs);
     void save_session(std::string_view user) const;
     void restore_session(std::string_view user);
@@ -117,6 +118,9 @@ class PlayerController
     void handle_playback_failure(slint::SharedString reason, bool skip);
     void apply_track(const Track &track, std::uint64_t generation);
     void toggle_playback();
+    [[nodiscard]] float output_gain() const;
+    void apply_volume();
+    void publish_volume();
     void ensure_media_controls();
     void update_media_metadata(const Track &track);
     void push_media_metadata(std::vector<std::byte> thumbnail);
@@ -160,7 +164,7 @@ class PlayerController
         std::make_shared<slint::VectorModel<Song>>();
     bool shuffled_{false};
     RepeatMode repeat_mode_{RepeatMode::Off};
-    int volume_{70};
+    audio::Volume volume_;
     bool muted_{false};
     std::uint64_t generation_{0};
     std::uint64_t playing_generation_{0};

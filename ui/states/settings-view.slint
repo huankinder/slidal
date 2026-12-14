@@ -32,6 +32,8 @@ export global SettingsView {
     callback quality-changed(StreamingQuality);
     in-out property <VideoQuality> video-quality: VideoQuality.best;
     callback video-quality-changed(VideoQuality);
+    in property <bool> linear-volume;
+    callback linear-volume-changed(bool);
     in-out property <NormalizationMode> normalization-mode: NormalizationMode.album;
     callback normalization-mode-changed(NormalizationMode);
     in-out property <float> normalization-target: -16;

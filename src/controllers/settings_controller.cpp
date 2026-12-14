@@ -191,6 +191,11 @@ SettingsController::SettingsController(SettingsStore &settings, PlayerController
     });
     view.set_show_track_analysis(settings_.get().show_track_analysis);
     view.set_alphanumeric_keys(settings_.get().alphanumeric_keys);
+    view.set_linear_volume(settings_.get().volume.curve == audio::VolumeCurve::linear);
+    view.on_linear_volume_changed([this](bool linear) {
+        player_.set_volume_curve(linear ? audio::VolumeCurve::linear : audio::VolumeCurve::perceptual);
+        window_->global<SettingsView>().set_linear_volume(linear);
+    });
     view.on_show_track_analysis_changed([this](bool enabled) {
         settings_.set_show_track_analysis(enabled);
         window_->global<SettingsView>().set_show_track_analysis(enabled);

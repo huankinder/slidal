@@ -331,13 +331,6 @@ int freshness_penalty(const std::vector<Track> &order,
     return penalty;
 }
 
-float perceptual_volume(int percent)
-{
-    if (percent <= 0)
-        return 0.0f;
-    return std::pow(10.0f, (std::min(percent, 100) - 100) * 0.03f);
-}
-
 constexpr float k_tidal_reference_lufs = -16.0f;
 
 } // namespace
@@ -371,9 +364,6 @@ PlayerController::PlayerController(tidal::TidalClient &client, tidal::FavoritesS
         audio::DefaultDeviceMonitor::create([this](bool default_changed) { engine_.refresh_outputs(default_changed); });
 
     auto &player = window_->global<Player>();
-    player.set_volume(volume_);
-    player.set_is_muted(muted_);
-
     player.set_queue(queue_model_);
     player.set_history(history_model_);
     player.on_request_queue_cover([this](bool history, int index) { request_queue_cover(history, index); });
@@ -399,12 +389,7 @@ PlayerController::PlayerController(tidal::TidalClient &client, tidal::FavoritesS
     player.on_toggle_mute(
         [this] {
             muted_ = !muted_;
-            if (video_active_)
-                video_engine_.set_volume(muted_ ? 0.0f : perceptual_volume(volume_));
-            engine_.set_volume(muted_ ? 0.0f : perceptual_volume(volume_));
-            window_->global<Player>().set_is_muted(muted_);
-            if (media_controls_)
-                media_controls_->set_volume(muted_ ? 0.0 : volume_ / 100.0);
+            apply_volume();
         });
     player.on_seek(
         [this](float position) {
@@ -416,15 +401,11 @@ PlayerController::PlayerController(tidal::TidalClient &client, tidal::FavoritesS
     player.on_volume_changed(
         [this](int volume) {
             if (!video_active_ && engine_.direct_active()) {
-                window_->global<Player>().set_volume(volume_);
+                window_->global<Player>().set_volume(volume_.slider_percent());
                 return;
             }
-            volume_ = volume;
-            if (video_active_)
-                video_engine_.set_volume(muted_ ? 0.0f : perceptual_volume(volume));
-            engine_.set_volume(muted_ ? 0.0f : perceptual_volume(volume));
-            if (media_controls_)
-                media_controls_->set_volume(muted_ ? 0.0 : volume_ / 100.0);
+            volume_.percent = std::clamp(volume, 0, 100);
+            apply_volume();
             settings_timer_.start(slint::TimerMode::SingleShot, std::chrono::milliseconds(400),
                                   [this] { settings_.set_volume(volume_); });
         });
@@ -499,7 +480,7 @@ PlayerController::PlayerController(tidal::TidalClient &client, tidal::FavoritesS
             sync_history_model();
         });
 
-    engine_.set_volume(perceptual_volume(volume_));
+    apply_volume();
     engine_.set_direct_output(settings_.get().bit_perfect, settings_.get().bit_perfect_strict);
     engine_.set_on_finished([this](std::uint64_t output_ns) { on_finished(output_ns); });
     engine_.set_on_advanced([this](std::uint64_t output_ns) { on_advanced(output_ns); });
@@ -512,9 +493,46 @@ PlayerController::PlayerController(tidal::TidalClient &client, tidal::FavoritesS
 
 PlayerController::~PlayerController()
 {
+    if (settings_timer_.running()) {
+        settings_timer_.stop();
+        settings_.set_volume(volume_);
+    }
     default_device_monitor_.reset();
     engine_.shutdown();
     last_fm_.end(engine_.rendered_ns());
+}
+
+float PlayerController::output_gain() const
+{
+    return muted_ ? 0.0f : static_cast<float>(volume_.gain());
+}
+
+void PlayerController::apply_volume()
+{
+    const float gain = output_gain();
+    if (video_active_)
+        video_engine_.set_volume(gain);
+    engine_.set_volume(gain);
+    publish_volume();
+}
+
+void PlayerController::publish_volume()
+{
+    auto &player = window_->global<Player>();
+    player.set_volume(volume_.slider_percent());
+    player.set_is_muted(muted_);
+    if (media_controls_)
+        media_controls_->set_volume(muted_ ? 0.0 : volume_.percent / 100.0);
+}
+
+void PlayerController::set_volume_curve(audio::VolumeCurve curve)
+{
+    if (volume_.curve == curve)
+        return;
+    settings_timer_.stop();
+    volume_.set_curve(curve);
+    settings_.set_volume(volume_);
+    publish_volume();
 }
 
 void PlayerController::save_session(std::string_view user) const
@@ -1544,17 +1562,13 @@ void PlayerController::ensure_media_controls()
         dispatch_to_ui([this, level] {
             if (!video_active_ && engine_.direct_active())
                 return;
-            auto &player = window_->global<Player>();
             muted_ = false;
-            player.set_is_muted(false);
             const int volume = static_cast<int>(std::lround(level * 100.0));
-            player.set_volume(volume);
-            player.invoke_volume_changed(volume);
+            window_->global<Player>().invoke_volume_changed(volume);
         });
     };
     media_controls_ = media::MediaControls::create(nullptr, sink);
-    if (media_controls_)
-        media_controls_->set_volume(muted_ ? 0.0 : volume_ / 100.0);
+    publish_volume();
 #endif
 }
 
@@ -2049,7 +2063,7 @@ void PlayerController::on_video_manifest(const std::string &video_id, std::strin
                                window_->global<UiMessages>().invoke_couldnt_load_this_video()));
                 return;
             }
-            video_engine_.set_volume(muted_ ? 0.0f : perceptual_volume(volume_));
+            video_engine_.set_volume(output_gain());
             video_frame_timer_.start(slint::TimerMode::Repeated, std::chrono::milliseconds(33),
                                      [this] { apply_video_frame(); });
         },

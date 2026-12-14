@@ -2074,40 +2074,96 @@
     hover-duration: 90ms;
 }
 
+.dock-button {
+    background: transparent;
+    width: 30px;
+    height: 36px;
+    icon-size: 16px;
+    idle-color: #b6c1d1;
+    active-color: #def4ff;
+    hover-duration: 140ms;
+    hover-timing-function: ease-out;
+    indicator-height: 2.5px;
+    indicator-offset: 13px;
+}
+
+.dock-button:active {
+    icon-size: 18px;
+}
+
+.dock-button:hover {
+    icon-size: 18px;
+    icon-lift: 2.5px;
+    hover-duration: 95ms;
+}
+
+.dock-button:active:hover {
+    icon-size: 20px;
+}
+
+.dock-button:pressed {
+    icon-lift: 0px;
+    icon-size: 15px;
+    hover-duration: 55ms;
+}
+
+.player-dock > .shuffle-button {
+    width: 36px;
+    indicator-width: 14px;
+}
+.player-dock > .previous-button {
+    width: 36px;
+    idle-color: #d1dce9;
+}
+.player-dock > .play-button {
+    width: 44px;
+    height: 42px;
+    icon-size: 25px;
+    icon-fill: #f2f7ff;
+}
+.player-dock:hover > .play-button { icon-size: 28px; }
+.player-dock:pressed > .play-button { icon-size: 23px; }
+.player-dock > .next-button {
+    width: 36px;
+    idle-color: #d1dce9;
+}
+.player-dock > .repeat-button {
+    width: 36px;
+    indicator-width: 14px;
+    badge-lift: 18px;
+}
+.player-dock > .queue-panel {
+    width: 30px;
+    height: 36px;
+}
+.queue-panel > .trigger { indicator-width: 14px; }
+.player-dock > .lyrics-button { indicator-width: 14px; }
+
 .player-dock > .quality {
-    background: linear-gradient(125deg, #101010, #24241c 40%, #0c0c0c);
-    color: #ffce37;
+    background: transparent;
+    color: #d2deeb;
+    hi-res-color: #f1d393;
+    hover-duration: 140ms;
+    hover-timing-function: ease-out;
 }
-
 .player-dock:hover > .quality {
-    background: linear-gradient(125deg, #252525, #36362e 40%, #202020);
+    label-lift: 2.5px;
+    color: #f2f7ff;
+    hi-res-color: #ffe4ab;
+    hover-duration: 95ms;
 }
+.player-dock:pressed > .quality { label-lift: 0px; }
 
-.player-dock:pressed > .quality {
-    background: #171714;
-}
-
-.player-dock > .utilities {
-    gap: 8px;
-}
-
+.player-dock > .utilities { gap: 2px; }
 .player-dock > .transport {
-    gap: 22px;
+    gap: 7px;
+    lift: 4px;
 }
+.player-dock > .info-row { gap: 3px; }
 
 @media (max-width: 1039px) {
-    .player-dock > .transport {
-        gap: 16px;
-    }
-
-    .player-dock > .utilities {
-        gap: 5px;
-    }
-}
-
-.player-dock > .play-button {
-    icon-size: 22px;
-    icon-fill: #ffffff;
+    .player-dock > .transport { gap: 2px; }
+    .player-dock > .utilities { gap: 0px; }
 }
 
 .player-dock > .timeline {
@@ -2117,17 +2173,50 @@
 }
 
 .player-dock > .progress-slider {
-    fill-color: #ffffff;
+    height: 22px;
+    knob-visibility: visible;
+    knob-size: 7px;
+    track-height: 2px;
+    hover-duration: 110ms;
+    fill-color: #e2ecf6;
+    --slider-track: #e4eeff30;
+    --slider-knob: #e4effb;
+}
+.player-dock:hover > .progress-slider {
+    track-height: 4px;
+    knob-size: 10px;
+}
+.player-dock:pressed > .progress-slider {
+    track-height: 4px;
+    knob-size: 10px;
+}
+.player-dock > .seek-preview {
+    visibility: visible;
+    height: 18px;
+    gap: 7px;
+    padding: 8px;
+    border-radius: var(--control-radius);
+    background: #111827ec;
+    color: var(--track-title);
 }
 
 .player-dock > .inline-volume {
     width: 86px;
     knob-visibility: visible;
-    knob-size: 9px;
+    knob-size: 7px;
+    track-height: 2px;
+    hover-duration: 110ms;
+    fill-color: #e2ecf6;
+    --slider-track: #e4eeff30;
+    --slider-knob: #e4effb;
+}
+.player-dock:hover > .inline-volume {
     track-height: 4px;
-    fill-color: #dce8f4ce;
-    --slider-track: #ffffff24;
-    --slider-knob: #e2edf9;
+    knob-size: 10px;
+}
+.player-dock:pressed > .inline-volume {
+    track-height: 4px;
+    knob-size: 10px;
 }
 .player-dock > .volume-value {
     color: var(--track-credit);
@@ -2142,15 +2231,24 @@
     padding: 12px;
     gap: 10px;
     color: var(--track-title);
-    --slider-track: #ffffff24;
-    --slider-knob: #e2edf9;
-    --slider-fill: #dce8f4ce;
+    --slider-track: #e4eeff30;
+    --slider-knob: #e4effb;
+    --slider-fill: #e2ecf6;
 }
 .volume-popup-view > .slider {
     width: 136px;
+    track-height: 2px;
+    knob-size: 7px;
+    knob-visibility: visible;
+    hover-duration: 110ms;
+}
+.volume-popup-view:hover > .slider {
     track-height: 4px;
     knob-size: 10px;
-    knob-visibility: visible;
+}
+.volume-popup-view:pressed > .slider {
+    track-height: 4px;
+    knob-size: 10px;
 }
 .volume-popup-view > .readout {
     width: 48px;

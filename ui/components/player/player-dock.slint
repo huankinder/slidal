@@ -9,6 +9,7 @@ import { Format } from "../../format.slint";
 import { ArtistRef } from "../../models/index.slint";
 import { MediaKind, NavPage, RepeatMode } from "../../enums/index.slint";
 import { IconButton } from "../primitives/icon-button.slint";
+import { DockButton } from "dock-button.slint";
 import { LinkText } from "../primitives/link-text.slint";
 import { PlayerSlider } from "player-slider.slint";
 import { QueuePanel } from "queue-panel.slint";
@@ -86,6 +87,8 @@ export component PlayerDock inherits Rectangle {
 
     private property <bool> seeking-drag: false;
     private property <float> drag-value: 0;
+    private property <bool> show-seek-preview: Player.duration > 0 && (progress-slider.hovered || progress-slider.dragging)
+        && Style.shown(".player-dock > .seek-preview", "visibility", 0, root.theme-context, false);
 
     callback open-artist(ArtistRef);
     callback open-album(int);
@@ -161,17 +164,18 @@ export component PlayerDock inherits Rectangle {
             // @theme .player-dock > .transport
             transport := HorizontalLayout {
                 x: root.docked ? (parent.width - self.width) / 2 : 0px;
-                y: root.docked ? parent.height * 0.32 - self.height / 2 : (parent.height - self.height) / 2;
+                y: root.docked
+                    ? parent.height * 0.32 - self.height / 2 - Style.metric(".player-dock > .transport", "lift", 0, root.theme-context, 0px)
+                    : (parent.height - self.height) / 2;
                 width: self.preferred-width;
                 height: self.preferred-height;
                 spacing: Style.metric(".player-dock > .transport", "gap", 0, root.theme-context, root.control-gap);
                 cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
 
                 // @theme .player-dock > .shuffle-button
-                if root.show-playback-modes: shuffle-button := IconButton {
+                if root.show-playback-modes: shuffle-button := DockButton {
                     theme-parent: root.theme-context;
                     theme-target: ".player-dock > .shuffle-button";
-                    compact: true;
                     icon-commands: Icons.shuffle;
                     icon-viewbox: 640;
                     label: Player.is-shuffled ? @tr("Disable shuffle") : @tr("Enable shuffle");
@@ -180,10 +184,9 @@ export component PlayerDock inherits Rectangle {
                 }
 
                 // @theme .player-dock > .previous-button
-                previous-button := IconButton {
+                previous-button := DockButton {
                     theme-parent: root.theme-context;
                     theme-target: ".player-dock > .previous-button";
-                    compact: true;
                     icon-commands: Icons.previous;
                     icon-viewbox: 640;
                     label: @tr("Previous track");
@@ -191,10 +194,9 @@ export component PlayerDock inherits Rectangle {
                 }
 
                 // @theme .player-dock > .play-button
-                play-button := IconButton {
+                play-button := DockButton {
                     theme-parent: root.theme-context;
                     theme-target: ".player-dock > .play-button";
-                    compact: true;
                     icon-commands: Player.is-playing ? Icons.pause : Icons.play;
                     icon-viewbox: 640;
                     label: Player.is-playing ? @tr("Pause") : @tr("Play");
@@ -203,10 +205,9 @@ export component PlayerDock inherits Rectangle {
                 }
 
                 // @theme .player-dock > .next-button
-                next-button := IconButton {
+                next-button := DockButton {
                     theme-parent: root.theme-context;
                     theme-target: ".player-dock > .next-button";
-                    compact: true;
                     icon-commands: Icons.next;
                     icon-viewbox: 640;
                     label: @tr("Next track");
@@ -214,10 +215,9 @@ export component PlayerDock inherits Rectangle {
                 }
 
                 // @theme .player-dock > .repeat-button
-                if root.show-playback-modes: repeat-button := IconButton {
+                if root.show-playback-modes: repeat-button := DockButton {
                     theme-parent: root.theme-context;
                     theme-target: ".player-dock > .repeat-button";
-                    compact: true;
                     icon-commands: Icons.repeat;
                     icon-viewbox: 640;
                     label: Player.repeat-mode == RepeatMode.off ? @tr("Repeat off") : (Player.repeat-mode == RepeatMode.all ? @tr("Repeat all") : @tr("Repeat one track"));
@@ -322,10 +322,9 @@ export component PlayerDock inherits Rectangle {
                     }
 
                     // @theme .player-dock > .info-row > .favorite-button
-                    if Player.has-track: favorite-button := IconButton {
+                    if Player.has-track: favorite-button := DockButton {
                         theme-parent: root.scope-info-row;
                         theme-target: ".player-dock > .info-row > .favorite-button";
-                        compact: true;
                         icon-commands: Player.is-favorite ? Icons.heart-filled : Icons.heart-outline;
                         icon-viewbox: 640;
                         label: Player.is-favorite ? @tr("Remove from favorites") : @tr("Add to favorites");
@@ -339,10 +338,9 @@ export component PlayerDock inherits Rectangle {
                         }
                     }
                     // @theme .player-dock > .info-row > .track-actions
-                    if root.docked && Player.has-track: IconButton {
+                    if root.docked && Player.has-track: DockButton {
                         theme-parent: root.scope-info-row;
                         theme-target: ".player-dock > .info-row > .track-actions";
-                        compact: true;
                         icon-commands: Icons.more-horizontal;
                         icon-viewbox: 640;
                         label: @tr("Track actions");
@@ -389,6 +387,7 @@ export component PlayerDock inherits Rectangle {
                     label: @tr("Playback position");
                     value: root.seeking-drag ? root.drag-value : Player.progress;
                     height: Style.metric(".player-dock > .progress-slider", "height", 0, root.theme-context, 16px);
+                    show-knob: Style.shown(".player-dock > .progress-slider", "knob-visibility", 0, root.theme-context, false);
                     changed(v) => {
                         root.seeking-drag = true;
                         root.drag-value = v;
@@ -406,6 +405,28 @@ export component PlayerDock inherits Rectangle {
                     font-size: seek-row.time-size;
                     font-weight: seek-row.time-weight;
                     color: seek-row.time-ink;
+                    vertical-alignment: center;
+                }
+            }
+
+            // @theme .player-dock > .seek-preview
+            if root.show-seek-preview: Rectangle {
+                private property <length> inset: Style.metric(".player-dock > .seek-preview", "padding", 0, root.theme-context, Theme.spacing-sm);
+                private property <length> gap: Style.metric(".player-dock > .seek-preview", "gap", 0, root.theme-context, Theme.spacing-sm);
+                width: time-preview.preferred-width + 2 * self.inset;
+                height: max(time-preview.preferred-height, Style.metric(".player-dock > .seek-preview", "height", 0, root.theme-context, Theme.control-sm));
+                x: seek-row.x + progress-slider.x + clamp(progress-slider.pointer-position * progress-slider.width - self.width / 2,
+                    0px, max(0px, progress-slider.width - self.width));
+                y: max(-content.y, seek-row.y + progress-slider.y + progress-slider.height / 2 - self.height - self.gap);
+                background: Style.paint(".player-dock > .seek-preview", "background", 0, root.theme-context, Theme.panel-bg);
+                border-radius: Style.metric(".player-dock > .seek-preview", "border-radius", 0, root.theme-context, Theme.radius-m);
+                time-preview := Text {
+                    text: Format.track-duration(round(progress-slider.pointer-position * Player.duration));
+                    font-family: seek-row.time-family;
+                    font-size: seek-row.time-size;
+                    font-weight: seek-row.time-weight;
+                    color: Style.ink(".player-dock > .seek-preview", "color", 0, root.theme-context, Theme.text-primary);
+                    horizontal-alignment: center;
                     vertical-alignment: center;
                 }
             }
@@ -433,10 +454,9 @@ export component PlayerDock inherits Rectangle {
                     }
 
                     // @theme .player-dock > .lyrics-button
-                    if ((!root.docked && root.show-lyrics) || ListeningView.enabled) && !Player.is-video: lyrics-button := IconButton {
+                    if ((!root.docked && root.show-lyrics) || ListeningView.enabled) && !Player.is-video: lyrics-button := DockButton {
                         theme-parent: root.theme-context;
                         theme-target: ".player-dock > .lyrics-button";
-                        compact: true;
                         icon-commands: Icons.lyrics;
                         icon-viewbox: 640;
                         label: Lyrics.visible ? @tr("Hide lyrics") : @tr("Show lyrics");
@@ -445,10 +465,9 @@ export component PlayerDock inherits Rectangle {
                     }
 
                     // @theme .player-dock > .more-button
-                    more-button := IconButton {
+                    more-button := DockButton {
                         theme-parent: root.theme-context;
                         theme-target: ".player-dock > .more-button";
-                        compact: true;
                         icon-commands: Icons.more-horizontal;
                         icon-viewbox: 640;
                         label: @tr("More playback controls");
@@ -463,7 +482,7 @@ export component PlayerDock inherits Rectangle {
                         cross-axis-alignment: center;
 
                         // @theme .player-dock > .audio-output
-                        audio-output-button := IconButton {
+                        audio-output-button := DockButton {
                             visible: root.show-audio-output;
                             is-disabled: !root.show-audio-output;
                             width: root.show-audio-output ? Style.metric(".player-dock > .audio-output", "width",
@@ -471,7 +490,6 @@ export component PlayerDock inherits Rectangle {
                             theme-parent: root.theme-context;
                             theme-target: ".player-dock > .audio-output";
                             is-active: root.output-menu-open;
-                            compact: true;
                             label: @tr("Audio output");
                             icon-commands: Icons.audio-output;
                             icon-viewbox: 24;
@@ -479,10 +497,9 @@ export component PlayerDock inherits Rectangle {
                         }
 
                         // @theme .player-dock > .volume-button
-                        volume-button := IconButton {
+                        volume-button := DockButton {
                             theme-parent: root.theme-context;
                             theme-target: ".player-dock > .volume-button";
-                            compact: true;
                             icon-commands: Player.is-muted ? Icons.volume-muted : Icons.volume;
                             icon-viewbox: 640;
                             label: root.inline-volume ? (Player.is-muted ? @tr("Unmute") : @tr("Mute"))
@@ -552,10 +569,19 @@ export component PlayerDock inherits Rectangle {
 
                     // @theme .player-dock > .quality > .label
                     quality-text := Text {
+                        private property <color> normal-ink: Style.ink(".player-dock > .quality", "color", quality.theme-state, root.theme-context, Theme.text-primary);
+                        private property <length> lift: Style.metric(".player-dock > .quality", "label-lift", quality.theme-state, root.theme-context, 0px);
                         text: Player.quality-label != "" ? Player.quality-label : @tr("Playback");
                         width: max(0px, parent.width - Theme.spacing-md);
+                        y: (parent.height - self.height) / 2 - self.lift;
+                        animate lift {
+                            duration: quality.hover-duration;
+                            easing: quality.hover-easing;
+                        }
                         overflow: elide;
-                        color: Style.ink(".player-dock > .quality", "color", quality.theme-state, root.theme-context, Theme.text-primary);
+                        color: Player.quality-label.starts-with("24-bit ") || Player.quality-label.starts-with("32-bit ")
+                            ? Style.ink(".player-dock > .quality", "hi-res-color", quality.theme-state, root.theme-context, self.normal-ink)
+                            : self.normal-ink;
                         font-size: Style.size(".player-dock > .quality > .label", "font-size", 0, root.theme-context, Theme.caption-size);
                         horizontal-alignment: center;
                         vertical-alignment: center;

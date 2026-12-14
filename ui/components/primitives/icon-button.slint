@@ -30,7 +30,8 @@ export component IconButton inherits Clickable {
         root.compact
             ? (root.prominent ? Theme.control-md : Theme.control-sm)
             : (root.prominent ? Theme.control-lg : Theme.control-md);
-    private property <length> glyph-size: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, root.compact
+    in property <length> icon-lift: 0px;
+    in property <length> glyph-size: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, root.compact
             ? Theme.icon-sm
             : (root.prominent ? Theme.icon-md : Theme.icon-sm));
 
@@ -56,7 +57,7 @@ export component IconButton inherits Clickable {
 
     if root.icon-image.width > 0: Image {
         x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+        y: (parent.height - self.height) / 2 - root.icon-lift;
         width: root.glyph-size;
         height: root.glyph-size;
         source: root.icon-image;
@@ -65,9 +66,9 @@ export component IconButton inherits Clickable {
     }
     if root.icon-image.width == 0: Path {
         x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, root.glyph-size);
-        height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, root.glyph-size);
+        y: (parent.height - self.height) / 2 - root.icon-lift;
+        width: root.glyph-size;
+        height: root.glyph-size;
         viewbox-width: root.icon-viewbox;
         viewbox-height: root.icon-viewbox;
         commands: root.icon-commands;
@@ -81,7 +82,7 @@ export component IconButton inherits Clickable {
 
     if root.badge-text != "" : Rectangle {
         x: parent.width - self.width + 3px;
-        y: parent.height - self.height + 3px;
+        y: parent.height - self.height + 3px - Style.metric(root.theme-target, "badge-lift", root.theme-state, root.theme-parent, 0px);
         width: max(13px, badge-label.preferred-width + 4px);
         height: 13px;
         border-radius: self.height / 2;

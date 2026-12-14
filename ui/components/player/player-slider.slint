@@ -29,7 +29,10 @@ export component PlayerSlider inherits Rectangle {
     callback drag-ended(float);
 
     out property <bool> dragging: touch.dragging;
+    out property <bool> hovered: touch.has-hover;
+    out property <float> pointer-position: clamp(touch.mouse-x / max(1px, root.width), 0, 1);
     private property <float> v: Math.clamp(root.value, 0, 1);
+    private property <duration> hover-duration: Theme.motion(Style.time(root.theme-target, "hover-duration", root.theme-state, root.theme-parent, 0ms));
 
     height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-sm);
     min-width: Style.metric(root.theme-target, "min-width", root.theme-state, root.theme-parent, 48px);
@@ -70,6 +73,10 @@ export component PlayerSlider inherits Rectangle {
             y: (parent.height - self.height) / 2;
             width: 100%;
             height: Style.metric(".player-slider > .track", "height", root.theme-state, root.theme-context, root.track-height);
+            animate height {
+                duration: root.hover-duration;
+                easing: Theme.hover-easing(root.hovered);
+            }
             border-radius: Style.metric(".player-slider > .track", "border-radius", root.theme-state, root.theme-context, self.height / 2);
             background: Style.paint(".player-slider > .track", "background", root.theme-state, root.theme-context, Theme.border);
             clip: true;
@@ -90,6 +97,10 @@ export component PlayerSlider inherits Rectangle {
             y: (parent.height - self.height) / 2;
             width: Style.metric(".player-slider > .knob", "width", root.theme-state, root.theme-context, root.knob-size);
             height: Style.metric(".player-slider > .knob", "height", root.theme-state, root.theme-context, root.knob-size);
+            animate width, height {
+                duration: root.hover-duration;
+                easing: Theme.hover-easing(root.hovered);
+            }
             border-radius: Style.metric(".player-slider > .knob", "border-radius", root.theme-state, root.theme-context, self.height / 2);
             background: Style.paint(".player-slider > .knob", "background", root.theme-state, root.theme-context, Theme.text-primary);
             drop-shadow-color: Style.ink(".player-slider > .knob", "drop-shadow-color", root.theme-state, root.theme-context, Theme.shadow-color);

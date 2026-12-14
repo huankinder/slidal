@@ -3,7 +3,7 @@ import { Theme } from "../../theme.slint";
 import { Icons } from "../../icons.slint";
 import { ArtistRef } from "../../models/index.slint";
 import { MediaKind } from "../../enums/index.slint";
-import { IconButton } from "../primitives/icon-button.slint";
+import { DockButton } from "dock-button.slint";
 import { QueuePanelView } from "queue-panel-view.slint";
 import { ListeningView } from "../../states/listening-view.slint";
 import { Player } from "../../states/player.slint";
@@ -27,10 +27,9 @@ export component QueuePanel inherits Rectangle {
     out property <bool> panel-open: panel.is-open;
 
     // @theme .queue-panel > .trigger
-    trigger := IconButton {
+    trigger := DockButton {
         theme-parent: root.theme-context;
         theme-target: ".queue-panel > .trigger";
-        compact: true;
         icon-commands: Icons.queue;
         icon-viewbox: 640;
         label: @tr("Show queue");

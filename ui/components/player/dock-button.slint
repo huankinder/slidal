@@ -1,0 +1,42 @@
+import { Style } from "../../style.slint";
+import { IconButton } from "../primitives/icon-button.slint";
+
+// @theme .dock-button
+export component DockButton inherits IconButton {
+    theme-target: ".dock-button";
+    compact: true;
+    icon-lift: Style.metric(root.theme-target, "icon-lift", root.theme-state, root.theme-parent, 0px);
+    private property <color> glow: Style.ink(root.theme-target, "icon-glow", root.theme-state, root.theme-parent, transparent);
+    private property <length> indicator-width: Style.metric(root.theme-target, "indicator-width", root.theme-state, root.theme-parent, 0px);
+
+    // Keep the hit area and the toggle indicator stationary as the glyph lifts.
+    animate icon-lift, glyph-size, glow {
+        duration: root.hover-duration;
+        easing: root.hover-easing;
+    }
+
+    if root.glow.alpha > 0: Rectangle {
+        width: Style.metric(root.theme-target, "glow-size", root.theme-state, root.theme-parent, root.height);
+        height: self.width;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2 - root.icon-lift;
+        background: @radial-gradient(circle, root.glow, root.glow.with-alpha(0) 72%);
+    }
+
+    if root.indicator-width > 0px: Rectangle {
+        width: root.indicator-width;
+        height: Style.metric(root.theme-target, "indicator-height", root.theme-state, root.theme-parent, 2px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2
+            + Style.metric(root.theme-target, "indicator-offset", root.theme-state, root.theme-parent, 13px);
+        border-radius: self.height / 2;
+        background: Style.ink(root.theme-target, "indicator-color", root.theme-state, root.theme-parent, root.active-color);
+        drop-shadow-color: root.glow;
+        drop-shadow-blur: Style.metric(root.theme-target, "indicator-blur", root.theme-state, root.theme-parent, 0px);
+        opacity: root.is-active ? 1 : 0;
+        animate opacity {
+            duration: root.hover-duration;
+            easing: root.hover-easing;
+        }
+    }
+}

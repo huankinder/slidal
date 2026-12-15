@@ -43,13 +43,13 @@ export component NowPlaying inherits Rectangle {
         // @style easing=split-timing-function
         easing: cubic-bezier(0.2, 0.74, 0.24, 1);
     }
-    // @style video-art=animated-artwork-visibility
+    // @style video-art=animated-artwork-visibility loops=artwork-plays tilt=tilt-degrees
     private property <bool> video-art: false;
-    private property <int> loops: Style.stretch(root.theme-target, "artwork-plays", 0, root.theme-parent, 10);
-    private property <int> tilt: Style.stretch(root.theme-target, "tilt-degrees", 0, root.theme-parent, 0);
-    // @style perspective
+    private property <int> loops: 10;
+    private property <int> tilt: 0;
+    // @style perspective shine=shine-opacity
     private property <length> perspective: 1000px;
-    private property <float> shine: Style.opacity(root.theme-target, "shine-opacity", 0, root.theme-parent, 0);
+    private property <float> shine: 0;
     private property <bool> animate-art: root.video-art && !Theme.motion-disabled && root.loops > 0;
     private property <int> album: root.showing && art.visible
         ? (Player.current-track.album-id > 0 ? Player.current-track.album-id : -Player.current-track.id) : 0;
@@ -84,11 +84,10 @@ export component NowPlaying inherits Rectangle {
             height: self.width;
             x: (root.width - self.width) / 2 - root.shift * (root.width / 2 - root.inset - root.panel-width / 2);
             y: tabs.height + (root.height - tabs.height - self.height) / 2;
-            // @style background=artwork-background drop-shadow-color drop-shadow-blur | target=root
+            // @style background=artwork-background drop-shadow-color drop-shadow-blur drop-shadow-offset-y | target=root
             background: #00000001;
             drop-shadow-color: #0003;
             drop-shadow-blur: 32px;
-            // @style drop-shadow-offset-y | target=root
             drop-shadow-offset-y: 10px;
             CoverArt {
                 theme-parent: root.theme-context;

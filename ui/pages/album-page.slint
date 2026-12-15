@@ -136,8 +136,9 @@ export component AlbumPage inherits PageSurface {
     // @style shelf-menus=shelf-menu-visibility name-artist=shelf-artist-visibility
     private property <bool> shelf-menus: false;
     private property <bool> name-artist: false;
-    private property <bool> compact-footer: Style.shown(".album-page > .metadata-footer", "inline-visibility", 0, root.theme-context, false);
-    private property <bool> footer-totals: Style.shown(".album-page > .metadata-footer", "totals-visibility", 0, root.theme-context, true);
+    // @style compact-footer=inline-visibility footer-totals=totals-visibility | target=".album-page > .metadata-footer"
+    private property <bool> compact-footer: false;
+    private property <bool> footer-totals: true;
     private property <string> album-title: AlbumView.version == "" ? AlbumView.title : AlbumView.title + " (" + AlbumView.version + ")";
 
     pure function footer-text() -> string {

@@ -31,9 +31,10 @@ export component DialogShell inherits Rectangle {
     in property <bool> panel-closable: true;
     in property <bool> return-dismisses: false;
     in property <bool> busy: false;
-    private property <duration> fade-duration: Theme.motion(Style.time(root.theme-target, "fade-duration", 0, root.theme-parent, Theme.duration-dialog-fade));
-    private property <duration> open-duration: Theme.motion(Style.time(root.theme-target, "open-duration", 0, root.theme-parent, Theme.duration-dialog-enter));
-    private property <duration> close-duration: Theme.motion(Style.time(root.theme-target, "close-duration", 0, root.theme-parent, Theme.duration-dialog-exit));
+    // @style fade-duration open-duration close-duration
+    private property <duration> fade-duration: Theme.motion(Theme.duration-dialog-fade);
+    private property <duration> open-duration: Theme.motion(Theme.duration-dialog-enter);
+    private property <duration> close-duration: Theme.motion(Theme.duration-dialog-exit);
     callback dismissed();
     callback focus-target();
 
@@ -148,12 +149,11 @@ export component DialogShell inherits Rectangle {
                     padding: 0px;
                     alignment: LayoutAlignment.stretch;
                     if root.panel-header : VerticalLayout {
-                        // @style padding-left padding-right padding-top padding-bottom | parent=root.scope-panel
+                        // @style padding-left padding-right padding-top padding-bottom spacing | parent=root.scope-panel
                         padding-left: Theme.spacing-lg;
                         padding-right: Theme.spacing-md;
                         padding-top: Theme.spacing-lg;
                         padding-bottom: Theme.spacing-md;
-                        // @style spacing | parent=root.scope-panel
                         spacing: Theme.spacing-xs;
 
                         HorizontalLayout {
@@ -185,10 +185,10 @@ export component DialogShell inherits Rectangle {
 
                         if root.panel-subtitle != "" : Text {
                             text: root.panel-subtitle;
-                            font-size: Style.size(".dialog-shell > .panel > .panel-body", "subtitle-size", 0, root.scope-panel,
-                                Style.size(".dialog-shell > .panel > .panel-body", "font-size", 0, root.scope-panel, Theme.small-size));
-                            color: Style.ink(".dialog-shell > .panel > .panel-body", "subtitle-color", 0, root.scope-panel,
-                                Style.ink(".dialog-shell > .panel > .panel-body", "color", 0, root.scope-panel, Theme.text-secondary));
+                            // @style font-size=subtitle-size/font-size | parent=root.scope-panel
+                            font-size: Theme.small-size;
+                            // @style color=subtitle-color/color | parent=root.scope-panel
+                            color: Theme.text-secondary;
                             overflow: elide;
                         }
                     }

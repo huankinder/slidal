@@ -221,13 +221,16 @@ export component RadioPage inherits PageSurface {
 
     private property <bool> compact-mode: root.width < Theme.compact-width-threshold;
     private property <bool> grouped: Style.control-placement(root.theme-target, "control-placement", 0, root.theme-parent) == "beside-cover";
-    private property <bool> beside: root.grouped && root.width >= Style.metric(root.theme-target, "beside-min-width", 0, root.theme-parent, 490px);
+    // @style beside-min-width filter-inline-min-width description-lines
+    private property <length> beside-min-width: 490px;
+    private property <length> filter-inline-min-width: 490px;
+    private property <int> description-lines: 4;
+    private property <bool> beside: root.grouped && root.width >= root.beside-min-width;
     // @style show-type=type-visibility show-source=source-visibility show-filter=filter-visibility
     private property <bool> show-type: false;
     private property <bool> show-source: false;
     private property <bool> show-filter: false;
-    private property <bool> inline-filter: root.show-filter
-        && root.width >= Style.metric(root.theme-target, "filter-inline-min-width", 0, root.theme-parent, 490px);
+    private property <bool> inline-filter: root.show-filter && root.width >= root.filter-inline-min-width;
     // @style controls-gap tracks-gap
     private property <length> controls-gap: Theme.spacing-md;
     private property <length> tracks-gap: Theme.spacing-md;
@@ -268,42 +271,44 @@ export component RadioPage inherits PageSurface {
 
             if RadioView.subtitle != "": Text {
                 text: RadioView.subtitle;
-                font-size: Style.size(".radio-page > .page", "font-size", 0, root.theme-context, Theme.small-size);
-                color: Style.ink(".radio-page > .page", "color", 0, root.theme-context, Theme.text-secondary);
+                // @style font-size color | target=".radio-page > .page"
+                font-size: Theme.small-size;
+                color: Theme.text-secondary;
                 wrap: word-wrap;
-                max-lines: max(1, Style.stretch(root.theme-target, "description-lines", 0, root.theme-parent, 4));
+                max-lines: max(1, root.description-lines);
                 overflow: elide;
             }
 
             HorizontalLayout {
-                alignment: Style.justify(".radio-page > .page", "justify-content", 0, root.theme-context, LayoutAlignment.start);
-                spacing: Style.metric(".radio-page > .page", "gap", 0, root.theme-context, Theme.spacing-xs);
+                // @style alignment spacing | target=".radio-page > .page"
+                alignment: LayoutAlignment.start;
+                spacing: Theme.spacing-xs;
 
                 if RadioView.songs.length > 0: Text {
                     text: root.track-count-text;
-                    font-size: Style.size(".radio-page > .page", "font-size", 0, root.theme-context, Theme.small-size);
-                    color: Style.ink(".radio-page > .page", "color", 0, root.theme-context, Theme.text-secondary);
-                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment",
-                        0, root.theme-context, TextVerticalAlignment.center);
+                    // @style font-size color vertical-alignment | target=".radio-page > .page"
+                    font-size: Theme.small-size;
+                    color: Theme.text-secondary;
+                    vertical-alignment: TextVerticalAlignment.center;
                     accessible-role: none;
                 }
 
                 if RadioView.songs.length > 0 && RadioView.duration-seconds > 0: Text {
                     text: "·";
-                    font-size: Style.size(".radio-page > .page", "font-size", 0, root.theme-context, Theme.small-size);
-                    color: Style.ink(".radio-page > .page", "color", 0, root.theme-context, Theme.text-tertiary);
-                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment",
-                        0, root.theme-context, TextVerticalAlignment.center);
+                    // @style font-size color vertical-alignment | target=".radio-page > .page"
+                    font-size: Theme.small-size;
+                    color: Theme.text-tertiary;
+                    vertical-alignment: TextVerticalAlignment.center;
                     accessible-role: none;
                 }
 
                 if RadioView.duration-seconds > 0: Text {
                     text: Format.total-duration(RadioView.duration-seconds);
-                    font-family: Style.family(".radio-page > .page", "font-family", 0, root.theme-context, Theme.time-font(Theme.font-mono));
-                    font-size: Style.size(".radio-page > .page", "font-size", 0, root.theme-context, Theme.small-size);
-                    color: Style.ink(".radio-page > .page", "color", 0, root.theme-context, Theme.text-secondary);
-                    vertical-alignment: Style.vertical-align(".radio-page > .page", "vertical-alignment",
-                        0, root.theme-context, TextVerticalAlignment.center);
+                    // @style font-family font-size color vertical-alignment | target=".radio-page > .page"
+                    font-family: Theme.time-font(Theme.font-mono);
+                    font-size: Theme.small-size;
+                    color: Theme.text-secondary;
+                    vertical-alignment: TextVerticalAlignment.center;
                     accessible-role: none;
                 }
             }
@@ -378,7 +383,8 @@ export component RadioPage inherits PageSurface {
             songs: RadioView.songs;
             query: root.filter-text;
             clear-query => { root.filter-text = ""; }
-            resizable-columns: Style.shown(root.theme-target, "column-resize-visibility", 0, root.theme-parent, false);
+            // @style resizable-columns=column-resize-visibility | target=root
+            resizable-columns: false;
             empty-text: @tr("No tracks listed");
             compact: root.compact-mode;
             current-track-id: Player.current-track.id;

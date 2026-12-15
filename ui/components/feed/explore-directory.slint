@@ -113,10 +113,10 @@ component ExploreSection inherits TouchArea {
     private property <length> gap: Theme.spacing-sm;
     // @style show-menu=shelf-menu-visibility
     private property <bool> show-menu: true;
-    // @style tile-height column-width | state=root.theme-state
+    // @style tile-height column-width limit=max-columns | state=root.theme-state
     private property <length> tile-height: root.group.shortcuts ? Theme.control-lg : 80px;
     private property <length> column-width: 160px;
-    private property <int> limit: Style.stretch(root.theme-target, "max-columns", root.theme-state, root.theme-parent, 5);
+    private property <int> limit: 5;
     private property <int> columns: GridLayout.compute-columns(root.width, max(1px, root.column-width), root.gap,
         max(1, min(root.limit, root.group.tiles.length)));
     private property <length> tile-width: GridLayout.fitted-cell-width(root.width, root.columns, root.gap);

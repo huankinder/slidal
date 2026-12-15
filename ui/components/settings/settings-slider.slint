@@ -93,7 +93,8 @@ export component SettingsSlider inherits Rectangle {
                 }
 
                 PlayerSlider {
-                    show-knob: Style.shown(root.theme-target, "knob-visibility", 0, root.theme-parent, false);
+                    // @style show-knob=knob-visibility
+                    show-knob: false;
                     theme-parent: root.theme-context;
                     value: root.value;
                     label: root.title;

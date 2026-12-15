@@ -56,14 +56,14 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
     private property <length> row-height: 82px;
     private property <length> candidate-height: 64px;
     private property <length> list-limit: 380px;
-    private property <length> details-size: Style.size(root.theme-target, "detail-size", 0, root.theme-parent, Theme.body-size);
-    private property <string> details-family: Style.family(root.theme-target, "detail-font-family", 0, root.theme-parent, Theme.font-secondary);
-    // @style title-size=font-size repaired-ink=repaired-color match-ink=match-color error-ink=error-color
+    // @style details-size=detail-size details-family=detail-font-family
+    private property <length> details-size: Theme.body-size;
+    private property <string> details-family: Theme.font-secondary;
+    // @style title-size=font-size repaired-ink=repaired-color match-ink=match-color error-ink=error-color inset=padding
     private property <length> title-size: Theme.body-size;
     private property <color> repaired-ink: root.detail-ink;
     private property <color> match-ink: root.detail-ink;
     private property <color> error-ink: root.detail-ink;
-    // @style inset=padding
     private property <length> inset: Theme.spacing-lg;
     private property <int> selected: -1;
     changed open => { if !root.open { root.selected = -1; } }

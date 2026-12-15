@@ -15,19 +15,20 @@ export component DetailHeader inherits HorizontalLayout {
     padding: 0px;
     alignment: LayoutAlignment.stretch;
     in property <bool> compact;
-    private property <length> art-size: root.compact
-        ? Style.metric(root.theme-target, "compact-artwork-size", 0, root.theme-parent, Theme.cover-md)
-        : Style.metric(root.theme-target, "artwork-size", 0, root.theme-parent, Theme.cover-xl);
-    // @style art-radius=artwork-radius art-fit=artwork-fit
+    // @style compact-artwork-size artwork-size compact-title-size title-size
+    private property <length> compact-artwork-size: Theme.cover-md;
+    private property <length> artwork-size: Theme.cover-xl;
+    private property <length> compact-title-size: Theme.section-size;
+    private property <length> title-size: Theme.title-size;
+    private property <length> art-size: root.compact ? root.compact-artwork-size : root.artwork-size;
+    // @style art-radius=artwork-radius art-fit=artwork-fit art-opacity=artwork-opacity
     private property <length> art-radius: Theme.radius-l;
     private property <ImageFit> art-fit: ImageFit.cover;
-    private property <float> art-opacity: Style.opacity(root.theme-target, "artwork-opacity", 0, root.theme-parent, 1);
-    private property <length> heading-size: root.compact
-        ? Style.size(root.theme-target, "compact-title-size", 0, root.theme-parent, Theme.section-size)
-        : Style.size(root.theme-target, "title-size", 0, root.theme-parent, Theme.title-size);
-    // @style heading-ink=title-color
+    private property <float> art-opacity: 1;
+    private property <length> heading-size: root.compact ? root.compact-title-size : root.title-size;
+    // @style heading-ink=title-color heading-weight=title-weight
     private property <color> heading-ink: Theme.text-primary;
-    private property <int> heading-weight: Style.weight(root.theme-target, "title-weight", 0, root.theme-parent, Theme.font-weight-bold);
+    private property <int> heading-weight: Theme.font-weight-bold;
     in property <image> cover;
     in property <bool> round: false;
     in property <string> icon: "";
@@ -39,8 +40,12 @@ export component DetailHeader inherits HorizontalLayout {
     in property <bool> explicit-content;
     in property <string> title;
 
-    spacing: root.compact ? Style.metric(root.theme-target, "compact-gap", 0, root.theme-parent, Theme.spacing-md)
-        : Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-lg);
+    // @style compact-gap regular-gap=gap compact-text-gap regular-text-gap=gap
+    private property <length> compact-gap: Theme.spacing-md;
+    private property <length> regular-gap: Theme.spacing-lg;
+    private property <length> compact-text-gap: Theme.spacing-xs;
+    private property <length> regular-text-gap: Theme.spacing-sm;
+    spacing: root.compact ? root.compact-gap : root.regular-gap;
 
     // @theme .detail-header > .cover
     CoverArt {
@@ -62,8 +67,7 @@ export component DetailHeader inherits HorizontalLayout {
 
     VerticalLayout {
         horizontal-stretch: 1;
-        spacing: root.compact ? Style.metric(root.theme-target, "compact-text-gap", 0, root.theme-parent, Theme.spacing-xs)
-            : Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+        spacing: root.compact ? root.compact-text-gap : root.regular-text-gap;
         // @style alignment
         alignment: LayoutAlignment.center;
 

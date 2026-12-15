@@ -21,7 +21,8 @@ export component AddToPlaylistItem inherits MenuItem {
     opens-submenu: true;
     clicked => { root.reveal(root.absolute-position.y, true); }
     Timer {
-        interval: Style.time(".playlist-submenu", "open-delay", 0, root.theme-parent, 130ms);
+        // @style interval=open-delay | target=".playlist-submenu" parent=root.theme-parent
+        interval: 130ms;
         running: root.has-hover && !root.expanded;
         triggered => { root.reveal(root.absolute-position.y, false); }
     }
@@ -45,7 +46,8 @@ export component PlaylistMenuPopup inherits PopupWindow {
     out property <bool> expanded: root.direct;
 
     private property <int> submenu-context: Style.scope(root.submenu-parent, ".playlist-submenu", 0);
-    private property <length> inset: Style.metric(".playlist-submenu", "padding", 0, root.submenu-parent, Theme.spacing-sm);
+    // @style inset=padding | target=".playlist-submenu" parent=root.submenu-parent
+    private property <length> inset: Theme.spacing-sm;
     private property <length> flyout-gap: root.direct ? 0px : Style.metric(".playlist-submenu", "panel-gap", 0, root.submenu-parent, 0px);
     private property <length> flyout-width: root.flyout-gap + Style.metric(".playlist-submenu", "width", 0, root.submenu-parent, Theme.menu-width + Theme.spacing-xl);
     private property <length> panel-left: clamp(root.origin.x + root.anchor-x, 0px, max(0px, Style.window-width - root.panel-width));
@@ -110,7 +112,8 @@ export component PlaylistMenuPopup inherits PopupWindow {
             @children
         }
         Timer {
-            interval: Style.time(".playlist-submenu", "close-delay", 0, root.submenu-parent, 180ms);
+            // @style interval=close-delay | target=".playlist-submenu" parent=root.submenu-parent
+            interval: 180ms;
             running: !root.direct && root.expanded && main.has-hover
                 && (main.mouse-y < root.trigger-y || main.mouse-y > root.trigger-y + Theme.control-md);
             triggered => { root.expanded = false; }
@@ -127,7 +130,8 @@ export component PlaylistMenuPopup inherits PopupWindow {
             height: choices-layout.preferred-height;
             choices-layout := VerticalLayout {
                 padding: root.inset;
-                spacing: Style.metric(".playlist-submenu", "gap", 0, root.submenu-parent, Theme.spacing-xs);
+                // @style spacing | target=".playlist-submenu" parent=root.submenu-parent
+                spacing: Theme.spacing-xs;
                 for playlist[index] in root.choices: MenuItem {
                     theme-parent: root.submenu-context;
                     text: playlist.title;

@@ -12,7 +12,8 @@ export component HistoryControls inherits Rectangle {
     in property <int> theme-state;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     out property <string> region: Style.toolbar-region(root.theme-target, "toolbar-region", 0, root.theme-parent);
-    out property <string> anchor: Style.anchor(root.theme-target, "justify-self", 0, root.theme-parent, "start");
+    // @style anchor=justify-self
+    out property <string> anchor: "start";
     in property <length> default-gap;
     in property <length> button-radius;
 

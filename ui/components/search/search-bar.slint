@@ -91,14 +91,16 @@ export component SearchBar inherits Rectangle {
     out property <length> anchor-y: self.absolute-position.y + self.height;
     in property <length> default-width;
     out property <string> region: Style.toolbar-region(root.theme-target, "toolbar-region", 0, root.theme-parent);
-    out property <string> anchor: Style.anchor(root.theme-target, "justify-self", 0, root.theme-parent, "center");
+    // @style anchor=justify-self
+    out property <string> anchor: "center";
     // @style field-width=width | state=root.theme-state
     out property <length> field-width: root.default-width;
     // @style show-clear=clear-button-visibility
     private property <bool> show-clear: false;
     private property <ResolvedAppearance> motion: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent);
     animate field-width, border-color {
-        duration: Theme.motion(Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, 0ms));
+        // @style duration
+        duration: Theme.motion(0ms);
         // @css transition-timing-function
         easing: root.motion.ease-out-motion ? ease-out : linear;
     }

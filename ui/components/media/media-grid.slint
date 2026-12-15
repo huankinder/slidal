@@ -44,8 +44,10 @@ export component MediaGrid inherits Rectangle {
     private property <int> columns:
         GridLayout.compute-columns(grid.visible-width, root.cell-width, root.column-gap,
                                    root.fit-limit > 0 ? min(root.fit-limit, root.max-columns) : root.max-columns);
-    private property <int> fit-limit: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 0);
-    private property <length> column-gap: Style.metric(".media-grid > .grid", "gap", 0, root.theme-context, root.cell-spacing);
+    // @style fit-limit=max-columns
+    private property <int> fit-limit: 0;
+    // @style column-gap=gap | target=".media-grid > .grid"
+    private property <length> column-gap: root.cell-spacing;
     private property <length> card-width: root.fit-limit > 0
         ? GridLayout.fitted-cell-width(grid.visible-width, root.columns, root.column-gap) : min(root.cell-width, grid.visible-width);
     // @style title-only-caption-height

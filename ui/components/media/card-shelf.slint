@@ -41,13 +41,12 @@ export component CardShelf inherits Rectangle {
     in property <[MediaCardRef]> source;
     in property <[MediaCardRef]> items;
     in property <bool> is-loading: false;
-    // @style shared-preview=shared-preview-visibility widescreen=widescreen-visibility
+    // @style shared-preview=shared-preview-visibility widescreen=widescreen-visibility release-meta=release-visibility
     private property <bool> shared-preview: false;
     in property <bool> title-only;
     in property <bool> video;
     private property <bool> wide: root.video && root.widescreen;
     private property <bool> widescreen: false;
-    // @style release-meta=release-visibility
     private property <bool> release-meta: false;
     in property <bool> has-more;
     in property <length> heading-inset;
@@ -66,7 +65,8 @@ export component CardShelf inherits Rectangle {
     in property <bool> play-enabled;
     callback menu-requested(MediaCardRef, length, length);
 
-    private property <int> max-columns: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 0);
+    // @style max-columns
+    private property <int> max-columns: 0;
     private property <length> natural-width: Theme.card-width + Theme.spacing-md * 2;
     private property <length> available-width: max(0px, cards-view.width - 2 * cards.padding);
     private property <int> columns: GridLayout.compute-columns(root.available-width, root.natural-width, cards.spacing, root.max-columns);

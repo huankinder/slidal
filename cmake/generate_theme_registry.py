@@ -7,6 +7,7 @@ import bisect
 import json
 import posixpath
 import re
+import shlex
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -46,6 +47,15 @@ FIELD_ACCESSORS = {
     'image-fit': 'fit', 'opacity': 'opacity', 'visible': 'shown',
     'interval': 'time', 'duration': 'time', 'easing': 'curve', 'transition-duration': 'time',
     'icon-size': 'metric', 'cover-size': 'metric', 'avatar-size': 'metric', 'radius': 'metric',
+    'icon-lift': 'metric', 'heading-size': 'size', 'details-size': 'size', 'heading-weight': 'weight',
+    'subtitle-size': 'size', 'title-size': 'size', 'compact-title-size': 'size',
+    'show-knob': 'shown', 'visibility': 'shown', 'order': 'order', 'column-stretch': 'stretch',
+    'max-columns': 'stretch', 'row-count': 'stretch', 'description-lines': 'stretch',
+    'artwork-plays': 'stretch', 'tilt-degrees': 'stretch',
+    'justify-self': 'anchor', 'align-self': 'anchor', 'navigation-alignment': 'anchor',
+    'default-view': 'collection-view', 'owned-playlist-subtitle': 'playlist-subtitle',
+    'active-position': 'opacity', 'shimmer-strength': 'opacity', 'enter-scale': 'opacity',
+    'artwork-area-weight': 'opacity',
 }
 for field_name in (
     'x', 'y', 'width', 'height', 'min-width', 'min-height', 'max-width', 'max-height',
@@ -66,47 +76,75 @@ TYPE_ACCESSORS = {
 class StyleField:
     location: str
     target: str
-    key: str
+    keys: tuple
     state: str
     parent: str
 
     def expand(self, name, declared_type, fallback):
-        method = FIELD_ACCESSORS.get(name) or FIELD_ACCESSORS.get(self.key) or TYPE_ACCESSORS.get(declared_type)
+        key = self.keys[0]
+        method = FIELD_ACCESSORS.get(name) or FIELD_ACCESSORS.get(key) or TYPE_ACCESSORS.get(declared_type)
+        if not method and key.endswith('-visibility'):
+            method = 'shown'
+        if not method and key.endswith('-opacity'):
+            method = 'opacity'
+        if not method and key.endswith('-font-family'):
+            method = 'family'
+        if not method and key in ('library-layout', 'playlist-subtitle', 'playlist-tooltip',
+                                  'sidebar-toggle-icon', 'view-all-layout', 'base-palette'):
+            method = key
         if not method and name.endswith(('-color', '-ink')):
             method = 'ink'
         if not method and name.endswith(('-width', '-height')):
             method = 'metric'
         if not method and name.endswith(('-background', '-fill')):
             method = 'paint'
+        # Reduced motion must still suppress a duration supplied by a stylesheet.
+        motion = method == 'time' and fallback.startswith('Theme.motion(')
+        if motion:
+            inner = fallback[len('Theme.motion('):-1]
+            if not fallback.endswith(')') or expression_end(LEXICAL.sub(' ', inner), 0) != len(inner):
+                raise ValueError(f'{self.location} expected a single Theme.motion call for {name}')
+            fallback = inner.strip()
         if not method or not fallback or fallback.startswith('Style.'):
             raise ValueError(f'{self.location} cannot expand @style {name}; use an explicit Style accessor')
-        return f'Style.{method}({self.target}, "{self.key}", {self.state}, {self.parent}, {fallback})'
+        for key in reversed(self.keys):
+            fallback = f'Style.{method}({self.target}, "{key}", {self.state}, {self.parent}, {fallback})'
+        return f'Theme.motion({fallback})' if motion else fallback
 
 
 def style_fields(declaration, location, owner, component):
     """Resolve a local @style list once, without affecting nested elements."""
     fields, _, options = declaration.partition('|')
     args = {}
-    for option in options.split():
+    try:
+        words = shlex.split(options)
+    except ValueError as error:
+        raise ValueError(f'{location} invalid @style options: {error}') from error
+    for option in words:
         key, _, value = option.partition('=')
-        if (key in args or key not in ('state', 'parent', 'target')
-                or not re.fullmatch(rf'{NAME}(?:\.{NAME})*|0', value)):
+        if key == 'target':
+            valid = value == 'root' or PUBLIC.fullmatch(value)
+        else:
+            valid = key in ('state', 'parent') and re.fullmatch(rf'{NAME}(?:\.{NAME})*|0', value)
+        if key in args or not valid:
             raise ValueError(f'{location} invalid @style option {option}')
         args[key] = value
-    if 'target' in args and args['target'] != 'root':
-        raise ValueError(f'{location} @style only accepts target=root')
-    if not fields.strip() or not owner:
-        raise ValueError(f'{location} expected @style fields inside a component or element')
-    dynamic = owner == component or 'target' in args
-    target = 'root.theme-target' if dynamic else f'"{owner}"'
-    parent = args.get('parent', 'root.theme-parent' if dynamic else 'root.theme-context')
+    selector = args.get('target', 'root' if owner == component else owner)
+    if not fields.strip() or not selector or (not owner and selector == 'root'):
+        raise ValueError(f'{location} expected @style fields and a target')
+    target = 'root.theme-target' if selector == 'root' else f'"{selector}"'
+    default_parent = 'root.theme-parent' if selector == 'root' else 'root.theme-context'
+    parent = args.get('parent', default_parent if owner else '0')
     state = args.get('state', '0')
     for item in fields.split():
-        match = re.fullmatch(rf'({NAME})(?:=({NAME}))?', item)
+        match = re.fullmatch(rf'({NAME})(?:=({NAME}(?:/{NAME})*))?', item)
         if not match:
             raise ValueError(f'{location} invalid @style field {item}')
         name, alias = match.groups()
-        yield name, StyleField(location, target, alias or CSS_NAMES.get(name, name), state, parent)
+        keys = tuple(alias.split('/')) if alias else (CSS_NAMES.get(name, name),)
+        if len(set(keys)) != len(keys):
+            raise ValueError(f'{location} repeated @style fallback in {item}')
+        yield name, StyleField(location, target, keys, state, parent)
 
 
 STYLE_SOURCE = (ROOT / 'ui/style.slint').read_text(encoding='utf-8')
@@ -126,6 +164,22 @@ def style_calls(expression):
         call = CALL.match(expression, accessor.start())
         if accessor[1] in ACCESSORS or (accessor.start() == 0 and call):
             yield call
+
+
+def style_operands(expression, declared_type):
+    """Track named results and bounds, never incidental reads in arithmetic or conditions."""
+    masked = LEXICAL.sub(' ', expression)
+    if bounds := re.fullmatch(r'(?:min|max|clamp)\(([^()]*)\)', masked, re.DOTALL):
+        operands = bounds[1].split(',')
+    elif any(c in masked for c in '()[]{}'):
+        return []
+    elif '?' in masked:
+        operands = re.split(r'[?:]', masked)[1:]
+    elif declared_type == 'bool' and (limit := re.search(r'[<>]=?\s*root\.([\w-]+)$', masked)):
+        return [limit[1]]
+    else:
+        return []
+    return [ref[1] for operand in operands if (ref := re.fullmatch(r'\s*root\.([\w-]+)\s*', operand))]
 
 
 def slug(name):
@@ -214,6 +268,7 @@ class Inventory:
         self.imports = {}
         self.root_targets = set()
         self.carriers = {}
+        self.operand_sites = []
         self.readers = []
         self.mounts = []
         self.uses = []
@@ -330,6 +385,16 @@ class Inventory:
             entry.states = ','.join(sorted(set(filter(None, (entry.states + ',' + source.states).split(',')))))
         for entry in self.entries.values():
             inherit(entry, {entry.selector})
+        # A local size or threshold can be read by a later binding or a child component.
+        derived = {}
+        for site, scope, operands, is_property in self.operand_sites:
+            sources = [self.carriers[(*scope, name)] for name in operands if (*scope, name) in self.carriers]
+            if sources:
+                origin = ', '.join(dict.fromkeys(sources))
+                site.css = 'via ' + origin
+                if is_property:
+                    derived[(*scope, site.name)] = origin
+        self.carriers.update(derived)
         for site, component, qualifier, name in self.readers:
             scope = (site.file, component) if qualifier == 'root' else self.imports.get(
                 (site.file, qualifier), (site.file, qualifier))
@@ -508,14 +573,13 @@ class Inventory:
                         lookups[parent.component, parent.owner, name] = selector, dynamic
                 if name.startswith('accessible-') or name in SCOPE_BINDINGS:
                     continue
+                value = ' '.join(expression.split())
+                site = binding or Site(file, line, parent.element, name, value)
+                if not binding and (operands := style_operands(expression, match[1])):
+                    self.operand_sites.append((site, (file, parent.component), operands, parent.definition and match[1]))
                 if match[1] and match[1] not in VISUAL_TYPES and mark != 'theme-group':
                     continue
-                stop = expression_end(masked, match.end())
-                value = ' '.join(text[match.end():stop].split())
-                site = Site(file, line, parent.element, name, value)
-                if binding is not None:
-                    site = binding
-                elif ref := re.fullmatch(r'(root|[A-Z][\w-]*)\.([\w-]+)', value):
+                if not binding and (ref := re.fullmatch(r'(root|[A-Z][\w-]*)\.([\w-]+)', value)):
                     self.readers.append((site, parent.component, ref[1], ref[2]))
                 entry = self.entries[parent.owner]
                 if mark == 'theme-group':

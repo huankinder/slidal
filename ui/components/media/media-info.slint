@@ -36,7 +36,8 @@ export component MediaInfo inherits HorizontalLayout {
     in property <[ArtistRef]> artists;
     in property <bool> is-explicit: false;
     in property <bool> is-dolby-atmos: false;
-    private property <bool> show-atmos: Style.shown(".atmos-badge", "visibility", root.theme-state, root.theme-context, true);
+    // @style show-atmos=visibility | target=".atmos-badge" state=root.theme-state
+    private property <bool> show-atmos: true;
     in property <bool> is-uploaded: false;
     in property <bool> video-shortcut: false;
     in property <image> video-cover;
@@ -45,8 +46,8 @@ export component MediaInfo inherits HorizontalLayout {
     private property <color> subtitle-ink: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent,
         Style.ink(root.theme-target, "color", 0, root.theme-parent, root.subtitle-color));
     in property <bool> timed-subtitle;
-    private property <string> subtitle-family: Style.family(root.theme-target, "secondary-font-family", 0, root.theme-parent,
-        root.timed-subtitle ? Theme.time-font(Theme.font-secondary) : Theme.font-secondary);
+    // @style subtitle-family=secondary-font-family
+    private property <string> subtitle-family: root.timed-subtitle ? Theme.time-font(Theme.font-secondary) : Theme.font-secondary;
     callback open-artist(ArtistRef);
     callback artist-menu-requested(length, length);
     callback open-video();

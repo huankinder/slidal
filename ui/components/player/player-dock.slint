@@ -60,18 +60,22 @@ export component PlayerDock inherits Rectangle {
 
     private property <string> layout-mode: Style.player-layout(root.theme-target, "player-layout", 0, root.theme-parent);
     out property <bool> docked: root.layout-mode == "docked";
-    private property <length> volume-width: Style.metric(".player-dock > .inline-volume", "width", 0, root.theme-context, 86px);
-    private property <length> value-width: Style.metric(".player-dock > .volume-value", "width", 0, root.theme-context, 32px);
-    // @style clearance=transport-clearance
+    // @style volume-width=width | target=".player-dock > .inline-volume"
+    private property <length> volume-width: 86px;
+    // @style value-width=width | target=".player-dock > .volume-value"
+    private property <length> value-width: 32px;
+    // @style clearance=transport-clearance center-min-width inline-volume-threshold audio-output-threshold
     private property <length> clearance: 0px;
+    private property <length> center-min-width: 0px;
+    private property <length> inline-volume-threshold: 900px;
+    private property <length> audio-output-threshold: root.docked ? 0px : 648px;
     // Measure the permanent buttons independently so toggling the slider can't change its own fit test.
-    private property <length> center-reserve: max(transport.preferred-width + 2 * root.clearance,
-        Style.metric(root.theme-target, "center-min-width", 0, root.theme-parent, 0px));
+    private property <length> center-reserve: max(transport.preferred-width + 2 * root.clearance, root.center-min-width);
     private property <length> quality-room: max(0px, (content.width - root.center-reserve) / 2
         - utility-buttons.preferred-width - utilities.spacing);
     private property <length> quality-width: quality-text.preferred-width + 2 * Theme.spacing-md;
     private property <bool> inline-volume: root.docked && !AudioOutputView.device-volume
-        && root.width >= Style.metric(root.theme-target, "inline-volume-threshold", 0, root.theme-parent, 900px)
+        && root.width >= root.inline-volume-threshold
         && root.quality-room >= root.quality-width + root.volume-width + root.value-width + 2 * utilities.spacing;
     // @style device-label=device-volume-visibility
     private property <bool> device-label: false;
@@ -89,8 +93,10 @@ export component PlayerDock inherits Rectangle {
 
     private property <bool> seeking-drag: false;
     private property <float> drag-value: 0;
+    // @style preview-enabled=visibility | target=".player-dock > .seek-preview"
+    private property <bool> preview-enabled: false;
     private property <bool> show-seek-preview: Player.duration > 0 && (progress-slider.hovered || progress-slider.dragging)
-        && Style.shown(".player-dock > .seek-preview", "visibility", 0, root.theme-context, false);
+        && root.preview-enabled;
 
     callback open-artist(ArtistRef);
     callback open-album(int);
@@ -99,8 +105,7 @@ export component PlayerDock inherits Rectangle {
 
     private property <bool> show-playback-modes: root.docked || root.dock-width >= 568px;
     private property <bool> show-lyrics: root.dock-width >= 616px;
-    private property <bool> show-audio-output: root.width >= Style.metric(root.theme-target,
-        "audio-output-threshold", 0, root.theme-parent, root.docked ? 0px : 648px);
+    private property <bool> show-audio-output: root.width >= root.audio-output-threshold;
     private property <length> menu-x;
     private property <length> menu-y;
     private property <length> menu-width: Theme.menu-width;
@@ -370,12 +375,11 @@ export component PlayerDock inherits Rectangle {
 
             // @theme .player-dock > .timeline
             seek-row := HorizontalLayout {
-                // @style time-family=font-family time-size=font-size time-weight=font-weight time-ink=color
+                // @style time-family=font-family time-size=font-size time-weight=font-weight time-ink=color time-width
                 private property <string> time-family: Theme.time-font(Theme.font-primary);
                 private property <length> time-size: Theme.caption-size;
                 private property <int> time-weight: Theme.font-weight-body;
                 private property <color> time-ink: Theme.text-secondary;
-                // @style time-width
                 private property <length> time-width: 0px;
                 x: root.docked ? (parent.width - self.width) / 2 : content.middle-x;
                 private property <length> between: root.info-alignment == LayoutAlignment.space-around ? info-row.slack / 2
@@ -404,9 +408,9 @@ export component PlayerDock inherits Rectangle {
                     theme-target: ".player-dock > .progress-slider";
                     label: @tr("Playback position");
                     value: root.seeking-drag ? root.drag-value : Player.progress;
-                    // @style height
+                    // @style height show-knob=knob-visibility
                     height: 16px;
-                    show-knob: Style.shown(".player-dock > .progress-slider", "knob-visibility", 0, root.theme-context, false);
+                    show-knob: false;
                     changed(v) => {
                         root.seeking-drag = true;
                         root.drag-value = v;
@@ -446,7 +450,8 @@ export component PlayerDock inherits Rectangle {
                     font-family: seek-row.time-family;
                     font-size: seek-row.time-size;
                     font-weight: seek-row.time-weight;
-                    color: Style.ink(".player-dock > .seek-preview", "color", 0, root.theme-context, Theme.text-primary);
+                    // @style color | target=".player-dock > .seek-preview"
+                    color: Theme.text-primary;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                 }
@@ -556,7 +561,8 @@ export component PlayerDock inherits Rectangle {
                     theme-parent: root.theme-context;
                     theme-target: ".player-dock > .inline-volume";
                     width: root.volume-width;
-                    show-knob: Style.shown(".player-dock > .inline-volume", "knob-visibility", 0, root.theme-context, false);
+                    // @style show-knob=knob-visibility
+                    show-knob: false;
                     label: @tr("Volume");
                     value: Player.volume / 100;
                     scroll-step: 0.05;
@@ -595,8 +601,10 @@ export component PlayerDock inherits Rectangle {
 
                     // @theme .player-dock > .quality > .label
                     quality-text := Text {
-                        private property <color> normal-ink: Style.ink(".player-dock > .quality", "color", quality.theme-state, root.theme-context, Theme.text-primary);
-                        private property <length> lift: Style.metric(".player-dock > .quality", "label-lift", quality.theme-state, root.theme-context, 0px);
+                        // @style normal-ink=color | target=".player-dock > .quality" state=quality.theme-state
+                        private property <color> normal-ink: Theme.text-primary;
+                        // @style lift=label-lift | target=".player-dock > .quality" state=quality.theme-state
+                        private property <length> lift: 0px;
                         text: Player.quality-label != "" ? Player.quality-label : @tr("Playback");
                         width: max(0px, parent.width - Theme.spacing-md);
                         y: (parent.height - self.height) / 2 - self.lift;

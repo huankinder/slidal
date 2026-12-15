@@ -62,12 +62,17 @@ export component SongRow inherits Clickable {
     private property <bool> preview-selected: root.inspecting-row && ThemeInspector.force-selection;
     private property <bool> hovered: root.has-hover || (root.inspecting-row && ThemeInspector.force-hover);
     private property <ResolvedAppearance> title-style: Appearance.resolve(".track-row > .title", root.theme-state, root.theme-context);
-    private property <bool> show-credits: Style.shown(".track-row > .credits", "visibility", 0, root.theme-context, false);
-    private property <bool> default-atmos: Style.shown(".atmos-badge", "visibility", 0, root.theme-context, true);
-    private property <bool> show-atmos: Style.shown(".track-row > .atmos-badge", "visibility", root.theme-state, root.theme-context, root.default-atmos);
+    // @style show-credits=visibility | target=".track-row > .credits"
+    private property <bool> show-credits: false;
+    // @style default-atmos=visibility | target=".atmos-badge"
+    private property <bool> default-atmos: true;
+    // @style show-atmos=visibility | target=".track-row > .atmos-badge" state=root.theme-state
+    private property <bool> show-atmos: root.default-atmos;
     private property <bool> with-credits: root.show-credits && root.song.credit-artists.length > 0;
-    private property <bool> play-on-cover: Style.shown(".track-row > .cover", "play-visibility", 0, root.theme-context, false);
-    private property <bool> quick-add: Style.shown(".track-row > .quick-add", "visibility", 0, root.theme-context, false);
+    // @style play-on-cover=play-visibility | target=".track-row > .cover"
+    private property <bool> play-on-cover: false;
+    // @style quick-add=visibility | target=".track-row > .quick-add"
+    private property <bool> quick-add: false;
     in property <int> number: 1;
     in property <bool> is-current: false;
     in property <bool> is-linked;
@@ -93,7 +98,8 @@ export component SongRow inherits Clickable {
 
     private property <length> menu-x;
     private property <length> menu-y;
-    private property <length> menu-width: Style.metric(".track-row > .actions-menu", "width", 0, root.theme-context, Theme.menu-width);
+    // @style menu-width=width | target=".track-row > .actions-menu"
+    private property <length> menu-width: Theme.menu-width;
 
     clicked => { root.play(); }
 
@@ -167,12 +173,11 @@ export component SongRow inherits Clickable {
                     width: 100%;
                     height: 100%;
                     text: root.number;
-                    // @style font-family font-size color horizontal-alignment | state=root.theme-state
+                    // @style font-family font-size color horizontal-alignment vertical-alignment | state=root.theme-state
                     font-family: Theme.font-mono;
                     font-size: Theme.caption-size;
                     color: Theme.text-tertiary;
                     horizontal-alignment: TextHorizontalAlignment.center;
-                    // @style vertical-alignment | state=root.theme-state
                     vertical-alignment: TextVerticalAlignment.center;
                     accessible-role: none;
                     if ThemeInspector.opened: InspectPart {
@@ -234,7 +239,8 @@ export component SongRow inherits Clickable {
                             viewbox-width: 640;
                             viewbox-height: 640;
                             commands: root.is-current && root.is-playing ? Icons.pause : Icons.play;
-                            fill: Style.paint(".track-row > .play-icon", "icon-fill", root.theme-state, root.theme-context, Theme.text-primary);
+                            // @style fill | target=".track-row > .play-icon" state=root.theme-state
+                            fill: Theme.text-primary;
                         }
                     }
                 }
@@ -249,7 +255,8 @@ export component SongRow inherits Clickable {
 
                 Rectangle {
                     horizontal-stretch: 1;
-                    private property <length> credit-height: Style.metric(".track-row > .credits", "height", 0, root.theme-context, 16px);
+                    // @style credit-height=height | target=".track-row > .credits"
+                    private property <length> credit-height: 16px;
                     preferred-height: label.preferred-height + (root.with-credits ? self.credit-height : 0px);
                     // @theme .track-row > .title | states=hover,selected,current,focus,pressed,disabled preview=hover,selected
                     label := Text {
@@ -423,12 +430,11 @@ export component SongRow inherits Clickable {
                 width: 100%;
                 height: 100%;
                 text: root.song.track.bpm > 0 ? "\{root.song.track.bpm}" : @tr("N/A");
-                // @style font-family font-size color horizontal-alignment | state=root.theme-state
+                // @style font-family font-size color horizontal-alignment vertical-alignment | state=root.theme-state
                 font-family: Theme.font-mono;
                 font-size: Theme.caption-size;
                 color: Theme.text-tertiary;
                 horizontal-alignment: TextHorizontalAlignment.center;
-                // @style vertical-alignment | state=root.theme-state
                 vertical-alignment: TextVerticalAlignment.center;
                 accessible-role: none;
                 if ThemeInspector.opened: InspectPart {
@@ -445,12 +451,11 @@ export component SongRow inherits Clickable {
                 width: 100%;
                 height: 100%;
                 text: root.key-label != "" ? root.key-label : @tr("N/A");
-                // @style font-family font-size color horizontal-alignment | state=root.theme-state
+                // @style font-family font-size color horizontal-alignment vertical-alignment | state=root.theme-state
                 font-family: Theme.font-mono;
                 font-size: Theme.caption-size;
                 color: root.key-label != "" ? Theme.musical-key-colors[root.song.track.key-color-index] : Theme.text-tertiary;
                 horizontal-alignment: TextHorizontalAlignment.center;
-                // @style vertical-alignment | state=root.theme-state
                 vertical-alignment: TextVerticalAlignment.center;
                 accessible-role: none;
                 if ThemeInspector.opened: InspectPart {

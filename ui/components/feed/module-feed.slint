@@ -14,20 +14,20 @@ export component ModuleFeed inherits Rectangle {
     in property <int> theme-state;
     private property <int> scope-feed-layout: Style.scope(root.theme-context, ".module-feed > .feed-layout", root.theme-state);
     in property <string> theme-target: ".module-feed";
-    // @style background
+    // @style background source-headings=source-visibility my-tracks=my-tracks-visibility separator-height separator
     background: transparent;
     in property <[HomeModuleRef]> modules: [];
     in property <int> current-track-id: 0;
     in property <bool> home-feed;
     in property <bool> explore-feed;
     private property <bool> styled-feed: root.home-feed || root.explore-feed;
-    // @style source-headings=source-visibility my-tracks=my-tracks-visibility separator-height separator
     private property <bool> source-headings: true;
     private property <bool> my-tracks: true;
     private property <length> separator-height: 0px;
     private property <brush> separator: transparent;
-    private property <length> heading-size: Style.size(root.theme-target, "heading-font-size", 0, root.theme-parent, Theme.section-size);
-    private property <int> heading-weight: Style.weight(root.theme-target, "heading-font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+    // @style heading-size=heading-font-size heading-weight=heading-font-weight
+    private property <length> heading-size: Theme.section-size;
+    private property <int> heading-weight: Theme.font-weight-semibold;
     callback view-all(string);
 
     callback card-activated(int, int);
@@ -62,7 +62,8 @@ export component ModuleFeed inherits Rectangle {
 
             stack := VerticalLayout {
                 width: 100%;
-                alignment: Style.justify(".module-feed > .feed-layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
+                // @style alignment | target=".module-feed > .feed-layout"
+                alignment: LayoutAlignment.start;
 
                 if module.layout == ModuleLayout.list: ListModule {
                     module-id: module.module-id;

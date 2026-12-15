@@ -82,10 +82,9 @@ export component SettingsControlRow inherits Rectangle {
                     text: root.description;
                     // @style font-family=description-font-family | state=root.theme-state
                     font-family: Theme.font-primary;
-                    font-size: Style.size(root.theme-target, "description-size", root.theme-state, root.theme-parent,
-                        Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size));
-                    color: Style.ink(root.theme-target, "description-color", root.theme-state, root.theme-parent,
-                        Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary));
+                    // @style font-size=description-size/font-size color=description-color/color | state=root.theme-state
+                    font-size: Theme.small-size;
+                    color: Theme.text-tertiary;
                     overflow: elide;
                     accessible-role: none;
                 }

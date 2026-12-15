@@ -121,11 +121,11 @@ component ArtistTracks inherits VerticalLayout {
     in property <[Song]> songs;
     in property <string> title;
     in property <string> module-id;
-    // @style preview=preview-visibility minimum=column-min-width gutter=column-gap
+    // @style preview=preview-visibility minimum=column-min-width gutter=column-gap max-columns
     private property <bool> preview: false;
     private property <length> minimum: 460px;
     private property <length> gutter: Theme.spacing-xl;
-    private property <int> max-columns: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 1);
+    private property <int> max-columns: 1;
     private property <int> columns: root.preview && root.songs.length > 1 && root.width >= 2 * root.minimum + root.gutter
         && root.max-columns >= 2 ? 2 : 1;
     private property <int> per-column: ceil(root.songs.length / root.columns);
@@ -226,7 +226,8 @@ export component ArtistPage inherits PageSurface {
             theme-parent: root.theme-context;
             vertical-stretch: 0;
             cover: ArtistView.portrait;
-            round: Style.shown(root.theme-target, "round-portrait-visibility", 0, root.theme-parent, true);
+            // @style round=round-portrait-visibility | target=root
+            round: true;
             icon: Icons.account;
             icon-viewbox: 640;
             title: ArtistView.name;
@@ -325,7 +326,8 @@ export component ArtistPage inherits PageSurface {
                 title: shelf.title;
                 items: shelf.items;
                 video: shelf.video;
-                has-more: Style.shown(root.theme-target, "view-all-visibility", 0, root.theme-parent, true);
+                // @style has-more=view-all-visibility | target=root
+                has-more: true;
                 view-all => { Navigation.open-artist-shelf(shelf.module-id); }
                 sortable: shelf.sortable && root.sorts;
                 sort-order: shelf.order;

@@ -12,13 +12,13 @@ export component ThemeGrid inherits Rectangle {
     in property <int> theme-state;
     private property <int> scope-layout: Style.scope(root.theme-context, ".theme-grid > .layout", root.theme-state);
     in property <string> theme-target: ".theme-grid";
-    // @style background cell-width
+    // @style background cell-width fit-limit=max-columns
     background: transparent;
     in property <[ThemeItem]> items;
     in property <string> query;
     private property <[ThemeItem]> matches: root.query == "" ? [] : SettingsView.filter-themes(SettingsView.installed-themes, root.items, root.query);
     in property <length> cell-width: Theme.theme-card-width;
-    private property <int> fit-limit: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 0);
+    private property <int> fit-limit: 0;
     // @style cell-spacing
     in property <length> cell-spacing: Theme.spacing-md;
     in property <length> row-spacing: Theme.spacing-md;

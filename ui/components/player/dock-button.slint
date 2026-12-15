@@ -5,8 +5,8 @@ import { IconButton } from "../primitives/icon-button.slint";
 export component DockButton inherits IconButton {
     theme-target: ".dock-button";
     compact: true;
-    icon-lift: Style.metric(root.theme-target, "icon-lift", root.theme-state, root.theme-parent, 0px);
-    // @style glow=icon-glow indicator-width | state=root.theme-state
+    // @style icon-lift glow=icon-glow indicator-width | state=root.theme-state
+    icon-lift: 0px;
     private property <color> glow: transparent;
     private property <length> indicator-width: 0px;
 

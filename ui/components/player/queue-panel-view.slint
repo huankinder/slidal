@@ -337,8 +337,9 @@ export component QueuePanelView inherits PopupPanel {
                     }
                     if self.has-drag && self.movable: Rectangle {
                         y: drop.after ? parent.height - self.height : 0px;
-                        height: Style.metric(".queue-panel-view > .scroll", "drop-height", 0, root.theme-context, 2px);
-                        background: Style.paint(".queue-panel-view > .scroll", "drop-color", 0, root.theme-context, Theme.accent-bright);
+                        // @style height=drop-height background=drop-color | target=".queue-panel-view > .scroll"
+                        height: 2px;
+                        background: Theme.accent-bright;
                     }
                     Timer {
                         private property <length> step: drop.pointer-y < 32px ? 12px

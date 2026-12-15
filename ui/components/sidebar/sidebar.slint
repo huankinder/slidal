@@ -35,9 +35,8 @@ export component Sidebar inherits Rectangle {
     callback open-settings();
 
     out property <bool> expanded-layout: Style.sidebar-layout(root.theme-target, "layout", 0, root.theme-parent, "classic") == "expanded";
-    private property <string> default-library-layout: Style.library-layout(root.theme-target, "library-layout", 0, root.theme-parent,
-        root.expanded-layout ? "inline" : "flyout");
-    // @style picker-visible=library-layout-picker-visibility
+    // @style default-library-layout=library-layout picker-visible=library-layout-picker-visibility
+    private property <string> default-library-layout: root.expanded-layout ? "inline" : "flyout";
     private property <bool> picker-visible: false;
     private property <bool> picker-enabled: root.picker-visible && SettingsView.active-stylesheet != "";
     private property <string> saved-library-layout: root.picker-enabled
@@ -57,9 +56,9 @@ export component Sidebar inherits Rectangle {
     private property <bool> separate: Style.collection-layout(root.theme-target, "collection-layout", 0, root.theme-parent,
         root.expanded-layout ? "continuous" : "separate") == "separate";
     private property <bool> anchored: Style.collapse-layout(root.theme-target, "collapse-layout", 0, root.theme-parent, "anchored") == "anchored";
-    private property <string> subtitle-mode: Style.playlist-subtitle(root.theme-target, "playlist-subtitle", 0, root.theme-parent,
-        root.expanded-layout ? "count-and-creator" : "count");
-    private property <string> tooltip-mode: Style.playlist-tooltip(root.theme-target, "playlist-tooltip", 0, root.theme-parent, "title");
+    // @style subtitle-mode=playlist-subtitle tooltip-mode=playlist-tooltip
+    private property <string> subtitle-mode: root.expanded-layout ? "count-and-creator" : "count";
+    private property <string> tooltip-mode: "title";
     private property <bool> library-open: root.expanded-layout ? SidebarState.library-open : SidebarState.classic-library-open;
     private property <SidebarLibraryRows> library-rows: root.library-layout == "no-heading" ? SidebarLibraryRows.no-heading
         : root.inline-library && root.library-open ? SidebarLibraryRows.open : SidebarLibraryRows.closed;
@@ -86,7 +85,8 @@ export component Sidebar inherits Rectangle {
     private property <length> left-inset: Theme.spacing-sm;
     private property <length> right-inset: Theme.spacing-sm;
     private property <length> rail-center: root.compact-width / 2 - root.left-inset;
-    private property <string> nav-alignment: Style.anchor(root.theme-target, "navigation-alignment", 0, root.theme-parent, "center");
+    // @style nav-alignment=navigation-alignment
+    private property <string> nav-alignment: "center";
     private property <length> nav-inset: {
         if root.collapsed || SidebarState.editing || root.nav-alignment == "center" {
             return root.rail-center - Theme.icon-sm / 2;
@@ -152,8 +152,8 @@ export component Sidebar inherits Rectangle {
     // @style min-height
     min-height: 0px;
     animate width {
-        duration: Theme.motion(Style.time(root.theme-target, "resize-duration", 0, root.theme-parent, Theme.duration-fast));
-        // @style easing=resize-timing-function
+        // @style duration=resize-duration easing=resize-timing-function
+        duration: Theme.motion(Theme.duration-fast);
         easing: ease-out;
     }
     // @style background

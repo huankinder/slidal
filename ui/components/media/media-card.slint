@@ -15,11 +15,11 @@ import { ExplicitBadge } from "../primitives/badge.slint";
 // @theme .media-card | states=hover preview=hover
 export component MediaCard inherits Clickable {
     theme-target: ".media-card";
-    private property <length> subtitle-size: Style.size(root.theme-target, "subtitle-size", root.theme-state, root.theme-parent,
-        Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size));
-    private property <color> subtitle-ink: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent,
-        Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.muted-metadata-color));
-    private property <string> subtitle-family: Style.family(root.theme-target, "secondary-font-family", root.theme-state, root.theme-parent, Theme.font-secondary);
+    // @style subtitle-size=subtitle-size/font-size subtitle-ink=subtitle-color/color | state=root.theme-state
+    private property <length> subtitle-size: Theme.caption-size;
+    private property <color> subtitle-ink: Theme.muted-metadata-color;
+    // @style subtitle-family=secondary-font-family | state=root.theme-state
+    private property <string> subtitle-family: Theme.font-secondary;
     in property <string> title;
     in property <string> subtitle: "";
     in property <bool> is-explicit;
@@ -64,12 +64,15 @@ export component MediaCard inherits Clickable {
     border-radius: Theme.radius-m;
     theme-state: root.control-state + (root.hovered ? ThemeStates.hover : 0);
     private property <bool> hovered: root.has-hover || inspect.pointed || inspect.forced-hover;
-    private property <bool> artist-play: Style.shown(".media-card > .play-button", "artist-visibility", 0, root.theme-context, false);
+    // @style artist-play=artist-visibility | target=".media-card > .play-button"
+    private property <bool> artist-play: false;
     private property <bool> playable: root.kind == MediaKind.album || root.kind == MediaKind.playlist || root.kind == MediaKind.mix
         || (root.kind == MediaKind.video && root.video-play)
         || (root.kind == MediaKind.artist && root.artist-play);
-    private property <bool> show-play: Style.shown(".media-card > .play-button", "visibility", 0, root.theme-context, false);
-    private property <bool> show-menu: Style.shown(".media-card > .menu-surface", "visibility", 0, root.theme-context, true);
+    // @style show-play=visibility | target=".media-card > .play-button"
+    private property <bool> show-play: false;
+    // @style show-menu=visibility | target=".media-card > .menu-surface"
+    private property <bool> show-menu: true;
     private property <ResolvedAppearance> surface: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent);
     // @css background
     background: root.surface.filled ? root.surface.fill : root.hovered ? root.hover-background : Theme.row-alt-bg;
@@ -107,10 +110,10 @@ export component MediaCard inherits Clickable {
             if root.play-enabled && root.playable && root.show-play: play-button := IconButton {
                 theme-target: ".media-card > .play-button";
                 theme-parent: root.theme-context;
-                // @style inset
+                // @style inset horizontal-anchor=justify-self vertical-anchor=align-self
                 private property <length> inset: Theme.spacing-sm;
-                private property <string> horizontal-anchor: Style.anchor(".media-card > .play-button", "justify-self", 0, root.theme-context, "end");
-                private property <string> vertical-anchor: Style.anchor(".media-card > .play-button", "align-self", 0, root.theme-context, "end");
+                private property <string> horizontal-anchor: "end";
+                private property <string> vertical-anchor: "end";
                 x: root.inset-position(parent.width - self.width, root.kind == MediaKind.artist ? "center" : self.horizontal-anchor, self.inset);
                 y: root.inset-position(parent.height - self.height, root.kind == MediaKind.artist ? "center" : self.vertical-anchor, self.inset);
                 private property <bool> revealed: root.hovered || root.focus-visible || self.focus-visible;
@@ -192,16 +195,16 @@ export component MediaCard inherits Clickable {
 
     // @theme .media-card > .menu-surface
     if root.menu-enabled && root.show-menu : menu-surface := Rectangle {
-        // @style inset
+        // @style inset horizontal-anchor=justify-self vertical-anchor=align-self
         private property <length> inset: Theme.spacing-xs;
-        private property <string> horizontal-anchor: Style.anchor(".media-card > .menu-surface", "justify-self", 0, root.theme-context, "end");
-        private property <string> vertical-anchor: Style.anchor(".media-card > .menu-surface", "align-self", 0, root.theme-context, "start");
+        private property <string> horizontal-anchor: "end";
+        private property <string> vertical-anchor: "start";
         x: root.card-padding + root.inset-position(root.card-width - self.width, self.horizontal-anchor, self.inset);
         y: root.card-padding + root.inset-position(root.artwork-height - self.height, self.vertical-anchor, self.inset);
-        // @style width height
+        // @style width height idle-opacity
         width: Theme.control-sm;
         height: Theme.control-sm;
-        private property <float> idle-opacity: Style.opacity(".media-card > .menu-surface", "idle-opacity", 0, root.theme-context, 1);
+        private property <float> idle-opacity: 1;
         opacity: root.hovered || root.focus-visible || menu-button.focus-visible ? 1
             : FocusCues.touch-enabled ? Style.opacity(".media-card > .menu-surface", "touch-opacity", 0, root.theme-context, 1)
             : self.idle-opacity;

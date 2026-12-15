@@ -13,27 +13,31 @@ export component LoadingPreview inherits Rectangle {
     in property <bool> covers: true;
     in property <int> row-columns: 1;
     in property <bool> compact;
-    // @style gap
+    // @style gap cell-width max-columns compact-height regular-height=row-height cover-size row-count
     private property <length> gap: Theme.spacing-md;
-    private property <length> cell: max(1px, Style.metric(root.theme-target, "cell-width", 0, root.theme-parent, Theme.card-width + 2 * Theme.spacing-md));
-    private property <int> limit: max(1, Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 7));
+    private property <length> cell-width: Theme.card-width + 2 * Theme.spacing-md;
+    private property <int> max-columns: 7;
+    private property <length> compact-height: Theme.control-md;
+    private property <length> regular-height: 54px;
+    private property <length> cover-size: 40px;
+    private property <int> row-count: 5;
+
+    private property <length> cell: max(1px, root.cell-width);
+    private property <int> limit: max(1, root.max-columns);
     private property <int> columns: root.cards ? GridLayout.compute-columns(root.width, root.cell, root.gap, root.limit)
         : GridLayout.compute-columns(root.width, 340px, root.gap, max(1, root.row-columns));
     private property <length> item-width: GridLayout.fitted-cell-width(root.width, root.columns, root.gap);
-    private property <length> row-height: root.compact
-        ? Style.metric(root.theme-target, "compact-height", 0, root.theme-parent, Theme.control-md)
-        : Style.metric(root.theme-target, "row-height", 0, root.theme-parent, 54px);
-    private property <length> cover: min(root.row-height, Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, 40px));
+    private property <length> row-height: root.compact ? root.compact-height : root.regular-height;
+    private property <length> cover: min(root.row-height, root.cover-size);
     private property <length> art-height: root.wide ? self.item-width * 9 / 16 : self.item-width;
-    // @style tint=color radius=border-radius period=shimmer-duration
+    // @style tint=color radius=border-radius period=shimmer-duration pulse=shimmer-strength
     private property <color> tint: Theme.text-primary.with-alpha(0.09);
     private property <length> radius: Theme.radius-m;
     private property <duration> period: 1600ms;
-    private property <float> pulse: Style.opacity(root.theme-target, "shimmer-strength", 0, root.theme-parent, 0.24);
+    private property <float> pulse: 0.24;
     private property <bool> moving: root.visible && !Theme.motion-disabled && root.period > 0ms && root.pulse > 0;
     private property <angle> phase: root.moving ? 360deg * animation-tick() / max(1ms, root.period) : 0deg;
-    private property <int> rows: root.compact || root.cards ? 1
-        : clamp(Style.stretch(root.theme-target, "row-count", 0, root.theme-parent, 5), 1, 12);
+    private property <int> rows: root.compact || root.cards ? 1 : clamp(root.row-count, 1, 12);
     out property <length> extent: root.cards ? root.art-height + 50px : root.rows * root.row-height;
     clip: true;
     accessible-role: none;
@@ -106,19 +110,23 @@ export component LoadState inherits Rectangle {
     in property <length> font-size: Theme.body-size;
     in property <TextHorizontalAlignment> horizontal-alignment: TextHorizontalAlignment.center;
     in property <TextVerticalAlignment> vertical-alignment: TextVerticalAlignment.center;
+    // @style show-skeleton=skeleton-visibility show-icon=icon-visibility show-action=action-visibility
+    private property <bool> show-skeleton: false;
+    private property <bool> show-icon: false;
+    private property <bool> show-action: false;
+    // @style error-color=error-color/color
+    private property <color> error-color: Theme.danger;
     private property <bool> failed: !root.loading && root.error != "";
-    private property <bool> preview: root.loading && Style.shown(root.theme-target, "skeleton-visibility", 0, root.theme-parent, false);
+    private property <bool> preview: root.loading && root.show-skeleton;
     // @style delay=loading-delay
     private property <duration> delay: 0ms;
     private property <bool> elapsed;
     private property <bool> revealed: !root.loading || root.elapsed || root.delay == 0ms;
-    private property <bool> has-icon: !root.loading && Style.shown(root.theme-target, "icon-visibility", 0, root.theme-parent, false);
+    private property <bool> has-icon: !root.loading && root.show-icon;
     private property <bool> has-action: !root.loading && (root.failed ? root.can-retry : root.action-label != "")
-        && Style.shown(root.theme-target, "action-visibility", 0, root.theme-parent, false);
+        && root.show-action;
     private property <string> message: root.loading ? root.loading-text : root.failed ? root.error : root.empty-text;
-    private property <color> ink: root.failed
-        ? Style.ink(root.theme-target, "error-color", 0, root.theme-parent,
-            Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.danger)) : root.message-color;
+    private property <color> ink: root.failed ? root.error-color : root.message-color;
     height: root.preview ? skeleton.extent : max(root.resting-height, content.preferred-height);
     accessible-role: text;
     accessible-label: root.revealed ? root.message : "";

@@ -20,7 +20,8 @@ export component SearchIndexRow inherits Clickable {
     callback options(MediaCardRef, Song, length, length);
     private property <MediaCardRef> card: SearchResultsView.card-at(root.location);
     private property <string> type-name: SearchView.result-label(root.card.kind, "");
-    private property <bool> show-type: Style.shown(".search-index-row > .type-label", "visibility", root.theme-state, root.theme-context, true);
+    // @style show-type=visibility | target=".search-index-row > .type-label" state=root.theme-state
+    private property <bool> show-type: true;
     private property <bool> inline-type: Style.type-label-position(root.theme-target, "type-label-position", 0, root.theme-parent) == "title";
     private property <string> credit: (root.card.kind == MediaKind.artist && root.card.subtitle == "Artist")
         || (root.card.kind == MediaKind.video && root.card.subtitle == "Video") ? "" : root.card.subtitle;

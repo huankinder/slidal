@@ -20,17 +20,17 @@ export component TitleBar inherits Rectangle {
     in property <bool> editing-sidebar;
     in property <bool> settings-in-title;
     in property <bool> toggle-first;
-    private property <string> toggle-icon: Style.sidebar-toggle-icon(root.theme-target, "sidebar-toggle-icon",
-        0, root.theme-parent, root.toggle-first ? "panel" : "arrows");
+    // @style toggle-icon=sidebar-toggle-icon gap button-radius=border-radius left-inset=padding-left
+    private property <string> toggle-icon: root.toggle-first ? "panel" : "arrows";
     callback open-settings();
     callback finish-editing();
     in property <length> inline-history-width;
-    // @style gap button-radius=border-radius left-inset=padding-left
     out property <length> gap: Theme.spacing-sm;
     out property <length> button-radius: Theme.radius-l;
     out property <length> inline-history-x: rail-heading.x + rail-heading.width + root.gap;
     private property <length> left-inset: Theme.spacing-sm;
-    private property <length> toggle-width: Style.metric(".title-bar > .sidebar-toggle", "width", 0, root.theme-context, Theme.control-md);
+    // @style toggle-width=width | target=".title-bar > .sidebar-toggle"
+    private property <length> toggle-width: Theme.control-md;
     out property <length> free-start: root.inline-history-x
         + (root.inline-history-width > 0px ? root.inline-history-width + root.gap : 0px);
     out property <length> free-end: (root.settings-in-title ? settings.x : account.x) - root.gap;

@@ -33,7 +33,8 @@ export component PlayerSlider inherits Rectangle {
     out property <bool> hovered: touch.has-hover;
     out property <float> pointer-position: clamp(touch.mouse-x / max(1px, root.width), 0, 1);
     private property <float> v: Math.clamp(root.value, 0, 1);
-    private property <duration> hover-duration: Theme.motion(Style.time(root.theme-target, "hover-duration", root.theme-state, root.theme-parent, 0ms));
+    // @style hover-duration | state=root.theme-state
+    private property <duration> hover-duration: Theme.motion(0ms);
 
     // @style height min-width | state=root.theme-state
     height: Theme.control-sm;

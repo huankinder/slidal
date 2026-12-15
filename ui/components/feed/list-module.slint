@@ -23,20 +23,21 @@ export component ListModule inherits Rectangle {
     in property <bool> my-tracks;
     in property <[HomeRowRef]> entries: [];
     in property <[MediaCardRef]> cards: [];
-    private property <string> owned-subtitle: Style.playlist-subtitle(root.theme-target, "owned-playlist-subtitle",
-        0, root.theme-parent, "creator");
+    // @style owned-subtitle=owned-playlist-subtitle
+    private property <string> owned-subtitle: "creator";
     in property <int> current-track-id: 0;
     in property <bool> compact;
     in property <bool> has-more;
     in property <length> heading-inset;
     in property <length> heading-size: Theme.section-size;
     in property <int> heading-weight: Theme.font-weight-semibold;
-    private property <length> row-gap: Style.metric(".list-module > .module-layout", "gap", 0, root.theme-context, Theme.spacing-sm);
-    // @style heading-gap column-gap column-width
+    // @style row-gap=gap | target=".list-module > .module-layout"
+    private property <length> row-gap: Theme.spacing-sm;
+    // @style heading-gap column-gap column-width limit=max-columns
     private property <length> heading-gap: 2 * root.row-gap + Theme.spacing-sm;
     private property <length> column-gap: Theme.spacing-lg;
     private property <length> column-width: 340px;
-    private property <int> limit: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 3);
+    private property <int> limit: 3;
     private property <int> item-count: root.entries.length + (root.my-tracks ? 1 : 0);
     private property <int> columns: !root.compact ? 1 : max(1, min(root.limit, root.item-count,
         floor((root.width + root.column-gap) / max(1px, root.column-width + root.column-gap))));

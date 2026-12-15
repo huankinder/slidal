@@ -16,7 +16,8 @@ import { LinkText } from "../components/primitives/link-text.slint";
 export component HomeShelfPage inherits PageSurface {
     theme-target: ".home-shelf-page";
     private property <string> module-id: HomeView.shelf.module-id;
-    private property <string> layout-mode: Style.view-all-layout(root.theme-target, "view-all-layout", 0, root.theme-parent, "auto");
+    // @style layout-mode=view-all-layout
+    private property <string> layout-mode: "auto";
     private property <int> count: HomeView.shelf.cards.length + HomeView.more-cards.length;
     private property <bool> tracks-only: root.count > 0 && root.count == HomeView.shelf.tracks.length;
     private property <bool> show-grid: root.layout-mode == "grid" || (root.layout-mode == "auto"
@@ -133,7 +134,8 @@ export component HomeShelfPage inherits PageSurface {
             page-right-inset: parent.padding-right;
             vertical-stretch: 1;
             songs: HomeView.shelf.tracks;
-            resizable-columns: Style.shown(root.theme-target, "column-resize-visibility", 0, root.theme-parent, false);
+            // @style resizable-columns=column-resize-visibility
+            resizable-columns: false;
             can-load-more: root.can-load;
             load-more => { HomeView.load-shelf-page(); }
             current-track-id: Player.current-track.id;

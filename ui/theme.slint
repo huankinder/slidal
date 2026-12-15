@@ -17,10 +17,12 @@ import { LinenDark } from "./themes/linen-dark.slint";
 import { CobaltLight } from "./themes/cobalt-light.slint";
 
 global HoverDefaults {
-    out property <duration> enter-time: Style.time(".app-window", "hover-in-duration", 0, 0, -1ms);
-    out property <duration> exit-time: Style.time(".app-window", "hover-out-duration", 0, 0, -1ms);
-    out property <easing> enter-curve: Style.curve(".app-window", "hover-in-timing-function", 0, 0, linear);
-    out property <easing> exit-curve: Style.curve(".app-window", "hover-out-timing-function", 0, 0, linear);
+    // @style enter-time=hover-in-duration exit-time=hover-out-duration | target=".app-window"
+    out property <duration> enter-time: -1ms;
+    out property <duration> exit-time: -1ms;
+    // @style enter-curve=hover-in-timing-function exit-curve=hover-out-timing-function | target=".app-window"
+    out property <easing> enter-curve: linear;
+    out property <easing> exit-curve: linear;
 }
 
 export global Theme {
@@ -36,8 +38,9 @@ export global Theme {
     changed kind => { root.theme-changed(root.kind); }
 
     // Keep the user's saved built-in choice independent of the active stylesheet.
-    out property <ThemeKind> palette-kind: Style.base-palette(".app-window", "base-palette", 0, 0, root.kind);
-    out property <float> artwork-area-weight: Style.opacity(".app-window", "artwork-area-weight", 0, 0, 0);
+    // @style palette-kind=base-palette artwork-area-weight | target=".app-window"
+    out property <ThemeKind> palette-kind: root.kind;
+    out property <float> artwork-area-weight: 0;
     private property <bool> light: root.palette-kind == linen-light || root.palette-kind == cobalt-light;
 
     // keep this public so slint stores it once on the global instead of inlining it into every widget binding
@@ -59,12 +62,13 @@ export global Theme {
     out property <color> panel-bg:             root.current.panel-bg;
     out property <color> dialog-footer-bg:     root.current.page-bg-raised;
     out property <color> card-bg:              root.current.card-bg;
-    out property <color> hover-bg:             Style.ink(".app-window", "interaction-hover-color", 0, 0, root.current.hover-bg);
+    // @style hover-bg=interaction-hover-color title-bar-hover=interaction-hover-color | target=".app-window"
+    out property <color> hover-bg:             root.current.hover-bg;
     out property <color> selected-bg:          root.current.selected-bg;
     out property <color> selected-bg-dim:      root.current.selected-bg.with-alpha(0.45);
     out property <color> row-alt-bg:            root.current.row-alt-bg;
     out property <color> on-accent:            root.current.on-accent;
-    out property <color> title-bar-hover:      Style.ink(".app-window", "interaction-hover-color", 0, 0, root.current.title-bar-hover);
+    out property <color> title-bar-hover:      root.current.title-bar-hover;
     out property <color> title-bar-close-hover: #c42b1c;
     out property <color> border:               root.current.border;
     out property <color> border-subtle:        root.current.border-subtle;
@@ -166,16 +170,20 @@ export global Theme {
     out property <length> equalizer-plot-inset-left: 48px;
     out property <length> equalizer-plot-inset-right: 72px;
 
-    out property <string> font-primary: Style.family(".app-window", "font-family", 0, 0, "Quicksand");
-    out property <string> font-secondary: Style.family(".app-window", "secondary-font-family", 0, 0, root.font-primary);
-    out property <string> font-mono: Style.family(".app-window", "monospace-font-family", 0, 0, "JetBrains Mono");
-    private property <string> time-family: Style.family(".app-window", "time-font-family", 0, 0, "");
+    // @style font-primary=font-family font-secondary=secondary-font-family | target=".app-window"
+    out property <string> font-primary: "Quicksand";
+    out property <string> font-secondary: root.font-primary;
+    // @style font-mono=monospace-font-family time-family=time-font-family | target=".app-window"
+    out property <string> font-mono: "JetBrains Mono";
+    private property <string> time-family: "";
     public pure function time-font(fallback: string) -> string {
         return root.time-family == "" ? fallback : root.time-family;
     }
-    out property <color> metadata-color: Style.ink(".app-window", "secondary-color", 0, 0, root.text-secondary);
-    out property <color> muted-metadata-color: Style.ink(".app-window", "secondary-color", 0, 0, root.text-tertiary);
-    out property <bool> shared-status: Style.shown(".app-window", "inline-status-visibility", 0, 0, false);
+    // @style metadata-color=secondary-color muted-metadata-color=secondary-color | target=".app-window"
+    out property <color> metadata-color: root.text-secondary;
+    out property <color> muted-metadata-color: root.text-tertiary;
+    // @style shared-status=inline-status-visibility | target=".app-window"
+    out property <bool> shared-status: false;
 
     out property <length> elevation-sm-blur: 4px;
     out property <length> elevation-sm-offset-y: 1px;

@@ -101,13 +101,15 @@ export component FolderPickerDialog inherits DialogShell {
                     clicked => { root.choose(folder.id); }
 
                     HorizontalLayout {
-                        padding-left: Style.metric(".folder-picker-dialog > .list", "padding-left", 0, root.theme-context, Theme.spacing-sm);
-                        padding-right: Style.metric(".folder-picker-dialog > .list", "padding-right", 0, root.theme-context, Theme.spacing-sm);
+                        // @style padding-left padding-right | target=".folder-picker-dialog > .list"
+                        padding-left: Theme.spacing-sm;
+                        padding-right: Theme.spacing-sm;
 
                         MediaInfo {
                             theme-parent: root.scope-list;
                             kind: MediaKind.folder;
-                            cover-size: Style.metric(".folder-picker-dialog > .list", "cover-size", 0, root.theme-context, Theme.cover-sm);
+                            // @style cover-size | target=".folder-picker-dialog > .list"
+                            cover-size: Theme.cover-sm;
                             title: folder.title;
                             subtitle: @tr("{n} playlist" | "{n} playlists" % folder.playlist-count);
                         }

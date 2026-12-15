@@ -24,17 +24,17 @@ export component ScrollBar inherits Rectangle {
     in property <bool> hover-expand: false;
 
     private property <bool> expanded: !root.hover-expand || scroll-touch.has-hover || scroll-touch.pressed;
-    private property <duration> hover-duration: Theme.motion(Style.time(root.theme-target, "hover-duration", root.theme-state, root.theme-parent,
-        Theme.hover-duration(scroll-touch.has-hover, Theme.duration-fast)));
-    // @style hover-easing=hover-timing-function | state=root.theme-state
+    // @style hover-duration hover-easing=hover-timing-function | state=root.theme-state
+    private property <duration> hover-duration: Theme.motion(Theme.hover-duration(scroll-touch.has-hover, Theme.duration-fast));
     private property <easing> hover-easing: Theme.hover-easing(scroll-touch.has-hover);
     private property <length> idle-thickness: root.at-window-edge ? 4px : 2px;
     private property <length> expanded-thickness: root.at-window-edge ? 6px : 4px;
     private property <length> cross-size: max(0px, root.horizontal ? root.height : root.width);
-    private property <length> bar-thickness: min(root.cross-size, Style.metric(root.theme-target, "bar-thickness",
-        root.theme-state, root.theme-parent, self.expanded ? root.expanded-thickness : root.idle-thickness));
-    private property <length> track-thickness: min(root.cross-size, Style.metric(root.theme-target, "track-thickness",
-        root.theme-state, root.theme-parent, self.expanded ? 4px : 0px));
+    // @style preferred-bar=bar-thickness preferred-track=track-thickness | state=root.theme-state
+    private property <length> preferred-bar: self.expanded ? root.expanded-thickness : root.idle-thickness;
+    private property <length> preferred-track: self.expanded ? 4px : 0px;
+    private property <length> bar-thickness: min(root.cross-size, root.preferred-bar);
+    private property <length> track-thickness: min(root.cross-size, root.preferred-track);
     // @style minimum-thumb=min-thumb-length
     private property <length> minimum-thumb: 28px;
     private property <length> scroll-offset: root.horizontal ? root.content-x : root.content-y;

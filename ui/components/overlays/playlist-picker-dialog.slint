@@ -108,14 +108,16 @@ export component PlaylistPickerDialog inherits DialogShell {
 
                     HorizontalLayout {
                         private property <PlaylistRef> entry: parent.playlist;
-                        padding-left: Style.metric(".playlist-picker-dialog > .list", "padding-left", 0, root.theme-context, Theme.spacing-sm);
-                        padding-right: Style.metric(".playlist-picker-dialog > .list", "padding-right", 0, root.theme-context, Theme.spacing-sm);
+                        // @style padding-left padding-right | target=".playlist-picker-dialog > .list"
+                        padding-left: Theme.spacing-sm;
+                        padding-right: Theme.spacing-sm;
 
                         MediaInfo {
                             theme-parent: root.scope-list;
                             cover: parent.entry.cover;
                             kind: MediaKind.playlist;
-                            cover-size: Style.metric(".playlist-picker-dialog > .list", "cover-size", 0, root.theme-context, Theme.cover-sm);
+                            // @style cover-size | target=".playlist-picker-dialog > .list"
+                            cover-size: Theme.cover-sm;
                             title: parent.entry.title;
                             subtitle: @tr("{n} track" | "{n} tracks" % parent.entry.track-count);
                         }

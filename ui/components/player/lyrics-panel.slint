@@ -24,9 +24,9 @@ export component LyricsPanel inherits Rectangle {
     clip: true;
 
     private property <bool> follow: true;
-    // @style fade=edge-fade
+    // @style fade=edge-fade anchor=active-position
     private property <length> fade: 0px;
-    private property <float> anchor: Style.opacity(root.theme-target, "active-position", 0, root.theme-parent, 0.2);
+    private property <float> anchor: 0.2;
     private property <length> active-line-y: 0px;
     private property <int> line-count: Lyrics.lines.length;
     private property <bool> panel-visible: Lyrics.visible;
@@ -110,8 +110,8 @@ export component LyricsPanel inherits Rectangle {
             content-height: lyric-list.preferred-height;
             content-width: self.width;
             animate content-y {
-                duration: Theme.motion(Style.time(root.theme-target, "scroll-duration", 0, root.theme-parent, Theme.duration-fast));
-                // @style easing=scroll-timing-function | target=root
+                // @style duration=scroll-duration easing=scroll-timing-function | target=root
+                duration: Theme.motion(Theme.duration-fast);
                 easing: ease-out;
             }
             flicked => { root.follow = false; }

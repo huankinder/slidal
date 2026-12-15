@@ -67,13 +67,14 @@ export component LibraryCollectionPage inherits PageSurface {
         : root.page == NavPage.library-profiles ? "profiles"
         : root.page == NavPage.library-videos ? "videos"
         : root.page == NavPage.library-mixes ? "mixes" : "playlists";
-    // @style show-toggle=view-toggle-visibility
+    // @style show-toggle=view-toggle-visibility default-view
     private property <bool> show-toggle: false;
-    private property <string> default-view: Style.collection-view(root.theme-target, "default-view", 0, root.theme-parent, "grid");
+    private property <string> default-view: "grid";
     private property <string> saved-view: root.show-toggle
         ? SettingsView.library-view-for(root.category, SettingsView.library-view-revision) : "";
     private property <bool> list-mode: (root.saved-view == "" ? root.default-view : root.saved-view) == "list";
-    private property <string> playlist-subtitle: Style.playlist-subtitle(root.theme-target, "playlist-subtitle", 0, root.theme-parent, "creator");
+    // @style playlist-subtitle
+    private property <string> playlist-subtitle: "creator";
     // @style profile-subtitle=profile-subtitle-visibility show-menus=menu-visibility show-play=play-visibility
     private property <bool> profile-subtitle: true;
     private property <bool> title-only: root.page == NavPage.library-profiles && !root.profile-subtitle;

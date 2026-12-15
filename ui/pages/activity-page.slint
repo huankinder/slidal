@@ -140,9 +140,8 @@ component ActivityMediaRow inherits Clickable {
 
         Text {
             text: root.date-label;
-            color: Style.ink(root.theme-target, "date-color", root.theme-state, root.theme-parent,
-                Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary));
-            // @style font-size | state=root.theme-state
+            // @style color=date-color/color font-size | state=root.theme-state
+            color: Theme.text-tertiary;
             font-size: Theme.caption-size;
             horizontal-alignment: right;
         }

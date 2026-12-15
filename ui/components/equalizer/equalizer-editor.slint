@@ -27,15 +27,16 @@ export component EqualizerEditor inherits PopupPanel {
     private property <bool> place-below: Style.eq-controls(root.theme-target, "controls-placement", 0, root.theme-parent) == "below";
     // @style control-gap=controls-gap
     private property <length> control-gap: Theme.spacing-sm;
-    private property <length> filter-width: Style.metric(".equalizer-editor > .controls", "filter-width",
-        0, root.theme-context, Theme.equalizer-filter-width);
-    private property <length> graph-inset: Style.metric(".equalizer-editor > .plot", "padding-right",
-        0, root.theme-context, Theme.equalizer-plot-inset-right);
-    private property <length> line-width: Style.metric(".equalizer-editor > .plot", "grid-width", 0, root.theme-context, 1px);
-    private property <brush> grid-line: Style.paint(".equalizer-editor > .plot", "grid-color", 0, root.theme-context, Theme.border-subtle);
-    private property <float> band-opacity: Style.opacity(".equalizer-editor > .plot", "band-opacity", 0, root.theme-context, Theme.opacity-tint-hover);
-    private property <float> active-opacity: Style.opacity(".equalizer-editor > .plot", "active-band-opacity", 0, root.theme-context, Theme.opacity-dim);
-    private property <float> halo-opacity: Style.opacity(".equalizer-editor > .plot", "halo-opacity", 0, root.theme-context, Theme.opacity-tint-hover);
+    // @style filter-width | target=".equalizer-editor > .controls"
+    private property <length> filter-width: Theme.equalizer-filter-width;
+    // @style graph-inset=padding-right line-width=grid-width grid-line=grid-color | target=".equalizer-editor > .plot"
+    private property <length> graph-inset: Theme.equalizer-plot-inset-right;
+    private property <length> line-width: 1px;
+    private property <brush> grid-line: Theme.border-subtle;
+    // @style band-opacity active-opacity=active-band-opacity halo-opacity | target=".equalizer-editor > .plot"
+    private property <float> band-opacity: Theme.opacity-tint-hover;
+    private property <float> active-opacity: Theme.opacity-dim;
+    private property <float> halo-opacity: Theme.opacity-tint-hover;
     private property <[color]> palette: [
         Style.ink(root.theme-target, "band-1", 0, root.theme-parent, Theme.equalizer-band-colors[0]),
         Style.ink(root.theme-target, "band-2", 0, root.theme-parent, Theme.equalizer-band-colors[1]),
@@ -187,10 +188,9 @@ export component EqualizerEditor inherits PopupPanel {
                     }
                     if EqualizerView.spectrum != "": Trace {
                         theme-parent: root.scope-plot;
-                        // @style stroke=spectrum-line
+                        // @style stroke=spectrum-line stroke-width=spectrum-width/stroke-width
                         stroke: Theme.equalizer-spectrum-line;
-                        stroke-width: Style.metric(".equalizer-editor > .plot", "spectrum-width", 0, root.theme-context,
-                            Style.metric(".equalizer-editor > .plot", "stroke-width", 0, root.theme-context, 1px));
+                        stroke-width: 1px;
                         commands: EqualizerView.spectrum;
                     }
                     for band[i] in EqualizerView.bands: Trace {
@@ -198,15 +198,14 @@ export component EqualizerEditor inherits PopupPanel {
                         visible: !band.bypassed;
                         commands: EqualizerView.curves[i];
                         stroke: root.band-color(i).with-alpha(i == root.selected ? root.active-opacity : root.band-opacity);
-                        stroke-width: Style.metric(".equalizer-editor > .plot", "band-width", 0, root.theme-context,
-                            Style.metric(".equalizer-editor > .plot", "stroke-width", 0, root.theme-context, 2px));
+                        // @style stroke-width=band-width/stroke-width
+                        stroke-width: 2px;
                     }
                     Trace {
                         theme-parent: root.scope-plot;
-                        // @style stroke=response-line
+                        // @style stroke=response-line stroke-width=response-width/stroke-width
                         stroke: Theme.equalizer-response;
-                        stroke-width: Style.metric(".equalizer-editor > .plot", "response-width", 0, root.theme-context,
-                            Style.metric(".equalizer-editor > .plot", "stroke-width", 0, root.theme-context, 4px));
+                        stroke-width: 4px;
                         commands: EqualizerView.total-curve;
                     }
                 }
@@ -238,10 +237,9 @@ export component EqualizerEditor inherits PopupPanel {
 
                         Text {
                             text: i + 1;
-                            // @style font-family
+                            // @style font-family font-size=marker-font-size/font-size
                             font-family: Theme.font-mono;
-                            font-size: Style.size(".equalizer-editor > .plot", "marker-font-size", 0, root.theme-context,
-                                Style.size(".equalizer-editor > .plot", "font-size", 0, root.theme-context, Theme.caption-size));
+                            font-size: Theme.caption-size;
                             // @style color=marker-color horizontal-alignment vertical-alignment
                             color: Theme.equalizer-band-label;
                             horizontal-alignment: TextHorizontalAlignment.center;
@@ -530,8 +528,8 @@ export component EqualizerEditor inherits PopupPanel {
 
                         Text {
                             text: @tr("Preamp");
-                            color: Style.ink(".equalizer-editor > .controls", "preamp-color", 0, root.theme-context,
-                                Style.ink(".equalizer-editor > .controls", "color", 0, root.theme-context, Theme.text-secondary));
+                            // @style color=preamp-color/color
+                            color: Theme.text-secondary;
                         }
 
                         // @theme .equalizer-editor > .controls > .preamp
@@ -559,14 +557,14 @@ export component EqualizerEditor inherits PopupPanel {
 
                             Text {
                                 text: @tr("{} dB", EqualizerView.preamp);
-                                font-family: Style.family(".equalizer-editor > .controls", "font-family", 0, root.theme-context, Theme.font-mono);
-                                font-size: Style.size(".equalizer-editor > .controls", "font-size", 0, root.theme-context, Theme.caption-size);
+                                // @style font-family font-size | target=".equalizer-editor > .controls"
+                                font-family: Theme.font-mono;
+                                font-size: Theme.caption-size;
                                 color: Style.ink(".equalizer-editor > .controls > .readout", "color", 0, root.scope-controls,
                                     Style.ink(".equalizer-editor > .controls", "color", 0, root.theme-context, Theme.text-secondary));
-                                horizontal-alignment: Style.text-align(".equalizer-editor > .controls", "text-align",
-                                    0, root.theme-context, TextHorizontalAlignment.center);
-                                vertical-alignment: Style.vertical-align(".equalizer-editor > .controls", "vertical-alignment",
-                                    0, root.theme-context, TextVerticalAlignment.center);
+                                // @style horizontal-alignment vertical-alignment | target=".equalizer-editor > .controls"
+                                horizontal-alignment: TextHorizontalAlignment.center;
+                                vertical-alignment: TextVerticalAlignment.center;
                             }
                         }
 

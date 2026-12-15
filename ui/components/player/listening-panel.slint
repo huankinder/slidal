@@ -55,12 +55,12 @@ export component ListeningPanel inherits Rectangle {
     in property <length> available-width;
     in property <length> right-edge;
     in property <bool> live-resize;
-    // @style panel-width=width min-page=content-min-width
+    // @style panel-width=width min-page=content-min-width motion=transition-duration
     private property <length> panel-width: 380px;
     private property <length> min-page: 544px;
     out property <bool> attached: ListeningView.pinned && root.available-width >= root.panel-width + root.min-page;
     out property <length> reserved: root.attached && ListeningView.browsing-open ? root.panel-width : 0px;
-    out property <duration> motion: Theme.motion(Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, Theme.duration-fast));
+    out property <duration> motion: Theme.motion(Theme.duration-fast);
     // @style slide-curve=slide-timing-function
     out property <easing> slide-curve: ease-out;
     width: min(root.panel-width, root.available-width);

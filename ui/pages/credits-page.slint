@@ -118,10 +118,10 @@ component CreditsSection inherits VerticalLayout {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
     in property <CreditSection> section;
     in property <bool> multiple-discs;
-    // @style column-gap column-width
+    // @style column-gap column-width limit=max-columns
     private property <length> column-gap: Theme.spacing-lg;
     private property <length> column-width: 300px;
-    private property <int> limit: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 3);
+    private property <int> limit: 3;
     private property <int> columns: GridLayout.compute-columns(root.width, max(1px, root.column-width), root.column-gap,
         max(1, min(root.section.roles.length, root.limit)));
     private property <int> per-column: floor(root.section.roles.length / root.columns);
@@ -201,10 +201,9 @@ export component CreditsPage inherits PageSurface {
 
             Text {
                 text: CreditsView.is-album ? @tr("Album credits") : @tr("Track credits");
-                font-size: Style.size(root.theme-target, "caption-size", 0, root.theme-parent,
-                    Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size));
-                color: Style.ink(root.theme-target, "caption-color", 0, root.theme-parent,
-                    Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary));
+                // @style font-size=caption-size/font-size color=caption-color/color
+                font-size: Theme.small-size;
+                color: Theme.text-secondary;
             }
 
             Text {

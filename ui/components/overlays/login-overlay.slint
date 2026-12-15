@@ -43,14 +43,16 @@ export component SignInPage inherits Rectangle {
         border-width: 1px;
 
         body := VerticalLayout {
-            padding: Style.metric(".sign-in-page > .panel", "padding", 0, root.theme-context, Theme.spacing-xl);
-            spacing: Style.metric(".sign-in-page > .panel", "gap", 0, root.theme-context, Theme.spacing-lg);
+            // @style padding spacing | target=".sign-in-page > .panel"
+            padding: Theme.spacing-xl;
+            spacing: Theme.spacing-lg;
             Text {
                 text: "Slidal";
                 horizontal-alignment: center;
-                font-weight: Style.weight(".sign-in-page > .panel", "font-weight", 0, root.theme-context, Theme.font-weight-bold);
-                font-size: Style.size(".sign-in-page > .panel", "font-size", 0, root.theme-context, 32px);
-                color: Style.ink(".sign-in-page > .panel", "color", 0, root.theme-context, Theme.text-primary);
+                // @style font-weight font-size color | target=".sign-in-page > .panel"
+                font-weight: Theme.font-weight-bold;
+                font-size: 32px;
+                color: Theme.text-primary;
             }
             Rectangle {
                 height: max(sign-in-button.height, status.preferred-height);
@@ -75,19 +77,22 @@ export component SignInPage inherits Rectangle {
                         color: root.result && !root.success
                             ? Style.ink(".sign-in-page > .panel", "error-color", 0, root.theme-context, Theme.danger)
                             : Style.ink(".sign-in-page > .panel", "status-color", 0, root.theme-context, Theme.text-secondary);
-                        font-size: Style.size(".sign-in-page > .panel", "status-size", 0, root.theme-context, Theme.body-size);
+                        // @style font-size=status-size | target=".sign-in-page > .panel"
+                        font-size: Theme.body-size;
                         accessible-live-region: polite;
                     }
                     if root.busy: Rectangle {
-                        height: Style.metric(".sign-in-page > .panel", "progress-height", 0, root.theme-context, 3px);
-                        background: Style.paint(".sign-in-page > .panel", "progress-track", 0, root.theme-context, Theme.border);
+                        // @style height=progress-height background=progress-track | target=".sign-in-page > .panel"
+                        height: 3px;
+                        background: Theme.border;
                         border-radius: self.height / 2;
                         Rectangle {
-                            private property <duration> period: Style.time(".sign-in-page > .panel", "progress-duration", 0, root.theme-context, 1s);
+                            // @style period=progress-duration background=progress-color | target=".sign-in-page > .panel"
+                            private property <duration> period: 1s;
                             width: 34%;
                             height: 100%;
                             border-radius: parent.border-radius;
-                            background: Style.paint(".sign-in-page > .panel", "progress-color", 0, root.theme-context, Theme.accent);
+                            background: Theme.accent;
                             x: (parent.width - self.width) * (Theme.motion-disabled || self.period <= 0ms
                                 ? 0.5 : 0.5 - 0.5 * cos(360deg * animation-tick() / max(1ms, self.period)));
                         }

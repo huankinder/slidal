@@ -40,9 +40,9 @@ export component VolumePopupView inherits PopupPanel {
             theme-target: ".volume-popup-view > .slider";
             label: @tr("Volume");
             value: Player.volume / 100;
-            // @style width
+            // @style width show-knob=knob-visibility
             width: 96px;
-            show-knob: Style.shown(".volume-popup-view > .slider", "knob-visibility", 0, root.theme-context, false);
+            show-knob: false;
             scroll-step: 0.05;
             scroll-step-fine: 0.01;
             changed(v) => {

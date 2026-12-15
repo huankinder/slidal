@@ -55,8 +55,8 @@ export component CreditGroup inherits VerticalLayout {
             name := Text {
                 width: parent.width;
                 text: person.name;
-                color: Style.ink(".credit-group > .artist", "color", person-link.theme-state, root.theme-context,
-                    person-link.has-hover || person-link.focus-visible ? Theme.text-primary : root.name-color);
+                // @style color | target=".credit-group > .artist" state=person-link.theme-state
+                color: person-link.has-hover || person-link.focus-visible ? Theme.text-primary : root.name-color;
                 font-size: root.name-size;
                 wrap: word-wrap;
                 animate color {

@@ -21,6 +21,9 @@ component HoverScrollBase inherits Rectangle {
     in property <bool> window-edge-scrollbar: root.page-right-inset >= 0px;
     private property <length> right-gutter: root.page-right-inset < 0px ? 0px
         : max(root.page-right-inset, Theme.window-resize-margin + scrollbar.width);
+    // @style scrollbar-opacity scrollbar-idle-opacity
+    private property <float> scrollbar-opacity: 1;
+    private property <float> scrollbar-idle-opacity: 0;
     // @style background
     background: transparent;
     in-out property <length> content-y <=> flick.content-y;
@@ -77,9 +80,7 @@ component HoverScrollBase inherits Rectangle {
             content-y <=> flick.content-y;
             content-height: root.content-height;
             viewport-height: root.visible-height;
-            opacity: hover-capture.has-hover
-                ? Style.opacity(root.theme-target, "scrollbar-opacity", 0, root.theme-parent, 1)
-                : Style.opacity(root.theme-target, "scrollbar-idle-opacity", 0, root.theme-parent, 0);
+            opacity: hover-capture.has-hover ? root.scrollbar-opacity : root.scrollbar-idle-opacity;
             visible: self.has-overflow;
             animate opacity {
                 duration: Theme.hover-duration(hover-capture.has-hover, Theme.duration-fast);

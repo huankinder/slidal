@@ -35,12 +35,16 @@ export component SongListView inherits Rectangle {
     // @style background
     background: transparent;
     private property <int> scope-track-metrics: Style.scope(root.theme-context, ".track-row", 0);
-    private property <length> column-padding-left: Style.metric(".track-row", "padding-left", 0, root.theme-context, Theme.spacing-sm);
-    private property <length> column-padding-right: Style.metric(".track-row", "padding-right", 0, root.theme-context, Theme.spacing-xs);
-    private property <length> column-spacing: Style.metric(".track-row", "gap", 0, root.theme-context, Theme.spacing-md);
-    private property <length> column-row-height: Style.metric(".track-row", "height", 0, root.theme-context, Theme.control-lg);
-    private property <length> column-header-height: Style.metric(".track-header", "height", 0, root.theme-context, Theme.control-md);
-    private property <length> column-disc-header-height: Style.metric(".song-list-row", "disc-height", 0, root.theme-context, Theme.control-md);
+    // @style column-padding-left=padding-left column-padding-right=padding-right column-spacing=gap | target=".track-row"
+    private property <length> column-padding-left: Theme.spacing-sm;
+    private property <length> column-padding-right: Theme.spacing-xs;
+    private property <length> column-spacing: Theme.spacing-md;
+    // @style column-row-height=height | target=".track-row"
+    private property <length> column-row-height: Theme.control-lg;
+    // @style column-header-height=height | target=".track-header"
+    private property <length> column-header-height: Theme.control-md;
+    // @style column-disc-header-height=disc-height | target=".song-list-row"
+    private property <length> column-disc-header-height: Theme.control-md;
     private property <length> column-number: Style.metric(".track-row > .number", "width", 0, root.scope-track-metrics, Theme.control-lg);
     private property <length> column-cover: Style.metric(".track-row > .cover", "width", 0, root.scope-track-metrics, Theme.cover-sm);
     private property <length> column-duration: Style.metric(".track-row > .duration", "width", 0, root.scope-track-metrics, 56px);

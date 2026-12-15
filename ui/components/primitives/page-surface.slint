@@ -13,12 +13,12 @@ export component PageSurface inherits Rectangle {
     in property <NavPage> page;
 
     out property <bool> page-active: Navigation.page == root.page;
-    private property <duration> enter-time: Theme.motion(Style.time(root.theme-target, "enter-duration", 0, root.theme-parent, Theme.duration-normal));
-    private property <duration> fade-time: Theme.motion(Style.time(root.theme-target, "enter-fade-duration", 0, root.theme-parent, Theme.duration-fast));
-    // @style offset=enter-offset
+    // @style enter-time=enter-duration fade-time=enter-fade-duration offset=enter-offset
+    private property <duration> enter-time: Theme.motion(Theme.duration-normal);
+    private property <duration> fade-time: Theme.motion(Theme.duration-fast);
     private property <length> offset: Theme.page-enter-offset;
-    private property <float> scale: Style.opacity(root.theme-target, "enter-scale", 0, root.theme-parent, Theme.page-drill-scale);
-    // @style enter-curve=enter-timing-function
+    // @style scale=enter-scale enter-curve=enter-timing-function
+    private property <float> scale: Theme.page-drill-scale;
     private property <easing> enter-curve: cubic-bezier(0, 0, 0, 1);
 
     out property <{ x: length, y: length }> page-origin: frame.absolute-position;

@@ -8,7 +8,8 @@ export component ScrollBar inherits Rectangle {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state: (scroll-touch.has-hover ? ThemeStates.hover : 0) + (scroll-touch.pressed ? ThemeStates.pressed : 0);
     in property <string> theme-target: ".scroll-bar";
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, transparent);
+    // @style background | state=root.theme-state
+    background: transparent;
     in property <bool> horizontal: false;
     in-out property <length> content-y;
     in property <length> content-height;
@@ -25,8 +26,8 @@ export component ScrollBar inherits Rectangle {
     private property <bool> expanded: !root.hover-expand || scroll-touch.has-hover || scroll-touch.pressed;
     private property <duration> hover-duration: Theme.motion(Style.time(root.theme-target, "hover-duration", root.theme-state, root.theme-parent,
         Theme.hover-duration(scroll-touch.has-hover, Theme.duration-fast)));
-    private property <easing> hover-easing: Style.curve(root.theme-target, "hover-timing-function", root.theme-state, root.theme-parent,
-        Theme.hover-easing(scroll-touch.has-hover));
+    // @style hover-easing=hover-timing-function | state=root.theme-state
+    private property <easing> hover-easing: Theme.hover-easing(scroll-touch.has-hover);
     private property <length> idle-thickness: root.at-window-edge ? 4px : 2px;
     private property <length> expanded-thickness: root.at-window-edge ? 6px : 4px;
     private property <length> cross-size: max(0px, root.horizontal ? root.height : root.width);
@@ -34,7 +35,8 @@ export component ScrollBar inherits Rectangle {
         root.theme-state, root.theme-parent, self.expanded ? root.expanded-thickness : root.idle-thickness));
     private property <length> track-thickness: min(root.cross-size, Style.metric(root.theme-target, "track-thickness",
         root.theme-state, root.theme-parent, self.expanded ? 4px : 0px));
-    private property <length> minimum-thumb: Style.metric(root.theme-target, "min-thumb-length", 0, root.theme-parent, 28px);
+    // @style minimum-thumb=min-thumb-length
+    private property <length> minimum-thumb: 28px;
     private property <length> scroll-offset: root.horizontal ? root.content-x : root.content-y;
     private property <length> view-size: root.horizontal ? root.viewport-width : root.viewport-height;
     private property <length> scroll-size:
@@ -59,8 +61,8 @@ export component ScrollBar inherits Rectangle {
             0px,
             Math.max(0px, root.view-size - root.thumb-size));
 
-    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent,
-        root.at-window-edge ? Theme.window-scrollbar-hit-width : 8px);
+    // @style width | state=root.theme-state
+    width: root.at-window-edge ? Theme.window-scrollbar-hit-width : 8px;
     visible: root.always-visible || root.has-overflow;
 
     accessible-role: slider;
@@ -71,8 +73,9 @@ export component ScrollBar inherits Rectangle {
         y: root.horizontal ? (root.height - self.height) / 2 : 0;
         width: root.horizontal ? parent.width : root.track-thickness;
         height: root.horizontal ? root.track-thickness : parent.height;
-        border-radius: Style.metric(root.theme-target, "track-radius", root.theme-state, root.theme-parent, Theme.radius-s);
-        background: Style.paint(root.theme-target, "track-color", root.theme-state, root.theme-parent, Theme.border-subtle);
+        // @style border-radius=track-radius background=track-color | state=root.theme-state
+        border-radius: Theme.radius-s;
+        background: Theme.border-subtle;
         animate background {
             duration: root.hover-duration;
             easing: root.hover-easing;
@@ -89,9 +92,9 @@ export component ScrollBar inherits Rectangle {
         y: root.horizontal ? (root.height - self.height) / 2 : root.thumb-pos;
         width: root.horizontal ? root.thumb-size : root.bar-thickness;
         height: root.horizontal ? root.bar-thickness : root.thumb-size;
-        border-radius: Style.metric(root.theme-target, "thumb-radius", root.theme-state, root.theme-parent, Theme.radius-s);
-        background: Style.paint(root.theme-target, "thumb-color", root.theme-state, root.theme-parent,
-            scroll-touch.pressed || scroll-touch.has-hover ? Theme.text-secondary : Theme.text-tertiary);
+        // @style border-radius=thumb-radius background=thumb-color | state=root.theme-state
+        border-radius: Theme.radius-s;
+        background: scroll-touch.pressed || scroll-touch.has-hover ? Theme.text-secondary : Theme.text-tertiary;
         animate background {
             duration: root.hover-duration;
             easing: root.hover-easing;

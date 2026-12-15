@@ -14,20 +14,22 @@ export component RailTooltip inherits PopupPanel {
 
     x: root.anchor-x;
     y: Math.max(Theme.spacing-sm, Math.min(SideRail.y, root.max-y - self.height));
-    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Math.min(Theme.popup-width, label.preferred-width + 2 * Theme.spacing-sm));
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-sm);
+    // @style width height
+    width: Math.min(Theme.popup-width, label.preferred-width + 2 * Theme.spacing-sm);
+    height: Theme.control-sm;
     visible: root.shown;
 
     // @theme .rail-tooltip > .label
     label := Text {
         x: Theme.spacing-sm;
-        width: Style.metric(".rail-tooltip > .label", "width", 0, root.theme-context, parent.width - 2 * Theme.spacing-sm);
+        // @style width font-size color vertical-alignment
+        width: parent.width - 2 * Theme.spacing-sm;
         height: 100%;
         text: SideRail.text;
-        font-size: Style.size(".rail-tooltip > .label", "font-size", 0, root.theme-context, Theme.small-size);
-        color: Style.ink(".rail-tooltip > .label", "color", 0, root.theme-context, Theme.text-primary);
+        font-size: Theme.small-size;
+        color: Theme.text-primary;
         overflow: elide;
-        vertical-alignment: Style.vertical-align(".rail-tooltip > .label", "vertical-alignment", 0, root.theme-context, TextVerticalAlignment.center);
+        vertical-alignment: TextVerticalAlignment.center;
         accessible-role: none;
     }
 

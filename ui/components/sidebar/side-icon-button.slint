@@ -8,21 +8,23 @@ export component SideIconButton inherits SideClickable {
     in property <string> icon-commands;
     in property <int> icon-viewbox: 16;
     in property <string> label;
-    in property <color> icon-color: Style.ink(root.theme-target, "icon-color", root.theme-state, root.theme-parent, Theme.text-secondary);
+    // @style icon-color | state=root.theme-state
+    in property <color> icon-color: Theme.text-secondary;
     in property <color> icon-hover-color: Theme.text-primary;
 
     rail-text: root.label;
 
-    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, Theme.control-sm);
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-sm);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.is-pressed
+    // @style width height border-radius border-width border-color background | state=root.theme-state
+    width: Theme.control-sm;
+    height: Theme.control-sm;
+    border-radius: Theme.radius-s;
+    border-width: 1px;
+    border-color: root.focus-visible ? Theme.accent-dim : transparent;
+    background: root.is-pressed
         ? Theme.selected-bg
         : (root.has-hover
         ? Theme.hover-bg
-        : transparent));
+        : transparent);
     native-hover-duration: Theme.duration-fast;
 
     accessible-role: button;
@@ -30,12 +32,12 @@ export component SideIconButton inherits SideClickable {
     accessible-action-default => { root.clicked(); }
 
     Path {
-        width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
-        height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+        // @style width=icon-size height=icon-size fill | state=root.theme-state
+        width: Theme.icon-sm;
+        height: Theme.icon-sm;
         viewbox-width: root.icon-viewbox;
         viewbox-height: root.icon-viewbox;
         commands: root.icon-commands;
-        fill: Style.paint(root.theme-target, "icon-fill",
-            root.theme-state, root.theme-parent, root.has-hover ? root.icon-hover-color : root.icon-color);
+        fill: root.has-hover ? root.icon-hover-color : root.icon-color;
     }
 }

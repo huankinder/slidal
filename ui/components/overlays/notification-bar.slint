@@ -18,7 +18,8 @@ export component NotificationBar inherits Rectangle {
     in property <string> theme-target: ".notification-bar";
     in property <length> available-width;
     in property <bool> suppressed;
-    out property <length> dock-gap: Style.metric(root.theme-target, "dock-gap", 0, root.theme-parent, Theme.spacing-sm);
+    // @style dock-gap
+    out property <length> dock-gap: Theme.spacing-sm;
     out property <length> slide-offset;
     callback open-audio-output();
 
@@ -52,17 +53,20 @@ export component NotificationBar inherits Rectangle {
     backdrop-blur: root.surface.blur;
     private property <length> width-limit: root.show-audio-actions ? root.available-width
         : min(root.available-width, Style.metric(root.theme-target, "max-width", 0, root.theme-parent, root.available-width));
-    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, min(content.preferred-width, root.width-limit));
+    // @style width
+    width: min(content.preferred-width, root.width-limit);
     height: Style.metric(root.theme-target, "height", 0, root.theme-parent,
         max(Style.metric(root.theme-target, "min-height", 0, root.theme-parent,
             Notifier.brief ? Theme.control-sm : Theme.control-xl), content.preferred-height));
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-xl);
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.panel-bg);
-    border-width: Style.metric(root.theme-target, "border-width", 0, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", 0, root.theme-parent, Theme.border);
-    drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, root.theme-parent, Theme.shadow-color);
-    drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, Theme.elevation-md-blur);
-    drop-shadow-offset-y: Style.metric(root.theme-target, "drop-shadow-offset-y", 0, root.theme-parent, Theme.elevation-md-offset-y);
+    // @style border-radius background border-width border-color drop-shadow-color drop-shadow-blur
+    border-radius: Theme.radius-xl;
+    background: Theme.panel-bg;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-color: Theme.shadow-color;
+    drop-shadow-blur: Theme.elevation-md-blur;
+    // @style drop-shadow-offset-y
+    drop-shadow-offset-y: Theme.elevation-md-offset-y;
 
     visible: !root.suppressed && (Notifier.visible || root.opacity > 0);
 
@@ -78,13 +82,15 @@ export component NotificationBar inherits Rectangle {
             in {
                 animate opacity, slide-offset {
                     duration: Theme.motion-disabled ? 0ms : Style.time(root.theme-target, "open-duration", 0, root.theme-parent, Theme.duration-fast);
-                    easing: Style.curve(root.theme-target, "open-timing-function", 0, root.theme-parent, ease-out);
+                    // @style easing=open-timing-function
+                    easing: ease-out;
                 }
             }
             out {
                 animate opacity, slide-offset {
                     duration: Theme.motion-disabled ? 0ms : Style.time(root.theme-target, "close-duration", 0, root.theme-parent, Theme.duration-normal);
-                    easing: Style.curve(root.theme-target, "close-timing-function", 0, root.theme-parent, ease-in);
+                    // @style easing=close-timing-function
+                    easing: ease-in;
                 }
             }
         }
@@ -94,18 +100,21 @@ export component NotificationBar inherits Rectangle {
 
     // @theme .notification-bar > .content
     content := HorizontalLayout {
-        padding: Style.metric(".notification-bar > .content", "padding", 0, root.theme-context, 0px);
-        alignment: Style.justify(".notification-bar > .content", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
-        padding-left: Style.metric(".notification-bar > .content", "padding-left", 0, root.theme-context, Theme.spacing-md);
-        padding-right: Style.metric(".notification-bar > .content", "padding-right", 0, root.theme-context, Theme.spacing-sm);
-        padding-top: Style.metric(".notification-bar > .content", "padding-top", 0, root.theme-context, Theme.spacing-sm);
-        padding-bottom: Style.metric(".notification-bar > .content", "padding-bottom", 0, root.theme-context, Theme.spacing-sm);
-        spacing: Style.metric(".notification-bar > .content", "gap", 0, root.theme-context, Theme.spacing-sm);
-        cross-axis-alignment: Style.align(".notification-bar > .content", "align-items", 0, root.theme-context, CrossAxisAlignment.center);
+        // @style padding alignment padding-left padding-right padding-top padding-bottom spacing
+        padding: 0px;
+        alignment: LayoutAlignment.stretch;
+        padding-left: Theme.spacing-md;
+        padding-right: Theme.spacing-sm;
+        padding-top: Theme.spacing-sm;
+        padding-bottom: Theme.spacing-sm;
+        spacing: Theme.spacing-sm;
+        // @style cross-axis-alignment
+        cross-axis-alignment: CrossAxisAlignment.center;
 
         Path {
-            width: Style.metric(".notification-bar > .content", "icon-size", 0, root.theme-context, Theme.icon-sm);
-            height: Style.metric(".notification-bar > .content", "icon-size", 0, root.theme-context, Theme.icon-sm);
+            // @style width=icon-size height=icon-size
+            width: Theme.icon-sm;
+            height: Theme.icon-sm;
             viewbox-width: 640;
             viewbox-height: 640;
             commands: root.severity == NotificationSeverity.success ? Icons.check
@@ -121,8 +130,9 @@ export component NotificationBar inherits Rectangle {
 
         Text {
             text: root.show-audio-actions ? AudioOutputView.playback-error : Notifier.message;
-            font-size: Style.size(".notification-bar > .content", "font-size", 0, root.theme-context, Theme.small-size);
-            color: Style.ink(".notification-bar > .content", "color", 0, root.theme-context, Theme.text-primary);
+            // @style font-size color
+            font-size: Theme.small-size;
+            color: Theme.text-primary;
             horizontal-stretch: 1;
             min-width: 0px;
             wrap: word-wrap;

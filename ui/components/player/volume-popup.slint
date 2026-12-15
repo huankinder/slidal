@@ -18,8 +18,9 @@ export component VolumePopupView inherits PopupPanel {
 
     HorizontalLayout {
         cross-axis-alignment: center;
-        padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+        // @style padding spacing
+        padding: Theme.spacing-sm;
+        spacing: Theme.spacing-sm;
 
         // @theme .volume-popup-view > .mute-toggle
         mute-toggle := IconButton {
@@ -39,7 +40,8 @@ export component VolumePopupView inherits PopupPanel {
             theme-target: ".volume-popup-view > .slider";
             label: @tr("Volume");
             value: Player.volume / 100;
-            width: Style.metric(".volume-popup-view > .slider", "width", 0, root.theme-context, 96px);
+            // @style width
+            width: 96px;
             show-knob: Style.shown(".volume-popup-view > .slider", "knob-visibility", 0, root.theme-context, false);
             scroll-step: 0.05;
             scroll-step-fine: 0.01;
@@ -51,29 +53,33 @@ export component VolumePopupView inherits PopupPanel {
 
         if AudioOutputView.device-volume: Text {
             text: @tr("Adjust volume on your device");
-            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+            // @style color font-size vertical-alignment
+            color: Theme.text-secondary;
+            font-size: Theme.small-size;
+            vertical-alignment: TextVerticalAlignment.center;
         }
 
         // @theme .volume-popup-view > .readout
         if !AudioOutputView.device-volume: Rectangle {
-            width: Style.metric(".volume-popup-view > .readout", "width", 0, root.theme-context, 40px);
-            height: Style.metric(".volume-popup-view > .readout", "height", 0, root.theme-context, Theme.control-sm);
-            border-radius: Style.metric(".volume-popup-view > .readout", "border-radius", 0, root.theme-context, Theme.radius-s);
-            background: Style.paint(".volume-popup-view > .readout", "background", 0, root.theme-context, Theme.card-bg);
-            border-width: Style.metric(".volume-popup-view > .readout", "border-width", 0, root.theme-context, 1px);
-            border-color: Style.ink(".volume-popup-view > .readout", "border-color", 0, root.theme-context, Theme.border-subtle);
+            // @style width height border-radius background border-width border-color
+            width: 40px;
+            height: Theme.control-sm;
+            border-radius: Theme.radius-s;
+            background: Theme.card-bg;
+            border-width: 1px;
+            border-color: Theme.border-subtle;
 
             Text {
                 width: 100%;
                 height: 100%;
-                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+                // @style horizontal-alignment vertical-alignment | target=root
+                horizontal-alignment: TextHorizontalAlignment.center;
+                vertical-alignment: TextVerticalAlignment.center;
                 text: "\{Player.volume}%";
-                font-family: Style.family(root.theme-target, "font-family", 0, root.theme-parent, Theme.font-mono);
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+                // @style font-family font-size color | target=root
+                font-family: Theme.font-mono;
+                font-size: Theme.caption-size;
+                color: Theme.text-secondary;
                 accessible-role: none;
             }
         }

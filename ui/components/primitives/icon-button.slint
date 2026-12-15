@@ -11,7 +11,8 @@ export component IconButton inherits Clickable {
     in property <string> inspection-id: root.label;
     in property <string> icon-commands;
     in property <FillRule> icon-fill-rule: nonzero;
-    private property <image> icon-image: Style.bitmap(root.theme-target, "icon-image", root.theme-state, root.theme-parent, @image-url(""));
+    // @style icon-image | state=root.theme-state
+    private property <image> icon-image: @image-url("");
     in property <int> icon-viewbox: 16;
     in property <string> label;
     in property <bool> is-active: false;
@@ -19,10 +20,11 @@ export component IconButton inherits Clickable {
     in property <bool> prominent: false;
     in property <bool> compact: false;
     in property <bool> flat: false;
-    in property <color> active-color: Style.ink(root.theme-target, "active-color", root.theme-state, root.theme-parent, Theme.accent-bright);
-    in property <color> idle-color: Style.ink(root.theme-target, "idle-color", root.theme-state, root.theme-parent, Theme.text-secondary);
+    // @style active-color idle-color radius=border-radius | state=root.theme-state
+    in property <color> active-color: Theme.accent-bright;
+    in property <color> idle-color: Theme.text-secondary;
     in property <string> badge-text: "";
-    in property <length> radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
+    in property <length> radius: Theme.radius-m;
 
     interactive: !root.is-disabled;
 
@@ -31,23 +33,24 @@ export component IconButton inherits Clickable {
             ? (root.prominent ? Theme.control-md : Theme.control-sm)
             : (root.prominent ? Theme.control-lg : Theme.control-md);
     in property <length> icon-lift: 0px;
-    in property <length> glyph-size: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, root.compact
-            ? Theme.icon-sm
-            : (root.prominent ? Theme.icon-md : Theme.icon-sm));
+    // @style glyph-size=icon-size | state=root.theme-state
+    in property <length> glyph-size: root.compact
+        ? Theme.icon-sm
+        : (root.prominent ? Theme.icon-md : Theme.icon-sm);
 
-    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, self.size);
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, self.size);
-    border-radius: Style.metric(root.theme-target, "border-radius",
-        root.theme-state, root.theme-parent, root.prominent ? self.height / 2 : root.radius);
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.flat
+    // @style width height border-radius border-width border-color background | state=root.theme-state
+    width: self.size;
+    height: self.size;
+    border-radius: root.prominent ? self.height / 2 : root.radius;
+    border-width: 1px;
+    border-color: root.focus-visible ? Theme.accent-dim : transparent;
+    background: root.flat
         ? transparent
         : root.prominent
             ? (root.is-pressed ? Theme.selected-bg : (root.has-hover ? Theme.hover-bg : Theme.card-bg))
             : (root.is-active
                 ? Theme.selected-bg
-                : (root.is-pressed ? Theme.selected-bg : (root.has-hover ? Theme.hover-bg : transparent))));
+                : (root.is-pressed ? Theme.selected-bg : (root.has-hover ? Theme.hover-bg : transparent)));
     native-hover-duration: Theme.duration-fast;
 
     accessible-role: button;
@@ -73,11 +76,12 @@ export component IconButton inherits Clickable {
         viewbox-height: root.icon-viewbox;
         commands: root.icon-commands;
         fill-rule: root.icon-fill-rule;
-        fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, root.is-active
+        // @style fill | state=root.theme-state
+        fill: root.is-active
             ? root.active-color
             : root.prominent
                 ? Theme.text-primary
-                : (root.has-hover ? Theme.text-primary : root.idle-color));
+                : (root.has-hover ? Theme.text-primary : root.idle-color);
     }
 
     if root.badge-text != "" : Rectangle {
@@ -92,14 +96,13 @@ export component IconButton inherits Clickable {
         badge-label := Text {
             width: 100%;
             height: 100%;
-            horizontal-alignment: Style.text-align(".icon-button > .badge-label", "text-align",
-                root.theme-state, root.theme-context, TextHorizontalAlignment.center);
-            vertical-alignment: Style.vertical-align(".icon-button > .badge-label", "vertical-alignment",
-                root.theme-state, root.theme-context, TextVerticalAlignment.center);
+            // @style horizontal-alignment vertical-alignment font-size font-weight color | state=root.theme-state
+            horizontal-alignment: TextHorizontalAlignment.center;
+            vertical-alignment: TextVerticalAlignment.center;
             text: root.badge-text;
-            font-size: Style.size(".icon-button > .badge-label", "font-size", root.theme-state, root.theme-context, Theme.badge-size);
-            font-weight: Style.weight(".icon-button > .badge-label", "font-weight", root.theme-state, root.theme-context, Theme.font-weight-bold);
-            color: Style.ink(".icon-button > .badge-label", "color", root.theme-state, root.theme-context, Theme.on-accent);
+            font-size: Theme.badge-size;
+            font-weight: Theme.font-weight-bold;
+            color: Theme.on-accent;
             accessible-role: none;
         }
     }

@@ -12,12 +12,13 @@ export component ArtistLinks inherits Rectangle {
     private property <int> scope-run: Style.scope(root.scope-slot, ".artist-links > .chain > .slot > .run", root.theme-state);
     in property <string> theme-target: ".artist-links";
     in property <int> theme-state;
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, transparent);
+    // @style background font-family font-size font-weight text-color=color | state=root.theme-state
+    background: transparent;
     in property <[ArtistRef]> artists;
-    in property <string> font-family: Style.family(root.theme-target, "font-family", root.theme-state, root.theme-parent, Theme.font-secondary);
-    in property <length> font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
-    in property <int> font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-medium);
-    in property <color> text-color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.metadata-color);
+    in property <string> font-family: Theme.font-secondary;
+    in property <length> font-size: Theme.small-size;
+    in property <int> font-weight: Theme.font-weight-medium;
+    in property <color> text-color: Theme.metadata-color;
 
     callback open-artist(ArtistRef);
     callback menu-requested(length, length);
@@ -28,26 +29,29 @@ export component ArtistLinks inherits Rectangle {
 
     // @theme .artist-links > .chain
     chain := HorizontalLayout {
-        spacing: Style.metric(".artist-links > .chain", "gap", 0, root.theme-context, 0px);
-        padding: Style.metric(".artist-links > .chain", "padding", 0, root.theme-context, 0px);
-        alignment: Style.justify(".artist-links > .chain", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
-        width: Style.metric(".artist-links > .chain", "width", 0, root.theme-context, Math.min(root.width, chain.preferred-width));
+        // @style spacing padding alignment width
+        spacing: 0px;
+        padding: 0px;
+        alignment: LayoutAlignment.stretch;
+        width: Math.min(root.width, chain.preferred-width);
         height: 100%;
         x: 0;
         y: 0;
 
         // @theme .artist-links > .chain > .slot
         for artist[j] in root.artists: slot := Rectangle {
-            background: Style.paint(".artist-links > .chain > .slot", "background", 0, root.scope-chain, transparent);
-            width: Style.metric(".artist-links > .chain > .slot", "width", 0, root.scope-chain, run.preferred-width);
+            // @style background width | parent=root.scope-chain
+            background: transparent;
+            width: run.preferred-width;
             height: 100%;
             property <bool> fits: self.x + self.width <= chain.width;
 
             // @theme .artist-links > .chain > .slot > .run
             run := HorizontalLayout {
-                spacing: Style.metric(".artist-links > .chain > .slot > .run", "gap", 0, root.scope-slot, 0px);
-                padding: Style.metric(".artist-links > .chain > .slot > .run", "padding", 0, root.scope-slot, 0px);
-                alignment: Style.justify(".artist-links > .chain > .slot > .run", "justify-content", 0, root.scope-slot, LayoutAlignment.stretch);
+                // @style spacing padding alignment | parent=root.scope-slot
+                spacing: 0px;
+                padding: 0px;
+                alignment: LayoutAlignment.stretch;
                 visible: slot.fits;
                 width: 100%;
                 height: 100%;
@@ -55,10 +59,10 @@ export component ArtistLinks inherits Rectangle {
                 if j > 0: Text {
                     text: ", ";
                     font-family: root.font-family;
-                    font-size: Style.size(".artist-links > .chain > .slot > .run", "font-size", 0, root.scope-slot, root.font-size);
-                    color: Style.ink(".artist-links > .chain > .slot > .run", "color", 0, root.scope-slot, Theme.muted-metadata-color);
-                    vertical-alignment: Style.vertical-align(".artist-links > .chain > .slot > .run", "vertical-alignment",
-                        0, root.scope-slot, TextVerticalAlignment.center);
+                    // @style font-size color vertical-alignment | parent=root.scope-slot
+                    font-size: root.font-size;
+                    color: Theme.muted-metadata-color;
+                    vertical-alignment: TextVerticalAlignment.center;
                     accessible-role: none;
                 }
 
@@ -66,9 +70,10 @@ export component ArtistLinks inherits Rectangle {
                     theme-parent: root.scope-run;
                     text: artist.name;
                     font-family: root.font-family;
-                    font-size: Style.size(".artist-links > .chain > .slot > .run", "font-size", 0, root.scope-slot, root.font-size);
-                    font-weight: Style.weight(".artist-links > .chain > .slot > .run", "font-weight", 0, root.scope-slot, root.font-weight);
-                    text-color: Style.ink(".artist-links > .chain > .slot > .run", "color", 0, root.scope-slot, root.text-color);
+                    // @style font-size font-weight text-color=color | parent=root.scope-slot
+                    font-size: root.font-size;
+                    font-weight: root.font-weight;
+                    text-color: root.text-color;
                     clicked => { root.open-artist(artist); }
                     pointer-event(event) => {
                         if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
@@ -83,14 +88,13 @@ export component ArtistLinks inherits Rectangle {
                 y: 0;
                 width: self.preferred-width;
                 height: 100%;
-                vertical-alignment: Style.vertical-align(".artist-links > .chain > .slot", "vertical-alignment",
-                    0, root.scope-chain, TextVerticalAlignment.center);
-                horizontal-alignment: Style.text-align(".artist-links > .chain > .slot", "text-align",
-                    0, root.scope-chain, TextHorizontalAlignment.left);
+                // @style vertical-alignment horizontal-alignment font-size color | parent=root.scope-chain
+                vertical-alignment: TextVerticalAlignment.center;
+                horizontal-alignment: TextHorizontalAlignment.left;
                 text: j == 0 ? "..." : ", ...";
                 font-family: root.font-family;
-                font-size: Style.size(".artist-links > .chain > .slot", "font-size", 0, root.scope-chain, root.font-size);
-                color: Style.ink(".artist-links > .chain > .slot", "color", 0, root.scope-chain, Theme.muted-metadata-color);
+                font-size: root.font-size;
+                color: Theme.muted-metadata-color;
                 visible: !slot.fits;
                 accessible-role: none;
             }

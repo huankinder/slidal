@@ -29,8 +29,9 @@ export component CollectionItemMenu inherits PlaylistMenuPopup {
     callback edit-playlist(string);
     callback delete-folder(string);
 
-    panel-width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.menu-width);
-    panel-height: Style.metric(root.theme-target, "height", 0, root.theme-parent, menu-layout.preferred-height);
+    // @style panel-width=width panel-height=height
+    panel-width: Theme.menu-width;
+    panel-height: menu-layout.preferred-height;
     source-id: root.target.id;
     submenu-parent: root.scope-menu-layout;
     destination(id) => { PlaylistPicker.add-playlist(root.target.id, root.target.title, id); }
@@ -42,9 +43,10 @@ export component CollectionItemMenu inherits PlaylistMenuPopup {
 
         // @theme .collection-item-menu > .menu-layout
         menu-layout := VerticalLayout {
-            alignment: Style.justify(".collection-item-menu > .menu-layout", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
-            padding: Style.metric(".collection-item-menu > .menu-layout", "padding", 0, root.theme-context, Theme.spacing-sm);
-            spacing: Style.metric(".collection-item-menu > .menu-layout", "gap", 0, root.theme-context, Theme.spacing-xs);
+            // @style alignment padding spacing
+            alignment: LayoutAlignment.stretch;
+            padding: Theme.spacing-sm;
+            spacing: Theme.spacing-xs;
 
             if root.sidebar-actions: MenuItem {
                 theme-parent: root.scope-menu-layout;
@@ -58,7 +60,8 @@ export component CollectionItemMenu inherits PlaylistMenuPopup {
             }
 
             if root.target-valid && root.target.kind == MediaKind.playlist : VerticalLayout {
-                spacing: Style.metric(".collection-item-menu > .menu-layout", "gap", 0, root.theme-context, Theme.spacing-xs);
+                // @style spacing
+                spacing: Theme.spacing-xs;
 
                 MenuItem {
                     theme-parent: root.scope-menu-layout;
@@ -146,7 +149,8 @@ export component CollectionItemMenu inherits PlaylistMenuPopup {
             }
 
             if root.target-valid && root.target.kind == MediaKind.folder : VerticalLayout {
-                spacing: Style.metric(".collection-item-menu > .menu-layout", "gap", 0, root.theme-context, Theme.spacing-xs);
+                // @style spacing
+                spacing: Theme.spacing-xs;
 
                 MenuItem {
                     theme-parent: root.scope-menu-layout;

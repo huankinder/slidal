@@ -15,15 +15,18 @@ export component PageSurface inherits Rectangle {
     out property <bool> page-active: Navigation.page == root.page;
     private property <duration> enter-time: Theme.motion(Style.time(root.theme-target, "enter-duration", 0, root.theme-parent, Theme.duration-normal));
     private property <duration> fade-time: Theme.motion(Style.time(root.theme-target, "enter-fade-duration", 0, root.theme-parent, Theme.duration-fast));
-    private property <length> offset: Style.metric(root.theme-target, "enter-offset", 0, root.theme-parent, Theme.page-enter-offset);
+    // @style offset=enter-offset
+    private property <length> offset: Theme.page-enter-offset;
     private property <float> scale: Style.opacity(root.theme-target, "enter-scale", 0, root.theme-parent, Theme.page-drill-scale);
-    private property <easing> enter-curve: Style.curve(root.theme-target, "enter-timing-function", 0, root.theme-parent, cubic-bezier(0, 0, 0, 1));
+    // @style enter-curve=enter-timing-function
+    private property <easing> enter-curve: cubic-bezier(0, 0, 0, 1);
 
     out property <{ x: length, y: length }> page-origin: frame.absolute-position;
 
     // Keeping visibility and transitions off the root lets Slint compile each page separately.
     frame := Rectangle {
-        background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+        // @style background | target=root
+        background: transparent;
         width: 100%;
         height: 100%;
         visible: root.page-active;
@@ -45,7 +48,8 @@ export component PageSurface inherits Rectangle {
                 in {
                     animate opacity {
                         duration: root.fade-time;
-                        easing: Style.curve(root.theme-target, "enter-fade-timing-function", 0, root.theme-parent, linear);
+                        // @style easing=enter-fade-timing-function | target=root
+                        easing: linear;
                     }
                     animate x, y, transform-scale {
                         duration: root.enter-time;
@@ -57,7 +61,8 @@ export component PageSurface inherits Rectangle {
 
         ThemeBackdrop {
             layers: Style.layers(root.theme-target, "background-layers", 0, root.theme-parent);
-            motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, 0ms);
+            // @style motion=transition-duration | target=root
+            motion: 0ms;
         }
 
         @children

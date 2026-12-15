@@ -37,7 +37,8 @@ export component Sidebar inherits Rectangle {
     out property <bool> expanded-layout: Style.sidebar-layout(root.theme-target, "layout", 0, root.theme-parent, "classic") == "expanded";
     private property <string> default-library-layout: Style.library-layout(root.theme-target, "library-layout", 0, root.theme-parent,
         root.expanded-layout ? "inline" : "flyout");
-    private property <bool> picker-visible: Style.shown(root.theme-target, "library-layout-picker-visibility", 0, root.theme-parent, false);
+    // @style picker-visible=library-layout-picker-visibility
+    private property <bool> picker-visible: false;
     private property <bool> picker-enabled: root.picker-visible && SettingsView.active-stylesheet != "";
     private property <string> saved-library-layout: root.picker-enabled
         ? SidebarState.library-layout-for(SettingsView.active-stylesheet, SidebarState.revision) : "";
@@ -45,7 +46,8 @@ export component Sidebar inherits Rectangle {
     private property <bool> editing-layout: SidebarState.editing && root.picker-enabled;
     out property <bool> inline-library: root.library-layout != "flyout";
     private property <bool> quiet-heading: root.library-layout == "quiet-heading" || root.library-layout == "no-heading";
-    private property <bool> flyout-chevron: Style.shown(root.theme-target, "flyout-chevron-visibility", 0, root.theme-parent, true);
+    // @style flyout-chevron=flyout-chevron-visibility
+    private property <bool> flyout-chevron: true;
     private property <bool> playlists-heading: Style.collection-heading(root.theme-target, "collection-heading", 0,
         root.theme-parent, "collection") == "playlists";
     out property <bool> settings-in-title: Style.settings-placement(root.theme-target, "settings-placement", 0, root.theme-parent,
@@ -77,11 +79,12 @@ export component Sidebar inherits Rectangle {
 
     out property <length> rail-edge-x: self.absolute-position.x + self.width;
     private property <bool> collapsed: SidebarState.user-collapsed && !SidebarState.editing;
-    private property <length> compact-width: Style.metric(root.theme-target, "compact-width", 0, root.theme-parent, Theme.sidebar-compact-width);
-    private property <length> expanded-width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.sidebar-width);
+    // @style compact-width expanded-width=width left-inset=padding-left right-inset=padding-right
+    private property <length> compact-width: Theme.sidebar-compact-width;
+    private property <length> expanded-width: Theme.sidebar-width;
     out property <length> target-width: root.collapsed ? root.compact-width : root.expanded-width;
-    private property <length> left-inset: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
-    private property <length> right-inset: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-sm);
+    private property <length> left-inset: Theme.spacing-sm;
+    private property <length> right-inset: Theme.spacing-sm;
     private property <length> rail-center: root.compact-width / 2 - root.left-inset;
     private property <string> nav-alignment: Style.anchor(root.theme-target, "navigation-alignment", 0, root.theme-parent, "center");
     private property <length> nav-inset: {
@@ -93,15 +96,17 @@ export component Sidebar inherits Rectangle {
     }
     private property <bool> dense: root.collapsed && !root.anchored;
     private property <length> cover-size: root.dense ? min(root.art-size, Theme.sidebar-compact-row - 2 * Theme.spacing-xs) : root.art-size;
-    private property <length> art-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, Theme.cover-md);
-    private property <length> nav-height: Style.metric(root.theme-target, "navigation-height", 0, root.theme-parent, Theme.control-md);
-    private property <length> child-height: Style.metric(root.theme-target, "library-item-height", 0, root.theme-parent, Theme.control-md);
-    private property <length> library-gap: Style.metric(root.theme-target, "library-gap", 0, root.theme-parent, 0px);
-    private property <length> collection-gap: Style.metric(root.theme-target, "collection-gap", 0, root.theme-parent, 0px);
-    private property <length> library-heading-height: Style.metric(root.theme-target, "library-heading-height", 0, root.theme-parent, root.nav-height);
-    private property <length> collection-heading-height: Style.metric(root.theme-target, "collection-heading-height", 0, root.theme-parent, root.nav-height);
+    // @style art-size=cover-size nav-height=navigation-height child-height=library-item-height library-gap
+    private property <length> art-size: Theme.cover-md;
+    private property <length> nav-height: Theme.control-md;
+    private property <length> child-height: Theme.control-md;
+    private property <length> library-gap: 0px;
+    // @style collection-gap library-heading-height collection-heading-height full-item-height=item-height
+    private property <length> collection-gap: 0px;
+    private property <length> library-heading-height: root.nav-height;
+    private property <length> collection-heading-height: root.nav-height;
     private property <length> item-height: root.dense ? Theme.sidebar-compact-row : root.full-item-height;
-    private property <length> full-item-height: Style.metric(root.theme-target, "item-height", 0, root.theme-parent, Theme.control-xl + Theme.spacing-xs);
+    private property <length> full-item-height: Theme.control-xl + Theme.spacing-xs;
     private property <[SidebarEntry]> header: root.separate
         ? SidebarState.project([], [], "", 0, SidebarState.editing, root.library-rows,
             SidebarState.revision, root.expanded-layout, SidebarRegion.header) : [];
@@ -144,25 +149,30 @@ export component Sidebar inherits Rectangle {
     private property <length> menu-y;
 
     width: root.target-width;
-    min-height: Style.metric(root.theme-target, "min-height", 0, root.theme-parent, 0px);
+    // @style min-height
+    min-height: 0px;
     animate width {
         duration: Theme.motion(Style.time(root.theme-target, "resize-duration", 0, root.theme-parent, Theme.duration-fast));
-        easing: Style.curve(root.theme-target, "resize-timing-function", 0, root.theme-parent, ease-out);
+        // @style easing=resize-timing-function
+        easing: ease-out;
     }
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.app-bg);
+    // @style background
+    background: Theme.app-bg;
     clip: true;
 
     // @theme .sidebar > .divider
     divider := Rectangle {
         x: parent.width - self.width;
-        width: Style.metric(".sidebar > .divider", "width", 0, root.theme-context, 1px);
-        background: Style.paint(".sidebar > .divider", "background", 0, root.theme-context, transparent);
+        // @style width background
+        width: 1px;
+        background: transparent;
     }
 
     VerticalLayout {
         padding-left: root.left-inset;
-        padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+        // @style padding-bottom spacing
+        padding-bottom: Theme.spacing-sm;
+        spacing: Theme.spacing-xs;
 
         if root.split: VerticalLayout {
             vertical-stretch: 0;

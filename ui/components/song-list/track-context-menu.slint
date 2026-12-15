@@ -23,8 +23,9 @@ export component TrackContextMenu inherits PlaylistMenuPopup {
     callback open-album(int);
     callback remove;
 
-    panel-width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.menu-width);
-    panel-height: Style.metric(root.theme-target, "height", 0, root.theme-parent, menu-layout.preferred-height);
+    // @style panel-width=width panel-height=height
+    panel-width: Theme.menu-width;
+    panel-height: menu-layout.preferred-height;
     forward-focus: add-to-playlist-item;
     destination(id) => {
         PlaylistPicker.add-track(root.song.track.id, root.song.track.title, root.song.track.is-video, id);
@@ -37,9 +38,10 @@ export component TrackContextMenu inherits PlaylistMenuPopup {
 
         // @theme .track-context-menu > .menu-layout
         menu-layout := VerticalLayout {
-            alignment: Style.justify(".track-context-menu > .menu-layout", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
-            padding: Style.metric(".track-context-menu > .menu-layout", "padding", 0, root.theme-context, Theme.spacing-sm);
-            spacing: Style.metric(".track-context-menu > .menu-layout", "gap", 0, root.theme-context, Theme.spacing-xs);
+            // @style alignment padding spacing
+            alignment: LayoutAlignment.stretch;
+            padding: Theme.spacing-sm;
+            spacing: Theme.spacing-xs;
 
             // @theme .track-context-menu > .menu-layout > .play-next-item
             play-next-item := MenuItem {

@@ -21,17 +21,19 @@ export component RecommendationHeading inherits Clickable {
     accessible-label: root.prefix + " " + root.source.title;
     accessible-action-default => { root.clicked(); }
     clicked => { HomeView.open-source(root.module-id); }
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
+    // @style border-radius border-color | state=root.theme-state
+    border-radius: Theme.radius-s;
     border-width: 1px;
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent,
-        root.focus-visible ? Theme.accent-dim : transparent);
+    border-color: root.focus-visible ? Theme.accent-dim : transparent;
 
     HorizontalLayout {
-        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        // @style spacing | state=root.theme-state
+        spacing: Theme.spacing-sm;
         cross-axis-alignment: center;
         if Style.shown(root.theme-target, "artwork-visibility", 0, root.theme-parent, true): CoverArt {
             theme-parent: root.theme-context;
-            width: Style.metric(root.theme-target, "cover-size", root.theme-state, root.theme-parent, Theme.cover-md);
+            // @style width=cover-size | state=root.theme-state
+            width: Theme.cover-md;
             height: self.width;
             cover: root.source.cover;
             kind: root.source.kind;
@@ -42,8 +44,9 @@ export component RecommendationHeading inherits Clickable {
             min-width: 0px;
             if root.prefix != "": Text {
                 text: root.prefix;
-                font-size: Style.size(root.theme-target, "caption-size", root.theme-state, root.theme-parent, Theme.caption-size);
-                color: Style.ink(root.theme-target, "caption-color", root.theme-state, root.theme-parent, Theme.text-secondary);
+                // @style font-size=caption-size color=caption-color | state=root.theme-state
+                font-size: Theme.caption-size;
+                color: Theme.text-secondary;
                 overflow: elide;
                 accessible-role: none;
             }
@@ -55,10 +58,10 @@ export component RecommendationHeading inherits Clickable {
                     text: root.source.title;
                     min-width: 0px;
                     horizontal-stretch: 0;
-                    font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, root.heading-size);
-                    font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, root.heading-weight);
-                    color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent,
-                        root.has-hover ? Theme.accent : Theme.text-primary);
+                    // @style font-size font-weight color | state=root.theme-state
+                    font-size: root.heading-size;
+                    font-weight: root.heading-weight;
+                    color: root.has-hover ? Theme.accent : Theme.text-primary;
                     overflow: elide;
                     accessible-role: none;
                 }

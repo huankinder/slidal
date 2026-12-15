@@ -10,11 +10,13 @@ export component PeakMeterChannel inherits Rectangle {
     in property <float> level;
     in property <float> peak;
     in property <bool> over;
-    private property <brush> overload: Style.paint(root.theme-target, "overload-fill", 0, root.theme-parent, Theme.danger-bright);
+    // @style overload=overload-fill
+    private property <brush> overload: Theme.danger-bright;
 
-    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.spacing-sm);
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.border-subtle);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-s);
+    // @style width background border-radius
+    width: Theme.spacing-sm;
+    background: Theme.border-subtle;
+    border-radius: Theme.radius-s;
     clip: true;
 
     Rectangle {
@@ -30,15 +32,17 @@ export component PeakMeterChannel inherits Rectangle {
         visible: root.peak > -60;
         y: clamp(-root.peak / 60 * parent.height, 0px, parent.height - self.height);
         width: parent.width;
-        height: Style.metric(root.theme-target, "peak-height", 0, root.theme-parent, 1px);
-        background: Style.paint(root.theme-target, "peak-fill", 0, root.theme-parent, Theme.text-primary);
+        // @style height=peak-height background=peak-fill
+        height: 1px;
+        background: Theme.text-primary;
     }
 
     Rectangle {
         visible: root.over;
         y: 0px;
         width: parent.width;
-        height: Style.metric(root.theme-target, "overload-height", 0, root.theme-parent, Theme.spacing-xs);
+        // @style height=overload-height
+        height: Theme.spacing-xs;
         background: root.overload;
     }
 }

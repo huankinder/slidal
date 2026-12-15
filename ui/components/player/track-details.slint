@@ -15,7 +15,8 @@ export component TrackDetails inherits Rectangle {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
     in property <bool> credits;
     private property <bool> empty: root.credits ? ListeningView.credits.length == 0 : ListeningView.similar.length == 0;
-    private property <color> detail: Style.ink(root.theme-target, "subtitle-color", 0, root.theme-parent, Theme.metadata-color);
+    // @style detail=subtitle-color
+    private property <color> detail: Theme.metadata-color;
 
     private property <bool> show-status: ListeningView.loading || ListeningView.failed || root.empty;
     if Theme.shared-status && root.show-status: LoadState {
@@ -57,8 +58,9 @@ export component TrackDetails inherits Rectangle {
                 theme-parent: root.theme-context;
                 credit: role;
                 detail: root.detail;
-                heading-ink: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
-                heading-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+                // @style heading-ink=color heading-size=font-size
+                heading-ink: Theme.text-primary;
+                heading-size: Theme.body-size;
             }
         }
     }

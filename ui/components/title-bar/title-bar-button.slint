@@ -9,21 +9,22 @@ export component TitleBarButton inherits Rectangle {
     in property <int> theme-state: (touch.has-hover ? ThemeStates.hover : 0) + (touch.pressed ? ThemeStates.pressed : 0);
     in property <string> theme-target: ".title-bar-button";
     in property <string> icon-commands;
-    in property <color> icon-color: Style.ink(root.theme-target, "icon-color", root.theme-state, root.theme-parent, Theme.text-primary);
+    // @style icon-color | state=root.theme-state
+    in property <color> icon-color: Theme.text-primary;
     in property <color> hover-background: Theme.title-bar-hover;
     in property <string> label;
     callback clicked;
     in property <length> bar-height: Theme.control-xl;
 
-    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, Theme.control-xl);
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, root.bar-height);
-    background: Style.paint(root.theme-target, "background",
-        root.theme-state, root.theme-parent, touch.has-hover ? root.hover-background : transparent);
+    // @style width height background | state=root.theme-state
+    width: Theme.control-xl;
+    height: root.bar-height;
+    background: touch.has-hover ? root.hover-background : transparent;
     animate background {
         duration: Theme.motion(Style.time(root.theme-target, "hover-duration", root.theme-state, root.theme-parent,
             Theme.hover-duration(touch.has-hover, Theme.duration-fast)));
-        easing: Style.curve(root.theme-target, "hover-timing-function", root.theme-state, root.theme-parent,
-            Theme.hover-easing(touch.has-hover));
+        // @style easing=hover-timing-function | state=root.theme-state
+        easing: Theme.hover-easing(touch.has-hover);
     }
 
     accessible-role: button;
@@ -35,10 +36,11 @@ export component TitleBarButton inherits Rectangle {
     }
     Path {
         commands: root.icon-commands;
-        fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, root.icon-color);
+        // @style fill width=icon-size height=icon-size | state=root.theme-state
+        fill: root.icon-color;
         viewbox-width: 16;
         viewbox-height: 16;
-        width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
-        height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+        width: Theme.icon-sm;
+        height: Theme.icon-sm;
     }
 }

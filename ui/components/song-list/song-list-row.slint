@@ -11,9 +11,10 @@ export component SongListRow inherits VerticalLayout {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state;
     in property <string> theme-target: ".song-list-row";
-    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, 0px);
-    padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
-    alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.stretch);
+    // @style spacing padding alignment
+    spacing: 0px;
+    padding: 0px;
+    alignment: LayoutAlignment.stretch;
     in property <Song> song;
     in property <[TrackColumnSlot]> columns;
     in property <TrackMetrics> metrics;
@@ -45,14 +46,16 @@ export component SongListRow inherits VerticalLayout {
     if root.shows-disc-header && root.song.track.disc-start: HorizontalLayout {
         height: root.metrics.disc-header-height;
         padding-left: root.metrics.padding-left;
-        alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
+        // @style alignment
+        alignment: LayoutAlignment.start;
 
         Text {
             text: @tr("Disc {0}", root.song.track.disc-number);
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
-            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+            // @style font-size font-weight color vertical-alignment
+            font-size: Theme.small-size;
+            font-weight: Theme.font-weight-semibold;
+            color: Theme.text-tertiary;
+            vertical-alignment: TextVerticalAlignment.center;
             accessible-role: none;
         }
     }

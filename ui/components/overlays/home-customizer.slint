@@ -29,10 +29,10 @@ component HomeCategoryRow inherits Rectangle {
     private property <string> label: root.explore
         ? (root.item.key == "shortcuts" ? @tr("Quick links") : root.item.title)
         : HomeView.category-name(root.item.key, root.item.title);
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, 40px);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent,
-        touch.has-hover ? Theme.hover-bg : transparent);
+    // @style height border-radius background | state=root.theme-state
+    height: 40px;
+    border-radius: Theme.radius-m;
+    background: touch.has-hover ? Theme.hover-bg : transparent;
     animate background {
         duration: Theme.hover-duration(touch.has-hover, Theme.duration-fast);
         easing: Theme.hover-easing(touch.has-hover);
@@ -64,7 +64,8 @@ component HomeCategoryRow inherits Rectangle {
             HorizontalLayout {
                 padding-left: Theme.spacing-sm;
                 padding-right: Theme.spacing-xs;
-                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+                // @style spacing | target=root
+                spacing: Theme.spacing-sm;
                 cross-axis-alignment: center;
                 drag := DragArea {
                     enabled: !root.restore;
@@ -79,17 +80,19 @@ component HomeCategoryRow inherits Rectangle {
                         opacity: drag.dragging ? Style.opacity(root.theme-target, "drag-opacity", 0, root.theme-parent, 0.5) : 1;
                         if !root.restore: Text {
                             text: "⠿";
-                            font-family: Style.family(root.theme-target, "handle-font-family", 0, root.theme-parent, Theme.font-secondary);
-                            font-size: Style.size(root.theme-target, "handle-size", 0, root.theme-parent, Theme.body-size);
-                            color: Style.ink(root.theme-target, "icon-fill", 0, root.theme-parent, Theme.text-tertiary);
+                            // @style font-family=handle-font-family font-size=handle-size | target=root
+                            font-family: Theme.font-secondary;
+                            font-size: Theme.body-size;
+                            // @style color=icon-fill | target=root
+                            color: Theme.text-tertiary;
                             vertical-alignment: center;
                             accessible-role: none;
                         }
                         Text {
                             text: root.label;
-                            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent,
-                                root.item.hidden ? Theme.text-tertiary : Theme.text-primary);
-                            font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
+                            // @style color font-size | target=root state=root.theme-state
+                            color: root.item.hidden ? Theme.text-tertiary : Theme.text-primary;
+                            font-size: Theme.body-size;
                             overflow: elide;
                             vertical-alignment: center;
                             horizontal-stretch: 1;
@@ -125,8 +128,9 @@ component HomeCategoryRow inherits Rectangle {
         }
         if self.has-drag: Rectangle {
             y: root.after ? parent.height - self.height : 0px;
-            height: Style.metric(root.theme-target, "drop-height", 0, root.theme-parent, 2px);
-            background: Style.paint(root.theme-target, "drop-color", 0, root.theme-parent, Theme.accent-bright);
+            // @style height=drop-height background=drop-color | target=root
+            height: 2px;
+            background: Theme.accent-bright;
         }
     }
 }
@@ -136,7 +140,8 @@ export component ExploreCustomizer inherits DialogShell {
     theme-target: ".explore-customizer";
     private property <string> group: ExploreView.editing-group;
     private property <bool> tiles: root.group != "";
-    private property <length> inset: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-lg);
+    // @style inset=padding
+    private property <length> inset: Theme.spacing-lg;
     open: ExploreView.customizing;
     dismissed => {
         ExploreView.customizing = false;
@@ -144,14 +149,16 @@ export component ExploreCustomizer inherits DialogShell {
     }
     panel-label: @tr("Customize Explore");
     panel-subtitle: @tr("Drag to reorder. Use the check or plus to hide or show items.");
-    panel-height: Style.metric(root.theme-target, "panel-height", 0, root.theme-parent, 540px);
-    panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, 510px);
+    // @style panel-height panel-width
+    panel-height: 540px;
+    panel-width: 510px;
 
     if root.visible: VerticalLayout {
         padding-left: root.inset;
         padding-right: root.inset;
         padding-bottom: root.inset;
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+        // @style spacing
+        spacing: Theme.spacing-md;
         vertical-stretch: 1;
         if root.tiles: HorizontalLayout {
             spacing: Theme.spacing-sm;
@@ -169,8 +176,9 @@ export component ExploreCustomizer inherits DialogShell {
                 horizontal-stretch: 1;
                 overflow: elide;
                 font-weight: Theme.font-weight-semibold;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                // @style font-size color
+                font-size: Theme.body-size;
+                color: Theme.text-primary;
             }
         }
         // @theme .explore-customizer > .sections
@@ -244,10 +252,11 @@ export component HomeCustomizer inherits DialogShell {
     panel-label: @tr("Customize Home");
     panel-subtitle: root.show-hidden ? @tr("Restore recommendations from a genre, artist or release.")
         : @tr("Drag to reorder. Use the check or plus to hide or show a section.");
-    panel-height: Style.metric(root.theme-target, "panel-height", 0, root.theme-parent, 600px);
-    panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, 510px);
-    private property <length> inset: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-lg);
-    private property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+    // @style panel-height panel-width inset=padding gap
+    panel-height: 600px;
+    panel-width: 510px;
+    private property <length> inset: Theme.spacing-lg;
+    private property <length> gap: Theme.spacing-md;
 
     if root.visible: VerticalLayout {
         padding-left: root.inset;
@@ -276,7 +285,8 @@ export component HomeCustomizer inherits DialogShell {
             Text {
                 text: @tr("Show My Tracks in Shortcuts");
                 font-size: Theme.body-size;
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                // @style color
+                color: Theme.text-primary;
                 horizontal-stretch: 1;
                 overflow: elide;
             }
@@ -318,7 +328,8 @@ export component HomeCustomizer inherits DialogShell {
             text: HomeView.refresh-failed ? @tr("Refresh failed. Your current recommendations are still here.")
                 : @tr("Some sections could not be loaded.");
             font-size: Theme.small-size;
-            color: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.text-secondary);
+            // @style color=error-color
+            color: Theme.text-secondary;
             wrap: word-wrap;
         }
         HorizontalLayout {

@@ -20,14 +20,16 @@ component OutputRow inherits Clickable {
     private property <bool> selected: !AudioOutputView.loading && AudioOutputView.active-key == root.output-key;
     item-state: root.selected ? ThemeStates.selected : 0;
     interactive: !AudioOutputView.switching && !AudioOutputView.loading;
-    private property <bool> show-device: Style.shown(root.theme-target, "device-icon-visibility", 0, root.theme-parent, false);
+    // @style show-device=device-icon-visibility
+    private property <bool> show-device: false;
 
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-lg);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent : transparent);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.selected || root.is-pressed ? Theme.selected-bg
-        : root.has-hover ? Theme.hover-bg : Theme.card-bg);
+    // @style height border-radius border-width border-color background | state=root.theme-state
+    height: Theme.control-lg;
+    border-radius: Theme.radius-m;
+    border-width: 1px;
+    border-color: root.focus-visible ? Theme.accent : transparent;
+    background: root.selected || root.is-pressed ? Theme.selected-bg
+        : root.has-hover ? Theme.hover-bg : Theme.card-bg;
     accessible-role: radio-button;
     accessible-label: root.label;
     accessible-checked: root.selected;
@@ -41,37 +43,41 @@ component OutputRow inherits Clickable {
     }
 
     HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-sm);
-        padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
+        // @style padding-left padding-right spacing cross-axis-alignment | state=root.theme-state
+        padding-left: Theme.spacing-sm;
+        padding-right: Theme.spacing-sm;
+        spacing: Theme.spacing-sm;
+        cross-axis-alignment: CrossAxisAlignment.center;
 
         if root.show-device: Path {
-            width: Style.metric(root.theme-target, "device-icon-size", root.theme-state, root.theme-parent, Theme.icon-md);
+            // @style width=device-icon-size fill=device-icon-fill | state=root.theme-state
+            width: Theme.icon-md;
             height: self.width;
             viewbox-width: root.output-key == "" ? 640 : 24;
             viewbox-height: self.viewbox-width;
             commands: root.output-key == "" ? Icons.volume : Icons.audio-output;
-            fill: Style.paint(root.theme-target, "device-icon-fill", root.theme-state, root.theme-parent, Theme.text-secondary);
+            fill: Theme.text-secondary;
         }
 
         Text {
             text: root.label;
             min-width: 0px;
-            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-primary);
-            font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
+            // @style color font-size | state=root.theme-state
+            color: Theme.text-primary;
+            font-size: Theme.body-size;
             overflow: elide;
             horizontal-stretch: 1;
             accessible-role: none;
         }
 
         if root.selected: Path {
-            width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
-            height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+            // @style width=icon-size height=icon-size fill | state=root.theme-state
+            width: Theme.icon-sm;
+            height: Theme.icon-sm;
             viewbox-width: 640;
             viewbox-height: 640;
             commands: Icons.check;
-            fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, Theme.accent);
+            fill: Theme.accent;
         }
     }
 }
@@ -96,12 +102,15 @@ component AudioOutputStatus inherits VerticalLayout {
         ? @tr("The app can't access this device directly.")
         : AudioOutputView.processed-fallback ? @tr("Bit-perfect output is unavailable.")
         : "";
-    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+    // @style spacing
+    spacing: Theme.spacing-xs;
     HorizontalLayout {
         cross-axis-alignment: center;
-        spacing: Style.metric(root.theme-target, "icon-gap", 0, root.theme-parent, Theme.spacing-sm);
+        // @style spacing=icon-gap
+        spacing: Theme.spacing-sm;
         Rectangle {
-            width: Style.metric(root.theme-target, "dot-size", 0, root.theme-parent, 6px);
+            // @style width=dot-size
+            width: 6px;
             height: self.width;
             border-radius: self.width / 2;
             background: root.ink;
@@ -109,16 +118,18 @@ component AudioOutputStatus inherits VerticalLayout {
         Text {
             text: AudioOutputView.status-label();
             color: root.ink;
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+            // @style font-size font-weight
+            font-size: Theme.small-size;
+            font-weight: Theme.font-weight-semibold;
             wrap: word-wrap;
             horizontal-stretch: 1;
         }
     }
     if root.detail != "": Text {
         text: root.detail;
-        color: Style.ink(root.theme-target, "detail-color", 0, root.theme-parent, Theme.text-secondary);
-        font-size: Style.size(root.theme-target, "detail-size", 0, root.theme-parent, Theme.small-size);
+        // @style color=detail-color font-size=detail-size
+        color: Theme.text-secondary;
+        font-size: Theme.small-size;
         wrap: word-wrap;
     }
 }
@@ -129,8 +140,9 @@ export component AudioOutputDialog inherits DialogShell {
     in property <bool> trigger-hovered;
     in property <length> dock-top;
     callback restore-focus();
-    private property <bool> hover-enabled: Style.shown(root.theme-target, "hover-menu-visibility", 0, root.theme-parent, false);
-    private property <bool> status-visible: Style.shown(root.theme-target, "status-visibility", 0, root.theme-parent, false);
+    // @style hover-enabled=hover-menu-visibility status-visible=status-visibility
+    private property <bool> hover-enabled: false;
+    private property <bool> status-visible: false;
     private property <bool> presented;
     private property <bool> pinned;
     private property <bool> from-dock;
@@ -169,7 +181,8 @@ export component AudioOutputDialog inherits DialogShell {
         if !root.hover-enabled && !root.pinned { root.presented = false; }
     }
     reveal := Timer {
-        interval: Style.time(root.theme-target, "hover-delay", 0, root.theme-parent, 200ms);
+        // @style interval=hover-delay
+        interval: 200ms;
         running: false;
         triggered => {
             self.stop();
@@ -181,7 +194,8 @@ export component AudioOutputDialog inherits DialogShell {
         }
     }
     Timer {
-        interval: Style.time(root.theme-target, "close-delay", 0, root.theme-parent, 260ms);
+        // @style interval=close-delay
+        interval: 260ms;
         running: root.open && root.hover-preview && !root.trigger-hovered && !root.panel-hovered;
         triggered => { root.dismiss-hover(); }
     }
@@ -191,7 +205,8 @@ export component AudioOutputDialog inherits DialogShell {
     private property <bool> bit-perfect-disabled: root.active-output == "" || AudioOutputView.switching;
     changed active-output => { root.confirm-device-volume = false; }
     panel-label: @tr("Audio output");
-    panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, Theme.dialog-wide-width);
+    // @style panel-width
+    panel-width: Theme.dialog-wide-width;
     panel-subtitle: root.status-visible && AudioOutputView.active-name != "" ? AudioOutputView.active-name
         : @tr("Choose a playback device and set up bit-perfect output.");
     focus-target => { if !root.hover-preview { system-output.focus(); } }
@@ -206,23 +221,26 @@ export component AudioOutputDialog inherits DialogShell {
     DialogBody {
         theme-parent: root.theme-context;
         HorizontalLayout {
-            padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-lg);
-            padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-lg);
-            padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-lg);
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+            // @style padding-left padding-right padding-bottom spacing
+            padding-left: Theme.spacing-lg;
+            padding-right: Theme.spacing-lg;
+            padding-bottom: Theme.spacing-lg;
+            spacing: Theme.spacing-md;
 
             VerticalLayout {
                 min-width: 0px;
                 preferred-width: 0px;
                 horizontal-stretch: 1;
-                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
-                alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
+                // @style spacing alignment
+                spacing: Theme.spacing-sm;
+                alignment: LayoutAlignment.start;
 
                 Text {
                     text: @tr("Playback devices");
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-                    font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                    // @style font-size font-weight color
+                    font-size: Theme.body-size;
+                    font-weight: Theme.font-weight-semibold;
+                    color: Theme.text-primary;
                 }
 
                 // @theme .audio-output-dialog > .system-output
@@ -254,28 +272,32 @@ export component AudioOutputDialog inherits DialogShell {
                     color: AudioOutputView.selection-failed || AudioOutputView.enumeration-failed
                         ? Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.danger)
                         : Style.ink(root.theme-target, "detail-color", 0, root.theme-parent, Theme.text-secondary);
-                    font-size: Style.size(root.theme-target, "detail-size", 0, root.theme-parent, Theme.small-size);
+                    // @style font-size=detail-size
+                    font-size: Theme.small-size;
                     wrap: word-wrap;
                 }
             }
 
             Rectangle {
-                width: Style.metric(root.theme-target, "separator-width", 0, root.theme-parent, 1px);
-                background: Style.paint(root.theme-target, "separator", 0, root.theme-parent, Theme.border-subtle);
+                // @style width=separator-width background=separator
+                width: 1px;
+                background: Theme.border-subtle;
             }
 
             VerticalLayout {
                 min-width: 0px;
                 preferred-width: 0px;
                 horizontal-stretch: 1;
-                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
-                alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
+                // @style spacing alignment
+                spacing: Theme.spacing-sm;
+                alignment: LayoutAlignment.start;
 
                 Text {
                     text: @tr("Bit-perfect options");
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-                    font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                    // @style font-size font-weight color
+                    font-size: Theme.body-size;
+                    font-weight: Theme.font-weight-semibold;
+                    color: Theme.text-primary;
                 }
 
                 // @theme .audio-output-dialog > .exclusive
@@ -299,14 +321,16 @@ export component AudioOutputDialog inherits DialogShell {
 
                 if root.confirm-device-volume: Text {
                     text: @tr("Turn down the volume on your device before enabling exclusive mode. The app's volume control will be disabled.");
-                    color: Style.ink(root.theme-target, "warning-color", 0, root.theme-parent, Theme.text-secondary);
-                    font-size: Style.size(root.theme-target, "detail-size", 0, root.theme-parent, Theme.small-size);
+                    // @style color=warning-color font-size=detail-size
+                    color: Theme.text-secondary;
+                    font-size: Theme.small-size;
                     wrap: word-wrap;
                 }
 
                 if root.confirm-device-volume: HorizontalLayout {
-                    alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
-                    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+                    // @style alignment spacing
+                    alignment: LayoutAlignment.start;
+                    spacing: Theme.spacing-sm;
 
                     ActionButton {
                         theme-parent: root.theme-context;
@@ -363,8 +387,9 @@ export component AudioOutputDialog inherits DialogShell {
                         : AudioOutputView.direct-status == DirectOutputStatus.unavailable
                         ? @tr("The app can't access this device directly.")
                         : @tr("Use your device's volume control.");
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
+                    // @style color font-size
+                    color: Theme.text-secondary;
+                    font-size: Theme.small-size;
                     wrap: word-wrap;
                 }
             }

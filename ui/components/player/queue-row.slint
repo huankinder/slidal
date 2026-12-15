@@ -30,13 +30,13 @@ export component QueueRow inherits Clickable {
     callback open-artist(ArtistRef);
     callback open-album(int);
 
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.has-hover ? Theme.hover-bg : transparent);
+    // @style height border-radius background border-width border-color | state=root.theme-state
+    height: Theme.control-xl;
+    border-radius: Theme.radius-s;
+    background: root.has-hover ? Theme.hover-bg : transparent;
     native-hover-duration: Theme.duration-fast;
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent,
-        root.focus-visible ? Theme.accent-dim : transparent);
+    border-width: 1px;
+    border-color: root.focus-visible ? Theme.accent-dim : transparent;
 
     accessible-role: button;
     accessible-label: root.song.track.title
@@ -54,14 +54,16 @@ export component QueueRow inherits Clickable {
 
     Rectangle {
         HorizontalLayout {
-            padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-xs);
-            padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
-            spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
-            cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
+            // @style padding-left padding-right spacing cross-axis-alignment | state=root.theme-state
+            padding-left: Theme.spacing-xs;
+            padding-right: Theme.spacing-sm;
+            spacing: Theme.spacing-sm;
+            cross-axis-alignment: CrossAxisAlignment.center;
 
             SongInfo {
                 theme-parent: root.theme-context;
-                cover-size: Style.metric(root.theme-target, "cover-size", root.theme-state, root.theme-parent, Theme.cover-md);
+                // @style cover-size | state=root.theme-state
+                cover-size: Theme.cover-md;
                 cover: root.song.cover;
                 bordered: false;
                 dim: root.dim;
@@ -72,12 +74,14 @@ export component QueueRow inherits Clickable {
 
             // @theme .queue-row > .actions
             actions := Rectangle {
-                background: Style.paint(".queue-row > .actions", "background", root.theme-state, root.theme-context, transparent);
+                // @style background | state=root.theme-state
+                background: transparent;
                 horizontal-stretch: 0;
 
                 OutsideSearchArea {
                     HorizontalLayout {
-                        spacing: Style.metric(".queue-row > .actions", "gap", root.theme-state, root.theme-context, Theme.spacing-xs);
+                        // @style spacing | state=root.theme-state
+                        spacing: Theme.spacing-xs;
 
                         if root.detailed: QuickAddButton {
                             theme-parent: root.scope-actions;
@@ -99,7 +103,8 @@ export component QueueRow inherits Clickable {
                             icon-commands: Icons.cancel;
                             icon-viewbox: 640;
                             label: root.is-history ? @tr("Remove from history") : @tr("Remove from queue");
-                            idle-color: Style.ink(".queue-row > .actions", "idle-color", root.theme-state, root.theme-context, Theme.text-tertiary);
+                            // @style idle-color | state=root.theme-state
+                            idle-color: Theme.text-tertiary;
                             clicked => {
                                 if (root.is-history) {
                                     Player.history-remove(root.row-index);
@@ -117,7 +122,8 @@ export component QueueRow inherits Clickable {
                             icon-commands: Icons.more-horizontal;
                             icon-viewbox: 640;
                             label: @tr("Track actions");
-                            idle-color: Style.ink(".queue-row > .actions", "idle-color", root.theme-state, root.theme-context, Theme.text-tertiary);
+                            // @style idle-color | state=root.theme-state
+                            idle-color: Theme.text-tertiary;
                             clicked => {
                                 root.menu-x = root.width - root.menu-width;
                                 root.menu-y = root.height + Theme.spacing-xs;

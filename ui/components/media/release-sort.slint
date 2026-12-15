@@ -13,45 +13,50 @@ export component ReleaseSort inherits Clickable {
     in property <[string]> choices: [@tr("Newest first"), @tr("Oldest first"), @tr("A–Z"), @tr("Z–A")];
     callback changed-order(int);
     horizontal-stretch: 0;
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-md);
-    private property <length> icon-gap: Style.metric(root.theme-target, "icon-gap", 0, root.theme-parent, Theme.spacing-xs);
+    // @style height icon-gap
+    height: Theme.control-md;
+    private property <length> icon-gap: Theme.spacing-xs;
     preferred-width: label.preferred-width + indicator.width + root.icon-gap
         + Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-md - Theme.spacing-xs);
     accessible-role: button;
     accessible-label: @tr("Sort releases") + " · " + root.choices[root.order];
     accessible-action-default => { root.clicked(); }
-    private property <color> ink: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent,
-        root.has-hover || root.focus-visible ? Theme.text-primary : Theme.text-secondary);
+    // @style ink=color | state=root.theme-state
+    private property <color> ink: root.has-hover || root.focus-visible ? Theme.text-primary : Theme.text-secondary;
     label := Text {
         x: 0;
         text: root.choices[root.order] + (root.sorting ? " …" : "");
-        font-family: Style.family(root.theme-target, "font-family", root.theme-state, root.theme-parent, Theme.font-primary);
-        font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-body);
-        font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
+        // @style font-family font-weight font-size | target=root state=root.theme-state
+        font-family: Theme.font-primary;
+        font-weight: Theme.font-weight-body;
+        font-size: Theme.small-size;
         color: root.ink;
     }
     indicator := Path {
         x: label.width + root.icon-gap;
-        width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+        // @style width=icon-size fill | target=root state=root.theme-state
+        width: Theme.icon-sm;
         height: self.width;
         viewbox-width: 640;
         viewbox-height: 640;
         commands: Icons.caret-down;
-        fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, root.ink);
+        fill: root.ink;
     }
     clicked => { menu.show(); }
 
     menu := PopupWindow {
         x: root.width - self.width;
         y: root.height + Style.metric(root.theme-target, "menu-offset", 0, root.theme-parent, Theme.spacing-xs);
-        width: Style.metric(root.theme-target, "menu-width", 0, root.theme-parent, 168px);
+        // @style width=menu-width | target=root
+        width: 168px;
         height: options.preferred-height;
         PopupPanel {
             theme-parent: root.theme-context;
             // @theme .release-sort > .options
             options := VerticalLayout {
-                padding: Style.metric(".release-sort > .options", "padding", 0, root.theme-context, Theme.spacing-sm);
-                spacing: Style.metric(".release-sort > .options", "gap", 0, root.theme-context, Theme.spacing-xs);
+                // @style padding spacing
+                padding: Theme.spacing-sm;
+                spacing: Theme.spacing-xs;
                 for choice[i] in root.choices: MenuItem {
                     theme-parent: root.theme-context;
                     text: choice;

@@ -8,12 +8,14 @@ export component SectionHeader inherits Rectangle {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state;
     in property <string> theme-target: ".section-header";
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background
+    background: transparent;
     in property <string> title;
     in property <string> action-label: "";
     callback action;
 
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-sm);
+    // @style height
+    height: Theme.control-sm;
 
     HorizontalLayout {
         width: 100%;
@@ -21,10 +23,11 @@ export component SectionHeader inherits Rectangle {
 
         Text {
             text: root.title;
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.section-size);
-            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
-            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+            // @style font-size font-weight color vertical-alignment
+            font-size: Theme.section-size;
+            font-weight: Theme.font-weight-semibold;
+            color: Theme.text-primary;
+            vertical-alignment: TextVerticalAlignment.center;
             horizontal-stretch: 1;
             overflow: elide;
             accessible-role: none;
@@ -33,7 +36,8 @@ export component SectionHeader inherits Rectangle {
         if root.action-label != "": LinkText {
             theme-parent: root.theme-context;
             text: root.action-label;
-            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+            // @style font-weight
+            font-weight: Theme.font-weight-semibold;
             horizontal-stretch: 0;
             clicked => { root.action(); }
         }

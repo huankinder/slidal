@@ -113,14 +113,16 @@ export component MediaItemMenu inherits Rectangle {
                 actions := VerticalLayout {
                     width: parent.width;
                     height: self.preferred-height;
-                    padding: Style.metric(".search-popup > .item-menu > .actions", "padding", 0, root.scope-menu, Theme.spacing-sm);
-                    spacing: Style.metric(".search-popup > .item-menu > .actions", "gap", 0, root.scope-menu, Theme.spacing-xs);
+                    // @style padding spacing | parent=root.scope-menu
+                    padding: Theme.spacing-sm;
+                    spacing: Theme.spacing-xs;
 
                     if !root.artist && !root.album-header: MediaInfo {
                         theme-parent: root.scope-actions;
                         title: root.menu-target.title;
                         cover: root.menu-target.cover;
-                        cover-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, Theme.cover-sm);
+                        // @style cover-size | target=root
+                        cover-size: Theme.cover-sm;
                         kind: root.menu-target.kind;
                         subtitle: root.playlist ? root.playlist-detail() : root.menu-target.subtitle;
                         timed-subtitle: root.playlist && root.menu-target.duration >= 0;
@@ -267,8 +269,9 @@ export component MediaItemMenu inherits Rectangle {
                         }
                     }
                     if root.artist-header: Rectangle {
-                        height: Style.metric(root.theme-target, "separator-height", 0, root.theme-parent, 1px);
-                        background: Style.paint(root.theme-target, "separator-color", 0, root.theme-parent, Theme.border-subtle);
+                        // @style height=separator-height background=separator-color | target=root
+                        height: 1px;
+                        background: Theme.border-subtle;
                     }
                     if root.artist: ResultMenuItem {
                         theme-parent: root.scope-actions;

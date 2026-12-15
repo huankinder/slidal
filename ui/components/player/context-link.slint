@@ -10,18 +10,21 @@ export component ContextLink inherits Rectangle {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state;
     in property <string> theme-target: ".context-link";
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background
+    background: transparent;
     callback open-card(MediaKind, string);
 
     private property <bool> link-album: Player.queue-context.kind == PlaybackContext.album;
     private property <bool> link-artist: Player.queue-context.kind == PlaybackContext.artist;
     private property <bool> link-playlist: Player.queue-context.kind == PlaybackContext.playlist;
 
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-sm);
-    min-width: Style.metric(root.theme-target, "min-width", 0, root.theme-parent, 0);
+    // @style height min-width
+    height: Theme.control-sm;
+    min-width: 0;
 
     HorizontalLayout {
-        alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
+        // @style alignment
+        alignment: LayoutAlignment.start;
 
         if root.link-album : LinkText {
             theme-parent: root.theme-context;
@@ -43,10 +46,11 @@ export component ContextLink inherits Rectangle {
 
         if !root.link-album && !root.link-playlist && !root.link-artist : Text {
             text: Player.queue-context.title;
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+            // @style font-size color vertical-alignment
+            font-size: Theme.small-size;
+            color: Theme.text-secondary;
             overflow: elide;
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+            vertical-alignment: TextVerticalAlignment.center;
         }
     }
 }

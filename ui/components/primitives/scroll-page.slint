@@ -8,7 +8,8 @@ export component ScrollPage inherits Rectangle {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state;
     in property <string> theme-target: ".scroll-page";
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background
+    background: transparent;
     in property <length> bottom-inset: 0px;
     in-out property <length> content-y;
     public function scroll-to-top() {
@@ -36,15 +37,16 @@ export component ScrollPage inherits Rectangle {
 
         // @theme .scroll-page > .page-column
         page-column := VerticalLayout {
-            spacing: Style.metric(".scroll-page > .page-column", "gap", 0, root.theme-context, 0px);
-            padding: Style.metric(".scroll-page > .page-column", "padding", 0, root.theme-context, 0px);
-            alignment: Style.justify(".scroll-page > .page-column", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
-            width: Style.metric(".scroll-page > .page-column", "width", 0, root.theme-context, parent.width);
-            min-width: Style.metric(".scroll-page > .page-column", "min-width", 0, root.theme-context, 0px);
-            min-height: Style.metric(".scroll-page > .page-column", "min-height", 0, root.theme-context, self.preferred-height);
-            padding-left: Style.metric(".scroll-page > .page-column", "padding-left", 0, root.theme-context, Theme.spacing-xl);
-            padding-right: Style.metric(".scroll-page > .page-column", "padding-right", 0, root.theme-context, Theme.spacing-xl);
-            padding-top: Style.metric(".scroll-page > .page-column", "padding-top", 0, root.theme-context, Theme.spacing-xl);
+            // @style spacing padding alignment width min-width min-height padding-left padding-right padding-top
+            spacing: 0px;
+            padding: 0px;
+            alignment: LayoutAlignment.stretch;
+            width: parent.width;
+            min-width: 0px;
+            min-height: self.preferred-height;
+            padding-left: Theme.spacing-xl;
+            padding-right: Theme.spacing-xl;
+            padding-top: Theme.spacing-xl;
 
             @children
 

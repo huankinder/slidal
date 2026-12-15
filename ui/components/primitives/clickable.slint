@@ -10,13 +10,14 @@ export component Clickable inherits Rectangle {
     in property <int> item-state;
     in property <int> theme-state: root.item-state + root.pointer-state + root.control-state;
     out property <int> pointer-state: self.has-hover ? ThemeStates.hover : 0;
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, transparent);
+    // @style background | state=root.theme-state
+    background: transparent;
     in property <bool> hover-active: root.has-hover;
     in property <duration> native-hover-duration: 0ms;
     out property <duration> hover-duration: Theme.motion(Style.time(root.theme-target, "hover-duration", root.theme-state, root.theme-parent,
         Theme.hover-duration(root.hover-active, root.native-hover-duration)));
-    out property <easing> hover-easing: Style.curve(root.theme-target, "hover-timing-function", root.theme-state, root.theme-parent,
-        Theme.hover-easing(root.hover-active));
+    // @style hover-easing=hover-timing-function | state=root.theme-state
+    out property <easing> hover-easing: Theme.hover-easing(root.hover-active);
     animate background {
         duration: root.hover-duration;
         easing: root.hover-easing;

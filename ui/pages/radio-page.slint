@@ -39,7 +39,8 @@ component RadioControls inherits HorizontalLayout {
     in property <bool> grouped;
     in property <bool> inline-filter;
     in-out property <string> filter-text;
-    private property <bool> show-copy: Style.shown(root.theme-target, "copy-link-visibility", 0, root.theme-parent, true);
+    // @style show-copy=copy-link-visibility
+    private property <bool> show-copy: true;
     private property <bool> ready: RadioView.complete && RadioView.songs.length > 0;
     private property <string> share-url: "https://tidal.com/mix/" + RadioView.mix-id;
     private property <int> scope-more-menu-wrap: Style.scope(root.theme-context, ".radio-page > .page > .controls > .more-menu-wrap",
@@ -49,9 +50,10 @@ component RadioControls inherits HorizontalLayout {
     private property <int> scope-more-menu-layout: Style.scope(root.scope-more-popup, ".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout",
         0);
 
-    padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
-    alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.stretch);
-    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+    // @style padding alignment spacing
+    padding: 0px;
+    alignment: LayoutAlignment.stretch;
+    spacing: Theme.spacing-xs;
 
     ActionButton {
         theme-parent: root.theme-context;
@@ -103,9 +105,10 @@ component RadioControls inherits HorizontalLayout {
     // @theme .radio-page > .page > .controls > .more-menu-wrap
     more-menu-wrap := Rectangle {
         visible: RadioView.mix-id != "" && (RadioView.songs.length > 0 || !root.show-copy);
-        background: Style.paint(".radio-page > .page > .controls > .more-menu-wrap", "background", 0, root.theme-context, transparent);
-        width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap", "width", 0, root.theme-context, Theme.control-md);
-        height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap", "height", 0, root.theme-context, Theme.control-md);
+        // @style background width height
+        background: transparent;
+        width: Theme.control-md;
+        height: Theme.control-md;
 
         // @theme .radio-page > .page > .controls > .more-menu-wrap > .more-menu
         more-menu := ActionButton {
@@ -126,10 +129,9 @@ component RadioControls inherits HorizontalLayout {
             submenu-parent: root.scope-more-menu-layout;
             anchor-x: more-menu-wrap.width - self.panel-width;
             anchor-y: more-menu-wrap.height + Theme.spacing-xs;
-            panel-width: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "width",
-                0, root.scope-more-menu-wrap, Theme.menu-width);
-            panel-height: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup", "height",
-                0, root.scope-more-menu-wrap, more-menu-layout.preferred-height);
+            // @style panel-width=width panel-height=height | parent=root.scope-more-menu-wrap
+            panel-width: Theme.menu-width;
+            panel-height: more-menu-layout.preferred-height;
             destination(id) => { PlaylistPicker.add-radio(id); }
 
             PopupPanel {
@@ -139,12 +141,10 @@ component RadioControls inherits HorizontalLayout {
 
                 // @theme .radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout
                 more-menu-layout := VerticalLayout {
-                    alignment: Style.justify(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "justify-content",
-                        0, root.scope-more-popup, LayoutAlignment.stretch);
-                    padding: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "padding",
-                        0, root.scope-more-popup, Theme.spacing-sm);
-                    spacing: Style.metric(".radio-page > .page > .controls > .more-menu-wrap > .more-popup > .more-menu-layout", "gap",
-                        0, root.scope-more-popup, Theme.spacing-xs);
+                    // @style alignment padding spacing | parent=root.scope-more-popup
+                    alignment: LayoutAlignment.stretch;
+                    padding: Theme.spacing-sm;
+                    spacing: Theme.spacing-xs;
 
                     // @theme .radio-page > .queue-item
                     MenuItem {
@@ -222,13 +222,15 @@ export component RadioPage inherits PageSurface {
     private property <bool> compact-mode: root.width < Theme.compact-width-threshold;
     private property <bool> grouped: Style.control-placement(root.theme-target, "control-placement", 0, root.theme-parent) == "beside-cover";
     private property <bool> beside: root.grouped && root.width >= Style.metric(root.theme-target, "beside-min-width", 0, root.theme-parent, 490px);
-    private property <bool> show-type: Style.shown(root.theme-target, "type-visibility", 0, root.theme-parent, false);
-    private property <bool> show-source: Style.shown(root.theme-target, "source-visibility", 0, root.theme-parent, false);
-    private property <bool> show-filter: Style.shown(root.theme-target, "filter-visibility", 0, root.theme-parent, false);
+    // @style show-type=type-visibility show-source=source-visibility show-filter=filter-visibility
+    private property <bool> show-type: false;
+    private property <bool> show-source: false;
+    private property <bool> show-filter: false;
     private property <bool> inline-filter: root.show-filter
         && root.width >= Style.metric(root.theme-target, "filter-inline-min-width", 0, root.theme-parent, 490px);
-    private property <length> controls-gap: Style.metric(root.theme-target, "controls-gap", 0, root.theme-parent, Theme.spacing-md);
-    private property <length> tracks-gap: Style.metric(root.theme-target, "tracks-gap", 0, root.theme-parent, Theme.spacing-md);
+    // @style controls-gap tracks-gap
+    private property <length> controls-gap: Theme.spacing-md;
+    private property <length> tracks-gap: Theme.spacing-md;
     private property <string> type-label: RadioView.source-kind == MediaKind.artist ? @tr("Artist radio")
         : RadioView.source-kind == MediaKind.track ? @tr("Track radio") : @tr("Mix");
     private property <string> filter-text;
@@ -240,16 +242,17 @@ export component RadioPage inherits PageSurface {
 
     // @theme .radio-page > .page
     page := VerticalLayout {
-        spacing: Style.metric(".radio-page > .page", "gap", 0, root.theme-context, 0px);
-        padding: Style.metric(".radio-page > .page", "padding", 0, root.theme-context, 0px);
-        alignment: Style.justify(".radio-page > .page", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
+        // @style spacing padding alignment padding-left padding-right padding-top
+        spacing: 0px;
+        padding: 0px;
+        alignment: LayoutAlignment.stretch;
         x: 0;
         y: 0;
         width: 100%;
         height: 100%;
-        padding-left: Style.metric(".radio-page > .page", "padding-left", 0, root.theme-context, Theme.spacing-xl);
-        padding-right: Style.metric(".radio-page > .page", "padding-right", 0, root.theme-context, Theme.spacing-xl);
-        padding-top: Style.metric(".radio-page > .page", "padding-top", 0, root.theme-context, Theme.spacing-xl);
+        padding-left: Theme.spacing-xl;
+        padding-right: Theme.spacing-xl;
+        padding-top: Theme.spacing-xl;
 
         // @theme .radio-page > .header
         DetailHeader {
@@ -341,8 +344,9 @@ export component RadioPage inherits PageSurface {
 
         if RadioView.loading || RadioView.error != "": VerticalLayout {
             vertical-stretch: 1;
-            alignment: Style.justify(".radio-page > .page", "justify-content", 0, root.theme-context, LayoutAlignment.center);
-            spacing: Style.metric(".radio-page > .page", "gap", 0, root.theme-context, Theme.spacing-md);
+            // @style alignment spacing
+            alignment: LayoutAlignment.center;
+            spacing: Theme.spacing-md;
 
             LoadState {
                 theme-parent: root.scope-page;
@@ -352,7 +356,8 @@ export component RadioPage inherits PageSurface {
             }
 
             if !RadioView.loading && RadioView.error != "": HorizontalLayout {
-                alignment: Style.justify(".radio-page > .page", "justify-content", 0, root.theme-context, LayoutAlignment.center);
+                // @style alignment
+                alignment: LayoutAlignment.center;
 
                 ActionButton {
                     theme-parent: root.scope-page;

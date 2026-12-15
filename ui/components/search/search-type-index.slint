@@ -18,28 +18,31 @@ export component SearchTypeIndex inherits Rectangle {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     callback search-again(string);
     callback options(MediaCardRef, Song, length, length);
-    private property <length> inset: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-xl);
-    private property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
-    private property <length> rail-width: Style.metric(root.theme-target, "filter-width", 0, root.theme-parent, 120px);
-    private property <length> breakpoint: Style.metric(root.theme-target, "compact-width", 0, root.theme-parent, 490px);
+    // @style inset=padding gap rail-width=filter-width breakpoint=compact-width background
+    private property <length> inset: Theme.spacing-xl;
+    private property <length> gap: Theme.spacing-md;
+    private property <length> rail-width: 120px;
+    private property <length> breakpoint: 490px;
     private property <bool> compact: stage.width < root.breakpoint;
     private property <int> focus-request;
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    background: transparent;
 
     VerticalLayout {
         padding: root.inset;
         padding-bottom: root.inset + Layout.page-bottom-inset;
         Text {
             text: @tr("Search results");
-            font-family: Style.family(root.theme-target, "caption-font-family", 0, root.theme-parent, Theme.font-secondary);
-            font-size: Style.size(root.theme-target, "caption-size", 0, root.theme-parent, Theme.small-size);
-            color: Style.ink(root.theme-target, "caption-color", 0, root.theme-parent, Theme.metadata-color);
+            // @style font-family=caption-font-family font-size=caption-size color=caption-color
+            font-family: Theme.font-secondary;
+            font-size: Theme.small-size;
+            color: Theme.metadata-color;
         }
         Text {
             text: SearchResultsView.query;
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
-            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+            // @style font-size font-weight color
+            font-size: Theme.title-size;
+            font-weight: Theme.font-weight-bold;
+            color: Theme.text-primary;
             overflow: elide;
         }
         if SearchResultsView.did-you-mean != "": LinkText {
@@ -64,8 +67,9 @@ export component SearchTypeIndex inherits Rectangle {
                 x: 0px;
                 y: 0px;
                 width: root.compact ? parent.width : root.rail-width;
-                private property <length> item-height: Style.metric(root.theme-target, "filter-height", 0, root.theme-parent, Theme.control-md);
-                private property <length> spacing: Style.metric(root.theme-target, "filter-gap", 0, root.theme-parent, Theme.spacing-xs);
+                // @style item-height=filter-height spacing=filter-gap | target=root
+                private property <length> item-height: Theme.control-md;
+                private property <length> spacing: Theme.spacing-xs;
                 private property <int> columns: root.compact ? max(1, floor((self.width + self.spacing) / (root.rail-width + self.spacing))) : 1;
                 height: root.compact ? ceil(SearchResultsView.groups.length / self.columns) * (self.item-height + self.spacing) : parent.height;
                 if !root.compact && SearchResultsView.groups.length > 0: Rectangle {
@@ -73,7 +77,8 @@ export component SearchTypeIndex inherits Rectangle {
                     y: 0px;
                     width: 1px;
                     height: SearchResultsView.groups.length * (filters.item-height + filters.spacing) - filters.spacing;
-                    background: Style.paint(root.theme-target, "divider-color", 0, root.theme-parent, transparent);
+                    // @style background=divider-color | target=root
+                    background: transparent;
                 }
                 // @theme .search-type-index > .filter | states=selected,hover,focus-visible,pressed
                 for group[i] in SearchResultsView.groups: MenuItem {
@@ -91,10 +96,11 @@ export component SearchTypeIndex inherits Rectangle {
                     clicked => { SearchResultsView.category = group.kind; }
                     if self.selected: Rectangle {
                         x: 0px;
-                        width: Style.metric(root.theme-target, "indicator-width", 0, root.theme-parent, 2px);
+                        // @style width=indicator-width background=indicator-color | target=root
+                        width: 2px;
                         height: parent.height - 2 * Theme.spacing-xs;
                         y: Theme.spacing-xs;
-                        background: Style.paint(root.theme-target, "indicator-color", 0, root.theme-parent, Theme.accent);
+                        background: Theme.accent;
                     }
                 }
             }
@@ -106,9 +112,10 @@ export component SearchTypeIndex inherits Rectangle {
                 spacing: Theme.spacing-sm;
                 if SearchResultsView.groups.length > 0: Text {
                     text: SearchResultsView.category-label(SearchResultsView.category);
-                    font-size: Style.size(root.theme-target, "heading-size", 0, root.theme-parent, Theme.section-size);
-                    font-weight: Style.weight(root.theme-target, "heading-weight", 0, root.theme-parent, Theme.font-weight-semibold);
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                    // @style font-size=heading-size font-weight=heading-weight color | target=root
+                    font-size: Theme.section-size;
+                    font-weight: Theme.font-weight-semibold;
+                    color: Theme.text-primary;
                 }
                 Rectangle {
                     vertical-stretch: 1;

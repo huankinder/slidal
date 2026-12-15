@@ -23,8 +23,9 @@ export component CreateMenu inherits PopupPanel {
     visible: root.open;
     x: root.anchor-x;
     y: Math.max(Theme.spacing-sm, Math.min(root.anchor-y, root.max-y - self.height));
-    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.menu-width);
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, menu-layout.preferred-height);
+    // @style width height
+    width: Theme.menu-width;
+    height: menu-layout.preferred-height;
 
     public function toggle() {
         root.pinned = !root.pinned;
@@ -60,9 +61,10 @@ export component CreateMenu inherits PopupPanel {
 
         // @theme .create-menu > .menu-layout
         menu-layout := VerticalLayout {
-            alignment: Style.justify(".create-menu > .menu-layout", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
-            padding: Style.metric(".create-menu > .menu-layout", "padding", 0, root.theme-context, Theme.spacing-sm);
-            spacing: Style.metric(".create-menu > .menu-layout", "gap", 0, root.theme-context, Theme.spacing-xs);
+            // @style alignment padding spacing
+            alignment: LayoutAlignment.stretch;
+            padding: Theme.spacing-sm;
+            spacing: Theme.spacing-xs;
 
             MenuItem {
                 theme-parent: root.scope-menu-layout;

@@ -7,19 +7,22 @@ export component DialogFooter inherits Rectangle {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state;
     in property <string> theme-target: ".dialog-footer";
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.dialog-footer-bg);
+    // @style background
+    background: Theme.dialog-footer-bg;
 
     Rectangle {
         y: 0;
         width: 100%;
-        height: Style.metric(root.theme-target, "separator-height", 0, root.theme-parent, 1px);
-        background: Style.paint(root.theme-target, "separator", 0, root.theme-parent, Theme.border);
+        // @style height=separator-height background=separator
+        height: 1px;
+        background: Theme.border;
     }
 
     HorizontalLayout {
-        padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-lg);
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
-        alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.end);
+        // @style padding spacing alignment
+        padding: Theme.spacing-lg;
+        spacing: Theme.spacing-sm;
+        alignment: LayoutAlignment.end;
 
         @children
     }

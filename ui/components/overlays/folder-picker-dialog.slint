@@ -18,7 +18,8 @@ export component FolderPickerDialog inherits DialogShell {
     theme-target: ".folder-picker-dialog";
     open: FolderPicker.visible;
     focus-target => { search.focus(); }
-    panel-height: Style.metric(root.theme-target, "panel-height", 0, root.theme-parent, 480px);
+    // @style panel-height
+    panel-height: 480px;
     panel-label: @tr("Move to folder");
     panel-subtitle: FolderPicker.playlist-title;
     dismissed => { FolderPicker.visible = false; }
@@ -32,10 +33,11 @@ export component FolderPickerDialog inherits DialogShell {
     }
 
     VerticalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-lg);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-lg);
-        padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-lg);
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+        // @style padding-left padding-right padding-bottom spacing
+        padding-left: Theme.spacing-lg;
+        padding-right: Theme.spacing-lg;
+        padding-bottom: Theme.spacing-lg;
+        spacing: Theme.spacing-md;
 
         // @theme .folder-picker-dialog > .search
         search := SearchBar {
@@ -49,10 +51,11 @@ export component FolderPickerDialog inherits DialogShell {
 
         if Library.folders.length == 0 : Text {
             text: @tr("Create a folder in your library first.");
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-            horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+            // @style font-size color horizontal-alignment vertical-alignment
+            font-size: Theme.body-size;
+            color: Theme.text-tertiary;
+            horizontal-alignment: TextHorizontalAlignment.center;
+            vertical-alignment: TextVerticalAlignment.center;
             vertical-stretch: 1;
             accessible-role: none;
         }
@@ -82,14 +85,16 @@ export component FolderPickerDialog inherits DialogShell {
                     theme-parent: root.scope-list;
                     width: 100%;
                     height: root.matches(folder) ? self.row-height : 0px;
-                    private property <length> row-height: Style.metric(".folder-picker-dialog > .item", "height", 0, root.scope-list, Theme.control-xl);
+                    // @style row-height=height | parent=root.scope-list
+                    private property <length> row-height: Theme.control-xl;
                     interactive: root.matches(folder);
                     clip: true;
-                    border-radius: Style.metric(".folder-picker-dialog > .item", "border-radius", self.theme-state, root.scope-list, Theme.radius-m);
-                    border-width: Style.metric(".folder-picker-dialog > .item", "border-width", self.theme-state, root.scope-list, 0px);
-                    border-color: Style.ink(".folder-picker-dialog > .item", "border-color", self.theme-state, root.scope-list, transparent);
-                    background: Style.paint(".folder-picker-dialog > .item", "background", self.theme-state, root.scope-list,
-                        self.has-hover ? Theme.hover-bg : transparent);
+                    // @style border-radius border-width | state=self.theme-state parent=root.scope-list
+                    border-radius: Theme.radius-m;
+                    border-width: 0px;
+                    // @style border-color background | state=self.theme-state parent=root.scope-list
+                    border-color: transparent;
+                    background: self.has-hover ? Theme.hover-bg : transparent;
                     accessible-role: button;
                     accessible-label: folder.title;
 
@@ -114,10 +119,11 @@ export component FolderPickerDialog inherits DialogShell {
                 width: 100%;
                 height: 100%;
                 text: @tr("No folders match your search");
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+                // @style font-size color horizontal-alignment vertical-alignment
+                font-size: Theme.body-size;
+                color: Theme.text-tertiary;
+                horizontal-alignment: TextHorizontalAlignment.center;
+                vertical-alignment: TextVerticalAlignment.center;
                 accessible-role: none;
             }
         }

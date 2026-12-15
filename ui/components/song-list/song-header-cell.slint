@@ -24,9 +24,10 @@ export component SongHeaderCell inherits Clickable {
 
     interactive: root.sortable;
 
-    private property <color> label-color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, root.active || root.has-hover
+    // @style label-color=color | state=root.theme-state
+    private property <color> label-color: root.active || root.has-hover
         ? root.active-ink
-        : root.heading-ink);
+        : root.heading-ink;
     animate label-color {
         duration: root.hover-duration;
         easing: root.hover-easing;
@@ -35,9 +36,10 @@ export component SongHeaderCell inherits Clickable {
         ? root.announce-label
         : root.text;
 
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
+    // @style border-width border-radius border-color | state=root.theme-state
+    border-width: 1px;
+    border-radius: Theme.radius-s;
+    border-color: root.focus-visible ? Theme.accent-dim : transparent;
 
     accessible-role: button;
     accessible-enabled: root.sortable;
@@ -52,42 +54,45 @@ export component SongHeaderCell inherits Clickable {
         y: 0;
         width: 100%;
         height: 100%;
-        alignment: Style.justify(root.theme-target, "justify-content", root.theme-state, root.theme-parent, root.centered
+        // @style alignment cross-axis-alignment spacing | state=root.theme-state
+        alignment: root.centered
             ? center
             : root.right-aligned
             ? end
-            : start);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
-        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
+            : start;
+        cross-axis-alignment: CrossAxisAlignment.center;
+        spacing: Theme.spacing-xs;
 
         if root.icon-commands != "" : Path {
-            width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
-            height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+            // @style width=icon-size height=icon-size fill | state=root.theme-state
+            width: Theme.icon-sm;
+            height: Theme.icon-sm;
             viewbox-width: root.icon-viewbox;
             viewbox-height: root.icon-viewbox;
             commands: root.icon-commands;
-            fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, root.label-color);
+            fill: root.label-color;
         }
 
         if root.text != "" : Text {
             text: root.text;
             min-width: 0px;
-            font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, root.heading-size);
-            font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, root.heading-weight);
-            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, root.label-color);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",
-                root.theme-state, root.theme-parent, TextVerticalAlignment.center);
+            // @style font-size font-weight color vertical-alignment | state=root.theme-state
+            font-size: root.heading-size;
+            font-weight: root.heading-weight;
+            color: root.label-color;
+            vertical-alignment: TextVerticalAlignment.center;
             overflow: elide;
             accessible-role: none;
         }
 
         if root.sortable && root.active : Path {
-            width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
-            height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+            // @style width=icon-size height=icon-size fill | state=root.theme-state
+            width: Theme.icon-sm;
+            height: Theme.icon-sm;
             viewbox-width: 640;
             viewbox-height: 640;
             commands: root.ascending ? Icons.caret-up : Icons.caret-down;
-            fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, root.label-color);
+            fill: root.label-color;
         }
     }
     if ThemeInspector.opened: InspectPart {

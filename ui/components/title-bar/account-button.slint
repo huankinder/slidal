@@ -15,7 +15,8 @@ export component AccountButton inherits Clickable {
     in property <bool> is-logged-in: false;
     in property <length> bar-height: Theme.control-xl;
     in property <string> icon-commands: Icons.account;
-    private property <bool> show-identity: Style.shown(root.theme-target, "identity-visibility", 0, root.theme-parent, false);
+    // @style show-identity=identity-visibility
+    private property <bool> show-identity: false;
     private property <bool> needs-details: root.show-identity && menu.is-open && root.is-logged-in && Library.user-id != "";
     changed needs-details => {
         if root.needs-details { Library.request-account-details(); }
@@ -25,10 +26,10 @@ export component AccountButton inherits Clickable {
     callback open-profile;
     callback logout;
 
-    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, Theme.control-xl);
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, root.bar-height);
-    background: Style.paint(root.theme-target, "background",
-        root.theme-state, root.theme-parent, root.has-hover || menu.is-open ? Theme.title-bar-hover : transparent);
+    // @style width height background | state=root.theme-state
+    width: Theme.control-xl;
+    height: root.bar-height;
+    background: root.has-hover || menu.is-open ? Theme.title-bar-hover : transparent;
     native-hover-duration: Theme.duration-fast;
 
     accessible-role: button;
@@ -38,14 +39,13 @@ export component AccountButton inherits Clickable {
     clicked => { root.activate(); }
 
     Path {
-        width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
-        height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-sm);
+        // @style width=icon-size height=icon-size fill | state=root.theme-state
+        width: Theme.icon-sm;
+        height: Theme.icon-sm;
         viewbox-width: 640;
         viewbox-height: 640;
         commands: root.icon-commands;
-        fill: Style.paint(root.theme-target, "icon-fill",
-            root.theme-state, root.theme-parent,
-            root.has-hover || menu.is-open ? Theme.text-primary : Theme.text-secondary);
+        fill: root.has-hover || menu.is-open ? Theme.text-primary : Theme.text-secondary;
     }
 
     // @theme .account-button > .menu
@@ -53,8 +53,9 @@ export component AccountButton inherits Clickable {
         close-policy: PopupClosePolicy.close-on-click-outside;
         x: root.width - self.width;
         y: root.height + Theme.spacing-xs;
-        width: Style.metric(".account-button > .menu", "width", root.theme-state, root.theme-context, Theme.menu-width);
-        height: Style.metric(".account-button > .menu", "height", root.theme-state, root.theme-context, menu-layout.preferred-height);
+        // @style width height | state=root.theme-state
+        width: Theme.menu-width;
+        height: menu-layout.preferred-height;
         forward-focus: profile-item;
 
         PopupPanel {
@@ -64,19 +65,21 @@ export component AccountButton inherits Clickable {
 
             // @theme .account-button > .menu > .menu-layout
             menu-layout := VerticalLayout {
-                alignment: Style.justify(".account-button > .menu > .menu-layout", "justify-content",
-                    root.theme-state, root.scope-menu, LayoutAlignment.stretch);
-                padding: Style.metric(".account-button > .menu > .menu-layout", "padding", root.theme-state, root.scope-menu, Theme.spacing-sm);
-                spacing: Style.metric(".account-button > .menu > .menu-layout", "gap", root.theme-state, root.scope-menu, Theme.spacing-sm);
+                // @style alignment padding spacing | state=root.theme-state parent=root.scope-menu
+                alignment: LayoutAlignment.stretch;
+                padding: Theme.spacing-sm;
+                spacing: Theme.spacing-sm;
 
                 // @theme .account-button > .menu > .menu-layout > .identity
                 if root.show-identity: HorizontalLayout {
-                    padding: Style.metric(".account-button > .menu > .menu-layout > .identity", "padding", 0, root.scope-menu-layout, Theme.spacing-sm);
-                    spacing: Style.metric(".account-button > .menu > .menu-layout > .identity", "gap", 0, root.scope-menu-layout, Theme.spacing-md);
+                    // @style padding spacing | parent=root.scope-menu-layout
+                    padding: Theme.spacing-sm;
+                    spacing: Theme.spacing-md;
                     cross-axis-alignment: center;
                     CoverArt {
                         theme-parent: root.scope-menu-layout;
-                        width: Style.metric(".account-button > .menu > .menu-layout > .identity", "avatar-size", 0, root.scope-menu-layout, Theme.control-xl);
+                        // @style width=avatar-size | parent=root.scope-menu-layout
+                        width: Theme.control-xl;
                         height: self.width;
                         round: true;
                         bordered: false;
@@ -89,15 +92,17 @@ export component AccountButton inherits Clickable {
                         spacing: Theme.spacing-xs;
                         Text {
                             text: Library.account-name == "" ? @tr("TIDAL account") : Library.account-name;
-                            color: Style.ink(".account-button > .menu > .menu-layout > .identity", "color", 0, root.scope-menu-layout, Theme.text-primary);
-                            font-size: Style.size(".account-button > .menu > .menu-layout > .identity", "font-size", 0, root.scope-menu-layout, Theme.body-size);
-                            font-weight: Style.weight(".account-button > .menu > .menu-layout > .identity", "font-weight", 0, root.scope-menu-layout, Theme.font-weight-semibold);
+                            // @style color font-size font-weight | parent=root.scope-menu-layout
+                            color: Theme.text-primary;
+                            font-size: Theme.body-size;
+                            font-weight: Theme.font-weight-semibold;
                             overflow: elide;
                         }
                         if Library.account-plan != "": Text {
                             text: Library.account-plan;
-                            color: Style.ink(".account-button > .menu > .menu-layout > .identity", "plan-color", 0, root.scope-menu-layout, Theme.text-secondary);
-                            font-size: Style.size(".account-button > .menu > .menu-layout > .identity", "plan-size", 0, root.scope-menu-layout, Theme.small-size);
+                            // @style color=plan-color font-size=plan-size | parent=root.scope-menu-layout
+                            color: Theme.text-secondary;
+                            font-size: Theme.small-size;
                             overflow: elide;
                         }
                     }

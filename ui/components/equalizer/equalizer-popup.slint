@@ -10,15 +10,17 @@ export component EqualizerPopup inherits Rectangle {
     in property <int> theme-state;
     private property <int> scope-popup: Style.scope(root.theme-context, ".equalizer-popup > .popup", root.theme-state);
     in property <string> theme-target: ".equalizer-popup";
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background inset
+    background: transparent;
     in property <length> dock-center-x;
     in property <length> dock-top-y;
-    private property <length> inset: Style.metric(root.theme-target, "inset", 0, root.theme-parent, Theme.spacing-sm);
+    private property <length> inset: Theme.spacing-sm;
     out property <bool> is-open: popup.is-open;
 
     x: 0px;
     y: 0px;
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, 0px);
+    // @style height
+    height: 0px;
 
     public function show() {
         popup.show();

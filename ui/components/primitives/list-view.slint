@@ -21,7 +21,8 @@ component HoverScrollBase inherits Rectangle {
     in property <bool> window-edge-scrollbar: root.page-right-inset >= 0px;
     private property <length> right-gutter: root.page-right-inset < 0px ? 0px
         : max(root.page-right-inset, Theme.window-resize-margin + scrollbar.width);
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background
+    background: transparent;
     in-out property <length> content-y <=> flick.content-y;
     in-out property <length> content-x <=> flick.content-x;
     in-out property <length> content-height <=> flick.content-height;
@@ -54,7 +55,8 @@ component HoverScrollBase inherits Rectangle {
 
         // @theme .list-view > .hover-scroll-base > .flick
         flick := Flickable {
-            opacity: Style.opacity(".list-view > .hover-scroll-base > .flick", "opacity", 0, root.theme-context, 1);
+            // @style opacity
+            opacity: 1;
             x: 0px;
             width: max(0px, parent.width - root.right-gutter);
             height: 100%;

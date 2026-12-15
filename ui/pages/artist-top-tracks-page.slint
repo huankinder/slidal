@@ -28,7 +28,8 @@ export component ArtistTopTracksPage inherits PageSurface {
     private property <bool> tracks: ArtistTopTracksView.module-id == "" || root.shelf.credits;
     private property <string> identity: ArtistTopTracksView.artist-id + "/" + ArtistTopTracksView.module-id;
     private property <string> filter;
-    private property <bool> sorts: Style.shown(root.theme-target, "sort-visibility", 0, root.theme-parent, true);
+    // @style sorts=sort-visibility
+    private property <bool> sorts: true;
     private property <bool> failed: ArtistTopTracksView.error != "" || root.shelf.failed;
     changed identity => {
         root.filter = "";
@@ -42,10 +43,11 @@ export component ArtistTopTracksPage inherits PageSurface {
     }
 
     VerticalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-xl);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-xl);
-        padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-xl);
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+        // @style padding-left padding-right padding-top spacing
+        padding-left: Theme.spacing-xl;
+        padding-right: Theme.spacing-xl;
+        padding-top: Theme.spacing-xl;
+        spacing: Theme.spacing-md;
 
         HorizontalLayout {
             spacing: Theme.spacing-sm;
@@ -53,17 +55,19 @@ export component ArtistTopTracksPage inherits PageSurface {
             vertical-stretch: 0;
             Text {
                 text: ArtistTopTracksView.module-id == "" ? @tr("Top tracks for") : root.shelf.title + " ·";
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-                font-weight: Style.weight(root.theme-target, "heading-weight", 0, root.theme-parent, Theme.font-weight-bold);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                // @style font-size font-weight=heading-weight color
+                font-size: Theme.title-size;
+                font-weight: Theme.font-weight-bold;
+                color: Theme.text-primary;
                 overflow: elide;
                 horizontal-stretch: 0;
             }
             LinkText {
                 theme-parent: root.theme-context;
                 text: ArtistTopTracksView.artist-name;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-                font-weight: Style.weight(root.theme-target, "heading-weight", 0, root.theme-parent, Theme.font-weight-bold);
+                // @style font-size font-weight=heading-weight
+                font-size: Theme.title-size;
+                font-weight: Theme.font-weight-bold;
                 min-width: 0px;
                 clicked => { Navigation.back(); }
             }
@@ -100,7 +104,8 @@ export component ArtistTopTracksPage inherits PageSurface {
             if root.tracks: SearchBar {
                 theme-parent: root.theme-context;
                 theme-target: ".artist-top-tracks-page > .filter";
-                width: Style.metric(".artist-top-tracks-page > .filter", "width", 0, root.theme-context, min(224px, root.width / 3));
+                // @style width
+                width: min(224px, root.width / 3);
                 horizontal-stretch: 0;
                 placeholder-text: @tr("Search tracks...");
                 text <=> root.filter;
@@ -112,7 +117,8 @@ export component ArtistTopTracksPage inherits PageSurface {
             alignment: start;
             Text {
                 text: ArtistTopTracksView.error != "" ? ArtistTopTracksView.error : @tr("Couldn't load more items");
-                color: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.text-secondary);
+                // @style color=error-color
+                color: Theme.text-secondary;
             }
             LinkText {
                 theme-parent: root.theme-context;

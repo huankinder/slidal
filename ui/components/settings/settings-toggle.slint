@@ -8,7 +8,8 @@ export component SettingsToggle inherits SettingsControlRow {
     theme-target: ".settings-toggle";
     in property <bool> checked: false;
     row-clickable: Style.toggle-style(root.theme-target, "toggle-style", 0, root.theme-parent) == "switch";
-    opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.theme-parent, 1);
+    // @style opacity | state=root.theme-state
+    opacity: 1;
     activate => { root.toggled(!root.checked); }
 
     callback toggled(bool);

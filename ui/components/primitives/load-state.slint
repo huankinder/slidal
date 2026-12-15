@@ -13,7 +13,8 @@ export component LoadingPreview inherits Rectangle {
     in property <bool> covers: true;
     in property <int> row-columns: 1;
     in property <bool> compact;
-    private property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+    // @style gap
+    private property <length> gap: Theme.spacing-md;
     private property <length> cell: max(1px, Style.metric(root.theme-target, "cell-width", 0, root.theme-parent, Theme.card-width + 2 * Theme.spacing-md));
     private property <int> limit: max(1, Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 7));
     private property <int> columns: root.cards ? GridLayout.compute-columns(root.width, root.cell, root.gap, root.limit)
@@ -24,9 +25,10 @@ export component LoadingPreview inherits Rectangle {
         : Style.metric(root.theme-target, "row-height", 0, root.theme-parent, 54px);
     private property <length> cover: min(root.row-height, Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, 40px));
     private property <length> art-height: root.wide ? self.item-width * 9 / 16 : self.item-width;
-    private property <color> tint: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary.with-alpha(0.09));
-    private property <length> radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-m);
-    private property <duration> period: Style.time(root.theme-target, "shimmer-duration", 0, root.theme-parent, 1600ms);
+    // @style tint=color radius=border-radius period=shimmer-duration
+    private property <color> tint: Theme.text-primary.with-alpha(0.09);
+    private property <length> radius: Theme.radius-m;
+    private property <duration> period: 1600ms;
     private property <float> pulse: Style.opacity(root.theme-target, "shimmer-strength", 0, root.theme-parent, 0.24);
     private property <bool> moving: root.visible && !Theme.motion-disabled && root.period > 0ms && root.pulse > 0;
     private property <angle> phase: root.moving ? 360deg * animation-tick() / max(1ms, root.period) : 0deg;
@@ -99,13 +101,15 @@ export component LoadState inherits Rectangle {
     in property <string> action-label;
     in property <bool> can-retry;
     callback action();
-    in property <color> message-color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-    in property <length> font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-    in property <TextHorizontalAlignment> horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
-    in property <TextVerticalAlignment> vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+    // @style message-color=color font-size horizontal-alignment vertical-alignment
+    in property <color> message-color: Theme.text-tertiary;
+    in property <length> font-size: Theme.body-size;
+    in property <TextHorizontalAlignment> horizontal-alignment: TextHorizontalAlignment.center;
+    in property <TextVerticalAlignment> vertical-alignment: TextVerticalAlignment.center;
     private property <bool> failed: !root.loading && root.error != "";
     private property <bool> preview: root.loading && Style.shown(root.theme-target, "skeleton-visibility", 0, root.theme-parent, false);
-    private property <duration> delay: Style.time(root.theme-target, "loading-delay", 0, root.theme-parent, 0ms);
+    // @style delay=loading-delay
+    private property <duration> delay: 0ms;
     private property <bool> elapsed;
     private property <bool> revealed: !root.loading || root.elapsed || root.delay == 0ms;
     private property <bool> has-icon: !root.loading && Style.shown(root.theme-target, "icon-visibility", 0, root.theme-parent, false);
@@ -141,9 +145,11 @@ export component LoadState inherits Rectangle {
         cross-axis-alignment: center;
         alignment: root.horizontal-alignment == TextHorizontalAlignment.left ? LayoutAlignment.start
             : root.horizontal-alignment == TextHorizontalAlignment.right ? LayoutAlignment.end : LayoutAlignment.center;
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+        // @style spacing | target=root
+        spacing: Theme.spacing-sm;
         if root.has-icon: Path {
-            width: Style.metric(root.theme-target, "icon-size", 0, root.theme-parent, 16px);
+            // @style width=icon-size | target=root
+            width: 16px;
             height: self.width;
             viewbox-width: 640;
             viewbox-height: 640;

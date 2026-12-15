@@ -11,7 +11,8 @@ export component ThemeOption inherits Clickable {
     in property <string> description;
     in property <string> author;
     in property <image> preview-image;
-    private property <bool> checkmark: Style.shown(root.theme-target, "checkmark-visibility", 0, root.theme-parent, false);
+    // @style checkmark=checkmark-visibility
+    private property <bool> checkmark: false;
     item-state: root.selected ? ThemeStates.selected : 0;
     in property <bool> selected: false;
     in property <ThemeColors> preview;
@@ -22,20 +23,20 @@ export component ThemeOption inherits Clickable {
 
     clicked => { root.chosen(); }
 
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent,
-        root.fitted ? root.width * 5 / 9 + 56px : 200px);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible
+    // @style height border-radius border-width border-color background | state=root.theme-state
+    height: root.fitted ? root.width * 5 / 9 + 56px : 200px;
+    border-radius: Theme.radius-m;
+    border-width: 1px;
+    border-color: root.focus-visible
         ? Theme.accent
         : root.selected
         ? Theme.accent-dim
-        : Theme.border);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.is-pressed
+        : Theme.border;
+    background: root.is-pressed
         ? Theme.selected-bg
         : root.has-hover
         ? Theme.hover-bg
-        : Theme.page-bg-raised);
+        : Theme.page-bg-raised;
     native-hover-duration: Theme.duration-fast;
 
     accessible-role: radio-button;
@@ -44,16 +45,18 @@ export component ThemeOption inherits Clickable {
     accessible-action-default => { root.chosen(); }
 
     VerticalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-md);
-        padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-md);
-        padding-top: Style.metric(root.theme-target, "padding-top", root.theme-state, root.theme-parent, Theme.spacing-md);
-        padding-bottom: Style.metric(root.theme-target, "padding-bottom", root.theme-state, root.theme-parent, Theme.spacing-md);
-        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        // @style padding-left padding-right padding-top padding-bottom spacing | state=root.theme-state
+        padding-left: Theme.spacing-md;
+        padding-right: Theme.spacing-md;
+        padding-top: Theme.spacing-md;
+        padding-bottom: Theme.spacing-md;
+        spacing: Theme.spacing-sm;
 
         Rectangle {
             horizontal-stretch: 1;
             vertical-stretch: 1;
-            max-height: Style.metric(root.theme-target, "max-height", root.theme-state, root.theme-parent, root.height);
+            // @style max-height | state=root.theme-state
+            max-height: root.height;
             border-radius: Theme.radius-s;
             border-width: 1px;
             border-color: Theme.border;
@@ -63,7 +66,8 @@ export component ThemeOption inherits Clickable {
                 width: 100%;
                 height: 100%;
                 source: root.preview-image;
-                image-fit: Style.fit(root.theme-target, "preview-fit", 0, root.theme-parent, ImageFit.contain);
+                // @style image-fit=preview-fit
+                image-fit: ImageFit.contain;
             }
             if root.installed && root.preview-image.width == 0: Path {
                 width: Theme.icon-xl;
@@ -82,11 +86,11 @@ export component ThemeOption inherits Clickable {
                     background: root.preview.app-bg;
 
                     HorizontalLayout {
-                        padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-sm);
-                        padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
-                        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
-                        cross-axis-alignment: Style.align(root.theme-target, "align-items",
-                            root.theme-state, root.theme-parent, CrossAxisAlignment.center);
+                        // @style padding-left padding-right spacing cross-axis-alignment | state=root.theme-state
+                        padding-left: Theme.spacing-sm;
+                        padding-right: Theme.spacing-sm;
+                        spacing: Theme.spacing-xs;
+                        cross-axis-alignment: CrossAxisAlignment.center;
 
                         Rectangle {
                             width: 4px;
@@ -111,12 +115,12 @@ export component ThemeOption inherits Clickable {
 
                         Text {
                             text: "slidal";
-                            font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);
-                            font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-bold);
-                            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, root.preview.text-secondary);
+                            // @style font-size font-weight color horizontal-alignment | state=root.theme-state
+                            font-size: Theme.caption-size;
+                            font-weight: Theme.font-weight-bold;
+                            color: root.preview.text-secondary;
                             horizontal-stretch: 1;
-                            horizontal-alignment: Style.text-align(root.theme-target, "text-align",
-                                root.theme-state, root.theme-parent, TextHorizontalAlignment.center);
+                            horizontal-alignment: TextHorizontalAlignment.center;
                             overflow: elide;
                         }
 
@@ -132,20 +136,19 @@ export component ThemeOption inherits Clickable {
 
                     // @theme .theme-option > .rec
                     rec := Rectangle {
-                        width: Style.metric(".theme-option > .rec", "width", root.theme-state, root.theme-context, Theme.control-sm);
-                        background: Style.paint(".theme-option > .rec", "background", root.theme-state, root.theme-context, root.preview.panel-bg);
+                        // @style width background | state=root.theme-state
+                        width: Theme.control-sm;
+                        background: root.preview.panel-bg;
 
                         HorizontalLayout {
                             VerticalLayout {
-                                padding-top: Style.metric(".theme-option > .rec", "padding-top",
-                                    root.theme-state, root.theme-context, Theme.spacing-sm);
-                                padding-left: Style.metric(".theme-option > .rec", "padding-left",
-                                    root.theme-state, root.theme-context, Theme.spacing-xs);
-                                padding-right: Style.metric(".theme-option > .rec", "padding-right",
-                                    root.theme-state, root.theme-context, Theme.spacing-xs);
-                                padding-bottom: Style.metric(".theme-option > .rec", "padding-bottom",
-                                    root.theme-state, root.theme-context, Theme.spacing-sm);
-                                spacing: Style.metric(".theme-option > .rec", "gap", root.theme-state, root.theme-context, Theme.spacing-xs);
+                                // @style padding-top padding-left padding-right | state=root.theme-state
+                                padding-top: Theme.spacing-sm;
+                                padding-left: Theme.spacing-xs;
+                                padding-right: Theme.spacing-xs;
+                                // @style padding-bottom spacing | state=root.theme-state
+                                padding-bottom: Theme.spacing-sm;
+                                spacing: Theme.spacing-xs;
 
                                 Rectangle {
                                     height: 4px;
@@ -181,16 +184,17 @@ export component ThemeOption inherits Clickable {
 
                         VerticalLayout {
                             horizontal-stretch: 1;
-                            padding: Style.metric(root.theme-target, "padding", root.theme-state, root.theme-parent, Theme.spacing-xs);
-                            padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-xs);
-                            spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
+                            // @style padding padding-right spacing | state=root.theme-state
+                            padding: Theme.spacing-xs;
+                            padding-right: Theme.spacing-xs;
+                            spacing: Theme.spacing-xs;
 
                             HorizontalLayout {
                                 height: Theme.control-md;
-                                spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
+                                // @style spacing cross-axis-alignment | state=root.theme-state
+                                spacing: Theme.spacing-xs;
                                 horizontal-stretch: 1;
-                                cross-axis-alignment: Style.align(root.theme-target, "align-items",
-                                    root.theme-state, root.theme-parent, CrossAxisAlignment.center);
+                                cross-axis-alignment: CrossAxisAlignment.center;
 
                                 Rectangle {
                                     width: Theme.cover-sm;
@@ -200,13 +204,15 @@ export component ThemeOption inherits Clickable {
                                 }
 
                                 VerticalLayout {
-                                    spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
+                                    // @style spacing | state=root.theme-state
+                                    spacing: Theme.spacing-xs;
                                     horizontal-stretch: 1;
 
                                     Rectangle {
                                         height: 4px;
                                         horizontal-stretch: 1;
-                                        max-width: Style.metric(root.theme-target, "max-width", root.theme-state, root.theme-parent, 108px);
+                                        // @style max-width | state=root.theme-state
+                                        max-width: 108px;
                                         border-radius: Theme.radius-s;
                                         background: root.preview.text-secondary;
                                     }
@@ -214,7 +220,8 @@ export component ThemeOption inherits Clickable {
                                     Rectangle {
                                         height: 4px;
                                         horizontal-stretch: 1;
-                                        max-width: Style.metric(root.theme-target, "max-width", root.theme-state, root.theme-parent, 52px);
+                                        // @style max-width | state=root.theme-state
+                                        max-width: 52px;
                                         border-radius: Theme.radius-s;
                                         background: root.preview.text-tertiary;
                                     }
@@ -223,9 +230,9 @@ export component ThemeOption inherits Clickable {
 
                             HorizontalLayout {
                                 height: 8px;
-                                spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
-                                cross-axis-alignment: Style.align(root.theme-target, "align-items",
-                                    root.theme-state, root.theme-parent, CrossAxisAlignment.center);
+                                // @style spacing cross-axis-alignment | state=root.theme-state
+                                spacing: Theme.spacing-xs;
+                                cross-axis-alignment: CrossAxisAlignment.center;
 
                                 Rectangle {
                                     height: 8px;
@@ -274,22 +281,25 @@ export component ThemeOption inherits Clickable {
         }
 
         VerticalLayout {
-            spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
+            // @style spacing | state=root.theme-state
+            spacing: Theme.spacing-xs;
 
             Text {
                 text: root.author == "" ? root.title : root.title + " · " + root.author;
-                font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-medium);
-                color: Style.ink(root.theme-target, "color",
-                    root.theme-state, root.theme-parent, root.selected ? Theme.text-primary : Theme.text-secondary);
+                // @style font-size font-weight color | state=root.theme-state
+                font-size: Theme.body-size;
+                font-weight: Theme.font-weight-medium;
+                color: root.selected ? Theme.text-primary : Theme.text-secondary;
                 overflow: elide;
             }
 
             Text {
                 text: root.description;
-                font-family: Style.family(root.theme-target, "description-font-family", 0, root.theme-parent, Theme.font-primary);
-                font-size: Style.size(root.theme-target, "description-size", root.theme-state, root.theme-parent, Theme.caption-size);
-                color: Style.ink(root.theme-target, "description-color", root.theme-state, root.theme-parent, Theme.text-tertiary);
+                // @style font-family=description-font-family
+                font-family: Theme.font-primary;
+                // @style font-size=description-size color=description-color | state=root.theme-state
+                font-size: Theme.caption-size;
+                color: Theme.text-tertiary;
                 overflow: elide;
             }
         }
@@ -301,14 +311,16 @@ export component ThemeOption inherits Clickable {
         width: Theme.control-sm;
         height: self.width;
         border-radius: self.width / 2;
-        background: Style.paint(root.theme-target, "checkmark-background", root.theme-state, root.theme-parent, Theme.accent);
+        // @style background=checkmark-background | state=root.theme-state
+        background: Theme.accent;
         Path {
             width: Theme.icon-sm;
             height: self.width;
             viewbox-width: 640;
             viewbox-height: 640;
             commands: Icons.check;
-            fill: Style.paint(root.theme-target, "checkmark-color", root.theme-state, root.theme-parent, Theme.on-accent);
+            // @style fill=checkmark-color | state=root.theme-state
+            fill: Theme.on-accent;
         }
     }
 }

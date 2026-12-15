@@ -17,8 +17,9 @@ export component ListeningBody inherits Rectangle {
     in property <int> theme-parent;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
     in property <string> tab;
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, 0px);
+    // @style background border-radius
+    background: transparent;
+    border-radius: 0px;
     clip: true;
     if root.tab == "similar" || root.tab == "credits": TrackDetails {
         credits: root.tab == "credits";
@@ -54,12 +55,14 @@ export component ListeningPanel inherits Rectangle {
     in property <length> available-width;
     in property <length> right-edge;
     in property <bool> live-resize;
-    private property <length> panel-width: Style.metric(root.theme-target, "width", 0, root.theme-parent, 380px);
-    private property <length> min-page: Style.metric(root.theme-target, "content-min-width", 0, root.theme-parent, 544px);
+    // @style panel-width=width min-page=content-min-width
+    private property <length> panel-width: 380px;
+    private property <length> min-page: 544px;
     out property <bool> attached: ListeningView.pinned && root.available-width >= root.panel-width + root.min-page;
     out property <length> reserved: root.attached && ListeningView.browsing-open ? root.panel-width : 0px;
     out property <duration> motion: Theme.motion(Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, Theme.duration-fast));
-    out property <easing> slide-curve: Style.curve(root.theme-target, "slide-timing-function", 0, root.theme-parent, ease-out);
+    // @style slide-curve=slide-timing-function
+    out property <easing> slide-curve: ease-out;
     width: min(root.panel-width, root.available-width);
     clip: true;
     visible: ListeningView.browsing-open || self.x < root.right-edge;
@@ -97,8 +100,9 @@ export component ListeningPanel inherits Rectangle {
             header := HorizontalLayout {
                 y: 0px;
                 height: self.preferred-height;
-                padding: Style.metric(".listening-panel > .header", "padding", 0, root.theme-context, Theme.spacing-sm);
-                spacing: Style.metric(".listening-panel > .header", "gap", 0, root.theme-context, Theme.spacing-xs);
+                // @style padding spacing
+                padding: Theme.spacing-sm;
+                spacing: Theme.spacing-xs;
                 cross-axis-alignment: center;
                 // @theme .listening-panel > .tab
                 for name in ["queue", "lyrics"]: ActionButton {

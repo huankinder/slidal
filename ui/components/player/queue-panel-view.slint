@@ -17,8 +17,9 @@ export component QueuePanelView inherits PopupPanel {
     private property <int> scope-scroll: Style.scope(root.theme-context, ".queue-panel-view > .scroll", root.theme-state);
     theme-target: ".queue-panel-view";
     in property <bool> detailed;
-    private property <length> now-height: Style.metric(root.theme-target, "now-playing-height", 0, root.theme-parent, Theme.control-xl);
-    private property <length> row-height: Style.metric(root.theme-target, "row-height", 0, root.theme-parent, Theme.control-xl);
+    // @style now-height=now-playing-height row-height
+    private property <length> now-height: Theme.control-xl;
+    private property <length> row-height: Theme.control-xl;
     callback activated;
     callback open-artist(ArtistRef);
     callback open-album(int);
@@ -36,7 +37,8 @@ export component QueuePanelView inherits PopupPanel {
     private property <bool> show-empty: root.queue-count == 0 && !Player.has-track;
     private property <int> row-count: root.upcoming-header
         + (root.queue-count > 0 ? root.queue-count + 1 : root.show-empty ? 1 : 0);
-    private property <length> row-gap: Style.metric(root.theme-target, "row-gap", 0, root.theme-parent, Theme.spacing-xs);
+    // @style row-gap
+    private property <length> row-gap: Theme.spacing-xs;
 
     init => {
         scroll-arm.start();
@@ -108,38 +110,40 @@ export component QueuePanelView inherits PopupPanel {
 
                 if history-header: HorizontalLayout {
                     height: Theme.control-sm;
-                    padding-left: Style.metric(".queue-panel-view > .scroll", "padding-left", 0, root.theme-context, Theme.spacing-sm);
+                    // @style padding-left
+                    padding-left: Theme.spacing-sm;
 
                     Text {
                         text: @tr("Recently played");
-                        font-size: Style.size(".queue-panel-view > .scroll", "font-size", 0, root.theme-context, Theme.body-size);
-                        font-weight: Style.weight(".queue-panel-view > .scroll", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
-                        color: Style.ink(".queue-panel-view > .scroll", "color", 0, root.theme-context, Theme.text-primary);
-                        vertical-alignment: Style.vertical-align(".queue-panel-view > .scroll", "vertical-alignment",
-                            0, root.theme-context, TextVerticalAlignment.center);
+                        // @style font-size font-weight color vertical-alignment
+                        font-size: Theme.body-size;
+                        font-weight: Theme.font-weight-semibold;
+                        color: Theme.text-primary;
+                        vertical-alignment: TextVerticalAlignment.center;
                     }
                 }
 
                 if now-header: HorizontalLayout {
                     height: Theme.control-sm;
-                    padding-left: Style.metric(".queue-panel-view > .scroll", "padding-left", 0, root.theme-context, Theme.spacing-sm);
-                    spacing: Style.metric(".queue-panel-view > .scroll", "gap", 0, root.theme-context, Theme.spacing-xs);
+                    // @style padding-left spacing
+                    padding-left: Theme.spacing-sm;
+                    spacing: Theme.spacing-xs;
 
                     Text {
                         text: @tr("Now playing");
-                        font-size: Style.size(".queue-panel-view > .scroll", "font-size", 0, root.theme-context, Theme.body-size);
-                        font-weight: Style.weight(".queue-panel-view > .scroll", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
-                        color: Style.ink(".queue-panel-view > .scroll", "color", 0, root.theme-context, Theme.text-primary);
-                        vertical-alignment: Style.vertical-align(".queue-panel-view > .scroll", "vertical-alignment",
-                            0, root.theme-context, TextVerticalAlignment.center);
+                        // @style font-size font-weight color vertical-alignment
+                        font-size: Theme.body-size;
+                        font-weight: Theme.font-weight-semibold;
+                        color: Theme.text-primary;
+                        vertical-alignment: TextVerticalAlignment.center;
                     }
 
                     if Player.queue-context.title != "": Text {
                         text: @tr("from");
-                        font-size: Style.size(".queue-panel-view > .scroll", "font-size", 0, root.theme-context, Theme.small-size);
-                        color: Style.ink(".queue-panel-view > .scroll", "color", 0, root.theme-context, Theme.text-tertiary);
-                        vertical-alignment: Style.vertical-align(".queue-panel-view > .scroll", "vertical-alignment",
-                            0, root.theme-context, TextVerticalAlignment.center);
+                        // @style font-size color vertical-alignment
+                        font-size: Theme.small-size;
+                        color: Theme.text-tertiary;
+                        vertical-alignment: TextVerticalAlignment.center;
                     }
 
                     if Player.queue-context.title != "": ContextLink {
@@ -156,18 +160,20 @@ export component QueuePanelView inherits PopupPanel {
                 if current-track: Rectangle {
                     height: root.now-height;
                     border-radius: Theme.radius-s;
-                    background: Style.paint(root.theme-target, "now-playing-background", 0, root.theme-parent, Theme.selected-bg-dim);
+                    // @style background=now-playing-background | target=root
+                    background: Theme.selected-bg-dim;
 
                     HorizontalLayout {
-                        padding-left: Style.metric(".queue-panel-view > .scroll", "padding-left", 0, root.theme-context, Theme.spacing-xs);
-                        padding-right: Style.metric(".queue-panel-view > .scroll", "padding-right", 0, root.theme-context, Theme.spacing-xs);
-                        spacing: Style.metric(".queue-panel-view > .scroll", "gap", 0, root.theme-context, Theme.spacing-xs);
-                        cross-axis-alignment: Style.align(".queue-panel-view > .scroll", "align-items",
-                            0, root.theme-context, CrossAxisAlignment.center);
+                        // @style padding-left padding-right spacing cross-axis-alignment
+                        padding-left: Theme.spacing-xs;
+                        padding-right: Theme.spacing-xs;
+                        spacing: Theme.spacing-xs;
+                        cross-axis-alignment: CrossAxisAlignment.center;
 
                         SongInfo {
                             theme-parent: root.scope-scroll;
-                            cover-size: Style.metric(".queue-panel-view > .scroll", "cover-size", 0, root.theme-context, Theme.cover-md);
+                            // @style cover-size
+                            cover-size: Theme.cover-md;
                             cover: Player.cover;
                             bordered: false;
                             title-color: Theme.accent;
@@ -184,35 +190,37 @@ export component QueuePanelView inherits PopupPanel {
 
                 if queue-header: HorizontalLayout {
                     height: Theme.control-sm;
-                    padding-left: Style.metric(".queue-panel-view > .scroll", "padding-left", 0, root.theme-context, Theme.spacing-sm);
-                    padding-right: Style.metric(".queue-panel-view > .scroll", "padding-right", 0, root.theme-context, Theme.spacing-xs);
-                    spacing: Style.metric(".queue-panel-view > .scroll", "gap", 0, root.theme-context, Theme.spacing-xs);
+                    // @style padding-left padding-right spacing
+                    padding-left: Theme.spacing-sm;
+                    padding-right: Theme.spacing-xs;
+                    spacing: Theme.spacing-xs;
 
                     Text {
                         text: @tr("Up next");
-                        font-size: Style.size(".queue-panel-view > .scroll", "font-size", 0, root.theme-context, Theme.body-size);
-                        font-weight: Style.weight(".queue-panel-view > .scroll", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
-                        color: Style.ink(".queue-panel-view > .scroll", "color", 0, root.theme-context, Theme.text-primary);
-                        vertical-alignment: Style.vertical-align(".queue-panel-view > .scroll", "vertical-alignment",
-                            0, root.theme-context, TextVerticalAlignment.center);
+                        // @style font-size font-weight color vertical-alignment
+                        font-size: Theme.body-size;
+                        font-weight: Theme.font-weight-semibold;
+                        color: Theme.text-primary;
+                        vertical-alignment: TextVerticalAlignment.center;
                     }
 
                     if root.detailed: Text {
                         horizontal-stretch: 1;
                         text: @tr("{n} track" | "{n} tracks" % root.queue-count) + " · " + Format.runtime-duration(Player.queue-runtime-seconds);
-                        color: Style.ink(".queue-panel-view > .scroll", "runtime-color", 0, root.theme-context, Theme.metadata-color);
-                        font-size: Style.size(".queue-panel-view > .scroll", "runtime-size", 0, root.theme-context, Theme.caption-size);
-                        font-family: Style.family(".queue-panel-view > .scroll", "runtime-font-family", 0, root.theme-context, Theme.time-font(Theme.font-secondary));
+                        // @style color=runtime-color font-size=runtime-size font-family=runtime-font-family
+                        color: Theme.metadata-color;
+                        font-size: Theme.caption-size;
+                        font-family: Theme.time-font(Theme.font-secondary);
                         vertical-alignment: center;
                         overflow: elide;
                     }
 
                     if !root.detailed && Player.queue-context.title != "": Text {
                         text: @tr("from");
-                        font-size: Style.size(".queue-panel-view > .scroll", "font-size", 0, root.theme-context, Theme.small-size);
-                        color: Style.ink(".queue-panel-view > .scroll", "color", 0, root.theme-context, Theme.text-tertiary);
-                        vertical-alignment: Style.vertical-align(".queue-panel-view > .scroll", "vertical-alignment",
-                            0, root.theme-context, TextVerticalAlignment.center);
+                        // @style font-size color vertical-alignment
+                        font-size: Theme.small-size;
+                        color: Theme.text-tertiary;
+                        vertical-alignment: TextVerticalAlignment.center;
                     }
 
                     if !root.detailed && Player.queue-context.title != "": ContextLink {
@@ -229,8 +237,8 @@ export component QueuePanelView inherits PopupPanel {
                         height: Theme.control-sm;
                         border-radius: Theme.radius-s;
                         border-width: 1px;
-                        border-color: Style.ink(".queue-panel-view > .scroll > .clear", "border-color", self.theme-state, root.scope-scroll,
-                            self.focus-visible ? Theme.accent-dim : transparent);
+                        // @style border-color | state=self.theme-state parent=root.scope-scroll
+                        border-color: self.focus-visible ? Theme.accent-dim : transparent;
                         accessible-role: button;
                         accessible-label: root.clear-armed ? @tr("Confirm clearing the queue") : @tr("Clear queue");
                         accessible-action-default => { root.clear-queue(); }
@@ -241,18 +249,18 @@ export component QueuePanelView inherits PopupPanel {
                             width: 100%;
                             height: 100%;
                             text: root.clear-armed ? @tr("Confirm") : @tr("Clear");
-                            font-size: Style.size(".queue-panel-view > .scroll > .clear-text", "font-size", 0, root.scope-scroll, Theme.small-size);
-                            color: Style.ink(".queue-panel-view > .scroll > .clear-text", "color", 0, root.scope-scroll, root.clear-armed
+                            // @style font-size color | parent=root.scope-scroll
+                            font-size: Theme.small-size;
+                            color: root.clear-armed
                                 ? Theme.danger-bright
-                                : (clear-touch.has-hover || clear-touch.focus-visible ? Theme.text-primary : Theme.text-secondary));
+                                : (clear-touch.has-hover || clear-touch.focus-visible ? Theme.text-primary : Theme.text-secondary);
                             animate color {
                                 duration: Theme.hover-duration(clear-touch.has-hover, 0ms);
                                 easing: Theme.hover-easing(clear-touch.has-hover);
                             }
-                            horizontal-alignment: Style.text-align(".queue-panel-view > .scroll > .clear-text", "text-align",
-                                0, root.scope-scroll, TextHorizontalAlignment.center);
-                            vertical-alignment: Style.vertical-align(".queue-panel-view > .scroll > .clear-text", "vertical-alignment",
-                                0, root.scope-scroll, TextVerticalAlignment.center);
+                            // @style horizontal-alignment vertical-alignment | parent=root.scope-scroll
+                            horizontal-alignment: TextHorizontalAlignment.center;
+                            vertical-alignment: TextVerticalAlignment.center;
                         }
                     }
                 }
@@ -261,12 +269,11 @@ export component QueuePanelView inherits PopupPanel {
                     theme-parent: root.scope-scroll;
                     height: Theme.control-xl;
                     empty-text: @tr("Your queue is empty");
-                    font-size: Style.size(".queue-panel-view > .scroll", "font-size", 0, root.theme-context, Theme.body-size);
-                    message-color: Style.ink(".queue-panel-view > .scroll", "color", 0, root.theme-context, Theme.text-tertiary);
-                    horizontal-alignment: Style.text-align(".queue-panel-view > .scroll", "text-align",
-                        0, root.theme-context, TextHorizontalAlignment.center);
-                    vertical-alignment: Style.vertical-align(".queue-panel-view > .scroll", "vertical-alignment",
-                        0, root.theme-context, TextVerticalAlignment.center);
+                    // @style font-size message-color=color horizontal-alignment vertical-alignment
+                    font-size: Theme.body-size;
+                    message-color: Theme.text-tertiary;
+                    horizontal-alignment: TextHorizontalAlignment.center;
+                    vertical-alignment: TextVerticalAlignment.center;
                 }
 
                 if history-track || queue-track: drop := DropArea {

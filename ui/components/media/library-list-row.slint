@@ -18,13 +18,13 @@ export component LibraryListRow inherits Clickable {
     callback play();
     callback menu-requested(length, length);
 
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, 56px);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-m);
+    // @style height border-radius
+    height: 56px;
+    border-radius: Theme.radius-m;
     border-width: 1px;
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent,
-        root.focus-visible ? Theme.accent-dim : transparent);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent,
-        root.has-hover ? Theme.hover-bg : transparent);
+    // @style border-color background | state=root.theme-state
+    border-color: root.focus-visible ? Theme.accent-dim : transparent;
+    background: root.has-hover ? Theme.hover-bg : transparent;
     native-hover-duration: Theme.duration-fast;
     accessible-role: button;
     accessible-label: root.subtitle == "" ? root.item.title : root.item.title + ", " + root.subtitle;
@@ -37,9 +37,10 @@ export component LibraryListRow inherits Clickable {
     }
 
     HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+        // @style padding-left padding-right spacing
+        padding-left: Theme.spacing-sm;
+        padding-right: Theme.spacing-sm;
+        spacing: Theme.spacing-md;
         cross-axis-alignment: center;
 
         MediaInfo {
@@ -48,13 +49,14 @@ export component LibraryListRow inherits Clickable {
             min-width: 0px;
             kind: root.item.kind;
             cover: root.item.cover;
-            cover-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, Theme.cover-md);
+            // @style cover-size title-color=color subtitle-color
+            cover-size: Theme.cover-md;
             widescreen: root.item.kind == MediaKind.video;
             title: root.item.title;
             subtitle: root.subtitle;
             is-explicit: root.item.is-explicit;
-            title-color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
-            subtitle-color: Style.ink(root.theme-target, "subtitle-color", 0, root.theme-parent, Theme.metadata-color);
+            title-color: Theme.text-primary;
+            subtitle-color: Theme.metadata-color;
 
             // @theme .library-list-row > .play-button | states=hover,pressed,focus-visible
             if root.play-enabled && root.item.kind != MediaKind.folder: IconButton {
@@ -73,9 +75,10 @@ export component LibraryListRow inherits Clickable {
 
         if root.item.release-year != "" && root.item.release-year != root.subtitle: Text {
             text: root.item.release-year;
-            font-family: Style.family(root.theme-target, "secondary-font-family", 0, root.theme-parent, Theme.font-secondary);
-            font-size: Style.size(root.theme-target, "subtitle-size", 0, root.theme-parent, Theme.small-size);
-            color: Style.ink(root.theme-target, "subtitle-color", 0, root.theme-parent, Theme.metadata-color);
+            // @style font-family=secondary-font-family font-size=subtitle-size color=subtitle-color
+            font-family: Theme.font-secondary;
+            font-size: Theme.small-size;
+            color: Theme.metadata-color;
         }
 
         if root.menu-enabled: IconButton {

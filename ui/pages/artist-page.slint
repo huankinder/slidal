@@ -33,16 +33,18 @@ component ArtistControls inherits HorizontalLayout {
     in property <bool> compact-mode;
     in property <bool> menu-open;
     callback show-menu(length, length);
-    private property <bool> more: Style.shown(root.theme-target, "more-visibility", 0, root.theme-parent, false);
+    // @style more=more-visibility
+    private property <bool> more: false;
     private property <PlayContext> context: {
         kind: PlaybackContext.artist,
         id: ArtistView.artist-id,
         title: ArtistView.name,
     };
 
-    padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
-    alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.stretch);
-    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+    // @style padding alignment spacing
+    padding: 0px;
+    alignment: LayoutAlignment.stretch;
+    spacing: Theme.spacing-xs;
     cross-axis-alignment: center;
 
     ActionButton {
@@ -119,15 +121,17 @@ component ArtistTracks inherits VerticalLayout {
     in property <[Song]> songs;
     in property <string> title;
     in property <string> module-id;
-    private property <bool> preview: Style.shown(root.theme-target, "preview-visibility", 0, root.theme-parent, false);
-    private property <length> minimum: Style.metric(root.theme-target, "column-min-width", 0, root.theme-parent, 460px);
-    private property <length> gutter: Style.metric(root.theme-target, "column-gap", 0, root.theme-parent, Theme.spacing-xl);
+    // @style preview=preview-visibility minimum=column-min-width gutter=column-gap
+    private property <bool> preview: false;
+    private property <length> minimum: 460px;
+    private property <length> gutter: Theme.spacing-xl;
     private property <int> max-columns: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 1);
     private property <int> columns: root.preview && root.songs.length > 1 && root.width >= 2 * root.minimum + root.gutter
         && root.max-columns >= 2 ? 2 : 1;
     private property <int> per-column: ceil(root.songs.length / root.columns);
     vertical-stretch: 0;
-    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, 0px);
+    // @style spacing
+    spacing: 0px;
 
     SectionHeader {
         theme-parent: root.theme-context;
@@ -174,14 +178,17 @@ component ArtistTracks inherits VerticalLayout {
 // @theme .artist-page
 export component ArtistPage inherits PageSurface {
     theme-target: ".artist-page";
-    private property <length> beside-min-width: Style.metric(root.theme-target, "beside-min-width", 0, root.theme-parent, 510px);
+    // @style beside-min-width
+    private property <length> beside-min-width: 510px;
     private property <bool> beside: Style.control-placement(root.theme-target, "control-placement", 0, root.theme-parent) == "beside-cover"
         && root.width >= root.beside-min-width;
     private property <bool> compact-mode: root.width < (root.beside ? 770px : Theme.compact-width-threshold);
-    private property <bool> bio-link: Style.shown(root.theme-target, "bio-link-visibility", 0, root.theme-parent, false);
-    private property <bool> sticky: Style.shown(root.theme-target, "sticky-visibility", 0, root.theme-parent, false);
-    private property <bool> shelf-menus: Style.shown(root.theme-target, "shelf-menu-visibility", 0, root.theme-parent, false);
-    private property <bool> sorts: Style.shown(root.theme-target, "sort-visibility", 0, root.theme-parent, false);
+    // @style bio-link=bio-link-visibility sticky=sticky-visibility shelf-menus=shelf-menu-visibility
+    private property <bool> bio-link: false;
+    private property <bool> sticky: false;
+    private property <bool> shelf-menus: false;
+    // @style sorts=sort-visibility
+    private property <bool> sorts: false;
     private property <bool> ready: !ArtistView.loading && ArtistView.error == "";
 
     function show-menu(x: length, y: length) {
@@ -230,12 +237,14 @@ export component ArtistPage inherits PageSurface {
                 cross-axis-alignment: center;
                 if ArtistView.fan-count > 0: Text {
                     text: root.format-fan-count(ArtistView.fan-count);
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+                    // @style font-size color | target=root
+                    font-size: Theme.small-size;
+                    color: Theme.text-secondary;
                 }
                 if root.bio-link && ArtistView.biography-short != "" && ArtistView.fan-count > 0: Text {
                     text: "·";
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+                    // @style color | target=root
+                    color: Theme.text-secondary;
                 }
                 if root.bio-link && ArtistView.biography-short != "": LinkText {
                     theme-parent: root.theme-context;
@@ -247,8 +256,9 @@ export component ArtistPage inherits PageSurface {
             if !root.bio-link && ArtistView.biography-short != "": Text {
                 text: ArtistView.biography-short;
                 max-lines: 4;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+                // @style font-size color | target=root
+                font-size: Theme.small-size;
+                color: Theme.text-secondary;
                 wrap: word-wrap;
                 overflow: elide;
             }
@@ -276,7 +286,8 @@ export component ArtistPage inherits PageSurface {
         }
 
         Rectangle {
-            height: Style.metric(root.theme-target, "tracks-gap", 0, root.theme-parent, Theme.spacing-md);
+            // @style height=tracks-gap | target=root
+            height: Theme.spacing-md;
         }
 
         if !root.ready: LoadState {
@@ -298,7 +309,8 @@ export component ArtistPage inherits PageSurface {
 
         for shelf in ArtistView.discography: VerticalLayout {
             vertical-stretch: 0;
-            padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-lg);
+            // @style padding-top | target=root
+            padding-top: Theme.spacing-lg;
             if shelf.credits: ArtistTracks {
                 theme-parent: root.theme-context;
                 title: shelf.title;

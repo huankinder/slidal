@@ -18,8 +18,9 @@ export component HistoryControls inherits Rectangle {
 
     width: buttons.preferred-width;
     height: buttons.preferred-height;
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, 0px);
+    // @style background border-radius
+    background: transparent;
+    border-radius: 0px;
 
     if ThemeInspector.opened: InspectPart {
         selector: root.theme-target;
@@ -27,8 +28,9 @@ export component HistoryControls inherits Rectangle {
     }
 
     buttons := HorizontalLayout {
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, root.default-gap);
-        padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
+        // @style spacing padding | target=root
+        spacing: root.default-gap;
+        padding: 0px;
         // @theme .history-controls > .back
         back := IconButton {
             theme-parent: root.theme-context;

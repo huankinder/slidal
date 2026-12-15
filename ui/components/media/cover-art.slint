@@ -13,14 +13,15 @@ export component CoverArt inherits Rectangle {
     in property <int> theme-state;
     in property <float> artwork-opacity: 1;
     in property <ImageFit> artwork-fit: ImageFit.cover;
-    opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.theme-parent, root.artwork-opacity);
+    // @style opacity displayed-cover=artwork-image radius=border-radius icon-size | state=root.theme-state
+    opacity: root.artwork-opacity;
     in property <image> cover;
-    private property <image> displayed-cover: Style.bitmap(root.theme-target, "artwork-image", root.theme-state, root.theme-parent, root.cover);
+    private property <image> displayed-cover: root.cover;
     in property <MediaKind> kind: MediaKind.none;
     in property <string> icon: "";
     in property <bool> round: root.kind == MediaKind.artist;
-    in property <length> radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
-    in property <length> icon-size: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-md);
+    in property <length> radius: Theme.radius-m;
+    in property <length> icon-size: Theme.icon-md;
     in property <bool> highlighted: false;
     in property <bool> bordered: true;
     in property <bool> show-placeholder: true;
@@ -37,25 +38,27 @@ export component CoverArt inherits Rectangle {
         root.icon-viewbox != 0 ? root.icon-viewbox
         : root.icon != "" ? 16 : 640;
 
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, root.bordered ? 1px : 0px);
-    border-color: Style.ink(root.theme-target, "border-color",
-        root.theme-state, root.theme-parent, root.highlighted ? Theme.border : Theme.border-subtle);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, root.round ? self.width / 2 : root.radius);
-    private property <brush> folder-fill: Style.paint(root.theme-target, "folder-background", root.theme-state, root.theme-parent, Theme.card-bg);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent,
-        root.kind == MediaKind.folder ? root.folder-fill : Theme.card-bg);
+    // @style border-width border-color border-radius folder-fill=folder-background | state=root.theme-state
+    border-width: root.bordered ? 1px : 0px;
+    border-color: root.highlighted ? Theme.border : Theme.border-subtle;
+    border-radius: root.round ? self.width / 2 : root.radius;
+    private property <brush> folder-fill: Theme.card-bg;
+    // @style background | state=root.theme-state
+    background: root.kind == MediaKind.folder ? root.folder-fill : Theme.card-bg;
     clip: true;
 
     if root.displayed-cover.width == 0 && root.show-placeholder : Path {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        private property <length> folder-size: Style.metric(root.theme-target, "folder-icon-size", root.theme-state, root.theme-parent, root.icon-size);
+        // @style folder-size=folder-icon-size | state=root.theme-state
+        private property <length> folder-size: root.icon-size;
         width: root.kind == MediaKind.folder ? min(self.folder-size, parent.width, parent.height) : root.icon-size;
         height: self.width;
         viewbox-width: root.placeholder-viewbox;
         viewbox-height: root.placeholder-viewbox;
         commands: root.placeholder-icon;
-        fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, Theme.text-tertiary);
+        // @style fill | state=root.theme-state
+        fill: Theme.text-tertiary;
         accessible-role: none;
     }
 
@@ -63,7 +66,8 @@ export component CoverArt inherits Rectangle {
         width: 100%;
         height: 100%;
         source: root.displayed-cover;
-        image-fit: Style.fit(root.theme-target, "object-fit", root.theme-state, root.theme-parent, root.artwork-fit);
+        // @style image-fit | state=root.theme-state
+        image-fit: root.artwork-fit;
         accessible-role: none;
     }
     if ThemeInspector.opened: InspectPart {

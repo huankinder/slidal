@@ -20,10 +20,11 @@ export component DialogShell inherits Rectangle {
     in property <length> anchor-bottom;
     in property <length> edge-inset: Theme.spacing-lg;
     out property <bool> panel-hovered: panel-area.has-hover;
-    in property <length> panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, 440px);
+    // @style panel-width panel-max-height
+    in property <length> panel-width: 440px;
     out property <length> panel-actual-width: min(root.panel-width, max(0px, root.width - 2 * root.edge-inset));
     in property <length> panel-height: 0px;
-    in property <length> panel-max-height: Style.metric(root.theme-target, "panel-max-height", 0, root.theme-parent, root.height);
+    in property <length> panel-max-height: root.height;
     in property <string> panel-label;
     in property <string> panel-subtitle;
     in property <bool> panel-header: true;
@@ -59,14 +60,16 @@ export component DialogShell inherits Rectangle {
                 animate opacity { duration: root.fade-duration; easing: linear; }
                 animate panel.transform-scale {
                     duration: root.open-duration;
-                    easing: Style.curve(root.theme-target, "open-timing-function", 0, root.theme-parent, cubic-bezier(0, 0, 0, 1));
+                    // @style easing=open-timing-function
+                    easing: cubic-bezier(0, 0, 0, 1);
                 }
             }
             out {
                 animate opacity { duration: root.fade-duration; easing: linear; }
                 animate panel.transform-scale {
                     duration: root.close-duration;
-                    easing: Style.curve(root.theme-target, "close-timing-function", 0, root.theme-parent, cubic-bezier(0, 0, 0, 1));
+                    // @style easing=close-timing-function
+                    easing: cubic-bezier(0, 0, 0, 1);
                 }
             }
         }
@@ -117,20 +120,22 @@ export component DialogShell inherits Rectangle {
             x: root.anchored ? clamp(root.anchor-x - self.width / 2, root.edge-inset,
                 max(root.edge-inset, parent.width - self.width - root.edge-inset)) : (parent.width - self.width) / 2;
             y: root.anchored ? max(root.edge-inset, root.anchor-bottom - self.height) : (parent.height - self.height) / 2;
-            width: Style.metric(".dialog-shell > .panel", "width", 0, root.theme-context, root.panel-actual-width);
-            height: Style.metric(".dialog-shell > .panel", "height", 0, root.theme-context, Math.min(root.panel-height > 0px ? root.panel-height : panel-body.preferred-height,
-                root.panel-max-height, root.anchored ? max(0px, root.anchor-bottom - root.edge-inset) : root.height - 2 * root.edge-inset));
-            border-radius: Style.metric(".dialog-shell > .panel", "border-radius", 0, root.theme-context, Theme.radius-xl);
+            // @style width height border-radius
+            width: root.panel-actual-width;
+            height: Math.min(root.panel-height > 0px ? root.panel-height : panel-body.preferred-height,
+                root.panel-max-height, root.anchored ? max(0px, root.anchor-bottom - root.edge-inset) : root.height - 2 * root.edge-inset);
+            border-radius: Theme.radius-xl;
             clip: true;
             private property <ResolvedAppearance> panel-style: Appearance.resolve(".dialog-shell > .panel", 0, root.theme-context);
             // @css backdrop-filter
             backdrop-blur: self.panel-style.blur;
-            background: Style.paint(".dialog-shell > .panel", "background", 0, root.theme-context, Theme.panel-bg);
-            border-width: Style.metric(".dialog-shell > .panel", "border-width", 0, root.theme-context, 1px);
-            border-color: Style.ink(".dialog-shell > .panel", "border-color", 0, root.theme-context, Theme.border);
-            drop-shadow-color: Style.ink(".dialog-shell > .panel", "drop-shadow-color", 0, root.theme-context, Theme.shadow-color);
-            drop-shadow-blur: Style.metric(".dialog-shell > .panel", "drop-shadow-blur", 0, root.theme-context, Theme.elevation-lg-blur);
-            drop-shadow-offset-y: Style.metric(".dialog-shell > .panel", "drop-shadow-offset-y", 0, root.theme-context, Theme.elevation-lg-offset-y);
+            // @style background border-width border-color drop-shadow-color drop-shadow-blur drop-shadow-offset-y
+            background: Theme.panel-bg;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-color: Theme.shadow-color;
+            drop-shadow-blur: Theme.elevation-lg-blur;
+            drop-shadow-offset-y: Theme.elevation-lg-offset-y;
             accessible-role: groupbox;
             accessible-label: root.panel-label;
 
@@ -138,28 +143,31 @@ export component DialogShell inherits Rectangle {
             panel-area := TouchArea {
                 // @theme .dialog-shell > .panel > .panel-body
                 panel-body := VerticalLayout {
-                    spacing: Style.metric(".dialog-shell > .panel > .panel-body", "gap", 0, root.scope-panel, 0px);
-                    padding: Style.metric(".dialog-shell > .panel > .panel-body", "padding", 0, root.scope-panel, 0px);
-                    alignment: Style.justify(".dialog-shell > .panel > .panel-body", "justify-content", 0, root.scope-panel, LayoutAlignment.stretch);
+                    // @style spacing padding alignment | parent=root.scope-panel
+                    spacing: 0px;
+                    padding: 0px;
+                    alignment: LayoutAlignment.stretch;
                     if root.panel-header : VerticalLayout {
-                        padding-left: Style.metric(".dialog-shell > .panel > .panel-body", "padding-left", 0, root.scope-panel, Theme.spacing-lg);
-                        padding-right: Style.metric(".dialog-shell > .panel > .panel-body", "padding-right", 0, root.scope-panel, Theme.spacing-md);
-                        padding-top: Style.metric(".dialog-shell > .panel > .panel-body", "padding-top", 0, root.scope-panel, Theme.spacing-lg);
-                        padding-bottom: Style.metric(".dialog-shell > .panel > .panel-body", "padding-bottom", 0, root.scope-panel, Theme.spacing-md);
-                        spacing: Style.metric(".dialog-shell > .panel > .panel-body", "gap", 0, root.scope-panel, Theme.spacing-xs);
+                        // @style padding-left padding-right padding-top padding-bottom | parent=root.scope-panel
+                        padding-left: Theme.spacing-lg;
+                        padding-right: Theme.spacing-md;
+                        padding-top: Theme.spacing-lg;
+                        padding-bottom: Theme.spacing-md;
+                        // @style spacing | parent=root.scope-panel
+                        spacing: Theme.spacing-xs;
 
                         HorizontalLayout {
-                            spacing: Style.metric(".dialog-shell > .panel > .panel-body", "gap", 0, root.scope-panel, Theme.spacing-md);
+                            // @style spacing | parent=root.scope-panel
+                            spacing: Theme.spacing-md;
 
                             Text {
                                 text: root.panel-label;
-                                font-size: Style.size(".dialog-shell > .panel > .panel-body", "font-size", 0, root.scope-panel, Theme.section-size);
-                                font-weight: Style.weight(".dialog-shell > .panel > .panel-body", "font-weight",
-                                    0, root.scope-panel, Theme.font-weight-semibold);
-                                color: Style.ink(".dialog-shell > .panel > .panel-body", "color", 0, root.scope-panel, Theme.text-primary);
+                                // @style font-size font-weight color vertical-alignment | parent=root.scope-panel
+                                font-size: Theme.section-size;
+                                font-weight: Theme.font-weight-semibold;
+                                color: Theme.text-primary;
                                 overflow: elide;
-                                vertical-alignment: Style.vertical-align(".dialog-shell > .panel > .panel-body", "vertical-alignment",
-                                    0, root.scope-panel, TextVerticalAlignment.center);
+                                vertical-alignment: TextVerticalAlignment.center;
                                 horizontal-stretch: 1;
                                 accessible-role: none;
                             }

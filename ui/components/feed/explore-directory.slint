@@ -20,8 +20,10 @@ component ExploreTile inherits Clickable {
     item-state: root.expanded ? ThemeStates.active : 0;
     private property <StyleValue> art: Style.tile-art(root.theme-target, "tile-images", 0, root.theme-parent, root.tile.path);
     private property <image> photo: root.art.present ? root.art.bitmap : root.tile.artwork;
-    private property <bool> show-art: Style.shown(root.theme-target, "artwork-visibility", 0, root.theme-parent, true);
-    private property <length> inset: Style.metric(root.theme-target, "padding", root.theme-state, root.theme-parent, Theme.spacing-md);
+    // @style show-art=artwork-visibility
+    private property <bool> show-art: true;
+    // @style inset=padding | state=root.theme-state
+    private property <length> inset: Theme.spacing-md;
     private property <int> bleed: min(floor(min(root.art.clip-width, root.art.clip-height) / 3),
         Style.stretch(root.theme-target, "image-inset", 0, root.theme-parent, 0));
     private property <brush> tone: root.tile.tone == 0 ? Style.paint(root.theme-target, "tone-1", 0, root.theme-parent, transparent)
@@ -31,8 +33,9 @@ component ExploreTile inherits Clickable {
         : root.tile.tone == 4 ? Style.paint(root.theme-target, "tone-5", 0, root.theme-parent, transparent)
         : root.tile.tone == 5 ? Style.paint(root.theme-target, "tone-6", 0, root.theme-parent, transparent)
         : Style.paint(root.theme-target, "tone-7", 0, root.theme-parent, transparent);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, Theme.card-bg);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
+    // @style background border-radius | state=root.theme-state
+    background: Theme.card-bg;
+    border-radius: Theme.radius-m;
     clip: true;
     accessible-role: button;
     accessible-label: root.tile.title;
@@ -58,23 +61,25 @@ component ExploreTile inherits Clickable {
             source-clip-y: root.art.clip-y + root.bleed;
             source-clip-width: root.art.present ? root.art.clip-width - 2 * root.bleed : self.source.width;
             source-clip-height: root.art.present ? root.art.clip-height - 2 * root.bleed : self.source.height;
-            image-fit: Style.fit(root.theme-target, "image-fit", root.theme-state, root.theme-parent, ImageFit.cover);
-            opacity: Style.opacity(root.theme-target, "artwork-opacity", root.theme-state, root.theme-parent, 0.3);
+            // @style image-fit=image-fit opacity=artwork-opacity | state=root.theme-state
+            image-fit: ImageFit.cover;
+            opacity: 0.3;
             animate opacity {
                 duration: root.hover-duration;
                 easing: root.hover-easing;
             }
         }
         Rectangle {
-            background: Style.paint(root.theme-target, "artwork-wash", root.theme-state, root.theme-parent, transparent);
+            // @style background=artwork-wash | state=root.theme-state
+            background: transparent;
         }
     }
     Rectangle {
         border-radius: root.border-radius;
         border-width: root.focus-visible ? 1px : 0px;
-        border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, Theme.accent);
-        background: Style.paint(root.theme-target, "highlight", root.theme-state, root.theme-parent,
-            root.has-hover ? Theme.hover-bg : transparent);
+        // @style border-color background=highlight | state=root.theme-state
+        border-color: Theme.accent;
+        background: root.has-hover ? Theme.hover-bg : transparent;
         animate background {
             duration: root.hover-duration;
             easing: root.hover-easing;
@@ -85,14 +90,15 @@ component ExploreTile inherits Clickable {
         width: max(1px, root.width - root.inset - Style.metric(root.theme-target, "padding-right",
             root.theme-state, root.theme-parent, root.inset));
         height: root.height;
-        horizontal-alignment: Style.text-align(root.theme-target, "text-align", root.theme-state, root.theme-parent, TextHorizontalAlignment.center);
+        // @style horizontal-alignment color font-size font-weight | state=root.theme-state
+        horizontal-alignment: TextHorizontalAlignment.center;
         vertical-alignment: center;
         wrap: word-wrap;
         overflow: elide;
         text: root.tile.title;
-        color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-primary);
-        font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
-        font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-semibold);
+        color: Theme.text-primary;
+        font-size: Theme.body-size;
+        font-weight: Theme.font-weight-semibold;
     }
 }
 
@@ -103,11 +109,13 @@ component ExploreSection inherits TouchArea {
     in property <ExploreGroupRef> group;
     in property <int> theme-state: root.group.shortcuts ? ThemeStates.primary : root.group.expanded ? ThemeStates.active : 0;
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
-    private property <length> gap: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
-    private property <bool> show-menu: Style.shown(root.theme-target, "shelf-menu-visibility", 0, root.theme-parent, true);
-    private property <length> tile-height: Style.metric(root.theme-target, "tile-height", root.theme-state, root.theme-parent,
-        root.group.shortcuts ? Theme.control-lg : 80px);
-    private property <length> column-width: Style.metric(root.theme-target, "column-width", root.theme-state, root.theme-parent, 160px);
+    // @style gap | state=root.theme-state
+    private property <length> gap: Theme.spacing-sm;
+    // @style show-menu=shelf-menu-visibility
+    private property <bool> show-menu: true;
+    // @style tile-height column-width | state=root.theme-state
+    private property <length> tile-height: root.group.shortcuts ? Theme.control-lg : 80px;
+    private property <length> column-width: 160px;
     private property <int> limit: Style.stretch(root.theme-target, "max-columns", root.theme-state, root.theme-parent, 5);
     private property <int> columns: GridLayout.compute-columns(root.width, max(1px, root.column-width), root.gap,
         max(1, min(root.limit, root.group.tiles.length)));
@@ -135,15 +143,17 @@ component ExploreSection inherits TouchArea {
         width: parent.width;
         height: Theme.control-md;
         cross-axis-alignment: center;
-        spacing: Style.metric(root.theme-target, "arrow-gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
+        // @style spacing=arrow-gap | state=root.theme-state
+        spacing: Theme.spacing-xs;
         Text {
             text: root.group.title;
             horizontal-stretch: 1;
             min-width: 0px;
             overflow: elide;
-            font-size: Style.size(root.theme-target, "heading-font-size", root.theme-state, root.theme-parent, Theme.section-size);
-            font-weight: Style.weight(root.theme-target, "heading-font-weight", root.theme-state, root.theme-parent, Theme.font-weight-semibold);
-            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-primary);
+            // @style font-size=heading-font-size font-weight=heading-font-weight color | state=root.theme-state
+            font-size: Theme.section-size;
+            font-weight: Theme.font-weight-semibold;
+            color: Theme.text-primary;
         }
         if root.end > 0: ShelfArrow {
             theme-parent: root.theme-context;
@@ -210,9 +220,10 @@ export component ExploreDirectory inherits Rectangle {
     in property <int> theme-parent;
     in property <string> theme-target: ".explore-directory";
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
-    private property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-lg);
-    private property <length> rule: Style.metric(root.theme-target, "separator-height", 0, root.theme-parent, 0px);
-    private property <bool> show-customize: Style.shown(root.theme-target, "customize-visibility", 0, root.theme-parent, true);
+    // @style gap rule=separator-height show-customize=customize-visibility
+    private property <length> gap: Theme.spacing-lg;
+    private property <length> rule: 0px;
+    private property <bool> show-customize: true;
     width: 100%;
     height: stack.preferred-height + (ExploreView.modules.length > 0 ? root.gap : 0px);
     stack := VerticalLayout {
@@ -227,9 +238,10 @@ export component ExploreDirectory inherits Rectangle {
                 horizontal-stretch: 1;
                 min-width: 0px;
                 overflow: elide;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                // @style font-size font-weight color | target=root
+                font-size: Theme.title-size;
+                font-weight: Theme.font-weight-bold;
+                color: Theme.text-primary;
             }
             // @theme .explore-directory > .customize
             if ExploreView.editable && root.show-customize: IconButton {
@@ -253,7 +265,8 @@ export component ExploreDirectory inherits Rectangle {
                 y: -round((root.gap + self.height) / 2px) * 1px;
                 height: min(root.gap, root.rule);
                 width: parent.width;
-                background: Style.paint(root.theme-target, "separator", 0, root.theme-parent, transparent);
+                // @style background=separator | target=root
+                background: transparent;
             }
         }
     }

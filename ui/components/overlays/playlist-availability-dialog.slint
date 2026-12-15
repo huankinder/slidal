@@ -20,17 +20,20 @@ component AvailabilityRow inherits TouchArea {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     accessible-role: list-item;
     Rectangle {
-        border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, 0px);
-        background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, transparent);
+        // @style border-radius
+        border-radius: 0px;
+        // @style background | state=root.theme-state
+        background: transparent;
         animate background {
             duration: Theme.hover-duration(root.has-hover, 0ms);
             easing: Theme.hover-easing(root.has-hover);
         }
     }
     HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, 0px);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-md);
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, root.is-candidate ? Theme.spacing-sm : Theme.spacing-md);
+        // @style padding-left padding-right spacing
+        padding-left: 0px;
+        padding-right: Theme.spacing-md;
+        spacing: root.is-candidate ? Theme.spacing-sm : Theme.spacing-md;
         cross-axis-alignment: center;
         @children
     }
@@ -40,24 +43,28 @@ component AvailabilityRow inherits TouchArea {
 export component PlaylistAvailabilityDialog inherits DialogShell {
     theme-target: ".playlist-availability-dialog";
     open: PlaylistAvailability.visible;
-    panel-width: Style.metric(root.theme-target, "panel-width", 0, root.theme-parent, 640px);
+    // @style panel-width
+    panel-width: 640px;
     panel-label: @tr("Unavailable in Slidal");
     panel-subtitle: PlaylistView.title;
     dismissed => { PlaylistAvailability.close(); }
     private property <string> playlist-id: PlaylistView.playlist-id;
     private property <NavPage> page: Navigation.page;
-    private property <color> title-ink: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
-    private property <color> detail-ink: Style.ink(root.theme-target, "secondary-color", 0, root.theme-parent, Theme.metadata-color);
-    private property <length> row-height: Style.metric(root.theme-target, "row-height", 0, root.theme-parent, 82px);
-    private property <length> candidate-height: Style.metric(root.theme-target, "candidate-height", 0, root.theme-parent, 64px);
-    private property <length> list-limit: Style.metric(root.theme-target, "list-max-height", 0, root.theme-parent, 380px);
+    // @style title-ink=color detail-ink=secondary-color row-height candidate-height list-limit=list-max-height
+    private property <color> title-ink: Theme.text-primary;
+    private property <color> detail-ink: Theme.metadata-color;
+    private property <length> row-height: 82px;
+    private property <length> candidate-height: 64px;
+    private property <length> list-limit: 380px;
     private property <length> details-size: Style.size(root.theme-target, "detail-size", 0, root.theme-parent, Theme.body-size);
     private property <string> details-family: Style.family(root.theme-target, "detail-font-family", 0, root.theme-parent, Theme.font-secondary);
-    private property <length> title-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-    private property <color> repaired-ink: Style.ink(root.theme-target, "repaired-color", 0, root.theme-parent, root.detail-ink);
-    private property <color> match-ink: Style.ink(root.theme-target, "match-color", 0, root.theme-parent, root.detail-ink);
-    private property <color> error-ink: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, root.detail-ink);
-    private property <length> inset: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-lg);
+    // @style title-size=font-size repaired-ink=repaired-color match-ink=match-color error-ink=error-color
+    private property <length> title-size: Theme.body-size;
+    private property <color> repaired-ink: root.detail-ink;
+    private property <color> match-ink: root.detail-ink;
+    private property <color> error-ink: root.detail-ink;
+    // @style inset=padding
+    private property <length> inset: Theme.spacing-lg;
     private property <int> selected: -1;
     changed open => { if !root.open { root.selected = -1; } }
     changed playlist-id => { if root.open { PlaylistAvailability.close(); } }
@@ -67,7 +74,8 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
         padding-left: root.inset;
         padding-right: root.inset;
         padding-bottom: root.inset;
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+        // @style spacing
+        spacing: Theme.spacing-sm;
         if PlaylistAvailability.checking: Text {
             text: PlaylistAvailability.check-count > 0
                 ? @tr("Checking playback: {0} of {1}", PlaylistAvailability.checked-count, PlaylistAvailability.check-count)
@@ -149,7 +157,8 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
                         Text {
                             text: (candidate.track.artists.length > 0 ? candidate.track.artists[0].name + " · " : "")
                                 + candidate.track.album + " · " + Format.track-duration(candidate.track.duration);
-                            font-family: Style.family(root.theme-target, "runtime-font-family", 0, root.theme-parent, Theme.time-font(Theme.font-primary));
+                            // @style font-family=runtime-font-family
+                            font-family: Theme.time-font(Theme.font-primary);
                             overflow: elide;
                             color: root.detail-ink;
                             font-size: root.details-size;
@@ -191,7 +200,8 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
                         text: entry.position + ". " + entry.title;
                         color: root.title-ink;
                         font-size: root.title-size;
-                        font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+                        // @style font-weight
+                        font-weight: Theme.font-weight-semibold;
                         overflow: elide;
                     }
                     Text {
@@ -206,7 +216,8 @@ export component PlaylistAvailabilityDialog inherits DialogShell {
                         text: @tr("Available on {0}", entry.suggestion.track.album) + " · " + Format.track-duration(entry.suggestion.track.duration);
                         text-color: root.match-ink;
                         font-size: root.details-size;
-                        font-family: Style.family(root.theme-target, "runtime-font-family", 0, root.theme-parent, Theme.time-font(root.details-family));
+                        // @style font-family=runtime-font-family
+                        font-family: Theme.time-font(root.details-family);
                         clicked => {
                             PlaylistAvailability.close();
                             Navigation.open-album(entry.suggestion.track.album-id);

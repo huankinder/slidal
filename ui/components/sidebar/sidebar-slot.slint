@@ -52,12 +52,14 @@ export component SidebarSlot inherits Rectangle {
             }
             if SidebarState.editing && root.editable && !root.fixed-position: Text {
                 x: 0px;
-                width: Style.metric(root.theme-target, "handle-width", 0, root.theme-parent, Theme.spacing-md);
+                // @style width=handle-width font-family=handle-font-family font-size=handle-size | target=root
+                width: Theme.spacing-md;
                 height: parent.height;
                 text: "⠿";
-                font-family: Style.family(root.theme-target, "handle-font-family", 0, root.theme-parent, Theme.font-secondary);
-                font-size: Style.size(root.theme-target, "handle-size", 0, root.theme-parent, Theme.body-size);
-                color: Style.ink(root.theme-target, "handle-color", 0, root.theme-parent, Theme.text-tertiary);
+                font-family: Theme.font-secondary;
+                font-size: Theme.body-size;
+                // @style color=handle-color | target=root
+                color: Theme.text-tertiary;
                 vertical-alignment: center;
                 accessible-role: none;
             }
@@ -76,8 +78,9 @@ export component SidebarSlot inherits Rectangle {
         }
         if self.has-drag: Rectangle {
             y: root.after ? parent.height - self.height : 0px;
-            height: Style.metric(root.theme-target, "drop-height", 0, root.theme-parent, 2px);
-            background: Style.paint(root.theme-target, "drop-color", 0, root.theme-parent, Theme.accent-bright);
+            // @style height=drop-height background=drop-color | target=root
+            height: 2px;
+            background: Theme.accent-bright;
         }
         Timer {
             private property <length> step: root.pointer-y < root.viewport-top + 24px ? 12px

@@ -14,25 +14,29 @@ export component CheckboxCard inherits Rectangle {
     in property <bool> is-disabled;
     callback toggled(bool);
 
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-l);
-    border-width: Style.metric(root.theme-target, "border-width", 0, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", 0, root.theme-parent, Theme.border);
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.card-bg);
+    // @style border-radius border-width border-color background
+    border-radius: Theme.radius-l;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: Theme.card-bg;
 
     HorizontalLayout {
-        padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-md);
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
+        // @style padding spacing cross-axis-alignment
+        padding: Theme.spacing-md;
+        spacing: Theme.spacing-md;
+        cross-axis-alignment: CrossAxisAlignment.center;
 
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+            // @style spacing
+            spacing: Theme.spacing-sm;
 
             Text {
                 text: root.title;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                // @style font-size font-weight color
+                font-size: Theme.body-size;
+                font-weight: Theme.font-weight-semibold;
+                color: Theme.text-primary;
                 wrap: word-wrap;
                 accessible-role: none;
             }

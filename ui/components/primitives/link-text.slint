@@ -9,19 +9,21 @@ export component LinkText inherits Clickable {
     in property <string> inspection-id: root.text;
     in property <string> text;
     in property <length> text-inset;
-    in property <string> font-family: Style.family(root.theme-target, "font-family", root.theme-state, root.theme-parent, Theme.font-primary);
-    in property <length> font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
-    in property <int> font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-medium);
-    in property <color> text-color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-secondary);
-    in property <color> hover-color: Style.ink(root.theme-target, "hover-color", root.theme-state, root.theme-parent, Theme.text-primary);
+    // @style font-family font-size font-weight text-color=color hover-color | state=root.theme-state
+    in property <string> font-family: Theme.font-primary;
+    in property <length> font-size: Theme.small-size;
+    in property <int> font-weight: Theme.font-weight-medium;
+    in property <color> text-color: Theme.text-secondary;
+    in property <color> hover-color: Theme.text-primary;
 
-    min-width: Style.metric(root.theme-target, "min-width", root.theme-state, root.theme-parent, 0);
+    // @style min-width min-height border-radius border-width border-color | state=root.theme-state
+    min-width: 0;
     preferred-width: label.preferred-width + root.text-inset;
-    min-height: Style.metric(root.theme-target, "min-height", root.theme-state, root.theme-parent, 0);
+    min-height: 0;
     preferred-height: label.preferred-height;
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
+    border-radius: Theme.radius-s;
+    border-width: 1px;
+    border-color: root.focus-visible ? Theme.accent-dim : transparent;
 
     accessible-role: button;
     accessible-label: root.text;
@@ -34,17 +36,16 @@ export component LinkText inherits Clickable {
         height: 100%;
         text: root.text;
         font-family: root.font-family;
-        font-size: Style.size(".link-text > .label", "font-size", root.theme-state, root.theme-context, root.font-size);
-        font-weight: Style.weight(".link-text > .label", "font-weight", root.theme-state, root.theme-context, root.font-weight);
-        color: Style.ink(".link-text > .label", "color",
-            root.theme-state, root.theme-context,
-            root.has-hover || root.focus-visible ? root.hover-color : root.text-color);
+        // @style font-size font-weight color | state=root.theme-state
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        color: root.has-hover || root.focus-visible ? root.hover-color : root.text-color;
         animate color {
             duration: root.hover-duration;
             easing: root.hover-easing;
         }
-        vertical-alignment: Style.vertical-align(".link-text > .label", "vertical-alignment",
-            root.theme-state, root.theme-context, TextVerticalAlignment.center);
+        // @style vertical-alignment | state=root.theme-state
+        vertical-alignment: TextVerticalAlignment.center;
         overflow: elide;
         accessible-role: none;
     }

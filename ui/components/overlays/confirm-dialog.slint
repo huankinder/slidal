@@ -23,14 +23,16 @@ export component ConfirmDialogView inherits DialogShell {
         DialogBody {
             theme-parent: root.theme-context;
             VerticalLayout {
-                padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-lg);
-                padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-lg);
-                padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-md);
+                // @style padding-left padding-right padding-bottom
+                padding-left: Theme.spacing-lg;
+                padding-right: Theme.spacing-lg;
+                padding-bottom: Theme.spacing-md;
 
                 Text {
                     text: ConfirmDialog.message;
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+                    // @style font-size color
+                    font-size: Theme.small-size;
+                    color: Theme.text-secondary;
                     wrap: word-wrap;
                 }
             }

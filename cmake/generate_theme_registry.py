@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Slidal contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Discover Slint components/bindings, then join them to local theme declarations."""
+"""Expand local @style declarations and inventory the bindings used by the Slint compiler."""
 import argparse
 import bisect
 import json
@@ -31,6 +31,83 @@ ACCESSORS = {name: (kind, syntax) for name, kind, syntax in re.findall(
     r'THEME_VALUE\("([\w-]+)", (\w+), "([^"]+)"\)',
     (ROOT / 'src/core/theme/value-types.def').read_text(encoding='utf-8'))}
 CALL = re.compile(r'\bStyle\.([\w-]+)\(\s*(root\.theme-target|"[^"]+")\s*,\s*"([\w-]+)"\s*,\s*([^,]+),')
+
+# Slint names on the left, public stylesheet names on the right.
+CSS_NAMES = {
+    'spacing': 'gap', 'alignment': 'justify-content', 'cross-axis-alignment': 'align-items',
+    'horizontal-alignment': 'text-align', 'image-fit': 'object-fit', 'fill': 'icon-fill',
+    'duration': 'transition-duration', 'easing': 'transition-timing-function', 'visible': 'visibility',
+}
+FIELD_ACCESSORS = {
+    'background': 'paint', 'fill': 'paint', 'stroke': 'paint', 'color': 'ink',
+    'spacing': 'metric', 'alignment': 'justify', 'cross-axis-alignment': 'align',
+    'horizontal-alignment': 'text-align', 'vertical-alignment': 'vertical-align',
+    'font-size': 'size', 'font-weight': 'weight', 'font-family': 'family', 'default-font-size': 'size',
+    'image-fit': 'fit', 'opacity': 'opacity', 'visible': 'shown',
+    'interval': 'time', 'duration': 'time', 'easing': 'curve', 'transition-duration': 'time',
+    'icon-size': 'metric', 'cover-size': 'metric', 'avatar-size': 'metric', 'radius': 'metric',
+}
+for field_name in (
+    'x', 'y', 'width', 'height', 'min-width', 'min-height', 'max-width', 'max-height',
+    'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+    'border-width', 'border-radius', 'border-top-left-radius', 'border-top-right-radius',
+    'border-bottom-left-radius', 'border-bottom-right-radius', 'drop-shadow-blur',
+    'drop-shadow-offset-x', 'drop-shadow-offset-y', 'stroke-width',
+):
+    FIELD_ACCESSORS[field_name] = 'metric'
+TYPE_ACCESSORS = {
+    'length': 'metric', 'color': 'ink', 'brush': 'paint', 'duration': 'time', 'easing': 'curve',
+    'image': 'bitmap', 'bool': 'shown', 'LayoutAlignment': 'justify', 'ImageFit': 'fit',
+    'TextHorizontalAlignment': 'text-align', 'TextVerticalAlignment': 'vertical-align',
+}
+
+
+@dataclass(frozen=True)
+class StyleField:
+    location: str
+    target: str
+    key: str
+    state: str
+    parent: str
+
+    def expand(self, name, declared_type, fallback):
+        method = FIELD_ACCESSORS.get(name) or FIELD_ACCESSORS.get(self.key) or TYPE_ACCESSORS.get(declared_type)
+        if not method and name.endswith(('-color', '-ink')):
+            method = 'ink'
+        if not method and name.endswith(('-width', '-height')):
+            method = 'metric'
+        if not method and name.endswith(('-background', '-fill')):
+            method = 'paint'
+        if not method or not fallback or fallback.startswith('Style.'):
+            raise ValueError(f'{self.location} cannot expand @style {name}; use an explicit Style accessor')
+        return f'Style.{method}({self.target}, "{self.key}", {self.state}, {self.parent}, {fallback})'
+
+
+def style_fields(declaration, location, owner, component):
+    """Resolve a local @style list once, without affecting nested elements."""
+    fields, _, options = declaration.partition('|')
+    args = {}
+    for option in options.split():
+        key, _, value = option.partition('=')
+        if (key in args or key not in ('state', 'parent', 'target')
+                or not re.fullmatch(rf'{NAME}(?:\.{NAME})*|0', value)):
+            raise ValueError(f'{location} invalid @style option {option}')
+        args[key] = value
+    if 'target' in args and args['target'] != 'root':
+        raise ValueError(f'{location} @style only accepts target=root')
+    if not fields.strip() or not owner:
+        raise ValueError(f'{location} expected @style fields inside a component or element')
+    dynamic = owner == component or 'target' in args
+    target = 'root.theme-target' if dynamic else f'"{owner}"'
+    parent = args.get('parent', 'root.theme-parent' if dynamic else 'root.theme-context')
+    state = args.get('state', '0')
+    for item in fields.split():
+        match = re.fullmatch(rf'({NAME})(?:=({NAME}))?', item)
+        if not match:
+            raise ValueError(f'{location} invalid @style field {item}')
+        name, alias = match.groups()
+        yield name, StyleField(location, target, alias or CSS_NAMES.get(name, name), state, parent)
+
 
 STYLE_SOURCE = (ROOT / 'ui/style.slint').read_text(encoding='utf-8')
 STATE_SOURCE = STYLE_SOURCE.split('export global ThemeStates {', 1)[1].split('}', 1)[0]
@@ -117,6 +194,7 @@ class Scope:
     own_bindings: set = field(default_factory=set)
     definition: bool = False
     offset: int = 0
+    styles: dict = field(default_factory=dict)
 
 
 class Inventory:
@@ -124,6 +202,7 @@ class Inventory:
         self.entries = {}
         self.hooks = {}
         self.sources = set()
+        self.expanded = {}
         self.exempt = {}
         self.sites = []
         self.components = {}
@@ -189,6 +268,7 @@ class Inventory:
                 self.component_names.update(component_selector(file, d[2], d[1]) for d in declarations)
         for file, text in contents.items():
             self.sources.add(file)
+            self.expanded[file] = text
             if file not in self.exempt:
                 for imported in re.finditer(r'\b(?:import|export)\s*\{([^}]+)}\s*from\s*"([^"]+)"', text):
                     source = posixpath.normpath(posixpath.join(posixpath.dirname(file), imported[2]))
@@ -320,17 +400,29 @@ class Inventory:
         marks = {bisect.bisect_right(starts, m.start()) + 1: (m[1], m[2].strip())
                  for m in MARK.finditer(text)}
         events = [(m.start(), m[0], m) for m in re.finditer(r'[{};]', masked)]
+        events.extend((m.start(), 'style', m) for m in LEXICAL.finditer(text)
+                      if re.match(r'//\s*@style\b', m[0]))
         events.extend((m.start(2), 'binding', m) for m in BINDING.finditer(masked))
         events.extend((m.start(), 'scope-contract', m) for m in
                       re.finditer(r'\bin\s+property\s*<int>\s+theme-parent\s*;', masked))
         stack = [Scope()]
         lookups = {}
         consumers = []
+        replacements = []
         boundary = 0
         for offset, event, match in sorted(events, key=lambda e: e[0]):
             parent = stack[-1]
             line = bisect.bisect_right(starts, offset)
             mark, arg = marks.get(line, ('', ''))
+            if event == 'style':
+                component = self.classes.get((file, parent.component))
+                declaration = match[0].partition('@style')[2]
+                for name, rule in style_fields(declaration, f'{file}:{line}', parent.owner, component):
+                    if name in parent.styles or name in parent.own_bindings:
+                        raise ValueError(f'{file}:{line} duplicate or late @style field {name}')
+                    parent.styles[name] = rule
+                replacements.append((offset, match.end(), ''))
+                continue
             if event == 'scope-contract':
                 if parent.definition:
                     self.scoped_classes.add(parent.owner)
@@ -339,6 +431,13 @@ class Inventory:
                 parent.own_bindings.add(match[2])
                 end = expression_end(masked, match.end())
                 expression = text[match.end():end].strip()
+                if rule := parent.styles.pop(match[2], None):
+                    if match[0].endswith('<=>'):
+                        raise ValueError(f'{rule.location} @style requires a one-way binding for {match[2]}')
+                    start = text.index(expression, match.end(), end)
+                    stop = start + len(expression)
+                    expression = rule.expand(match[2], match[1], expression)
+                    replacements.append((start, stop, expression))
                 if match[2] == 'theme-parent':
                     if match[1] and parent.definition:
                         self.scoped_classes.add(parent.owner)
@@ -504,12 +603,24 @@ class Inventory:
             elif event == '}':
                 if len(stack) == 1:
                     raise ValueError(f'{file}:{line} unmatched closing brace')
+                if parent.styles:
+                    name, rule = next(iter(parent.styles.items()))
+                    raise ValueError(f'{rule.location} @style field {name} has no binding in this block')
                 stack.pop()
             boundary = offset + 1
         if marks:
             raise ValueError(f'{file}:{min(marks)} theme annotation did not match a declaration')
         if len(stack) != 1:
             raise ValueError(f'{file}: unbalanced Slint source')
+        # Replace only the expression. File names and line numbers stay identical for diagnostics.
+        pieces = []
+        cursor = 0
+        for start, stop, replacement in replacements:
+            if start < cursor:
+                raise ValueError(f'{file}: nested @style expressions are not supported')
+            pieces.extend((text[cursor:start], replacement))
+            cursor = stop
+        self.expanded[file] = ''.join(pieces) + text[cursor:]
         for bridge, selector, line, prop, channel in consumers:
             resolved, dynamic = lookups.get(bridge, (None, False))
             if resolved != selector:
@@ -518,6 +629,16 @@ class Inventory:
                 entry = self.entries[selector]
                 entry.contextual.add(prop)
                 entry.channels.setdefault(prop, {}).setdefault(channel, []).append(entry.properties[prop][1])
+
+    def write_ui(self, directory):
+        if directory.resolve() == ROOT:
+            raise ValueError('Generated Slint must go in a separate build directory')
+        for file, text in self.expanded.items():
+            path = directory / file
+            data = text.encode('utf-8')
+            if not path.exists() or path.read_bytes() != data:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
 
     def ordered(self):
         return sorted(self.entries.values(), key=lambda e: e.selector)
@@ -606,9 +727,12 @@ def header(inventory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--header', type=Path, required=True)
+    parser.add_argument('--emit-ui', type=Path, help='write expanded Slint under BUILD_DIR/ui')
     args = parser.parse_args()
     inventory = Inventory()
     inventory.scan(ROOT / 'ui')
+    if args.emit_ui:
+        inventory.write_ui(args.emit_ui)
     args.header.write_text(header(inventory), encoding='utf-8')
 
 

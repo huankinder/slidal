@@ -22,23 +22,27 @@ export component LibraryTracksPage inherits PageSurface {
     private property <string> filter-text: "";
     private property <bool> loaded: !LibraryTracksView.loading && LibraryTracksView.error == "";
     private property <bool> compact: root.width < Theme.compact-width-threshold;
-    private property <bool> resize-columns: Style.shown(root.theme-target, "column-resize-visibility", 0, root.theme-parent, false);
+    // @style resize-columns=column-resize-visibility
+    private property <bool> resize-columns: false;
 
     VerticalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-xl);
-        padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-xl);
-        padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-xl);
+        // @style padding-left padding-right padding-top
+        padding-left: Theme.spacing-xl;
+        padding-right: Theme.spacing-xl;
+        padding-top: Theme.spacing-xl;
 
         HorizontalLayout {
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+            // @style spacing
+            spacing: Theme.spacing-md;
 
             Text {
                 text: @tr("Tracks");
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                // @style font-size font-weight color vertical-alignment
+                font-size: Theme.title-size;
+                font-weight: Theme.font-weight-bold;
+                color: Theme.text-primary;
                 overflow: elide;
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+                vertical-alignment: TextVerticalAlignment.center;
             }
 
             Rectangle {
@@ -59,7 +63,8 @@ export component LibraryTracksPage inherits PageSurface {
         }
 
         HorizontalLayout {
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+            // @style spacing
+            spacing: Theme.spacing-xs;
 
             ActionButton {
                 theme-parent: root.theme-context;

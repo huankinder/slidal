@@ -38,29 +38,32 @@ export component SidePlaylistRow inherits SideClickable {
     theme-state: root.control-state + (root.row-hover ? ThemeStates.hover : 0)
         + (root.is-selected ? ThemeStates.selected : 0);
 
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, tile.height);
+    // @style height | state=root.theme-state
+    height: tile.height;
 
     // @theme .side-playlist-row > .tile | states=hover,selected,pressed,focus-visible
     tile := Rectangle {
         x: 0;
         y: (parent.height - self.height) / 2;
         width: 100%;
-        height: Style.metric(".side-playlist-row > .tile", "height", root.theme-state, root.theme-context, Theme.control-xl);
-        border-radius: Style.metric(".side-playlist-row > .tile", "border-radius", root.theme-state, root.theme-context, Theme.radius-m);
-        border-top-left-radius: Style.metric(".side-playlist-row > .tile", "border-top-left-radius", root.theme-state, root.theme-context, self.border-radius);
-        border-bottom-left-radius: Style.metric(".side-playlist-row > .tile", "border-bottom-left-radius", root.theme-state, root.theme-context, self.border-radius);
-        border-top-right-radius: Style.metric(".side-playlist-row > .tile", "border-top-right-radius", root.theme-state, root.theme-context, self.border-radius);
-        border-bottom-right-radius: Style.metric(".side-playlist-row > .tile", "border-bottom-right-radius", root.theme-state, root.theme-context, self.border-radius);
-        border-width: Style.metric(".side-playlist-row > .tile", "border-width", root.theme-state, root.theme-context, 1px);
-        border-color: Style.ink(".side-playlist-row > .tile", "border-color",
-            root.theme-state, root.theme-context, root.focus-visible ? Theme.accent-dim : transparent);
-        background: Style.paint(".side-playlist-row > .tile", "background", root.theme-state, root.theme-context, root.is-selected
+        // @style height border-radius border-top-left-radius border-bottom-left-radius | state=root.theme-state
+        height: Theme.control-xl;
+        border-radius: Theme.radius-m;
+        border-top-left-radius: self.border-radius;
+        border-bottom-left-radius: self.border-radius;
+        // @style border-top-right-radius border-bottom-right-radius border-width | state=root.theme-state
+        border-top-right-radius: self.border-radius;
+        border-bottom-right-radius: self.border-radius;
+        border-width: 1px;
+        // @style border-color background | state=root.theme-state
+        border-color: root.focus-visible ? Theme.accent-dim : transparent;
+        background: root.is-selected
             ? Theme.selected-bg
             : (root.is-pressed
             ? Theme.selected-bg
             : (root.row-hover
             ? Theme.hover-bg
-            : transparent)));
+            : transparent));
         animate background {
             duration: root.hover-duration;
             easing: root.hover-easing;
@@ -81,20 +84,21 @@ export component SidePlaylistRow inherits SideClickable {
             }
 
             HorizontalLayout {
-                padding-left: Style.metric(".side-playlist-row > .tile", "padding-left", root.theme-state, root.theme-context, root.cover-inset);
-                padding-right: Style.metric(".side-playlist-row > .tile", "padding-right", root.theme-state, root.theme-context, Theme.spacing-xs);
-                padding-top: Style.metric(".side-playlist-row > .tile", "padding-top", root.theme-state, root.theme-context, Theme.spacing-xs);
-                padding-bottom: Style.metric(".side-playlist-row > .tile", "padding-bottom", root.theme-state, root.theme-context, Theme.spacing-xs);
-                spacing: Style.metric(".side-playlist-row > .tile", "gap", root.theme-state, root.theme-context, Theme.spacing-sm);
-                alignment: Style.justify(".side-playlist-row > .tile", "justify-content",
-                    root.theme-state, root.theme-context,
-                    root.compact ? LayoutAlignment.start : LayoutAlignment.stretch);
+                // @style padding-left padding-right padding-top padding-bottom spacing | state=root.theme-state
+                padding-left: root.cover-inset;
+                padding-right: Theme.spacing-xs;
+                padding-top: Theme.spacing-xs;
+                padding-bottom: Theme.spacing-xs;
+                spacing: Theme.spacing-sm;
+                // @style alignment | state=root.theme-state
+                alignment: root.compact ? LayoutAlignment.start : LayoutAlignment.stretch;
 
                 MediaInfo {
                     cover-only: root.compact;
                     horizontal-stretch: root.compact ? 0 : 1;
                     theme-parent: root.scope-tile;
-                    cover-size: Style.metric(".side-playlist-row > .tile", "cover-size", root.theme-state, root.theme-context, root.row-cover-size);
+                    // @style cover-size | state=root.theme-state
+                    cover-size: root.row-cover-size;
                     cover: root.cover;
                     kind: MediaKind.playlist;
                     title: root.title;
@@ -117,8 +121,8 @@ export component SidePlaylistRow inherits SideClickable {
                         icon-viewbox: 640;
                         idle-color: Theme.text-tertiary;
                         radius: Theme.radius-m;
-                        opacity: Style.opacity(".side-playlist-row > .tile > .menu-button", "opacity",
-                            root.theme-state, root.scope-tile, interaction.has-hover ? 1 : 0);
+                        // @style opacity | state=root.theme-state parent=root.scope-tile
+                        opacity: interaction.has-hover ? 1 : 0;
                         animate opacity {
                             duration: Theme.hover-duration(interaction.has-hover, Theme.duration-fast);
                             easing: Theme.hover-easing(interaction.has-hover);

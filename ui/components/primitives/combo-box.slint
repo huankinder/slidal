@@ -39,25 +39,25 @@ export component ComboBox inherits Rectangle {
     private property <int> highlighted-index: -1;
     private property <length> visible-height: Math.min(6, root.model.length) * Theme.control-md;
 
-    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent,
-        root.compact ? min(116px, trigger-layout.preferred-width) : trigger-layout.preferred-width);
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-md);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color",
-        root.theme-state, root.theme-parent, trigger.focus-visible || options.is-open ? Theme.accent : Theme.border);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, trigger-touch.pressed
+    // @style width height border-radius border-width border-color background | state=root.theme-state
+    width: root.compact ? min(116px, trigger-layout.preferred-width) : trigger-layout.preferred-width;
+    height: Theme.control-md;
+    border-radius: Theme.radius-m;
+    border-width: 1px;
+    border-color: trigger.focus-visible || options.is-open ? Theme.accent : Theme.border;
+    background: trigger-touch.pressed
         ? Theme.selected-bg
         : trigger-touch.has-hover
         ? Theme.hover-bg
-        : Theme.card-bg);
+        : Theme.card-bg;
     animate background {
         duration: Theme.motion(Style.time(root.theme-target, "hover-duration", root.theme-state, root.theme-parent,
             Theme.hover-duration(trigger-touch.has-hover, 0ms)));
-        easing: Style.curve(root.theme-target, "hover-timing-function", root.theme-state, root.theme-parent,
-            Theme.hover-easing(trigger-touch.has-hover));
+        // @style easing=hover-timing-function | state=root.theme-state
+        easing: Theme.hover-easing(trigger-touch.has-hover);
     }
-    opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.theme-parent, root.enabled ? 1 : Theme.opacity-disabled);
+    // @style opacity | state=root.theme-state
+    opacity: root.enabled ? 1 : Theme.opacity-disabled;
     forward-focus: trigger;
 
     accessible-role: combobox;
@@ -113,38 +113,33 @@ export component ComboBox inherits Rectangle {
 
     // @theme .combo-box > .trigger-layout
     trigger-layout := HorizontalLayout {
-        padding: Style.metric(".combo-box > .trigger-layout", "padding", root.theme-state, root.theme-context, 0px);
-        alignment: Style.justify(".combo-box > .trigger-layout", "justify-content", root.theme-state, root.theme-context, LayoutAlignment.stretch);
-        padding-left: Style.metric(".combo-box > .trigger-layout", "padding-left", root.theme-state, root.theme-context,
-            root.compact ? Theme.spacing-sm : Theme.spacing-md);
-        padding-right: Style.metric(".combo-box > .trigger-layout", "padding-right", root.theme-state, root.theme-context,
-            root.compact ? Theme.spacing-xs : Theme.spacing-sm);
-        spacing: Style.metric(".combo-box > .trigger-layout", "gap", root.theme-state, root.theme-context,
-            root.compact ? Theme.spacing-xs : Theme.spacing-sm);
-        cross-axis-alignment: Style.align(".combo-box > .trigger-layout", "align-items",
-            root.theme-state, root.theme-context, CrossAxisAlignment.center);
+        // @style padding alignment padding-left padding-right spacing cross-axis-alignment | state=root.theme-state
+        padding: 0px;
+        alignment: LayoutAlignment.stretch;
+        padding-left: root.compact ? Theme.spacing-sm : Theme.spacing-md;
+        padding-right: root.compact ? Theme.spacing-xs : Theme.spacing-sm;
+        spacing: root.compact ? Theme.spacing-xs : Theme.spacing-sm;
+        cross-axis-alignment: CrossAxisAlignment.center;
 
         Text {
             text: root.has-selection ? root.current-value : root.placeholder;
-            color: Style.ink(".combo-box > .trigger-layout", "color",
-                root.theme-state, root.theme-context, root.has-selection ? Theme.text-primary : Theme.text-secondary);
-            font-size: Style.size(".combo-box > .trigger-layout", "font-size", root.theme-state, root.theme-context,
-                root.compact ? Theme.caption-size : Theme.body-size);
-            vertical-alignment: Style.vertical-align(".combo-box > .trigger-layout", "vertical-alignment",
-                root.theme-state, root.theme-context, TextVerticalAlignment.center);
+            // @style color font-size vertical-alignment | state=root.theme-state
+            color: root.has-selection ? Theme.text-primary : Theme.text-secondary;
+            font-size: root.compact ? Theme.caption-size : Theme.body-size;
+            vertical-alignment: TextVerticalAlignment.center;
             overflow: elide;
             horizontal-stretch: 1;
             accessible-role: none;
         }
 
         Path {
-            width: Style.metric(".combo-box > .trigger-layout", "icon-size", root.theme-state, root.theme-context,
-                root.compact ? Theme.caption-size : Theme.icon-sm);
+            // @style width=icon-size fill | state=root.theme-state
+            width: root.compact ? Theme.caption-size : Theme.icon-sm;
             height: self.width;
             viewbox-width: 640;
             viewbox-height: 640;
             commands: options.is-open ? Icons.caret-up : Icons.caret-down;
-            fill: Style.paint(".combo-box > .trigger-layout", "icon-fill", root.theme-state, root.theme-context, Theme.text-secondary);
+            fill: Theme.text-secondary;
         }
     }
 
@@ -152,9 +147,9 @@ export component ComboBox inherits Rectangle {
     options := PopupWindow {
         x: 0;
         y: root.height + Theme.spacing-xs;
-        width: Style.metric(".combo-box > .options", "width",
-            root.theme-state, root.theme-context, Math.max(Theme.menu-width, root.width + 2 * Theme.spacing-xs));
-        height: Style.metric(".combo-box > .options", "height", root.theme-state, root.theme-context, root.visible-height + 2 * Theme.spacing-xs);
+        // @style width height | state=root.theme-state
+        width: Math.max(Theme.menu-width, root.width + 2 * Theme.spacing-xs);
+        height: root.visible-height + 2 * Theme.spacing-xs;
         close-policy: close-on-click-outside;
         forward-focus: options-focus;
 

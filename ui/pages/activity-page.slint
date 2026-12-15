@@ -23,12 +23,15 @@ component ActivityMediaRow inherits Clickable {
     in property <ActivityRow> item;
     in property <bool> menu-open;
     callback menu-requested(MediaCardRef, length, length);
-    private property <bool> inline-type: Style.shown(root.theme-target, "inline-type-visibility", 0, root.theme-parent, false);
-    private property <bool> link-artists: Style.shown(root.theme-target, "artist-links-visibility", 0, root.theme-parent, false);
-    private property <bool> relative-date: Style.shown(root.theme-target, "relative-date-visibility", 0, root.theme-parent, false);
-    private property <bool> unread-dot: Style.shown(root.theme-target, "unread-dot-visibility", 0, root.theme-parent, false);
-    private property <bool> show-play: Style.shown(root.theme-target, "play-visibility", 0, root.theme-parent, false);
-    private property <bool> show-menu: Style.shown(root.theme-target, "menu-visibility", 0, root.theme-parent, false);
+    // @style inline-type=inline-type-visibility link-artists=artist-links-visibility
+    private property <bool> inline-type: false;
+    private property <bool> link-artists: false;
+    // @style relative-date=relative-date-visibility unread-dot=unread-dot-visibility show-play=play-visibility
+    private property <bool> relative-date: false;
+    private property <bool> unread-dot: false;
+    private property <bool> show-play: false;
+    // @style show-menu=menu-visibility
+    private property <bool> show-menu: false;
     private property <bool> reveal: root.has-hover || root.focus-visible || root.menu-open || FocusCues.touch-enabled;
     private property <MediaKind> kind: root.item.mix ? MediaKind.mix : MediaKind.album;
     private property <string> release-type: root.item.mix ? @tr("Mix")
@@ -54,12 +57,14 @@ component ActivityMediaRow inherits Clickable {
     };
 
     item-state: root.menu-open ? ThemeStates.selected : 0;
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.cover-md + 2 * Theme.spacing-sm);
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.is-pressed
-        ? Theme.selected-bg : root.has-hover ? Theme.hover-bg : Theme.row-alt-bg);
+    // @style height
+    height: Theme.cover-md + 2 * Theme.spacing-sm;
+    // @style border-width border-color border-radius background | state=root.theme-state
+    border-width: 1px;
+    border-color: root.focus-visible ? Theme.accent-dim : transparent;
+    border-radius: Theme.radius-m;
+    background: root.is-pressed
+        ? Theme.selected-bg : root.has-hover ? Theme.hover-bg : Theme.row-alt-bg;
     native-hover-duration: Theme.duration-fast;
 
     accessible-role: button;
@@ -74,10 +79,11 @@ component ActivityMediaRow inherits Clickable {
     }
 
     HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-sm);
-        padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
+        // @style padding-left padding-right spacing cross-axis-alignment | state=root.theme-state
+        padding-left: Theme.spacing-sm;
+        padding-right: Theme.spacing-sm;
+        spacing: Theme.spacing-sm;
+        cross-axis-alignment: CrossAxisAlignment.center;
 
         // @theme .activity-page > .info
         info := MediaInfo {
@@ -118,22 +124,26 @@ component ActivityMediaRow inherits Clickable {
 
         if root.item.unread && !root.unread-dot: Text {
             text: @tr("New");
-            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.accent);
-            font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);
+            // @style color font-size | state=root.theme-state
+            color: Theme.accent;
+            font-size: Theme.caption-size;
         }
 
         if root.item.unread && root.unread-dot: Rectangle {
-            width: Style.metric(root.theme-target, "unread-size", 0, root.theme-parent, 6px);
+            // @style width=unread-size
+            width: 6px;
             height: self.width;
             border-radius: self.width / 2;
-            background: Style.paint(root.theme-target, "unread-color", root.theme-state, root.theme-parent, Theme.accent);
+            // @style background=unread-color | state=root.theme-state
+            background: Theme.accent;
         }
 
         Text {
             text: root.date-label;
             color: Style.ink(root.theme-target, "date-color", root.theme-state, root.theme-parent,
                 Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary));
-            font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);
+            // @style font-size | state=root.theme-state
+            font-size: Theme.caption-size;
             horizontal-alignment: right;
         }
 
@@ -170,27 +180,30 @@ component ActivityListEntry inherits VerticalLayout {
     in property <length> bottom-inset;
     in property <string> menu-id;
     callback menu-requested(string, MediaCardRef, length, length);
-    private property <length> rule-height: Style.metric(root.theme-target, "separator-height", 0, root.theme-parent, 0px);
-    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, 0px);
-    padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
-    alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.stretch);
-    padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-xl);
-    padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-xl);
+    // @style rule-height=separator-height spacing padding alignment padding-left padding-right
+    private property <length> rule-height: 0px;
+    spacing: 0px;
+    padding: 0px;
+    alignment: LayoutAlignment.stretch;
+    padding-left: Theme.spacing-xl;
+    padding-right: Theme.spacing-xl;
     padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-sm) + root.bottom-inset;
 
     if root.line.month != "": Text {
-        height: Style.metric(root.theme-target, "heading-height", 0, root.theme-parent, Theme.control-lg);
+        // @style height=heading-height vertical-alignment color font-size font-weight
+        height: Theme.control-lg;
         text: root.line.month;
-        vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
-        color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
-        font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.section-size);
-        font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+        vertical-alignment: TextVerticalAlignment.center;
+        color: Theme.text-secondary;
+        font-size: Theme.section-size;
+        font-weight: Theme.font-weight-semibold;
         overflow: elide;
     }
 
     if root.line.month != "" && root.rule-height > 0px: Rectangle {
         height: root.rule-height;
-        background: Style.paint(root.theme-target, "separator", 0, root.theme-parent, transparent);
+        // @style background=separator
+        background: transparent;
     }
 
     HorizontalLayout {
@@ -212,7 +225,8 @@ component ActivityFilters inherits HorizontalLayout {
     in property <int> theme-parent;
     in property <string> theme-target: ".activity-page > .filters";
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
-    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+    // @style spacing
+    spacing: Theme.spacing-xs;
     cross-axis-alignment: center;
     horizontal-stretch: 1;
 
@@ -251,12 +265,14 @@ component ActivityFilters inherits HorizontalLayout {
 // @theme .activity-page
 export component ActivityPage inherits PageSurface {
     theme-target: ".activity-page";
-    private property <bool> filters: Style.shown(root.theme-target, "filter-visibility", 0, root.theme-parent, false);
+    // @style filters=filter-visibility
+    private property <bool> filters: false;
     private property <bool> stack: root.width < Style.metric(root.theme-target, "toolbar-min-width", 0, root.theme-parent, 740px);
     private property <ActivityFilter> filter: root.filters ? ActivityView.filter : ActivityFilter.all;
     private property <bool> unread-only: root.filters && ActivityView.unread-only;
-    private property <length> column-gap: Style.metric(root.theme-target, "column-gap", 0, root.theme-parent, Theme.spacing-xl);
-    private property <length> min-column: Style.metric(root.theme-target, "column-min-width", 0, root.theme-parent, 480px);
+    // @style column-gap min-column=column-min-width
+    private property <length> column-gap: Theme.spacing-xl;
+    private property <length> min-column: 480px;
     private property <length> side-insets: Style.metric(".activity-page > .activity-list-entry", "padding-left", 0, root.theme-context, Theme.spacing-xl)
         + Style.metric(".activity-page > .activity-list-entry", "padding-right", 0, root.theme-context, Theme.spacing-xl);
     private property <int> columns: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 1) >= 2
@@ -272,24 +288,28 @@ export component ActivityPage inherits PageSurface {
         : ActivityView.mixes-failed ? @tr("Couldn't load listening mixes") : "";
 
     VerticalLayout {
-        padding-top: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-xl);
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+        // @style padding-top spacing
+        padding-top: Theme.spacing-xl;
+        spacing: Theme.spacing-sm;
 
         VerticalLayout {
-            padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-xl);
-            padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-xl);
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+            // @style padding-left padding-right spacing
+            padding-left: Theme.spacing-xl;
+            padding-right: Theme.spacing-xl;
+            spacing: Theme.spacing-sm;
 
             HorizontalLayout {
-                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
-                cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
+                // @style spacing cross-axis-alignment
+                spacing: Theme.spacing-sm;
+                cross-axis-alignment: CrossAxisAlignment.center;
 
                 Text {
                     horizontal-stretch: root.filters && !root.stack ? 0 : 1;
                     text: @tr("Feed");
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-                    font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
+                    // @style color font-size font-weight
+                    color: Theme.text-primary;
+                    font-size: Theme.title-size;
+                    font-weight: Theme.font-weight-bold;
                     overflow: elide;
                 }
 
@@ -313,8 +333,9 @@ export component ActivityPage inherits PageSurface {
 
             if ActivityView.mark-seen-failed: Text {
                 text: @tr("Couldn't mark activity as seen");
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.danger);
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+                // @style color font-size
+                color: Theme.danger;
+                font-size: Theme.body-size;
                 wrap: word-wrap;
             }
 

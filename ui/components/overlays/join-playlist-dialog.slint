@@ -22,10 +22,11 @@ export component JoinPlaylistDialogView inherits DialogShell {
         DialogBody {
             theme-parent: root.theme-context;
             VerticalLayout {
-                padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-lg);
-                padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-lg);
-                padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-md);
-                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+                // @style padding-left padding-right padding-bottom spacing
+                padding-left: Theme.spacing-lg;
+                padding-right: Theme.spacing-lg;
+                padding-bottom: Theme.spacing-md;
+                spacing: Theme.spacing-md;
 
                 // @theme .join-playlist-dialog-view > .code-field
                 code-field := InputField {
@@ -45,8 +46,9 @@ export component JoinPlaylistDialogView inherits DialogShell {
 
                 if JoinPlaylistDialog.error != "" : Text {
                     text: JoinPlaylistDialog.error;
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                    color: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.danger);
+                    // @style font-size color=error-color
+                    font-size: Theme.small-size;
+                    color: Theme.danger;
                     wrap: word-wrap;
                 }
             }

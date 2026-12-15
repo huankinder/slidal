@@ -15,11 +15,12 @@ export component MediaInfo inherits HorizontalLayout {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state;
     in property <string> theme-target: ".media-info";
-    padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
-    alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.stretch);
+    // @style padding alignment cover-size
+    padding: 0px;
+    alignment: LayoutAlignment.stretch;
     in property <image> cover;
     in property <MediaKind> kind: MediaKind.none;
-    in property <length> cover-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent, Theme.cover-md);
+    in property <length> cover-size: Theme.cover-md;
     in property <bool> bordered: true;
     in property <bool> highlighted: false;
     in property <bool> dim: false;
@@ -52,8 +53,9 @@ export component MediaInfo inherits HorizontalLayout {
     in property <string> album-label;
     callback album-activated();
 
-    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
-    cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
+    // @style spacing cross-axis-alignment
+    spacing: Theme.spacing-sm;
+    cross-axis-alignment: CrossAxisAlignment.center;
 
     Rectangle {
         visible: !root.hide-cover;
@@ -71,7 +73,8 @@ export component MediaInfo inherits HorizontalLayout {
             height: 100%;
             visible: !(root.video-shortcut && root.video-cover.width > 0);
             kind: root.kind;
-            icon-size: Style.metric(root.theme-target, "icon-size", 0, root.theme-parent, Theme.icon-sm);
+            // @style icon-size
+            icon-size: Theme.icon-sm;
             bordered: root.bordered;
             highlighted: root.highlighted;
             opacity: root.dim || video-touch.has-hover ? Theme.opacity-dim : 1.0;
@@ -86,7 +89,8 @@ export component MediaInfo inherits HorizontalLayout {
             width: 100%;
             height: 100%;
             source: root.video-cover;
-            image-fit: Style.fit(root.theme-target, "object-fit", 0, root.theme-parent, ImageFit.cover);
+            // @style image-fit
+            image-fit: ImageFit.cover;
             opacity: video-touch.has-hover ? Theme.opacity-dim : 1.0;
             animate opacity {
                 duration: Theme.hover-duration(video-touch.has-hover, Theme.duration-fast);
@@ -119,11 +123,12 @@ export component MediaInfo inherits HorizontalLayout {
                 commands: Icons.expand;
                 viewbox-width: 640;
                 viewbox-height: 640;
-                width: Style.metric(".media-info > .video-touch", "icon-size", 0, root.theme-context, Theme.icon-md);
-                height: Style.metric(".media-info > .video-touch", "icon-size", 0, root.theme-context, Theme.icon-md);
+                // @style width=icon-size height=icon-size fill
+                width: Theme.icon-md;
+                height: Theme.icon-md;
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
-                fill: Style.paint(".media-info > .video-touch", "icon-fill", 0, root.theme-context, Theme.text-primary);
+                fill: Theme.text-primary;
                 opacity: video-touch.has-hover ? 1.0 : 0.0;
                 animate opacity {
                     duration: Theme.hover-duration(video-touch.has-hover, Theme.duration-fast);
@@ -139,31 +144,35 @@ export component MediaInfo inherits HorizontalLayout {
     if !root.cover-only: VerticalLayout {
         horizontal-stretch: 1;
         min-width: 0;
-        max-height: Style.metric(root.theme-target, "max-height", 0, root.theme-parent, root.cover-size);
-        alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.center);
+        // @style max-height alignment
+        max-height: root.cover-size;
+        alignment: LayoutAlignment.center;
 
         HorizontalLayout {
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
-            alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
-            cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
+            // @style spacing alignment cross-axis-alignment
+            spacing: Theme.spacing-xs;
+            alignment: LayoutAlignment.start;
+            cross-axis-alignment: CrossAxisAlignment.center;
 
             Text {
                 text: root.title;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, root.title-color);
+                // @style font-size font-weight color vertical-alignment
+                font-size: Theme.body-size;
+                font-weight: Theme.font-weight-semibold;
+                color: root.title-color;
                 overflow: elide;
                 horizontal-stretch: 0;
                 min-width: 0;
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+                vertical-alignment: TextVerticalAlignment.center;
                 accessible-role: text;
                 accessible-label: root.title;
             }
 
             if root.type-label != "": Text {
                 text: @tr("· {0}", root.type-label);
-                font-size: Style.size(root.theme-target, "type-size", root.theme-state, root.theme-parent, Theme.caption-size);
-                color: Style.ink(root.theme-target, "type-color", root.theme-state, root.theme-parent, Theme.text-tertiary);
+                // @style font-size=type-size color=type-color | state=root.theme-state
+                font-size: Theme.caption-size;
+                color: Theme.text-tertiary;
                 vertical-alignment: center;
                 accessible-role: none;
             }
@@ -181,14 +190,16 @@ export component MediaInfo inherits HorizontalLayout {
             if root.is-explicit: ExplicitBadge {
                 theme-parent: root.theme-context;
                 horizontal-stretch: 0;
-                default-badge-color: Style.ink(root.theme-target, "badge-color", 0, root.theme-parent, root.dim ? Theme.text-tertiary : Theme.text-secondary);
+                // @style default-badge-color=badge-color
+                default-badge-color: root.dim ? Theme.text-tertiary : Theme.text-secondary;
             }
 
             if root.is-dolby-atmos && root.show-atmos: AtmosBadge {
                 theme-parent: root.theme-context;
                 theme-state: root.theme-state;
                 horizontal-stretch: 0;
-                default-badge-color: Style.ink(root.theme-target, "badge-color", 0, root.theme-parent, root.dim ? Theme.text-tertiary : Theme.text-secondary);
+                // @style default-badge-color=badge-color
+                default-badge-color: root.dim ? Theme.text-tertiary : Theme.text-secondary;
             }
 
             if root.is-uploaded: UploadedBadge {
@@ -202,7 +213,8 @@ export component MediaInfo inherits HorizontalLayout {
             theme-parent: root.theme-context;
             artists: root.artists;
             font-family: root.subtitle-family;
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
+            // @style font-size
+            font-size: Theme.caption-size;
             text-color: root.subtitle-ink;
             open-artist(artist) => { root.open-artist(artist); }
             menu-requested(x, y) => { root.artist-menu-requested(x, y); }
@@ -211,10 +223,11 @@ export component MediaInfo inherits HorizontalLayout {
         if root.artists.length == 0 && root.subtitle != "": Text {
             text: root.subtitle;
             font-family: root.subtitle-family;
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
+            // @style font-size vertical-alignment
+            font-size: Theme.caption-size;
             color: root.subtitle-ink;
             overflow: elide;
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+            vertical-alignment: TextVerticalAlignment.center;
             accessible-role: text;
             accessible-label: root.subtitle;
         }
@@ -222,9 +235,10 @@ export component MediaInfo inherits HorizontalLayout {
         if root.album-label != "": LinkText {
             theme-parent: root.theme-context;
             text: root.album-label;
-            font-size: Style.size(root.theme-target, "album-label-size", root.theme-state, root.theme-parent, Theme.caption-size);
+            // @style font-size=album-label-size text-color=subtitle-color | state=root.theme-state
+            font-size: Theme.caption-size;
             font-family: root.subtitle-family;
-            text-color: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent, Theme.muted-metadata-color);
+            text-color: Theme.muted-metadata-color;
             clicked => { root.album-activated(); }
         }
     }

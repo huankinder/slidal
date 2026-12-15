@@ -15,13 +15,14 @@ export component SongTableHeader inherits Rectangle {
     in property <[TrackColumnSlot]> columns;
     in property <TrackMetrics> metrics;
     in property <string> theme-target: ".track-header";
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background heading-size=font-size heading-weight=font-weight heading-ink=color active-ink=active-color
+    background: transparent;
     in property <[InspectorPart]> hidden-parts;
     in property <string> key-label;
-    private property <length> heading-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
-    private property <int> heading-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
-    private property <color> heading-ink: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-    private property <color> active-ink: Style.ink(root.theme-target, "active-color", 0, root.theme-parent, Theme.text-primary);
+    private property <length> heading-size: Theme.caption-size;
+    private property <int> heading-weight: Theme.font-weight-semibold;
+    private property <color> heading-ink: Theme.text-tertiary;
+    private property <color> active-ink: Theme.text-primary;
     in property <bool> resizable;
     in property <bool> sortable: false;
     in property <SongSort> sort-column: SongSort.none;
@@ -195,11 +196,12 @@ export component SongTableHeader inherits Rectangle {
                 width: 100%;
                 height: 100%;
                 text: @tr("BPM");
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+                // @style font-size font-weight color horizontal-alignment vertical-alignment
+                font-size: Theme.caption-size;
+                font-weight: Theme.font-weight-semibold;
+                color: Theme.text-tertiary;
+                horizontal-alignment: TextHorizontalAlignment.center;
+                vertical-alignment: TextVerticalAlignment.center;
                 overflow: elide;
             }
 
@@ -207,11 +209,12 @@ export component SongTableHeader inherits Rectangle {
                 width: 100%;
                 height: 100%;
                 text: root.key-label;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+                // @style font-size font-weight color horizontal-alignment vertical-alignment
+                font-size: Theme.caption-size;
+                font-weight: Theme.font-weight-semibold;
+                color: Theme.text-tertiary;
+                horizontal-alignment: TextHorizontalAlignment.center;
+                vertical-alignment: TextVerticalAlignment.center;
                 overflow: elide;
             }
 
@@ -254,7 +257,8 @@ export component SongTableHeader inherits Rectangle {
     // @theme .track-header > .separator
     Rectangle {
         y: parent.height - self.height;
-        height: Style.metric(".track-header > .separator", "height", 0, root.theme-context, 0px);
-        background: Style.paint(".track-header > .separator", "background", 0, root.theme-context, transparent);
+        // @style height background
+        height: 0px;
+        background: transparent;
     }
 }

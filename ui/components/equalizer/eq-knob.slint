@@ -16,8 +16,9 @@ export component EqKnob inherits VerticalLayout {
         ? ThemeStates.pressed
         : 0);
     in property <string> theme-target: ".eq-knob";
-    padding: Style.metric(root.theme-target, "padding", root.theme-state, root.theme-parent, 0px);
-    alignment: Style.justify(root.theme-target, "justify-content", root.theme-state, root.theme-parent, LayoutAlignment.stretch);
+    // @style padding alignment | state=root.theme-state
+    padding: 0px;
+    alignment: LayoutAlignment.stretch;
     in property <string> label;
     in property <color> accent;
     in property <float> value;
@@ -39,18 +40,21 @@ export component EqKnob inherits VerticalLayout {
             : root.minimum + t * (root.maximum - root.minimum));
     }
 
-    width: Style.metric(root.theme-target, "width", root.theme-state, root.theme-parent, Theme.equalizer-knob-width);
-    spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
+    // @style width spacing | state=root.theme-state
+    width: Theme.equalizer-knob-width;
+    spacing: Theme.spacing-xs;
 
     Text {
         text: root.label;
-        color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-secondary);
-        font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);
-        horizontal-alignment: Style.text-align(root.theme-target, "text-align", root.theme-state, root.theme-parent, TextHorizontalAlignment.center);
+        // @style color font-size horizontal-alignment | state=root.theme-state
+        color: Theme.text-secondary;
+        font-size: Theme.caption-size;
+        horizontal-alignment: TextHorizontalAlignment.center;
     }
 
     Rectangle {
-        height: Style.metric(root.theme-target, "dial-size", 0, root.theme-parent, Theme.control-xl);
+        // @style height=dial-size
+        height: Theme.control-xl;
 
         dial := ControlFocusScope {
             width: self.height;
@@ -78,39 +82,44 @@ export component EqKnob inherits VerticalLayout {
                 theme-parent: root.theme-context;
                 start: -135deg;
                 end: 135deg;
-                stroke: Style.paint(root.theme-target, "arc-track", root.theme-state, root.theme-parent, Theme.border);
+                // @style stroke=arc-track | state=root.theme-state
+                stroke: Theme.border;
             }
 
             DialArc {
                 theme-parent: root.theme-context;
                 start: root.bipolar ? 0deg : -135deg;
                 end: root.angle;
-                stroke: Style.paint(root.theme-target, "arc-fill", root.theme-state, root.theme-parent, root.accent);
+                // @style stroke=arc-fill | state=root.theme-state
+                stroke: root.accent;
             }
 
             Rectangle {
                 width: min(dial.width, Style.metric(root.theme-target, "face-size", 0, root.theme-parent, Theme.control-lg));
                 height: self.width;
                 border-radius: self.width / 2;
-                background: Style.paint(root.theme-target, "face-fill", root.theme-state, root.theme-parent,
-                    dial.focus-visible || dial-touch.pressed ? root.accent.with-alpha(Theme.opacity-tint-hover)
-                    : (dial-touch.has-hover ? Theme.hover-bg : Theme.card-bg));
+                // @style background=face-fill | state=root.theme-state
+                background: dial.focus-visible || dial-touch.pressed ? root.accent.with-alpha(Theme.opacity-tint-hover)
+                    : (dial-touch.has-hover ? Theme.hover-bg : Theme.card-bg);
                 animate background {
                     duration: Theme.hover-duration(dial-touch.has-hover, 0ms);
                     easing: Theme.hover-easing(dial-touch.has-hover);
                 }
-                border-width: Style.metric(root.theme-target, "face-border-width", 0, root.theme-parent, 1px);
-                border-color: Style.ink(root.theme-target, "face-border-color", root.theme-state, root.theme-parent,
-                    dial.focus-visible ? root.accent : Theme.border);
+                // @style border-width=face-border-width
+                border-width: 1px;
+                // @style border-color=face-border-color | state=root.theme-state
+                border-color: dial.focus-visible ? root.accent : Theme.border;
 
                 Rectangle {
-                    private property <length> distance: Style.metric(root.theme-target, "pointer-offset", 0, root.theme-parent, Theme.radius-xl);
+                    // @style distance=pointer-offset width=pointer-size
+                    private property <length> distance: Theme.radius-xl;
                     x: parent.width / 2 + self.distance * sin(root.angle) - self.width / 2;
                     y: parent.height / 2 - self.distance * cos(root.angle) - self.height / 2;
-                    width: Style.metric(root.theme-target, "pointer-size", 0, root.theme-parent, Theme.spacing-xs);
+                    width: Theme.spacing-xs;
                     height: self.width;
                     border-radius: self.width / 2;
-                    background: Style.paint(root.theme-target, "pointer-fill", root.theme-state, root.theme-parent, Theme.text-primary);
+                    // @style background=pointer-fill | state=root.theme-state
+                    background: Theme.text-primary;
                 }
             }
 
@@ -134,23 +143,25 @@ export component EqKnob inherits VerticalLayout {
     }
 
     Rectangle {
-        height: Style.metric(root.theme-target, "input-height", 0, root.theme-parent, Theme.control-sm);
-        border-radius: Style.metric(root.theme-target, "input-radius", 0, root.theme-parent, Theme.radius-s);
-        background: Style.paint(root.theme-target, "input-fill", root.theme-state, root.theme-parent, Theme.card-bg);
-        border-width: Style.metric(root.theme-target, "input-border-width", 0, root.theme-parent, 1px);
-        border-color: Style.ink(root.theme-target, "input-border-color", root.theme-state, root.theme-parent,
-            input.has-focus ? Theme.accent : Theme.border);
+        // @style height=input-height border-radius=input-radius
+        height: Theme.control-sm;
+        border-radius: Theme.radius-s;
+        // @style background=input-fill | state=root.theme-state
+        background: Theme.card-bg;
+        // @style border-width=input-border-width
+        border-width: 1px;
+        // @style border-color=input-border-color | state=root.theme-state
+        border-color: input.has-focus ? Theme.accent : Theme.border;
 
         // @theme .eq-knob > .input
         input := TextInput {
             text: root.value;
-            horizontal-alignment: Style.text-align(".eq-knob > .input", "text-align",
-                root.theme-state, root.theme-context, TextHorizontalAlignment.center);
-            vertical-alignment: Style.vertical-align(".eq-knob > .input", "vertical-alignment",
-                root.theme-state, root.theme-context, TextVerticalAlignment.center);
-            font-family: Style.family(".eq-knob > .input", "font-family", root.theme-state, root.theme-context, Theme.font-mono);
-            font-size: Style.size(".eq-knob > .input", "font-size", root.theme-state, root.theme-context, Theme.caption-size);
-            color: Style.ink(".eq-knob > .input", "color", root.theme-state, root.theme-context, Theme.text-primary);
+            // @style horizontal-alignment vertical-alignment font-family font-size color | state=root.theme-state
+            horizontal-alignment: TextHorizontalAlignment.center;
+            vertical-alignment: TextVerticalAlignment.center;
+            font-family: Theme.font-mono;
+            font-size: Theme.caption-size;
+            color: Theme.text-primary;
             accessible-label: root.label;
             changed has-focus => { if !self.has-focus { self.text = root.value; } }
             accepted => {

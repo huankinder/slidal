@@ -26,22 +26,25 @@ export component AboutDialog inherits DialogShell {
     DialogBody {
         theme-parent: root.theme-context;
         VerticalLayout {
-            padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-lg);
-            padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-lg);
-            padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-lg);
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+            // @style padding-left padding-right padding-bottom spacing
+            padding-left: Theme.spacing-lg;
+            padding-right: Theme.spacing-lg;
+            padding-bottom: Theme.spacing-lg;
+            spacing: Theme.spacing-sm;
 
             Text {
                 text: @tr("Copyright (C) 2026 Slidal contributors");
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                // @style font-size color
+                font-size: Theme.body-size;
+                color: Theme.text-primary;
                 wrap: word-wrap;
             }
 
             Text {
                 text: @tr("You may redistribute Slidal under the GNU General Public License, version 3 or later. Slidal comes with no warranty.");
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
+                // @style font-size color
+                font-size: Theme.small-size;
+                color: Theme.text-secondary;
                 wrap: word-wrap;
             }
 
@@ -74,8 +77,9 @@ export component AboutDialog inherits DialogShell {
 
             if root.link-error != "" : Text {
                 text: root.link-error;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                color: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.danger);
+                // @style font-size color=error-color
+                font-size: Theme.small-size;
+                color: Theme.danger;
                 wrap: word-wrap;
             }
         }

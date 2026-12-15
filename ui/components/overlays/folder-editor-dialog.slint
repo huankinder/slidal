@@ -21,17 +21,20 @@ export component FolderEditorDialog inherits DialogShell {
         DialogBody {
             theme-parent: root.theme-context;
             VerticalLayout {
-                padding-left: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-lg);
-                padding-right: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-lg);
-                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+                // @style padding-left padding-right spacing
+                padding-left: Theme.spacing-lg;
+                padding-right: Theme.spacing-lg;
+                spacing: Theme.spacing-md;
 
                 VerticalLayout {
-                    spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+                    // @style spacing
+                    spacing: Theme.spacing-xs;
 
                     Text {
                         text: @tr("Name");
-                        font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
-                        color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
+                        // @style font-size color
+                        font-size: Theme.caption-size;
+                        color: Theme.text-tertiary;
                         accessible-role: none;
                     }
 
@@ -54,8 +57,9 @@ export component FolderEditorDialog inherits DialogShell {
 
                 if FolderEditor.error != "" : Text {
                     text: FolderEditor.error;
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.caption-size);
-                    color: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.danger);
+                    // @style font-size color=error-color
+                    font-size: Theme.caption-size;
+                    color: Theme.danger;
                     wrap: word-wrap;
                     accessible-role: none;
                 }

@@ -21,39 +21,41 @@ component TrackCredits inherits Rectangle {
     in property <CreditSection> section;
     in property <bool> multiple-discs;
 
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, content.preferred-height);
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.panel-bg);
-    border-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-l);
+    // @style height background border-radius
+    height: content.preferred-height;
+    background: Theme.panel-bg;
+    border-radius: Theme.radius-l;
     clip: true;
 
     // @theme .credits-page > .track-credits > .content
     content := VerticalLayout {
-        spacing: Style.metric(".credits-page > .track-credits > .content", "gap", 0, root.theme-context, 0px);
-        padding: Style.metric(".credits-page > .track-credits > .content", "padding", 0, root.theme-context, 0px);
-        alignment: Style.justify(".credits-page > .track-credits > .content", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
+        // @style spacing padding alignment
+        spacing: 0px;
+        padding: 0px;
+        alignment: LayoutAlignment.stretch;
         if CreditsView.is-album: Rectangle {
             height: header.preferred-height;
             background: Theme.card-bg;
 
             // @theme .credits-page > .track-credits > .content > .header
             header := HorizontalLayout {
-                alignment: Style.justify(".credits-page > .track-credits > .content > .header", "justify-content",
-                    0, root.scope-content, LayoutAlignment.stretch);
-                padding: Style.metric(".credits-page > .track-credits > .content > .header", "padding", 0, root.scope-content, Theme.spacing-md);
-                spacing: Style.metric(".credits-page > .track-credits > .content > .header", "gap", 0, root.scope-content, Theme.spacing-md);
+                // @style alignment padding spacing | parent=root.scope-content
+                alignment: LayoutAlignment.stretch;
+                padding: Theme.spacing-md;
+                spacing: Theme.spacing-md;
 
                 if root.section.number > 0: Text {
                     text: root.multiple-discs ? root.section.disc + "." + root.section.number : root.section.number;
-                    color: Style.ink(".credits-page > .track-credits > .content > .header", "color", 0, root.scope-content, Theme.text-secondary);
-                    vertical-alignment: Style.vertical-align(".credits-page > .track-credits > .content > .header", "vertical-alignment",
-                        0, root.scope-content, TextVerticalAlignment.center);
+                    // @style color vertical-alignment | parent=root.scope-content
+                    color: Theme.text-secondary;
+                    vertical-alignment: TextVerticalAlignment.center;
                 }
                 Text {
                     text: root.section.title;
-                    color: Style.ink(".credits-page > .track-credits > .content > .header", "color", 0, root.scope-content, Theme.text-primary);
-                    font-size: Style.size(".credits-page > .track-credits > .content > .header", "font-size", 0, root.scope-content, Theme.body-size);
-                    font-weight: Style.weight(".credits-page > .track-credits > .content > .header", "font-weight",
-                        0, root.scope-content, Theme.font-weight-bold);
+                    // @style color font-size font-weight | parent=root.scope-content
+                    color: Theme.text-primary;
+                    font-size: Theme.body-size;
+                    font-weight: Theme.font-weight-bold;
                     horizontal-stretch: 1;
                     wrap: word-wrap;
                 }
@@ -61,43 +63,49 @@ component TrackCredits inherits Rectangle {
         }
 
         VerticalLayout {
-            padding: Style.metric(".credits-page > .track-credits > .content", "padding", 0, root.theme-context, Theme.spacing-md);
-            spacing: Style.metric(".credits-page > .track-credits > .content", "gap", 0, root.theme-context, Theme.spacing-sm);
+            // @style padding spacing
+            padding: Theme.spacing-md;
+            spacing: Theme.spacing-sm;
 
             for role[index] in root.section.roles: VerticalLayout {
-                spacing: Style.metric(".credits-page > .track-credits > .content", "gap", 0, root.theme-context, Theme.spacing-xs);
+                // @style spacing
+                spacing: Theme.spacing-xs;
                 if index > 0: Rectangle {
                     height: 1px;
                     background: Theme.border-subtle;
                 }
                 Text {
                     text: role.title;
-                    font-size: Style.size(".credits-page > .track-credits > .content", "font-size", 0, root.theme-context, Theme.small-size);
-                    color: Style.ink(".credits-page > .track-credits > .content", "color", 0, root.theme-context, Theme.text-secondary);
+                    // @style font-size color
+                    font-size: Theme.small-size;
+                    color: Theme.text-secondary;
                     wrap: word-wrap;
                 }
                 for person in role.people: VerticalLayout {
                     if person.artist-id != "": LinkText {
                         theme-parent: root.scope-content;
                         text: person.name;
-                        font-size: Style.size(".credits-page > .track-credits > .content", "font-size", 0, root.theme-context, Theme.body-size);
-                        text-color: Style.ink(".credits-page > .track-credits > .content", "color", 0, root.theme-context, Theme.accent-bright);
-                        hover-color: Style.ink(".credits-page > .track-credits > .content", "hover-color", 0, root.theme-context, Theme.text-primary);
+                        // @style font-size text-color=color hover-color
+                        font-size: Theme.body-size;
+                        text-color: Theme.accent-bright;
+                        hover-color: Theme.text-primary;
                         height: Theme.control-sm;
                         clicked => { Navigation.open-card(artist, person.artist-id); }
                     }
                     if person.artist-id == "": Text {
                         text: person.name;
-                        font-size: Style.size(".credits-page > .track-credits > .content", "font-size", 0, root.theme-context, Theme.body-size);
-                        color: Style.ink(".credits-page > .track-credits > .content", "color", 0, root.theme-context, Theme.text-primary);
+                        // @style font-size color
+                        font-size: Theme.body-size;
+                        color: Theme.text-primary;
                         wrap: word-wrap;
                     }
                 }
             }
             if root.section.incomplete || root.section.roles.length == 0: Text {
                 text: root.section.incomplete ? @tr("Some credits are missing.") : @tr("No credits listed");
-                color: Style.ink(".credits-page > .track-credits > .content", "color", 0, root.theme-context, Theme.text-secondary);
-                font-size: Style.size(".credits-page > .track-credits > .content", "font-size", 0, root.theme-context, Theme.small-size);
+                // @style color font-size
+                color: Theme.text-secondary;
+                font-size: Theme.small-size;
             }
         }
     }
@@ -110,8 +118,9 @@ component CreditsSection inherits VerticalLayout {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, 0);
     in property <CreditSection> section;
     in property <bool> multiple-discs;
-    private property <length> column-gap: Style.metric(root.theme-target, "column-gap", 0, root.theme-parent, Theme.spacing-lg);
-    private property <length> column-width: Style.metric(root.theme-target, "column-width", 0, root.theme-parent, 300px);
+    // @style column-gap column-width
+    private property <length> column-gap: Theme.spacing-lg;
+    private property <length> column-width: 300px;
     private property <int> limit: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 3);
     private property <int> columns: GridLayout.compute-columns(root.width, max(1px, root.column-width), root.column-gap,
         max(1, min(root.section.roles.length, root.limit)));
@@ -119,27 +128,32 @@ component CreditsSection inherits VerticalLayout {
     private property <int> extra: mod(root.section.roles.length, root.columns);
     width: 100%;
     alignment: start;
-    spacing: Style.metric(root.theme-target, "heading-gap", 0, root.theme-parent, Theme.spacing-md);
-    padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-lg);
+    // @style spacing=heading-gap padding-bottom
+    spacing: Theme.spacing-md;
+    padding-bottom: Theme.spacing-lg;
 
     if CreditsView.is-album: Rectangle {
-        height: Style.metric(root.theme-target, "separator-height", 0, root.theme-parent, 1px);
-        background: Style.paint(root.theme-target, "separator", 0, root.theme-parent, Theme.border-subtle);
+        // @style height=separator-height background=separator
+        height: 1px;
+        background: Theme.border-subtle;
     }
     if CreditsView.is-album: HorizontalLayout {
-        spacing: Style.metric(root.theme-target, "number-gap", 0, root.theme-parent, Theme.spacing-sm);
+        // @style spacing=number-gap
+        spacing: Theme.spacing-sm;
         cross-axis-alignment: center;
         if root.section.number > 0: Text {
             text: root.multiple-discs ? root.section.disc + "." + root.section.number : root.section.number;
-            color: Style.ink(root.theme-target, "number-color", 0, root.theme-parent, Theme.text-tertiary);
-            font-size: Style.size(root.theme-target, "number-size", 0, root.theme-parent, Theme.small-size);
-            font-family: Style.family(root.theme-target, "number-font", 0, root.theme-parent, Theme.font-mono);
+            // @style color=number-color font-size=number-size font-family=number-font
+            color: Theme.text-tertiary;
+            font-size: Theme.small-size;
+            font-family: Theme.font-mono;
         }
         Text {
             text: root.section.title;
-            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.section-size);
-            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+            // @style color font-size font-weight
+            color: Theme.text-primary;
+            font-size: Theme.section-size;
+            font-weight: Theme.font-weight-semibold;
             horizontal-stretch: 1;
             min-width: 0px;
             wrap: word-wrap;
@@ -151,7 +165,8 @@ component CreditsSection inherits VerticalLayout {
         cross-axis-alignment: start;
         for column in root.columns: VerticalLayout {
             width: GridLayout.fitted-cell-width(root.width, root.columns, root.column-gap);
-            spacing: Style.metric(root.theme-target, "role-gap", 0, root.theme-parent, Theme.spacing-md);
+            // @style spacing=role-gap
+            spacing: Theme.spacing-md;
             alignment: start;
             // Read down each column, distributing any remaining roles to the first columns.
             for row in root.per-column + (column < root.extra ? 1 : 0): CreditGroup {
@@ -162,8 +177,9 @@ component CreditsSection inherits VerticalLayout {
     }
     if root.section.incomplete || root.section.roles.length == 0: Text {
         text: root.section.incomplete ? @tr("Some credits are missing.") : @tr("No credits listed");
-        color: Style.ink(root.theme-target, "detail-color", 0, root.theme-parent, Theme.text-secondary);
-        font-size: Style.size(root.theme-target, "detail-size", 0, root.theme-parent, Theme.small-size);
+        // @style color=detail-color font-size=detail-size
+        color: Theme.text-secondary;
+        font-size: Theme.small-size;
         wrap: word-wrap;
     }
 }
@@ -179,8 +195,9 @@ export component CreditsPage inherits PageSurface {
         bottom-inset: Layout.page-bottom-inset;
 
         VerticalLayout {
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
-            padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-lg);
+            // @style spacing padding-bottom
+            spacing: Theme.spacing-xs;
+            padding-bottom: Theme.spacing-lg;
 
             Text {
                 text: CreditsView.is-album ? @tr("Album credits") : @tr("Track credits");
@@ -192,26 +209,30 @@ export component CreditsPage inherits PageSurface {
 
             Text {
                 text: CreditsView.title;
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                // @style font-size font-weight color
+                font-size: Theme.title-size;
+                font-weight: Theme.font-weight-bold;
+                color: Theme.text-primary;
                 wrap: word-wrap;
             }
         }
 
         if CreditsView.error != "": VerticalLayout {
-            padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-lg);
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+            // @style padding-bottom spacing
+            padding-bottom: Theme.spacing-lg;
+            spacing: Theme.spacing-sm;
 
             LoadState {
                 theme-parent: root.theme-context;
                 error: CreditsView.error;
-                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.left);
+                // @style horizontal-alignment
+                horizontal-alignment: TextHorizontalAlignment.left;
                 accessible-role: text;
             }
 
             HorizontalLayout {
-                alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
+                // @style alignment
+                alignment: LayoutAlignment.start;
 
                 ActionButton {
                     theme-parent: root.theme-context;
@@ -228,13 +249,15 @@ export component CreditsPage inherits PageSurface {
         }
 
         for row in (root.open-layout ? 0 : ceil(CreditsView.sections.length * 1.0 / root.columns)): HorizontalLayout {
-            alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
-            spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
-            padding-bottom: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-md);
+            // @style alignment spacing padding-bottom
+            alignment: LayoutAlignment.start;
+            spacing: Theme.spacing-md;
+            padding-bottom: Theme.spacing-md;
 
             for column in min(root.columns, CreditsView.sections.length - row * root.columns): VerticalLayout {
                 width: min(Theme.dialog-wide-width, (parent.width - (root.columns - 1) * Theme.spacing-md) / root.columns);
-                alignment: Style.justify(root.theme-target, "justify-content", 0, root.theme-parent, LayoutAlignment.start);
+                // @style alignment
+                alignment: LayoutAlignment.start;
                 TrackCredits {
                     theme-parent: root.theme-context;
                     section: CreditsView.sections[row * root.columns + column];
@@ -251,7 +274,8 @@ export component CreditsPage inherits PageSurface {
             loading: CreditsView.loading;
             loading-text: @tr("Loading credits...");
             empty-text: @tr("No credits listed");
-            horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.left);
+            // @style horizontal-alignment
+            horizontal-alignment: TextHorizontalAlignment.left;
             accessible-role: text;
         }
 

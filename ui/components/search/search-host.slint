@@ -13,7 +13,8 @@ export component SearchHost inherits Rectangle {
     in property <int> theme-state;
     out property <bool> editing: bar.has-focus;
     in property <string> theme-target: ".search-host";
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background
+    background: transparent;
     width: 100%;
     height: 100%;
 
@@ -30,11 +31,12 @@ export component SearchHost inherits Rectangle {
     private property <bool> search-in-content: bar.region == "content";
     private property <bool> inline-history: !root.history-in-content && history.anchor == "start";
     out property <length> inline-history-width: root.inline-history ? history.width : 0px;
-    private property <length> left-inset: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-md);
-    private property <length> right-inset: Style.metric(root.theme-target, "padding-right", 0, root.theme-parent, Theme.spacing-md);
-    private property <length> top-inset: Style.metric(root.theme-target, "padding-top", 0, root.theme-parent, Theme.spacing-sm);
-    private property <length> lower-inset: Style.metric(root.theme-target, "padding-bottom", 0, root.theme-parent, Theme.spacing-sm);
-    private property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
+    // @style left-inset=padding-left right-inset=padding-right top-inset=padding-top lower-inset=padding-bottom gap
+    private property <length> left-inset: Theme.spacing-md;
+    private property <length> right-inset: Theme.spacing-md;
+    private property <length> top-inset: Theme.spacing-sm;
+    private property <length> lower-inset: Theme.spacing-sm;
+    private property <length> gap: Theme.spacing-sm;
     private property <length> content-start: root.sidebar-width + root.left-inset;
     private property <length> content-end: root.width - root.right-inset;
     private property <length> row-height: max(root.search-in-content ? bar.height : 0px,

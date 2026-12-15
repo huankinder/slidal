@@ -62,17 +62,19 @@ export component HomeShelfPage inherits PageSurface {
     }
 
     VerticalLayout {
-        padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-xl);
-        spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
+        // @style padding spacing
+        padding: Theme.spacing-xl;
+        spacing: Theme.spacing-md;
 
         HorizontalLayout {
             spacing: Theme.spacing-md;
             cross-axis-alignment: center;
             Text {
                 text: HomeView.shelf.title;
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-                font-weight: Style.weight(root.theme-target, "heading-weight", 0, root.theme-parent, Theme.font-weight-bold);
+                // @style color font-size font-weight=heading-weight
+                color: Theme.text-primary;
+                font-size: Theme.title-size;
+                font-weight: Theme.font-weight-bold;
                 overflow: elide;
                 horizontal-stretch: 1;
             }
@@ -85,11 +87,13 @@ export component HomeShelfPage inherits PageSurface {
             }
             if HomeView.shelf-loading && !Theme.shared-status: Text {
                 text: @tr("Loading…");
-                color: Style.ink(root.theme-target, "status-color", 0, root.theme-parent, Theme.text-secondary);
+                // @style color=status-color
+                color: Theme.text-secondary;
             }
             if HomeView.shelf-failed: Text {
                 text: @tr("Couldn't load more items");
-                color: Style.ink(root.theme-target, "error-color", 0, root.theme-parent, Theme.text-secondary);
+                // @style color=error-color
+                color: Theme.text-secondary;
             }
             if HomeView.shelf-failed: LinkText {
                 theme-parent: root.theme-context;

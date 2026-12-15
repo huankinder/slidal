@@ -69,8 +69,9 @@ export component SearchPopup inherits PopupPanel {
 
     x: root.anchor-x;
     y: root.anchor-y;
-    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, root.popup-width);
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Math.min(content.preferred-height, root.available-height));
+    // @style width height
+    width: root.popup-width;
+    height: Math.min(content.preferred-height, root.available-height);
     clip: true;
 
     // @theme .search-popup > .scroll
@@ -83,11 +84,12 @@ export component SearchPopup inherits PopupPanel {
 
         // @theme .search-popup > .scroll > .content
         content := VerticalLayout {
-            alignment: Style.justify(".search-popup > .scroll > .content", "justify-content", 0, root.scope-scroll, LayoutAlignment.stretch);
-            width: Style.metric(".search-popup > .scroll > .content", "width", 0, root.scope-scroll, parent.width);
-            height: Style.metric(".search-popup > .scroll > .content", "height", 0, root.scope-scroll, self.preferred-height);
-            padding: Style.metric(".search-popup > .scroll > .content", "padding", 0, root.scope-scroll, Theme.spacing-sm);
-            spacing: Style.metric(".search-popup > .scroll > .content", "gap", 0, root.scope-scroll, Theme.spacing-xs);
+            // @style alignment width height padding spacing | parent=root.scope-scroll
+            alignment: LayoutAlignment.stretch;
+            width: parent.width;
+            height: self.preferred-height;
+            padding: Theme.spacing-sm;
+            spacing: Theme.spacing-xs;
 
             if Theme.shared-status && (SearchView.error != "" || (root.result-count == 0 && SearchView.query != "")): LoadState {
                 theme-parent: root.scope-scroll;
@@ -105,28 +107,30 @@ export component SearchPopup inherits PopupPanel {
             if !Theme.shared-status && SearchView.loading && SearchView.history.length == 0
                 && SearchView.suggestions.length == 0 && SearchView.hits.length == 0 : HorizontalLayout {
                 height: Theme.control-md;
-                padding-left: Style.metric(".search-popup > .scroll > .content", "padding-left", 0, root.scope-scroll, Theme.spacing-sm);
-                padding-right: Style.metric(".search-popup > .scroll > .content", "padding-right", 0, root.scope-scroll, Theme.spacing-sm);
-                cross-axis-alignment: Style.align(".search-popup > .scroll > .content", "align-items",
-                    0, root.scope-scroll, CrossAxisAlignment.center);
+                // @style padding-left padding-right cross-axis-alignment | parent=root.scope-scroll
+                padding-left: Theme.spacing-sm;
+                padding-right: Theme.spacing-sm;
+                cross-axis-alignment: CrossAxisAlignment.center;
 
                 Text {
                     text: @tr("Searching...");
-                    font-size: Style.size(".search-popup > .scroll > .content", "font-size", 0, root.scope-scroll, Theme.small-size);
-                    color: Style.ink(".search-popup > .scroll > .content", "color", 0, root.scope-scroll, Theme.text-tertiary);
+                    // @style font-size color | parent=root.scope-scroll
+                    font-size: Theme.small-size;
+                    color: Theme.text-tertiary;
                     accessible-role: none;
                 }
             }
 
             if !Theme.shared-status && SearchView.error != "" : HorizontalLayout {
-                padding: Style.metric(".search-popup > .scroll > .content", "padding", 0, root.scope-scroll, Theme.spacing-sm);
-                cross-axis-alignment: Style.align(".search-popup > .scroll > .content", "align-items",
-                    0, root.scope-scroll, CrossAxisAlignment.center);
+                // @style padding cross-axis-alignment | parent=root.scope-scroll
+                padding: Theme.spacing-sm;
+                cross-axis-alignment: CrossAxisAlignment.center;
 
                 Text {
                     text: SearchView.error;
-                    font-size: Style.size(".search-popup > .scroll > .content", "font-size", 0, root.scope-scroll, Theme.small-size);
-                    color: Style.ink(".search-popup > .scroll > .content", "color", 0, root.scope-scroll, Theme.danger);
+                    // @style font-size color | parent=root.scope-scroll
+                    font-size: Theme.small-size;
+                    color: Theme.danger;
                     wrap: word-wrap;
                     accessible-role: none;
                 }
@@ -136,33 +140,36 @@ export component SearchPopup inherits PopupPanel {
                 && SearchView.history.length == 0 && SearchView.suggestions.length == 0
                 && SearchView.hits.length == 0 : HorizontalLayout {
                 height: Theme.control-md;
-                padding-left: Style.metric(".search-popup > .scroll > .content", "padding-left", 0, root.scope-scroll, Theme.spacing-sm);
-                padding-right: Style.metric(".search-popup > .scroll > .content", "padding-right", 0, root.scope-scroll, Theme.spacing-sm);
-                cross-axis-alignment: Style.align(".search-popup > .scroll > .content", "align-items",
-                    0, root.scope-scroll, CrossAxisAlignment.center);
+                // @style padding-left padding-right cross-axis-alignment | parent=root.scope-scroll
+                padding-left: Theme.spacing-sm;
+                padding-right: Theme.spacing-sm;
+                cross-axis-alignment: CrossAxisAlignment.center;
 
                 Text {
                     text: @tr("No results");
-                    font-size: Style.size(".search-popup > .scroll > .content", "font-size", 0, root.scope-scroll, Theme.small-size);
-                    color: Style.ink(".search-popup > .scroll > .content", "color", 0, root.scope-scroll, Theme.text-tertiary);
+                    // @style font-size color | parent=root.scope-scroll
+                    font-size: Theme.small-size;
+                    color: Theme.text-tertiary;
                     accessible-role: none;
                 }
             }
 
             if SearchView.query == "" && SearchView.recents.length > 0 : VerticalLayout {
-                spacing: Style.metric(".search-popup > .scroll > .content", "gap", 0, root.scope-scroll, Theme.spacing-xs);
+                // @style spacing | parent=root.scope-scroll
+                spacing: Theme.spacing-xs;
 
                 HorizontalLayout {
                     height: Theme.control-sm;
-                    padding-left: Style.metric(".search-popup > .scroll > .content", "padding-left", 0, root.scope-scroll, Theme.spacing-sm);
-                    padding-right: Style.metric(".search-popup > .scroll > .content", "padding-right", 0, root.scope-scroll, Theme.spacing-sm);
-                    cross-axis-alignment: Style.align(".search-popup > .scroll > .content", "align-items",
-                        0, root.scope-scroll, CrossAxisAlignment.center);
+                    // @style padding-left padding-right cross-axis-alignment | parent=root.scope-scroll
+                    padding-left: Theme.spacing-sm;
+                    padding-right: Theme.spacing-sm;
+                    cross-axis-alignment: CrossAxisAlignment.center;
 
                     Text {
                         text: @tr("Recent searches");
-                        font-size: Style.size(".search-popup > .scroll > .content", "font-size", 0, root.scope-scroll, Theme.small-size);
-                        color: Style.ink(".search-popup > .scroll > .content", "color", 0, root.scope-scroll, Theme.text-tertiary);
+                        // @style font-size color | parent=root.scope-scroll
+                        font-size: Theme.small-size;
+                        color: Theme.text-tertiary;
                         horizontal-stretch: 1;
                         accessible-role: none;
                     }
@@ -179,10 +186,10 @@ export component SearchPopup inherits PopupPanel {
 
                 // @theme .search-popup > .scroll > .content > .rec-row
                 for recent[index] in SearchView.recents : rec-row := VerticalLayout {
-                    spacing: Style.metric(".search-popup > .scroll > .content > .rec-row", "gap", 0, root.scope-content, 0px);
-                    padding: Style.metric(".search-popup > .scroll > .content > .rec-row", "padding", 0, root.scope-content, 0px);
-                    alignment: Style.justify(".search-popup > .scroll > .content > .rec-row", "justify-content",
-                        0, root.scope-content, LayoutAlignment.stretch);
+                    // @style spacing padding alignment | parent=root.scope-content
+                    spacing: 0px;
+                    padding: 0px;
+                    alignment: LayoutAlignment.stretch;
                     vertical-stretch: 0;
 
                     if recent.id == "" : HistoryRow {

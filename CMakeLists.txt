@@ -103,10 +103,19 @@ endif()
 set(SLIDAL_UI_COMPILATION_UNITS "${HOST_LOGICAL_CORES}" CACHE STRING "Number of generated Slint C++ compilation units")
 option(SLIDAL_PRECOMPILE_WINDOW_HEADER "Precompile the generated window header for multi-file UI builds" ON)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
-file(GLOB_RECURSE SLIDAL_THEME_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/ui/*.slint")
+set(SLIDAL_THEMED_PROJECT "${CMAKE_CURRENT_BINARY_DIR}/themed")
+file(GLOB_RECURSE SLIDAL_THEME_SOURCES CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "ui/*.slint")
+list(TRANSFORM SLIDAL_THEME_SOURCES PREPEND "${SLIDAL_THEMED_PROJECT}/" OUTPUT_VARIABLE SLIDAL_EXPANDED_UI)
+# Keep relative font and artwork paths identical in the generated Slint project.
+file(GLOB_RECURSE SLIDAL_THEME_ASSETS CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "resources/*")
+foreach(asset IN ITEMS slint-project.json ${SLIDAL_THEME_ASSETS})
+    configure_file("${asset}" "${SLIDAL_THEMED_PROJECT}/${asset}" COPYONLY)
+endforeach()
 set(SLIDAL_THEME_REGISTRY "${CMAKE_CURRENT_BINARY_DIR}/theme_registry.generated.h")
 add_custom_command(OUTPUT "${SLIDAL_THEME_REGISTRY}"
+    BYPRODUCTS ${SLIDAL_EXPANDED_UI}
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/cmake/generate_theme_registry.py" --header "${SLIDAL_THEME_REGISTRY}"
+        --emit-ui "${SLIDAL_THEMED_PROJECT}"
     DEPENDS
         cmake/generate_theme_registry.py
         src/core/theme/registry.h
@@ -121,7 +130,8 @@ set_target_properties(slidal_window PROPERTIES
     SLINT_BUNDLE_TRANSLATIONS "${CMAKE_CURRENT_SOURCE_DIR}/translations"
     SLINT_NO_DEFAULT_TRANSLATION_CONTEXT TRUE
     SLINT_EMBED_RESOURCES embed-files)
-slint_target_sources(slidal_window slint-project.json COMPILATION_UNITS ${SLIDAL_UI_COMPILATION_UNITS})
+slint_target_sources(slidal_window "${SLIDAL_THEMED_PROJECT}/slint-project.json" COMPILATION_UNITS ${SLIDAL_UI_COMPILATION_UNITS})
+add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/app-window.h" APPEND DEPENDS "${SLIDAL_THEME_REGISTRY}")
 target_link_libraries(slidal_window PUBLIC Slint::Slint)
 if(SLIDAL_UI_COMPILATION_UNITS GREATER 1)
     target_precompile_headers(slidal_window PRIVATE <slint.h>)

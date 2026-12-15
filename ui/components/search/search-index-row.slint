@@ -28,11 +28,12 @@ export component SearchIndexRow inherits Clickable {
         ? root.card.release-year : root.card.kind == MediaKind.playlist && root.card.item-count >= 0
         ? @tr("{n} track" | "{n} tracks" % root.card.item-count) : "";
 
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-s);
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.has-hover ? Theme.hover-bg : transparent);
+    // @style height border-radius border-width border-color background | state=root.theme-state
+    height: Theme.control-xl;
+    border-radius: Theme.radius-s;
+    border-width: 1px;
+    border-color: root.focus-visible ? Theme.accent-dim : transparent;
+    background: root.has-hover ? Theme.hover-bg : transparent;
     native-hover-duration: Theme.duration-fast;
     accessible-role: button;
     accessible-label: root.card.title + ", " + root.type-name + (root.credit == "" ? "" : ", " + root.credit);
@@ -62,18 +63,21 @@ export component SearchIndexRow inherits Clickable {
     if root.separated: Rectangle {
         y: 0px;
         height: 1px;
-        background: Style.paint(root.theme-target, "divider-color", root.theme-state, root.theme-parent, transparent);
+        // @style background=divider-color | state=root.theme-state
+        background: transparent;
     }
     HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-xs);
-        padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        // @style padding-left padding-right spacing | state=root.theme-state
+        padding-left: Theme.spacing-xs;
+        padding-right: Theme.spacing-sm;
+        spacing: Theme.spacing-sm;
         cross-axis-alignment: center;
         MediaInfo {
             theme-parent: root.theme-context;
             horizontal-stretch: 1;
             min-width: 0px;
-            cover-size: Style.metric(root.theme-target, "cover-size", root.theme-state, root.theme-parent, Theme.cover-md);
+            // @style cover-size | state=root.theme-state
+            cover-size: Theme.cover-md;
             cover: root.card.cover;
             kind: root.card.kind;
             bordered: false;
@@ -81,9 +85,10 @@ export component SearchIndexRow inherits Clickable {
             title-link: root.mixed && root.show-type && root.inline-type ? root.type-name : "";
             title-link-target: ".search-index-row > .type-label";
             title-link-activated => { root.filter(root.card.kind); }
-            title-color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-primary);
+            // @style title-color=color subtitle-color | state=root.theme-state
+            title-color: Theme.text-primary;
             subtitle: root.credit + (root.credit != "" && root.detail != "" ? " · " : "") + root.detail;
-            subtitle-color: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent, Theme.metadata-color);
+            subtitle-color: Theme.metadata-color;
             is-explicit: root.card.is-explicit;
         }
         // @theme .search-index-row > .type-label

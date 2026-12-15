@@ -57,8 +57,9 @@ export component SettingsSection inherits Rectangle {
     in property <length> bottom-gap;
     out property <string> filter: Format.contains(root.title.to-lowercase(), root.query) ? "" : root.query;
     out property <bool> has-content: items.preferred-height > 0px;
-    private property <length> row-gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
-    private property <length> header-gap: Style.metric(root.theme-target, "header-gap", 0, root.theme-parent, Theme.spacing-md);
+    // @style row-gap=gap header-gap
+    private property <length> row-gap: Theme.spacing-sm;
+    private property <length> header-gap: Theme.spacing-md;
     private property <ResolvedAppearance> surface: Appearance.resolve(".settings-section > .surface", 0, root.theme-context);
 
     height: root.has-content ? layout.preferred-height + root.bottom-gap : 0px;
@@ -78,8 +79,9 @@ export component SettingsSection inherits Rectangle {
         // @theme .settings-section > .surface
         Rectangle {
             height: items.preferred-height;
-            background: Style.paint(".settings-section > .surface", "background", 0, root.theme-context, transparent);
-            border-radius: Style.metric(".settings-section > .surface", "border-radius", 0, root.theme-context, 0px);
+            // @style background border-radius
+            background: transparent;
+            border-radius: 0px;
             // @css backdrop-filter
             backdrop-blur: root.surface.blur;
             clip: true;
@@ -94,9 +96,10 @@ export component SettingsSection inherits Rectangle {
             text: root.note;
             height: self.preferred-height + Theme.spacing-sm;
             vertical-alignment: bottom;
-            font-size: Style.size(root.theme-target, "note-size", 0, root.theme-parent, Theme.small-size);
-            font-family: Style.family(root.theme-target, "note-font-family", 0, root.theme-parent, Theme.font-primary);
-            color: Style.ink(root.theme-target, "note-color", 0, root.theme-parent, Theme.text-tertiary);
+            // @style font-size=note-size font-family=note-font-family color=note-color | target=root
+            font-size: Theme.small-size;
+            font-family: Theme.font-primary;
+            color: Theme.text-tertiary;
             overflow: elide;
         }
     }
@@ -107,8 +110,9 @@ component SettingsIndexLink inherits LinkText {
     theme-target: ".settings-index-link";
     in property <bool> selected;
     item-state: root.selected ? ThemeStates.selected : 0;
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-md);
-    text-inset: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
+    // @style height text-inset=padding-left
+    height: Theme.control-md;
+    text-inset: Theme.spacing-sm;
     native-hover-duration: Theme.duration-fast;
 }
 
@@ -120,13 +124,15 @@ export component SettingsPage inherits PageSurface {
     public function focus-audio-output() { audio-output-action.focus(); }
     callback open-about();
 
-    private property <bool> search-enabled: Style.shown(root.theme-target, "search-visibility", 0, root.theme-parent, false);
-    private property <bool> index-enabled: Style.shown(root.theme-target, "index-visibility", 0, root.theme-parent, false);
-    private property <length> index-width: Style.metric(root.theme-target, "index-width", 0, root.theme-parent, 172px);
-    private property <length> index-gap: Style.metric(root.theme-target, "index-gap", 0, root.theme-parent, Theme.spacing-lg);
-    private property <length> index-minimum: Style.metric(root.theme-target, "index-min-width", 0, root.theme-parent, 820px);
-    private property <length> inset: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-xl);
-    private property <length> section-gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xl);
+    // @style search-enabled=search-visibility index-enabled=index-visibility index-width index-gap
+    private property <bool> search-enabled: false;
+    private property <bool> index-enabled: false;
+    private property <length> index-width: 172px;
+    private property <length> index-gap: Theme.spacing-lg;
+    // @style index-minimum=index-min-width inset=padding section-gap=gap
+    private property <length> index-minimum: 820px;
+    private property <length> inset: Theme.spacing-xl;
+    private property <length> section-gap: Theme.spacing-xl;
     private property <bool> with-index: root.index-enabled && root.width >= root.index-minimum;
     private property <bool> fixed-heading: root.with-index || root.search-enabled;
     private property <string> search-text;
@@ -171,9 +177,10 @@ export component SettingsPage inherits PageSurface {
         spacing: Theme.spacing-md;
         Text {
             text: @tr("Settings");
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
-            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+            // @style font-size font-weight color
+            font-size: Theme.title-size;
+            font-weight: Theme.font-weight-bold;
+            color: Theme.text-primary;
             horizontal-stretch: 1;
             overflow: elide;
         }
@@ -181,13 +188,15 @@ export component SettingsPage inherits PageSurface {
         if root.search-enabled: SearchBar {
             theme-parent: root.theme-context;
             theme-target: ".settings-page > .filter";
-            width: Style.metric(".settings-page > .filter", "width", 0, root.theme-context, min(224px, root.width * 0.44));
+            // @style width
+            width: min(224px, root.width * 0.44);
             placeholder-text: @tr("Search settings…");
             text <=> root.search-text;
         }
     }
 
-    private property <length> heading-height: Style.metric(root.theme-target, "heading-height", 0, root.theme-parent, 36px);
+    // @style heading-height
+    private property <length> heading-height: 36px;
     private property <length> start: root.fixed-heading ? root.inset + root.heading-height + root.section-gap : 0px;
 
     if root.with-index: ScrollArea {
@@ -231,9 +240,10 @@ export component SettingsPage inherits PageSurface {
             padding-top: root.fixed-heading ? 0px : root.inset;
             if !root.fixed-heading: Text {
                 text: @tr("Settings");
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+                // @style font-size font-weight color | target=root
+                font-size: Theme.title-size;
+                font-weight: Theme.font-weight-bold;
+                color: Theme.text-primary;
                 vertical-alignment: top;
                 height: self.preferred-height + root.section-gap;
                 overflow: elide;
@@ -410,7 +420,8 @@ export component SettingsPage inherits PageSurface {
 
                 // @theme .settings-page > .audio-output-action
                 audio-output-action := SettingsAction {
-                    private property <bool> with-status: Style.shown(".settings-page > .audio-output-action", "status-visibility", 0, playback.theme-context, false);
+                    // @style with-status=status-visibility | parent=playback.theme-context
+                    private property <bool> with-status: false;
                     theme-parent: playback.theme-context;
                     query: playback.filter;
                     theme-target: ".settings-page > .audio-output-action";
@@ -749,7 +760,8 @@ export component SettingsPage inherits PageSurface {
                 theme-parent: root.theme-context;
                 icon: Icons.search;
                 empty-text: @tr("No settings match your search");
-                message-color: Style.ink(root.theme-target, "empty-color", 0, root.theme-parent, Theme.text-secondary);
+                // @style message-color=empty-color | target=root
+                message-color: Theme.text-secondary;
                 resting-height: Theme.control-xl;
                 action-label: @tr("Clear search");
                 action => { root.search-text = ""; }

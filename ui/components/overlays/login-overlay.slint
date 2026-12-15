@@ -16,7 +16,8 @@ export component SignInPage inherits Rectangle {
     callback finished();
     private property <duration> motion: Theme.motion-disabled ? 0ms
         : Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, Theme.duration-fast);
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.app-bg);
+    // @style background
+    background: Theme.app-bg;
     init => { sign-in-button.focus(); }
     changed result => {
         if !root.result && !root.busy { sign-in-button.focus(); }
@@ -35,10 +36,11 @@ export component SignInPage inherits Rectangle {
         backdrop-blur: self.surface.blur;
         width: min(max(0px, root.width - Theme.spacing-xl), Style.metric(".sign-in-page > .panel", "width", 0, root.theme-context, 360px));
         height: body.preferred-height;
-        background: Style.paint(".sign-in-page > .panel", "background", 0, root.theme-context, Theme.panel-bg);
-        border-radius: Style.metric(".sign-in-page > .panel", "border-radius", 0, root.theme-context, Theme.radius-xl);
-        border-color: Style.ink(".sign-in-page > .panel", "border-color", 0, root.theme-context, Theme.border);
-        border-width: Style.metric(".sign-in-page > .panel", "border-width", 0, root.theme-context, 1px);
+        // @style background border-radius border-color border-width
+        background: Theme.panel-bg;
+        border-radius: Theme.radius-xl;
+        border-color: Theme.border;
+        border-width: 1px;
 
         body := VerticalLayout {
             padding: Style.metric(".sign-in-page > .panel", "padding", 0, root.theme-context, Theme.spacing-xl);
@@ -102,7 +104,8 @@ export component LoginOverlay inherits Rectangle {
     out property <int> theme-context: Style.scope(root.theme-parent, root.theme-target, root.theme-state);
     in property <int> theme-state;
     in property <string> theme-target: ".login-overlay";
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background
+    background: transparent;
     in property <bool> login-busy: false;
     in property <bool> is-logged-in: false;
     in-out property <bool> login-result-visible: false;
@@ -124,8 +127,9 @@ export component LoginOverlay inherits Rectangle {
     modal := PopupWindow {
         x: 0px;
         y: 0px;
-        width: Style.metric(".login-overlay > .modal", "width", 0, root.theme-context, root.width);
-        height: Style.metric(".login-overlay > .modal", "height", 0, root.theme-context, root.height);
+        // @style width height
+        width: root.width;
+        height: root.height;
         close-policy: PopupClosePolicy.no-auto-close;
         forward-focus: login-keys;
 
@@ -142,19 +146,21 @@ export component LoginOverlay inherits Rectangle {
         VerticalLayout {
             width: root.width;
             height: root.height;
-            alignment: Style.justify(".login-overlay > .modal", "justify-content", 0, root.theme-context, LayoutAlignment.center);
-            spacing: Style.metric(".login-overlay > .modal", "gap", 0, root.theme-context, Theme.spacing-md);
+            // @style alignment spacing
+            alignment: LayoutAlignment.center;
+            spacing: Theme.spacing-md;
 
             if root.login-busy : Text {
                 text: @tr("Signing in...");
-                font-size: Style.size(".login-overlay > .modal", "font-size", 0, root.theme-context, Theme.body-size);
-                color: Style.ink(".login-overlay > .modal", "color", 0, root.theme-context, Theme.text-secondary);
-                horizontal-alignment: Style.text-align(".login-overlay > .modal", "text-align",
-                    0, root.theme-context, TextHorizontalAlignment.center);
+                // @style font-size color horizontal-alignment
+                font-size: Theme.body-size;
+                color: Theme.text-secondary;
+                horizontal-alignment: TextHorizontalAlignment.center;
             }
 
             if root.login-busy : HorizontalLayout {
-                alignment: Style.justify(".login-overlay > .modal", "justify-content", 0, root.theme-context, LayoutAlignment.center);
+                // @style alignment
+                alignment: LayoutAlignment.center;
 
                 Rectangle {
                     width: 176px;
@@ -174,7 +180,8 @@ export component LoginOverlay inherits Rectangle {
             }
 
             if !root.login-busy && root.login-result-visible : HorizontalLayout {
-                alignment: Style.justify(".login-overlay > .modal", "justify-content", 0, root.theme-context, LayoutAlignment.center);
+                // @style alignment
+                alignment: LayoutAlignment.center;
 
                 Rectangle {
                     width: Theme.cover-xl;
@@ -188,17 +195,18 @@ export component LoginOverlay inherits Rectangle {
                         viewbox-width: 640;
                         viewbox-height: 640;
                         commands: root.is-logged-in ? Icons.check : Icons.cancel;
-                        fill: Style.paint(".login-overlay > .modal", "icon-fill", 0, root.theme-context, Theme.on-accent);
+                        // @style fill
+                        fill: Theme.on-accent;
                     }
                 }
             }
 
             if !root.login-busy && root.login-result-visible : Text {
                 text: root.is-logged-in ? @tr("Signed in") : @tr("Couldn't sign in");
-                font-size: Style.size(".login-overlay > .modal", "font-size", 0, root.theme-context, Theme.body-size);
-                color: Style.ink(".login-overlay > .modal", "color", 0, root.theme-context, root.is-logged-in ? Theme.text-primary : Theme.danger);
-                horizontal-alignment: Style.text-align(".login-overlay > .modal", "text-align",
-                    0, root.theme-context, TextHorizontalAlignment.center);
+                // @style font-size color horizontal-alignment
+                font-size: Theme.body-size;
+                color: root.is-logged-in ? Theme.text-primary : Theme.danger;
+                horizontal-alignment: TextHorizontalAlignment.center;
             }
         }
 

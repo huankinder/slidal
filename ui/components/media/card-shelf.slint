@@ -17,8 +17,8 @@ export component ShelfArrow inherits IconButton {
     theme-target: ".shelf-arrow";
     compact: true;
     icon-viewbox: 640;
-    opacity: Style.opacity(root.theme-target, "opacity", root.theme-state, root.theme-parent,
-        root.is-disabled ? Theme.opacity-disabled : 1);
+    // @style opacity | state=root.theme-state
+    opacity: root.is-disabled ? Theme.opacity-disabled : 1;
 }
 
 // @theme .card-shelf
@@ -33,19 +33,22 @@ export component CardShelf inherits Rectangle {
     private property <int> scope-cards: Style.scope(root.scope-cards-view, ".card-shelf > .shelf-layout > .viewport > .cards-view > .cards",
         root.theme-state);
     in property <string> theme-target: ".card-shelf";
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background
+    background: transparent;
     in property <string> title;
     in property <string> module-id;
     in property <string> source-prefix;
     in property <[MediaCardRef]> source;
     in property <[MediaCardRef]> items;
     in property <bool> is-loading: false;
-    private property <bool> shared-preview: Style.shown(root.theme-target, "shared-preview-visibility", 0, root.theme-parent, false);
+    // @style shared-preview=shared-preview-visibility widescreen=widescreen-visibility
+    private property <bool> shared-preview: false;
     in property <bool> title-only;
     in property <bool> video;
     private property <bool> wide: root.video && root.widescreen;
-    private property <bool> widescreen: Style.shown(root.theme-target, "widescreen-visibility", 0, root.theme-parent, false);
-    private property <bool> release-meta: Style.shown(root.theme-target, "release-visibility", 0, root.theme-parent, false);
+    private property <bool> widescreen: false;
+    // @style release-meta=release-visibility
+    private property <bool> release-meta: false;
     in property <bool> has-more;
     in property <length> heading-inset;
     in property <length> heading-size: Theme.section-size;
@@ -71,9 +74,9 @@ export component CardShelf inherits Rectangle {
         ? GridLayout.fitted-cell-width(root.available-width, root.columns, cards.spacing)
         : root.natural-width;
     private property <length> stride: root.card-width + cards.spacing;
-    private property <length> cover-size: Style.metric(root.theme-target, "cover-size", 0, root.theme-parent,
-        max(0px, root.card-width - Theme.spacing-md * 2));
-    private property <length> title-only-caption-height: Style.metric(root.theme-target, "title-only-caption-height", 0, root.theme-parent, 56px);
+    // @style cover-size title-only-caption-height
+    private property <length> cover-size: max(0px, root.card-width - Theme.spacing-md * 2);
+    private property <length> title-only-caption-height: 56px;
     private property <length> caption-height: root.title-only ? root.title-only-caption-height : 56px;
     private property <length> row-height: (root.wide ? root.card-width * 9 / 16 : root.card-width) + root.caption-height;
     private property <length> bar-gap: Theme.spacing-md;
@@ -88,7 +91,8 @@ export component CardShelf inherits Rectangle {
     private property <length> position: root.page-target >= 0px ? root.page-target : -cards-view.content-x;
 
     width: 100%;
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, shelf-layout.preferred-height);
+    // @style height
+    height: shelf-layout.preferred-height;
 
     function turn-page(direction: int) {
         let count = root.columns > 0 ? root.columns : floor((cards-view.width + cards.spacing) / root.stride);
@@ -116,14 +120,16 @@ export component CardShelf inherits Rectangle {
 
     // @theme .card-shelf > .shelf-layout
     shelf-layout := VerticalLayout {
-        padding: Style.metric(".card-shelf > .shelf-layout", "padding", 0, root.theme-context, 0px);
+        // @style padding spacing alignment
+        padding: 0px;
         width: 100%;
-        spacing: Style.metric(".card-shelf > .shelf-layout", "gap", 0, root.theme-context, Theme.spacing-md);
-        alignment: Style.justify(".card-shelf > .shelf-layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
+        spacing: Theme.spacing-md;
+        alignment: LayoutAlignment.start;
 
         if root.title != "" || root.show-arrows || root.has-more: HorizontalLayout {
             padding-right: root.heading-inset;
-            spacing: Style.metric(root.theme-target, "arrow-gap", 0, root.theme-parent, Theme.spacing-xs);
+            // @style spacing=arrow-gap | target=root
+            spacing: Theme.spacing-xs;
             cross-axis-alignment: center;
             if root.source.length > 0: RecommendationHeading {
                 theme-parent: root.scope-shelf-layout;
@@ -135,9 +141,10 @@ export component CardShelf inherits Rectangle {
             }
             if root.source.length == 0: Text {
                 text: root.title;
-                font-size: Style.size(".card-shelf > .shelf-layout", "font-size", 0, root.theme-context, root.heading-size);
-                font-weight: Style.weight(".card-shelf > .shelf-layout", "font-weight", 0, root.theme-context, root.heading-weight);
-                color: Style.ink(".card-shelf > .shelf-layout", "color", 0, root.theme-context, Theme.text-primary);
+                // @style font-size font-weight color
+                font-size: root.heading-size;
+                font-weight: root.heading-weight;
+                color: Theme.text-primary;
                 horizontal-stretch: 1;
                 min-width: 0px;
                 overflow: elide;
@@ -184,12 +191,13 @@ export component CardShelf inherits Rectangle {
 
         // @theme .card-shelf > .shelf-layout > .viewport
         viewport := Rectangle {
-            background: Style.paint(".card-shelf > .shelf-layout > .viewport", "background", 0, root.scope-shelf-layout, transparent);
+            // @style background height | parent=root.scope-shelf-layout
+            background: transparent;
             width: 100%;
-            height: Style.metric(".card-shelf > .shelf-layout > .viewport", "height", 0, root.scope-shelf-layout, root.row-height
+            height: root.row-height
                 + ((!root.arrow-mode && root.overflows)
                 ? (root.bar-gap + root.bar-height + root.bar-pad)
-                : 0px));
+                : 0px);
             clip: true;
 
             if root.is-loading && root.shared-preview: LoadState {
@@ -205,7 +213,8 @@ export component CardShelf inherits Rectangle {
                 y: 0;
                 height: root.row-height;
                 padding-left: cards.padding-left;
-                spacing: Style.metric(".card-shelf > .shelf-layout > .viewport", "gap", 0, root.scope-shelf-layout, cards.spacing);
+                // @style spacing | parent=root.scope-shelf-layout
+                spacing: cards.spacing;
                 opacity: Theme.motion-disabled ? 1 : 0.5 + 0.5 * abs(sin(180deg * animation-tick() / 1400ms));
 
                 for slot in (root.columns > 0 ? root.columns : 5): Rectangle {
@@ -250,7 +259,8 @@ export component CardShelf inherits Rectangle {
                     x: 0;
                     y: 0;
                     width: 100%;
-                    height: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view", "height", 0, root.scope-viewport, root.row-height);
+                    // @style height | parent=root.scope-viewport
+                    height: root.row-height;
                     content-width: cards.preferred-width;
                     content-height: self.height;
                     flicked => { root.page-target = -1px; }
@@ -262,19 +272,18 @@ export component CardShelf inherits Rectangle {
 
                     // @theme .card-shelf > .shelf-layout > .viewport > .cards-view > .cards
                     cards := HorizontalLayout {
-                        padding: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "padding",
-                            0, root.scope-cards-view, 0px);
-                        spacing: Style.metric(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "gap",
-                            0, root.scope-cards-view, Theme.spacing-md);
-                        alignment: Style.justify(".card-shelf > .shelf-layout > .viewport > .cards-view > .cards", "justify-content",
-                            0, root.scope-cards-view, LayoutAlignment.start);
+                        // @style padding spacing alignment | parent=root.scope-cards-view
+                        padding: 0px;
+                        spacing: Theme.spacing-md;
+                        alignment: LayoutAlignment.start;
 
                         for item[i] in (root.is-loading ? [] : root.items): MediaCard {
                             theme-parent: root.scope-cards;
                             width: root.card-width;
                             caption-height: root.caption-height;
-                            hover-background: Style.paint(root.theme-target, "card-hover-background", 0, root.theme-parent, Theme.hover-bg);
-                            artwork-hover-fill: Style.paint(root.theme-target, "artwork-hover-fill", 0, root.theme-parent, transparent);
+                            // @style hover-background=card-hover-background artwork-hover-fill | target=root
+                            hover-background: Theme.hover-bg;
+                            artwork-hover-fill: transparent;
                             title: item.title;
                             is-explicit: item.is-explicit;
                             subtitle: root.release-meta && item.release-info != "" ? item.release-info : item.subtitle;

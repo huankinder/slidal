@@ -14,7 +14,8 @@ export component MediaGrid inherits Rectangle {
     in property <int> theme-state;
     private property <int> scope-grid: Style.scope(root.theme-context, ".media-grid > .grid", root.theme-state);
     in property <string> theme-target: ".media-grid";
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background
+    background: transparent;
     in property <[MediaCardRef]> cards;
     in property <[MediaCardRef]> more-cards: [];
     public pure function card-at(index: int) -> MediaCardRef {
@@ -29,10 +30,11 @@ export component MediaGrid inherits Rectangle {
     in property <string> playlist-subtitle;
     in property <bool> video;
     private property <bool> wide: root.video && root.widescreen;
-    private property <bool> widescreen: Style.shown(root.theme-target, "widescreen-visibility", 0, root.theme-parent, false);
-    private property <bool> release-meta: Style.shown(root.theme-target, "release-visibility", 0, root.theme-parent, false);
+    // @style widescreen=widescreen-visibility release-meta=release-visibility cell-spacing
+    private property <bool> widescreen: false;
+    private property <bool> release-meta: false;
     in property <length> cell-width: Theme.card-width + Theme.spacing-md * 2;
-    in property <length> cell-spacing: Style.metric(root.theme-target, "cell-spacing", 0, root.theme-parent, Theme.spacing-md);
+    in property <length> cell-spacing: Theme.spacing-md;
     in property <length> row-spacing: Theme.spacing-md;
     in property <int> max-columns: 99;
 
@@ -46,7 +48,8 @@ export component MediaGrid inherits Rectangle {
     private property <length> column-gap: Style.metric(".media-grid > .grid", "gap", 0, root.theme-context, root.cell-spacing);
     private property <length> card-width: root.fit-limit > 0
         ? GridLayout.fitted-cell-width(grid.visible-width, root.columns, root.column-gap) : min(root.cell-width, grid.visible-width);
-    private property <length> title-only-caption-height: Style.metric(root.theme-target, "title-only-caption-height", 0, root.theme-parent, 56px);
+    // @style title-only-caption-height
+    private property <length> title-only-caption-height: 56px;
     private property <length> caption-height: root.title-only ? root.title-only-caption-height : 56px;
     private property <int> count: root.cards.length + root.more-cards.length;
     private property <int> rows: GridLayout.row-count(root.count, root.columns);
@@ -75,7 +78,8 @@ export component MediaGrid inherits Rectangle {
                 : root.row-height;
 
             HorizontalLayout {
-                alignment: Style.justify(".media-grid > .grid", "justify-content", 0, root.theme-context, LayoutAlignment.start);
+                // @style alignment
+                alignment: LayoutAlignment.start;
                 spacing: root.column-gap;
 
                 for k in GridLayout.cols-at-row(root.count, root.columns, r): MediaCard {
@@ -83,8 +87,9 @@ export component MediaGrid inherits Rectangle {
                     theme-parent: root.scope-grid;
                     width: root.card-width;
                     caption-height: root.caption-height;
-                    hover-background: Style.paint(root.theme-target, "card-hover-background", 0, root.theme-parent, Theme.hover-bg);
-                    artwork-hover-fill: Style.paint(root.theme-target, "artwork-hover-fill", 0, root.theme-parent, transparent);
+                    // @style hover-background=card-hover-background artwork-hover-fill | target=root
+                    hover-background: Theme.hover-bg;
+                    artwork-hover-fill: transparent;
                     title: self.item.title;
                     is-explicit: self.item.is-explicit;
                     subtitle: root.title-only ? "" : root.release-meta && self.item.release-info != ""

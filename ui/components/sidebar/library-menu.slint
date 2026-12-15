@@ -28,7 +28,8 @@ export component LibraryMenu inherits PopupPanel {
 
     x: root.anchor-x;
     y: clamp(root.anchor-y, Theme.spacing-sm, max(Theme.spacing-sm, root.max-y - self.height));
-    width: Style.metric(root.theme-target, "width", 0, root.theme-parent, Theme.menu-width);
+    // @style width
+    width: Theme.menu-width;
     height: choices.preferred-height;
     visible: root.open;
 
@@ -69,7 +70,8 @@ export component LibraryMenu inherits PopupPanel {
     }
 
     Timer {
-        interval: Style.time(root.theme-target, "close-delay", 0, root.theme-parent, 180ms);
+        // @style interval=close-delay
+        interval: 180ms;
         running: root.open && !root.pinned && !root.over-trigger && !panel.has-hover;
         triggered => { root.dismiss(); }
     }
@@ -95,8 +97,9 @@ export component LibraryMenu inherits PopupPanel {
             }
 
             choices := VerticalLayout {
-                padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-sm);
-                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+                // @style padding spacing | target=root
+                padding: Theme.spacing-sm;
+                spacing: Theme.spacing-xs;
                 for entry[i] in root.entries: MenuItem {
                     private property <int> destination: entry.source-index;
                     theme-parent: root.theme-context;

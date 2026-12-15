@@ -32,7 +32,8 @@ export component SongListView inherits Rectangle {
         Style.metric(".scroll-bar", "width", 0, root.scope-song-list,
             root.window-edge-scrollbar ? Theme.window-scrollbar-hit-width : 8px));
     private property <length> table-width: max(0px, root.width - root.gutter);
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background
+    background: transparent;
     private property <int> scope-track-metrics: Style.scope(root.theme-context, ".track-row", 0);
     private property <length> column-padding-left: Style.metric(".track-row", "padding-left", 0, root.theme-context, Theme.spacing-sm);
     private property <length> column-padding-right: Style.metric(".track-row", "padding-right", 0, root.theme-context, Theme.spacing-xs);
@@ -163,8 +164,9 @@ export component SongListView inherits Rectangle {
         },
     ], root.resizable-columns, root.table-width - 2 * root.inner-padding - root.column-padding-left - root.column-padding-right,
         root.column-spacing);
-    private property <length> inner-padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, 0px);
-    private property <length> header-gap: Style.metric(root.theme-target, "header-gap", 0, root.theme-parent, 0px);
+    // @style inner-padding=padding header-gap
+    private property <length> inner-padding: 0px;
+    private property <length> header-gap: 0px;
     in property <[Song]> songs;
     in property <string> query: "";
     in property <int> current-track-id: -1;
@@ -282,15 +284,17 @@ export component SongListView inherits Rectangle {
     key-text := Text {
         visible: false;
         text: @tr("Key");
-        font-size: Style.size(".song-list-view > .key-text", "font-size", 0, root.theme-context, Theme.caption-size);
-        font-weight: Style.weight(".song-list-view > .key-text", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
+        // @style font-size font-weight
+        font-size: Theme.caption-size;
+        font-weight: Theme.font-weight-semibold;
     }
 
     // @theme .song-list-view > .content-layout
     content-layout := VerticalLayout {
-        spacing: Style.metric(".song-list-view > .content-layout", "gap", 0, root.theme-context, 0px);
-        padding: Style.metric(".song-list-view > .content-layout", "padding", 0, root.theme-context, root.inner-padding);
-        alignment: Style.justify(".song-list-view > .content-layout", "justify-content", 0, root.theme-context, LayoutAlignment.stretch);
+        // @style spacing padding alignment
+        spacing: 0px;
+        padding: root.inner-padding;
+        alignment: LayoutAlignment.stretch;
         width: 100%;
         height: 100%;
 
@@ -315,7 +319,8 @@ export component SongListView inherits Rectangle {
 
             // @theme .song-list-view > .content-layout > .body
             body := Rectangle {
-                background: Style.paint(".song-list-view > .content-layout > .body", "background", 0, root.scope-content-layout, transparent);
+                // @style background | parent=root.scope-content-layout
+                background: transparent;
                 vertical-stretch: 1;
                 clip: true;
 
@@ -396,12 +401,12 @@ export component SongListView inherits Rectangle {
                     icon: root.query != "" ? Icons.search : Icons.music-note;
                     action-label: root.query != "" ? @tr("Clear search") : "";
                     action => { root.clear-query(); }
-                    font-size: Style.size(".song-list-view > .content-layout > .body", "font-size", 0, root.scope-content-layout, Theme.body-size);
-                    message-color: Style.ink(".song-list-view > .content-layout > .body", "color", 0, root.scope-content-layout, Theme.text-tertiary);
-                    horizontal-alignment: Style.text-align(".song-list-view > .content-layout > .body", "text-align",
-                        0, root.scope-content-layout, TextHorizontalAlignment.center);
-                    vertical-alignment: Style.vertical-align(".song-list-view > .content-layout > .body", "vertical-alignment",
-                        0, root.scope-content-layout, TextVerticalAlignment.center);
+                    // @style font-size message-color=color horizontal-alignment | parent=root.scope-content-layout
+                    font-size: Theme.body-size;
+                    message-color: Theme.text-tertiary;
+                    horizontal-alignment: TextHorizontalAlignment.center;
+                    // @style vertical-alignment | parent=root.scope-content-layout
+                    vertical-alignment: TextVerticalAlignment.center;
                 }
             }
         }
@@ -433,12 +438,11 @@ export component SongListView inherits Rectangle {
                 icon: root.query != "" ? Icons.search : Icons.music-note;
                 action-label: root.query != "" ? @tr("Clear search") : "";
                 action => { root.clear-query(); }
-                font-size: Style.size(".song-list-view > .content-layout", "font-size", 0, root.theme-context, Theme.body-size);
-                message-color: Style.ink(".song-list-view > .content-layout", "color", 0, root.theme-context, Theme.text-tertiary);
-                horizontal-alignment: Style.text-align(".song-list-view > .content-layout", "text-align",
-                    0, root.theme-context, TextHorizontalAlignment.center);
-                vertical-alignment: Style.vertical-align(".song-list-view > .content-layout", "vertical-alignment",
-                    0, root.theme-context, TextVerticalAlignment.center);
+                // @style font-size message-color=color horizontal-alignment vertical-alignment
+                font-size: Theme.body-size;
+                message-color: Theme.text-tertiary;
+                horizontal-alignment: TextHorizontalAlignment.center;
+                vertical-alignment: TextVerticalAlignment.center;
             }
 
             for _[i] in root.row-count: SongListRow {

@@ -19,30 +19,36 @@ export component NowPlaying inherits Rectangle {
     // Keep the outgoing tab and cover alive until the sheet is below the dock.
     private property <string> tab: ListeningView.last-tab;
     private property <bool> split: root.tab != "";
-    private property <length> threshold: Style.metric(root.theme-target, "compact-width", 0, root.theme-parent, 780px);
+    // @style threshold=compact-width max-inset gap limit=artwork-size
+    private property <length> threshold: 780px;
     private property <bool> compact: root.width < root.threshold;
-    private property <length> max-inset: Style.metric(root.theme-target, "max-inset", 0, root.theme-parent, 144px);
+    private property <length> max-inset: 144px;
     private property <length> inset: min(root.width * 0.075, root.max-inset);
-    private property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, 64px);
-    private property <length> limit: Style.metric(root.theme-target, "artwork-size", 0, root.theme-parent, 1040px);
+    private property <length> gap: 64px;
+    private property <length> limit: 1040px;
     private property <float> proportion: Style.opacity(root.theme-target, "artwork-height", 0, root.theme-parent, 0.72);
-    private property <duration> motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, 160ms);
-    private property <duration> slide-time: Style.time(root.theme-target, "slide-duration", 0, root.theme-parent, 220ms);
+    // @style motion=transition-duration slide-time=slide-duration
+    private property <duration> motion: 160ms;
+    private property <duration> slide-time: 220ms;
     out property <float> lift: ListeningView.expanded ? 1 : 0;
     animate lift {
         duration: Theme.motion-disabled || !ListeningView.can-expand ? 0ms : root.slide-time;
-        easing: Style.curve(root.theme-target, "slide-timing-function", 0, root.theme-parent, cubic-bezier(0.32, 0.72, 0, 1));
+        // @style easing=slide-timing-function
+        easing: cubic-bezier(0.32, 0.72, 0, 1);
     }
     out property <bool> showing: ListeningView.expanded || root.lift > 0;
     private property <float> shift: root.split ? 1 : 0;
     animate shift {
         duration: root.live-resize || root.lift < 1 || Theme.motion-disabled ? 0ms : root.motion;
-        easing: Style.curve(root.theme-target, "split-timing-function", 0, root.theme-parent, cubic-bezier(0.2, 0.74, 0.24, 1));
+        // @style easing=split-timing-function
+        easing: cubic-bezier(0.2, 0.74, 0.24, 1);
     }
-    private property <bool> video-art: Style.shown(root.theme-target, "animated-artwork-visibility", 0, root.theme-parent, false);
+    // @style video-art=animated-artwork-visibility
+    private property <bool> video-art: false;
     private property <int> loops: Style.stretch(root.theme-target, "artwork-plays", 0, root.theme-parent, 10);
     private property <int> tilt: Style.stretch(root.theme-target, "tilt-degrees", 0, root.theme-parent, 0);
-    private property <length> perspective: Style.metric(root.theme-target, "perspective", 0, root.theme-parent, 1000px);
+    // @style perspective
+    private property <length> perspective: 1000px;
     private property <float> shine: Style.opacity(root.theme-target, "shine-opacity", 0, root.theme-parent, 0);
     private property <bool> animate-art: root.video-art && !Theme.motion-disabled && root.loops > 0;
     private property <int> album: root.showing && art.visible
@@ -51,14 +57,16 @@ export component NowPlaying inherits Rectangle {
     changed artwork-key => { ListeningView.request-artwork(root.album, root.animate-art, root.loops); }
     private property <length> compact-inset: min(root.width / 2, Style.metric(root.theme-target, "compact-inset", 0, root.theme-parent, Theme.spacing-md));
     private property <length> panel-width: max(0px, root.compact ? root.width - 2 * root.compact-inset : root.width / 2 - root.inset - root.gap / 2);
-    private property <length> artwork-gap: Style.metric(root.theme-target, "artwork-gap", 0, root.theme-parent, 16px);
+    // @style artwork-gap
+    private property <length> artwork-gap: 16px;
     private property <length> centered-size: max(1px, min(root.limit, root.height * root.proportion,
         root.height - tabs.height - root.artwork-gap, root.width - 2 * root.inset));
     private property <length> split-size: min(root.centered-size, root.panel-width);
     private property <bool> active: ListeningView.expanded;
     visible: root.showing;
     clip: true;
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background
+    background: transparent;
     changed active => { if root.active { keys.focus(); } }
     keys := FocusScope {
         focus-on-tab-navigation: false;
@@ -76,16 +84,19 @@ export component NowPlaying inherits Rectangle {
             height: self.width;
             x: (root.width - self.width) / 2 - root.shift * (root.width / 2 - root.inset - root.panel-width / 2);
             y: tabs.height + (root.height - tabs.height - self.height) / 2;
-            background: Style.paint(root.theme-target, "artwork-background", 0, root.theme-parent, #00000001);
-            drop-shadow-color: Style.ink(root.theme-target, "drop-shadow-color", 0, root.theme-parent, #0003);
-            drop-shadow-blur: Style.metric(root.theme-target, "drop-shadow-blur", 0, root.theme-parent, 32px);
-            drop-shadow-offset-y: Style.metric(root.theme-target, "drop-shadow-offset-y", 0, root.theme-parent, 10px);
+            // @style background=artwork-background drop-shadow-color drop-shadow-blur | target=root
+            background: #00000001;
+            drop-shadow-color: #0003;
+            drop-shadow-blur: 32px;
+            // @style drop-shadow-offset-y | target=root
+            drop-shadow-offset-y: 10px;
             CoverArt {
                 theme-parent: root.theme-context;
                 visible: ListeningView.art-frame.width == 0;
                 cover: ListeningView.poster.width > 0 ? ListeningView.poster : Player.cover;
                 kind: MediaKind.album;
-                radius: Style.metric(root.theme-target, "artwork-radius", 0, root.theme-parent, 2px);
+                // @style radius=artwork-radius | target=root
+                radius: 2px;
                 bordered: false;
             }
             if ListeningView.art-frame.width > 0: Image {
@@ -127,8 +138,9 @@ export component NowPlaying inherits Rectangle {
         tabs := HorizontalLayout {
             y: 0px;
             height: self.preferred-height;
-            padding: Style.metric(".now-playing > .tabs", "padding", 0, root.theme-context, Theme.spacing-md);
-            spacing: Style.metric(".now-playing > .tabs", "gap", 0, root.theme-context, Theme.spacing-xs);
+            // @style padding spacing
+            padding: Theme.spacing-md;
+            spacing: Theme.spacing-xs;
             cross-axis-alignment: center;
             Rectangle { horizontal-stretch: 1; }
             // @theme .now-playing > .tab | states=hover,active,pressed

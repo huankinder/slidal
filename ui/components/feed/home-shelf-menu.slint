@@ -44,8 +44,9 @@ export component HomeShelfMenu inherits IconButton {
             theme-parent: root.theme-context;
             theme-target: ".home-shelf-menu > .panel";
             actions := VerticalLayout {
-                padding: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-sm);
-                spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-xs);
+                // @style padding spacing | target=root
+                padding: Theme.spacing-sm;
+                spacing: Theme.spacing-xs;
                 if root.shelf.source-label != "": MenuItem {
                     theme-parent: root.theme-context;
                     text: root.genre ? @tr("Hide {0} recommendations", root.shelf.source-label)

@@ -17,7 +17,8 @@ export component FeedPage inherits Rectangle {
     in property <int> theme-state;
     private property <int> scope-page-column: Style.scope(root.theme-context, ".feed-page > .page-column", root.theme-state);
     in property <string> theme-target: ".feed-page";
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background
+    background: transparent;
     in property <[HomeModuleRef]> modules: [];
     in property <bool> is-loading: false;
     in property <bool> feed-active;
@@ -61,15 +62,16 @@ export component FeedPage inherits Rectangle {
 
         // @theme .feed-page > .page-column
         page-column := VerticalLayout {
-            spacing: Style.metric(".feed-page > .page-column", "gap", 0, root.theme-context, 0px);
-            padding: Style.metric(".feed-page > .page-column", "padding", 0, root.theme-context, 0px);
-            width: Style.metric(".feed-page > .page-column", "width", 0, root.theme-context, parent.width);
-            min-width: Style.metric(".feed-page > .page-column", "min-width", 0, root.theme-context, 0px);
-            min-height: Style.metric(".feed-page > .page-column", "min-height", 0, root.theme-context, self.preferred-height);
-            padding-left: Style.metric(".feed-page > .page-column", "padding-left", 0, root.theme-context, Theme.spacing-xl);
-            padding-right: Style.metric(".feed-page > .page-column", "padding-right", 0, root.theme-context, Theme.spacing-xl);
-            padding-top: Style.metric(".feed-page > .page-column", "padding-top", 0, root.theme-context, Theme.spacing-sm);
-            alignment: Style.justify(".feed-page > .page-column", "justify-content", 0, root.theme-context, LayoutAlignment.start);
+            // @style spacing padding width min-width min-height padding-left padding-right padding-top alignment
+            spacing: 0px;
+            padding: 0px;
+            width: parent.width;
+            min-width: 0px;
+            min-height: self.preferred-height;
+            padding-left: Theme.spacing-xl;
+            padding-right: Theme.spacing-xl;
+            padding-top: Theme.spacing-sm;
+            alignment: LayoutAlignment.start;
 
             if root.catalog && root.loaded: ExploreDirectory {
                 theme-parent: root.scope-page-column;

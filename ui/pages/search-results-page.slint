@@ -42,11 +42,12 @@ export component SearchResultsPage inherits PageSurface {
 
         Text {
             text: SearchResultsView.query;
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.title-size);
-            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
-            color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+            // @style font-size font-weight color max-height
+            font-size: Theme.title-size;
+            font-weight: Theme.font-weight-bold;
+            color: Theme.text-primary;
             wrap: word-wrap;
-            max-height: Style.metric(root.theme-target, "max-height", 0, root.theme-parent, 80px);
+            max-height: 80px;
             overflow: elide;
         }
 
@@ -56,8 +57,9 @@ export component SearchResultsPage inherits PageSurface {
         if SearchResultsView.did-you-mean != "": LinkText {
             theme-parent: root.theme-context;
             text: @tr("Did you mean \"{0}\"?", SearchResultsView.did-you-mean);
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
+            // @style font-size font-weight
+            font-size: Theme.small-size;
+            font-weight: Theme.font-weight-semibold;
             clicked => { root.search-again(SearchResultsView.did-you-mean); }
         }
 
@@ -69,7 +71,8 @@ export component SearchResultsPage inherits PageSurface {
         if SearchResultsView.loading || SearchResultsView.error != "" || (root.loaded && !root.has-results): search-status := LoadState {
             theme-parent: root.theme-context;
             theme-target: ".search-results-page > .search-status";
-            resting-height: Style.metric(".search-results-page > .search-status", "height", 0, root.theme-context, 96px);
+            // @style resting-height=height
+            resting-height: 96px;
             can-retry: true;
             action => { Navigation.retry-current(); }
             loading: SearchResultsView.loading;

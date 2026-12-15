@@ -49,10 +49,11 @@ export component ModuleRow inherits Clickable {
         }
     }
 
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.cover-md + 2 * Theme.spacing-sm);
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
+    // @style height border-width border-color border-radius | state=root.theme-state
+    height: Theme.cover-md + 2 * Theme.spacing-sm;
+    border-width: 1px;
+    border-color: root.focus-visible ? Theme.accent-dim : transparent;
+    border-radius: Theme.radius-m;
     theme-state: root.control-state + (root.hovered ? ThemeStates.hover : 0) + (root.is-current ? ThemeStates.current : 0);
     private property <bool> hovered: root.has-hover || inspect.pointed || inspect.forced-hover;
     private property <ResolvedAppearance> surface: Appearance.resolve(root.theme-target, root.theme-state, root.theme-parent);
@@ -73,18 +74,21 @@ export component ModuleRow inherits Clickable {
 
     if root.compact: Rectangle {
         border-radius: root.border-radius;
-        background: Style.paint(root.theme-target, "compact-fill", 0, root.theme-parent, transparent);
+        // @style background=compact-fill
+        background: transparent;
     }
 
     HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-sm);
-        padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-sm);
-        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
+        // @style padding-left padding-right spacing cross-axis-alignment | state=root.theme-state
+        padding-left: Theme.spacing-sm;
+        padding-right: Theme.spacing-sm;
+        spacing: Theme.spacing-sm;
+        cross-axis-alignment: CrossAxisAlignment.center;
 
         if root.item.kind == MediaKind.track : SongInfo {
             theme-parent: root.theme-context;
-            cover-size: Style.metric(root.theme-target, "cover-size", root.theme-state, root.theme-parent, Theme.cover-md);
+            // @style cover-size | state=root.theme-state
+            cover-size: Theme.cover-md;
             cover: root.item.cover;
             kind: root.item.kind;
             highlighted: root.hovered;
@@ -95,7 +99,8 @@ export component ModuleRow inherits Clickable {
 
         if root.item.kind != MediaKind.track : MediaInfo {
             theme-parent: root.theme-context;
-            cover-size: Style.metric(root.theme-target, "cover-size", root.theme-state, root.theme-parent, Theme.cover-md);
+            // @style cover-size | state=root.theme-state
+            cover-size: Theme.cover-md;
             cover: root.item.cover;
             kind: root.item.kind;
             highlighted: root.hovered;
@@ -107,12 +112,13 @@ export component ModuleRow inherits Clickable {
 
         if root.item.kind == MediaKind.track && root.item.song.track.duration > 0 : Text {
             text: Format.track-duration(root.item.song.track.duration);
-            font-family: Style.family(root.theme-target, "font-family", root.theme-state, root.theme-parent, Theme.time-font(Theme.font-mono));
-            font-weight: Style.weight(root.theme-target, "time-weight", root.theme-state, root.theme-parent, Theme.font-weight-body);
-            font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.caption-size);
-            color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-tertiary);
-            vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment",
-                root.theme-state, root.theme-parent, TextVerticalAlignment.center);
+            // @style font-family font-weight=time-weight font-size color | state=root.theme-state
+            font-family: Theme.time-font(Theme.font-mono);
+            font-weight: Theme.font-weight-body;
+            font-size: Theme.caption-size;
+            color: Theme.text-tertiary;
+            // @style vertical-alignment | state=root.theme-state
+            vertical-alignment: TextVerticalAlignment.center;
             accessible-role: none;
         }
 

@@ -18,15 +18,18 @@ export component VideoPage inherits PageSurface {
     out property <bool> theater: Style.video-layout(root.theme-target, "video-layout", 0, root.theme-parent) == "theater";
     out property <duration> fade-duration: Theme.motion-disabled ? 0ms
         : Style.time(root.theme-target, "fade-duration", 0, root.theme-parent, Theme.duration-fast);
-    private property <bool> show-expand: Style.shown(root.theme-target, "fullscreen-visibility", 0, root.theme-parent, root.theater);
-    private property <bool> show-artist: Style.shown(root.theme-target, "artist-visibility", 0, root.theme-parent, root.theater);
-    private property <bool> show-play: Style.shown(root.theme-target, "play-visibility", 0, root.theme-parent, root.theater);
-    private property <bool> click-to-play: Style.shown(root.theme-target, "click-to-play", 0, root.theme-parent, root.theater);
+    // @style show-expand=fullscreen-visibility show-artist=artist-visibility show-play=play-visibility
+    private property <bool> show-expand: root.theater;
+    private property <bool> show-artist: root.theater;
+    private property <bool> show-play: root.theater;
+    // @style click-to-play
+    private property <bool> click-to-play: root.theater;
     private property <bool> has-frame: Player.video-frame.width > 0;
     private property <bool> ready: Player.is-video && root.has-frame && Player.video-error == "";
     private property <bool> can-hide: root.page-active && root.ready && Player.is-playing
         && !root.controls-busy && !bar-touch.has-hover && !back-button.focus-visible && !expand.focus-visible;
-    private property <duration> idle-delay: Style.time(root.theme-target, "idle-delay", 0, root.theme-parent, 3s);
+    // @style idle-delay
+    private property <duration> idle-delay: 3s;
 
     init => {
         Player.video-area-width = root.width;
@@ -86,7 +89,8 @@ export component VideoPage inherits PageSurface {
     }
 
     Rectangle {
-        background: Style.paint(root.theme-target, "canvas-background", 0, root.theme-parent, Theme.video-bg);
+        // @style background=canvas-background
+        background: Theme.video-bg;
 
         touch := OutsideSearchArea {
             handle-pointer(event) => {
@@ -110,19 +114,22 @@ export component VideoPage inherits PageSurface {
             width: 100%;
             height: 100%;
             source: Player.video-frame.width > 0 ? Player.video-frame : Player.cover;
-            image-fit: Style.fit(root.theme-target, "object-fit", 0, root.theme-parent, ImageFit.contain);
+            // @style image-fit
+            image-fit: ImageFit.contain;
         }
 
         if Player.video-error != "" || (root.theater && !root.has-frame): Rectangle {
-            background: Style.paint(root.theme-target, "message-background", 0, root.theme-parent, transparent);
+            // @style background=message-background
+            background: transparent;
             Text {
                 width: max(0px, parent.width - 2 * Theme.spacing-xl);
                 height: 100%;
                 text: Player.video-error != "" ? Player.video-error : @tr("Loading video…");
-                font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
-                color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-secondary);
-                horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.center);
-                vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+                // @style font-size color horizontal-alignment vertical-alignment
+                font-size: Theme.body-size;
+                color: Theme.text-secondary;
+                horizontal-alignment: TextHorizontalAlignment.center;
+                vertical-alignment: TextVerticalAlignment.center;
                 wrap: word-wrap;
             }
         }
@@ -143,14 +150,16 @@ export component VideoPage inherits PageSurface {
 
         // @theme .video-page > .chrome-bar
         chrome-bar := Rectangle {
-            background: Style.paint(".video-page > .chrome-bar", "background", 0, root.theme-context, transparent);
+            // @style background
+            background: transparent;
             private property <ResolvedAppearance> surface: Appearance.resolve(".video-page > .chrome-bar", 0, root.theme-context);
             // @css backdrop-filter
             backdrop-blur: self.surface.blur;
             x: 0;
             y: 0;
             width: 100%;
-            height: Style.metric(".video-page > .chrome-bar", "height", 0, root.theme-context, 48px);
+            // @style height
+            height: 48px;
             visible: self.opacity > 0;
             opacity: root.page-active && !Player.video-chrome-hidden
                 ? Style.opacity(".video-page > .chrome-bar", "opacity", 0, root.theme-context, 1.0) : 0.0;
@@ -159,15 +168,17 @@ export component VideoPage inherits PageSurface {
             }
 
             Rectangle {
-                background: Style.paint(".video-page > .chrome-bar", "scrim", 0, root.theme-context, Theme.scrim);
+                // @style background=scrim
+                background: Theme.scrim;
             }
 
             bar-touch := OutsideSearchArea {
                 HorizontalLayout {
-                    padding-left: Style.metric(".video-page > .chrome-bar", "padding-left", 0, root.theme-context, Theme.spacing-md);
-                    padding-right: Style.metric(".video-page > .chrome-bar", "padding-right", 0, root.theme-context, Theme.spacing-md);
-                    spacing: Style.metric(".video-page > .chrome-bar", "gap", 0, root.theme-context, Theme.spacing-md);
-                    cross-axis-alignment: Style.align(".video-page > .chrome-bar", "align-items", 0, root.theme-context, CrossAxisAlignment.center);
+                    // @style padding-left padding-right spacing cross-axis-alignment
+                    padding-left: Theme.spacing-md;
+                    padding-right: Theme.spacing-md;
+                    spacing: Theme.spacing-md;
+                    cross-axis-alignment: CrossAxisAlignment.center;
 
                     // @theme .video-page > .chrome-bar > .back-button
                     back-button := IconButton {
@@ -185,21 +196,23 @@ export component VideoPage inherits PageSurface {
                     VerticalLayout {
                         horizontal-stretch: 1;
                         min-width: 0px;
-                        spacing: Style.metric(".video-page > .chrome-bar", "title-gap", 0, root.theme-context, 2px);
+                        // @style spacing=title-gap
+                        spacing: 2px;
                         Text {
                             text: Player.title-line != "" ? Player.title-line : Player.current-track.title;
-                            font-size: Style.size(".video-page > .chrome-bar", "font-size", 0, root.theme-context, Theme.body-size);
-                            font-weight: Style.weight(".video-page > .chrome-bar", "font-weight", 0, root.theme-context, Theme.font-weight-semibold);
-                            color: Style.ink(".video-page > .chrome-bar", "color", 0, root.theme-context, Theme.text-primary);
+                            // @style font-size font-weight color vertical-alignment
+                            font-size: Theme.body-size;
+                            font-weight: Theme.font-weight-semibold;
+                            color: Theme.text-primary;
                             overflow: elide;
-                            vertical-alignment: Style.vertical-align(".video-page > .chrome-bar", "vertical-alignment",
-                                0, root.theme-context, TextVerticalAlignment.center);
+                            vertical-alignment: TextVerticalAlignment.center;
                         }
                         if root.show-artist && Player.current-track.artists.length > 0: ArtistLinks {
                             theme-parent: root.scope-chrome-bar;
                             artists: Player.current-track.artists;
-                            font-size: Style.size(".video-page > .chrome-bar", "artist-size", 0, root.theme-context, Theme.small-size);
-                            text-color: Style.ink(".video-page > .chrome-bar", "artist-color", 0, root.theme-context, Theme.text-secondary);
+                            // @style font-size=artist-size text-color=artist-color
+                            font-size: Theme.small-size;
+                            text-color: Theme.text-secondary;
                             open-artist(artist) => { Navigation.open-artist(artist.id); }
                         }
                     }

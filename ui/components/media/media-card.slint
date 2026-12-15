@@ -51,15 +51,17 @@ export component MediaCard inherits Clickable {
         }
     }
 
-    private property <length> card-padding: Style.metric(root.theme-target, "padding", root.theme-state, root.theme-parent, Theme.spacing-md);
+    // @style card-padding=padding | state=root.theme-state
+    private property <length> card-padding: Theme.spacing-md;
     private property <length> card-width: self.width > 0px ? max(0px, self.width - root.card-padding * 2) : Theme.card-width;
 
     private property <length> artwork-height: root.wide ? root.width * 9 / 16 - 2 * root.card-padding : root.card-width;
     preferred-width: Theme.card-width + root.card-padding * 2;
-    height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, root.artwork-height + root.caption-height + root.card-padding * 2);
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
+    // @style height border-width border-color border-radius | state=root.theme-state
+    height: root.artwork-height + root.caption-height + root.card-padding * 2;
+    border-width: 1px;
+    border-color: root.focus-visible ? Theme.accent-dim : transparent;
+    border-radius: Theme.radius-m;
     theme-state: root.control-state + (root.hovered ? ThemeStates.hover : 0);
     private property <bool> hovered: root.has-hover || inspect.pointed || inspect.forced-hover;
     private property <bool> artist-play: Style.shown(".media-card > .play-button", "artist-visibility", 0, root.theme-context, false);
@@ -83,7 +85,8 @@ export component MediaCard inherits Clickable {
         width: 100%;
         height: 100%;
         padding: root.card-padding;
-        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-sm);
+        // @style spacing | state=root.theme-state
+        spacing: Theme.spacing-sm;
 
         CoverArt {
             theme-parent: root.theme-context;
@@ -92,7 +95,8 @@ export component MediaCard inherits Clickable {
             cover: root.cover;
             kind: root.kind;
             highlighted: root.hovered;
-            icon-size: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-lg);
+            // @style icon-size | state=root.theme-state
+            icon-size: Theme.icon-lg;
             if root.artwork-hover-fill != transparent: Rectangle {
                 background: root.artwork-hover-fill;
                 opacity: root.hovered || root.focus-visible ? 1 : 0;
@@ -103,7 +107,8 @@ export component MediaCard inherits Clickable {
             if root.play-enabled && root.playable && root.show-play: play-button := IconButton {
                 theme-target: ".media-card > .play-button";
                 theme-parent: root.theme-context;
-                private property <length> inset: Style.metric(".media-card > .play-button", "inset", 0, root.theme-context, Theme.spacing-sm);
+                // @style inset
+                private property <length> inset: Theme.spacing-sm;
                 private property <string> horizontal-anchor: Style.anchor(".media-card > .play-button", "justify-self", 0, root.theme-context, "end");
                 private property <string> vertical-anchor: Style.anchor(".media-card > .play-button", "align-self", 0, root.theme-context, "end");
                 x: root.inset-position(parent.width - self.width, root.kind == MediaKind.artist ? "center" : self.horizontal-anchor, self.inset);
@@ -129,12 +134,11 @@ export component MediaCard inherits Clickable {
                 text: root.title;
                 min-width: 0px;
                 horizontal-stretch: root.is-explicit ? 0 : 1;
-                font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-semibold);
-                color: Style.ink(root.theme-target, "color",
-                    root.theme-state, root.theme-parent, root.hovered ? Theme.text-primary : Theme.text-secondary);
-                horizontal-alignment: Style.text-align(root.theme-target, "text-align",
-                    root.theme-state, root.theme-parent, TextHorizontalAlignment.left);
+                // @style font-size font-weight color horizontal-alignment | state=root.theme-state
+                font-size: Theme.small-size;
+                font-weight: Theme.font-weight-semibold;
+                color: root.hovered ? Theme.text-primary : Theme.text-secondary;
+                horizontal-alignment: TextHorizontalAlignment.left;
                 overflow: elide;
                 accessible-role: none;
             }
@@ -145,7 +149,8 @@ export component MediaCard inherits Clickable {
 
         if root.collaborators.length > 0: HorizontalLayout {
             alignment: start;
-            spacing: Style.metric(root.theme-target, "credit-gap", root.theme-state, root.theme-parent, 3px);
+            // @style spacing=credit-gap | state=root.theme-state
+            spacing: 3px;
             prefix := Text {
                 text: root.subtitle + " (" + @tr("with");
                 horizontal-stretch: 0;
@@ -157,7 +162,8 @@ export component MediaCard inherits Clickable {
                 theme-parent: root.theme-context;
                 font-family: root.subtitle-family;
                 font-size: root.subtitle-size;
-                text-color: Style.ink(root.theme-target, "subtitle-color", root.theme-state, root.theme-parent, Theme.metadata-color);
+                // @style text-color=subtitle-color | state=root.theme-state
+                text-color: Theme.metadata-color;
                 artists: root.collaborators;
                 min-width: 0px;
                 max-width: max(0px, root.card-width - prefix.preferred-width - suffix.preferred-width - 2 * parent.spacing);
@@ -177,8 +183,8 @@ export component MediaCard inherits Clickable {
             font-family: root.subtitle-family;
             font-size: root.subtitle-size;
             color: root.subtitle-ink;
-            horizontal-alignment: Style.text-align(root.theme-target, "text-align",
-                root.theme-state, root.theme-parent, TextHorizontalAlignment.left);
+            // @style horizontal-alignment | state=root.theme-state
+            horizontal-alignment: TextHorizontalAlignment.left;
             overflow: elide;
             accessible-role: none;
         }
@@ -186,21 +192,23 @@ export component MediaCard inherits Clickable {
 
     // @theme .media-card > .menu-surface
     if root.menu-enabled && root.show-menu : menu-surface := Rectangle {
-        private property <length> inset: Style.metric(".media-card > .menu-surface", "inset", 0, root.theme-context, Theme.spacing-xs);
+        // @style inset
+        private property <length> inset: Theme.spacing-xs;
         private property <string> horizontal-anchor: Style.anchor(".media-card > .menu-surface", "justify-self", 0, root.theme-context, "end");
         private property <string> vertical-anchor: Style.anchor(".media-card > .menu-surface", "align-self", 0, root.theme-context, "start");
         x: root.card-padding + root.inset-position(root.card-width - self.width, self.horizontal-anchor, self.inset);
         y: root.card-padding + root.inset-position(root.artwork-height - self.height, self.vertical-anchor, self.inset);
-        width: Style.metric(".media-card > .menu-surface", "width", 0, root.theme-context, Theme.control-sm);
-        height: Style.metric(".media-card > .menu-surface", "height", 0, root.theme-context, Theme.control-sm);
+        // @style width height
+        width: Theme.control-sm;
+        height: Theme.control-sm;
         private property <float> idle-opacity: Style.opacity(".media-card > .menu-surface", "idle-opacity", 0, root.theme-context, 1);
         opacity: root.hovered || root.focus-visible || menu-button.focus-visible ? 1
             : FocusCues.touch-enabled ? Style.opacity(".media-card > .menu-surface", "touch-opacity", 0, root.theme-context, 1)
             : self.idle-opacity;
         animate opacity { duration: root.hover-duration; easing: root.hover-easing; }
-        border-radius: Style.metric(".media-card > .menu-surface", "border-radius", root.theme-state, root.theme-context, self.width / 2);
-        background: Style.paint(".media-card > .menu-surface", "background", root.theme-state, root.theme-context,
-            Theme.app-bg.with-alpha(Theme.opacity-dim));
+        // @style border-radius background | state=root.theme-state
+        border-radius: self.width / 2;
+        background: Theme.app-bg.with-alpha(Theme.opacity-dim);
 
         // @theme .media-card > .menu-button
         menu-button := IconButton {
@@ -210,7 +218,8 @@ export component MediaCard inherits Clickable {
             height: 100%;
             radius: parent.border-radius;
             compact: true;
-            idle-color: Style.ink(root.theme-target, "idle-color", root.theme-state, root.theme-parent, Theme.text-primary);
+            // @style idle-color | target=root state=root.theme-state
+            idle-color: Theme.text-primary;
             label: @tr("More actions for {0}", root.title);
             icon-commands: Icons.more-horizontal;
             icon-viewbox: 640;

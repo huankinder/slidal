@@ -16,24 +16,28 @@ export component CompactHeader inherits Rectangle {
     callback return-to-top();
     callback scroll-by(length);
 
-    private property <duration> motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, 120ms);
+    // @style motion=transition-duration spacing inset=padding
+    private property <duration> motion: 120ms;
     private property <ResolvedAppearance> surface: Appearance.resolve(root.theme-target, 0, root.theme-parent);
-    private property <length> spacing: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-md);
-    private property <length> inset: Style.metric(root.theme-target, "padding", 0, root.theme-parent, Theme.spacing-xl);
+    private property <length> spacing: Theme.spacing-md;
+    private property <length> inset: Theme.spacing-xl;
     private property <float> progress: root.shown ? 1 : 0;
     animate progress {
         duration: Theme.motion(root.motion);
-        easing: Style.curve(root.theme-target, "transition-timing-function", 0, root.theme-parent, ease-out);
+        // @style easing
+        easing: ease-out;
     }
     width: 100%;
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, 60px);
+    // @style height offset=slide-offset
+    height: 60px;
     visible: root.progress > 0;
     opacity: root.progress;
     y: (root.progress - 1) * root.offset;
-    private property <length> offset: Style.metric(root.theme-target, "slide-offset", 0, root.theme-parent, 8px);
+    private property <length> offset: 8px;
     // @css backdrop-filter
     backdrop-blur: root.surface.blur;
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.panel-bg);
+    // @style background
+    background: Theme.panel-bg;
 
     TouchArea {
         scroll-event(event) => {
@@ -50,9 +54,10 @@ export component CompactHeader inherits Rectangle {
 
         CoverArt {
             theme-parent: root.theme-context;
-            width: Style.metric(root.theme-target, "artwork-size", 0, root.theme-parent, 40px);
+            // @style width=artwork-size radius=artwork-radius
+            width: 40px;
             height: self.width;
-            radius: Style.metric(root.theme-target, "artwork-radius", 0, root.theme-parent, Theme.radius-m);
+            radius: Theme.radius-m;
             icon: root.icon;
             icon-viewbox: 640;
             cover: root.portrait;
@@ -67,9 +72,10 @@ export component CompactHeader inherits Rectangle {
             text: root.title;
             min-width: 0px;
             horizontal-stretch: 1;
-            font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.section-size);
-            font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-semibold);
-            text-color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-primary);
+            // @style font-size font-weight text-color=color
+            font-size: Theme.section-size;
+            font-weight: Theme.font-weight-semibold;
+            text-color: Theme.text-primary;
             clicked => { root.return-to-top(); }
         }
 

@@ -24,15 +24,16 @@ export component SettingsAction inherits Clickable {
     clicked => { root.chosen(); }
 
     height: root.matches ? root.row-height : 0px;
-    private property <length> row-height: Style.metric(root.theme-target, "height", root.theme-state, root.theme-parent, Theme.control-xl + Theme.spacing-sm);
-    border-radius: Style.metric(root.theme-target, "border-radius", root.theme-state, root.theme-parent, Theme.radius-m);
-    border-width: Style.metric(root.theme-target, "border-width", root.theme-state, root.theme-parent, 1px);
-    border-color: Style.ink(root.theme-target, "border-color", root.theme-state, root.theme-parent, root.focus-visible ? Theme.accent-dim : transparent);
-    background: Style.paint(root.theme-target, "background", root.theme-state, root.theme-parent, root.is-pressed
+    // @style row-height=height border-radius border-width border-color background | state=root.theme-state
+    private property <length> row-height: Theme.control-xl + Theme.spacing-sm;
+    border-radius: Theme.radius-m;
+    border-width: 1px;
+    border-color: root.focus-visible ? Theme.accent-dim : transparent;
+    background: root.is-pressed
         ? Theme.selected-bg
         : (root.has-hover
         ? Theme.hover-bg
-        : Theme.page-bg-raised));
+        : Theme.page-bg-raised);
     native-hover-duration: Theme.duration-fast;
 
     accessible-role: button;
@@ -44,37 +45,42 @@ export component SettingsAction inherits Clickable {
     }
 
     HorizontalLayout {
-        padding-left: Style.metric(root.theme-target, "padding-left", root.theme-state, root.theme-parent, Theme.spacing-md);
-        padding-right: Style.metric(root.theme-target, "padding-right", root.theme-state, root.theme-parent, Theme.spacing-md);
-        spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-md);
-        cross-axis-alignment: Style.align(root.theme-target, "align-items", root.theme-state, root.theme-parent, CrossAxisAlignment.center);
+        // @style padding-left padding-right spacing cross-axis-alignment | state=root.theme-state
+        padding-left: Theme.spacing-md;
+        padding-right: Theme.spacing-md;
+        spacing: Theme.spacing-md;
+        cross-axis-alignment: CrossAxisAlignment.center;
 
         Path {
-            width: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-md);
-            height: Style.metric(root.theme-target, "icon-size", root.theme-state, root.theme-parent, Theme.icon-md);
+            // @style width=icon-size height=icon-size fill | state=root.theme-state
+            width: Theme.icon-md;
+            height: Theme.icon-md;
             viewbox-width: root.icon-viewbox;
             viewbox-height: root.icon-viewbox;
             commands: root.icon;
-            fill: Style.paint(root.theme-target, "icon-fill", root.theme-state, root.theme-parent, Theme.text-tertiary);
+            fill: Theme.text-tertiary;
             accessible-role: none;
         }
 
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: Style.metric(root.theme-target, "gap", root.theme-state, root.theme-parent, Theme.spacing-xs);
+            // @style spacing | state=root.theme-state
+            spacing: Theme.spacing-xs;
 
             Text {
                 text: root.title;
-                font-size: Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.body-size);
-                font-weight: Style.weight(root.theme-target, "font-weight", root.theme-state, root.theme-parent, Theme.font-weight-medium);
-                color: Style.ink(root.theme-target, "color", root.theme-state, root.theme-parent, Theme.text-secondary);
+                // @style font-size font-weight color | state=root.theme-state
+                font-size: Theme.body-size;
+                font-weight: Theme.font-weight-medium;
+                color: Theme.text-secondary;
                 overflow: elide;
                 accessible-role: none;
             }
 
             if root.description != "": Text {
                 text: root.description;
-                font-family: Style.family(root.theme-target, "description-font-family", root.theme-state, root.theme-parent, Theme.font-primary);
+                // @style font-family=description-font-family | state=root.theme-state
+                font-family: Theme.font-primary;
                 font-size: Style.size(root.theme-target, "description-size", root.theme-state, root.theme-parent,
                     Style.size(root.theme-target, "font-size", root.theme-state, root.theme-parent, Theme.small-size));
                 color: Style.ink(root.theme-target, "description-color", root.theme-state, root.theme-parent,

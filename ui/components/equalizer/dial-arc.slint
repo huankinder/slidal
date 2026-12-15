@@ -9,7 +9,8 @@ export component DialArc inherits Path {
     in property <angle> end;
     viewbox-width: 64;
     viewbox-height: 64;
-    stroke-width: Style.metric(root.theme-target, "stroke-width", 0, root.theme-parent, 4px);
+    // @style stroke-width
+    stroke-width: 4px;
 
     MoveTo {
         x: 32 + 29 * sin(root.start);

@@ -25,10 +25,11 @@ export component TitleBar inherits Rectangle {
     callback open-settings();
     callback finish-editing();
     in property <length> inline-history-width;
-    out property <length> gap: Style.metric(root.theme-target, "gap", 0, root.theme-parent, Theme.spacing-sm);
-    out property <length> button-radius: Style.metric(root.theme-target, "border-radius", 0, root.theme-parent, Theme.radius-l);
+    // @style gap button-radius=border-radius left-inset=padding-left
+    out property <length> gap: Theme.spacing-sm;
+    out property <length> button-radius: Theme.radius-l;
     out property <length> inline-history-x: rail-heading.x + rail-heading.width + root.gap;
-    private property <length> left-inset: Style.metric(root.theme-target, "padding-left", 0, root.theme-parent, Theme.spacing-sm);
+    private property <length> left-inset: Theme.spacing-sm;
     private property <length> toggle-width: Style.metric(".title-bar > .sidebar-toggle", "width", 0, root.theme-context, Theme.control-md);
     out property <length> free-start: root.inline-history-x
         + (root.inline-history-width > 0px ? root.inline-history-width + root.gap : 0px);
@@ -43,9 +44,10 @@ export component TitleBar inherits Rectangle {
     callback open-profile();
     callback logout();
 
-    out property <length> bar-height: Style.metric(root.theme-target, "height", 0, root.theme-parent, Theme.control-xl);
+    // @style bar-height=height background
+    out property <length> bar-height: Theme.control-xl;
     height: root.bar-height;
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, Theme.app-bg);
+    background: Theme.app-bg;
     accessible-role: window-title-bar;
     accessible-label: root.title;
 
@@ -55,7 +57,8 @@ export component TitleBar inherits Rectangle {
         }
 
         HorizontalLayout {
-            cross-axis-alignment: Style.align(root.theme-target, "align-items", 0, root.theme-parent, CrossAxisAlignment.center);
+            // @style cross-axis-alignment
+            cross-axis-alignment: CrossAxisAlignment.center;
             spacing: root.gap;
 
             rail-heading := Rectangle {
@@ -68,12 +71,14 @@ export component TitleBar inherits Rectangle {
                     visible: !root.toggle-first || self.width >= self.preferred-width;
                     height: 100%;
                     text: root.title;
-                    font-family: Style.family(root.theme-target, "font-family", 0, root.theme-parent, Theme.font-primary);
-                    font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.small-size);
-                    font-weight: Style.weight(root.theme-target, "font-weight", 0, root.theme-parent, Theme.font-weight-bold);
-                    color: Style.ink(root.theme-target, "color", 0, root.theme-parent, Theme.text-tertiary);
-                    horizontal-alignment: Style.text-align(root.theme-target, "text-align", 0, root.theme-parent, TextHorizontalAlignment.left);
-                    vertical-alignment: Style.vertical-align(root.theme-target, "vertical-alignment", 0, root.theme-parent, TextVerticalAlignment.center);
+                    // @style font-family font-size font-weight color horizontal-alignment | target=root
+                    font-family: Theme.font-primary;
+                    font-size: Theme.small-size;
+                    font-weight: Theme.font-weight-bold;
+                    color: Theme.text-tertiary;
+                    horizontal-alignment: TextHorizontalAlignment.left;
+                    // @style vertical-alignment | target=root
+                    vertical-alignment: TextVerticalAlignment.center;
                     overflow: elide;
                 }
                 // @theme .title-bar > .sidebar-toggle

@@ -210,20 +210,23 @@ export component AppWindow inherits InspectorWindow {
     no-frame: true;
     title: "Slidal";
     icon: @image-url("../resources/slidal.png");
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background
+    background: transparent;
     in property <string> build-version;
     in property <bool> release-build;
 
     in property <bool> rounded-corners: false;
 
-    default-font-size: Style.size(root.theme-target, "font-size", 0, root.theme-parent, Theme.body-size);
+    // @style default-font-size=font-size
+    default-font-size: Theme.body-size;
     default-font-family: Theme.font-primary;
     default-font-weight: Theme.font-weight-body;
 
     preferred-width: 800px;
     preferred-height: 800px;
-    min-width: Style.metric(root.theme-target, "min-width", 0, root.theme-parent, 760px);
-    min-height: Style.metric(root.theme-target, "min-height", 0, root.theme-parent, 300px);
+    // @style min-width min-height
+    min-width: 760px;
+    min-height: 300px;
 
     private property <[SortOption]> album-sort-options: [
         { field: CollectionSort.date-added, label: @tr("Date added") },
@@ -249,7 +252,8 @@ export component AppWindow inherits InspectorWindow {
 
     in-out property <bool> login-busy: false;
     in property <bool> session-checked;
-    out property <bool> retain-library-content: Style.shown(root.theme-target, "refresh-content-visibility", 0, root.theme-parent, false);
+    // @style retain-library-content=refresh-content-visibility
+    out property <bool> retain-library-content: false;
     private property <bool> show-welcome: root.session-checked && (!root.is-logged-in || root.login-result-visible)
         && Navigation.page == NavPage.music && Style.shown(root.theme-target, "sign-in-visibility", 0, root.theme-parent, false);
     in-out property <bool> is-logged-in: false;
@@ -387,7 +391,8 @@ export component AppWindow inherits InspectorWindow {
 
     window-art := ThemeBackdrop {
         layers: Style.layers(root.theme-target, "background-layers", 0, root.theme-parent);
-        motion: Style.time(root.theme-target, "transition-duration", 0, root.theme-parent, 0ms);
+        // @style motion=transition-duration
+        motion: 0ms;
         background: Theme.app-bg;
         border-width: root.full-screen ? 0px : 1px;
         border-color: Theme.border-subtle;
@@ -431,7 +436,8 @@ export component AppWindow inherits InspectorWindow {
         VerticalLayout {
             // @theme .app-window > .title-bar-host
             title-bar-host := Rectangle {
-                background: Style.paint(".app-window > .title-bar-host", "background", 0, root.theme-context, transparent);
+                // @style background
+                background: transparent;
                 visible: !root.video-fullscreen;
                 height: root.video-fullscreen ? 0px
                     : Style.metric(".app-window > .title-bar-host", "height", 0, root.theme-context, title-bar.bar-height);
@@ -472,7 +478,8 @@ export component AppWindow inherits InspectorWindow {
             // @theme .app-window > .shell-row
             shell-row := Rectangle {
                 visible: !root.show-welcome;
-                background: Style.paint(".app-window > .shell-row", "background", 0, root.theme-context, transparent);
+                // @style background
+                background: transparent;
                 vertical-stretch: 1;
                 private property <length> sidebar-height: dock.docked && !(root.video-mode && Player.video-chrome-hidden)
                     ? max(0px, self.height - dock.height) : self.height;
@@ -482,11 +489,11 @@ export component AppWindow inherits InspectorWindow {
                     x: sidebar.width;
                     y: search-host.content-inset;
                     height: max(0px, parent.height - self.y);
-                    width: Style.metric(".app-window > .shell-row > .pages-host", "width", 0, root.scope-shell-row, shell-row.width - sidebar.width);
+                    // @style width background border-top-left-radius | parent=root.scope-shell-row
+                    width: shell-row.width - sidebar.width;
                     visible: !root.theater && now-playing.lift < 1 && (!root.lyrics-shown || lyrics-panel.x > sidebar.width);
-                    background: Style.paint(".app-window > .shell-row > .pages-host", "background", 0, root.scope-shell-row, Theme.page-bg);
-                    border-top-left-radius: Style.metric(".app-window > .shell-row > .pages-host", "border-top-left-radius",
-                        0, root.scope-shell-row, Theme.radius-xl);
+                    background: Theme.page-bg;
+                    border-top-left-radius: Theme.radius-xl;
                     clip: true;
                     accessible-role: main;
 
@@ -775,18 +782,20 @@ export component AppWindow inherits InspectorWindow {
                     y: 0;
                     height: 100%;
                     x: lyrics-panel.x;
-                    width: Style.metric(".app-window > .shell-row > .lyrics-panel-backing", "width", 0, root.scope-shell-row, lyrics-panel.width);
-                    background: Style.paint(".app-window > .shell-row > .lyrics-panel-backing", "background", 0, root.scope-shell-row, Theme.page-bg);
+                    // @style width background | parent=root.scope-shell-row
+                    width: lyrics-panel.width;
+                    background: Theme.page-bg;
                     visible: root.lyrics-shown && LyricsMode.docked;
                 }
 
                 // @theme .app-window > .shell-row > .lyrics-panel
                 lyrics-panel := Rectangle {
-                    background: Style.paint(".app-window > .shell-row > .lyrics-panel", "background", 0, root.scope-shell-row, transparent);
+                    // @style background width | parent=root.scope-shell-row
+                    background: transparent;
                     y: search-host.content-inset;
                     height: max(0px, parent.height - self.y);
                     x: shell-row.width;
-                    width: Style.metric(".app-window > .shell-row > .lyrics-panel", "width", 0, root.scope-shell-row, 0px);
+                    width: 0px;
 
                     states [
                         docked-open when root.lyrics-shown && LyricsMode.docked: {
@@ -1054,7 +1063,8 @@ export component AppWindow inherits InspectorWindow {
     equalizer-popup := EqualizerPopup {
         theme-parent: root.theme-context;
         theme-target: ".app-window > .equalizer-popup";
-        width: Style.metric(".app-window > .equalizer-popup", "width", 0, root.theme-context, root.width);
+        // @style width
+        width: root.width;
         dock-center-x: dock.absolute-position.x + dock.width / 2;
         dock-top-y: dock.absolute-position.y;
     }

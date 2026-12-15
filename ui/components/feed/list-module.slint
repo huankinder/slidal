@@ -14,7 +14,8 @@ export component ListModule inherits Rectangle {
     in property <int> theme-state;
     private property <int> scope-module-layout: Style.scope(root.theme-context, ".list-module > .module-layout", root.theme-state);
     in property <string> theme-target: ".list-module";
-    background: Style.paint(root.theme-target, "background", 0, root.theme-parent, transparent);
+    // @style background
+    background: transparent;
     in property <string> title;
     in property <string> module-id;
     in property <string> source-prefix;
@@ -31,9 +32,10 @@ export component ListModule inherits Rectangle {
     in property <length> heading-size: Theme.section-size;
     in property <int> heading-weight: Theme.font-weight-semibold;
     private property <length> row-gap: Style.metric(".list-module > .module-layout", "gap", 0, root.theme-context, Theme.spacing-sm);
-    private property <length> heading-gap: Style.metric(root.theme-target, "heading-gap", 0, root.theme-parent, 2 * root.row-gap + Theme.spacing-sm);
-    private property <length> column-gap: Style.metric(root.theme-target, "column-gap", 0, root.theme-parent, Theme.spacing-lg);
-    private property <length> column-width: Style.metric(root.theme-target, "column-width", 0, root.theme-parent, 340px);
+    // @style heading-gap column-gap column-width
+    private property <length> heading-gap: 2 * root.row-gap + Theme.spacing-sm;
+    private property <length> column-gap: Theme.spacing-lg;
+    private property <length> column-width: 340px;
     private property <int> limit: Style.stretch(root.theme-target, "max-columns", 0, root.theme-parent, 3);
     private property <int> item-count: root.entries.length + (root.my-tracks ? 1 : 0);
     private property <int> columns: !root.compact ? 1 : max(1, min(root.limit, root.item-count,
@@ -56,14 +58,16 @@ export component ListModule inherits Rectangle {
     }
 
     width: 100%;
-    height: Style.metric(root.theme-target, "height", 0, root.theme-parent, module-layout.preferred-height);
+    // @style height
+    height: module-layout.preferred-height;
 
     // @theme .list-module > .module-layout
     module-layout := VerticalLayout {
-        padding: Style.metric(".list-module > .module-layout", "padding", 0, root.theme-context, 0px);
+        // @style padding alignment
+        padding: 0px;
         width: 100%;
         spacing: root.title != "" ? root.heading-gap : root.row-gap;
-        alignment: Style.justify(".list-module > .module-layout", "justify-content", 0, root.theme-context, LayoutAlignment.start);
+        alignment: LayoutAlignment.start;
 
         if root.title != "" || root.has-more: HorizontalLayout {
             padding-right: root.heading-inset;
@@ -79,9 +83,10 @@ export component ListModule inherits Rectangle {
             }
             if root.source.length == 0: Text {
                 text: root.title;
-                font-size: Style.size(".list-module > .module-layout", "font-size", 0, root.theme-context, root.heading-size);
-                font-weight: Style.weight(".list-module > .module-layout", "font-weight", 0, root.theme-context, root.heading-weight);
-                color: Style.ink(".list-module > .module-layout", "color", 0, root.theme-context, Theme.text-primary);
+                // @style font-size font-weight color
+                font-size: root.heading-size;
+                font-weight: root.heading-weight;
+                color: Theme.text-primary;
                 overflow: elide;
                 horizontal-stretch: 1;
                 min-width: 0px;

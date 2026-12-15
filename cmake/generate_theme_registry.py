@@ -493,6 +493,9 @@ class Inventory:
                     self.scoped_classes.add(parent.owner)
                 continue
             if event == 'binding':
+                # Struct members in a model literal were scanned with the enclosing property.
+                if not parent.component:
+                    continue
                 parent.own_bindings.add(match[2])
                 end = expression_end(masked, match.end())
                 expression = text[match.end():end].strip()

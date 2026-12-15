@@ -19,6 +19,8 @@ export component ModuleRow inherits Clickable {
     in property <string> subtitle: root.item.subtitle;
     in property <bool> compact;
     in property <bool> menu-enabled: true;
+    // @style show-menu-button=menu-visibility
+    private property <bool> show-menu-button: true;
     in property <bool> is-explicit;
     in property <bool> is-current: false;
 
@@ -123,7 +125,7 @@ export component ModuleRow inherits Clickable {
         }
 
         // @theme .feed-row > .more
-        if root.menu-enabled && Style.shown(root.theme-target, "menu-visibility", 0, root.theme-parent, true): IconButton {
+        if root.menu-enabled && root.show-menu-button: IconButton {
             theme-target: ".feed-row > .more";
             theme-parent: root.theme-context;
             compact: true;

@@ -15,6 +15,8 @@ export component RecommendationHeading inherits Clickable {
     in property <MediaCardRef> source;
     in property <length> heading-size;
     in property <int> heading-weight;
+    // @style show-artwork=artwork-visibility
+    private property <bool> show-artwork: true;
     horizontal-stretch: 1;
     min-width: 0px;
     accessible-role: button;
@@ -30,7 +32,7 @@ export component RecommendationHeading inherits Clickable {
         // @style spacing | state=root.theme-state
         spacing: Theme.spacing-sm;
         cross-axis-alignment: center;
-        if Style.shown(root.theme-target, "artwork-visibility", 0, root.theme-parent, true): CoverArt {
+        if root.show-artwork: CoverArt {
             theme-parent: root.theme-context;
             // @style width=cover-size | state=root.theme-state
             width: Theme.cover-md;

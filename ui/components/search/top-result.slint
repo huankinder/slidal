@@ -12,6 +12,8 @@ import { CoverArt } from "../media/cover-art.slint";
 export component TopResult inherits Clickable {
     theme-target: ".top-result";
     in property <MediaCardRef> result;
+    // @style show-menu-button=menu-visibility
+    private property <bool> show-menu-button: true;
     private property <string> detail: SearchView.result-label(root.result.kind, root.result.subtitle);
 
     callback activated;
@@ -98,7 +100,7 @@ export component TopResult inherits Clickable {
         }
 
         // @theme .top-result > .more
-        if Style.shown(root.theme-target, "menu-visibility", 0, root.theme-parent, true): IconButton {
+        if root.show-menu-button: IconButton {
             theme-target: ".top-result > .more";
             theme-parent: root.theme-context;
             compact: true;

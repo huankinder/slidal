@@ -243,6 +243,8 @@ export component ExploreCustomizer inherits DialogShell {
 // @theme .home-customizer
 export component HomeCustomizer inherits DialogShell {
     theme-target: ".home-customizer";
+    // @style show-my-tracks-option=my-tracks-visibility
+    private property <bool> show-my-tracks-option: true;
     private property <bool> show-hidden;
     private property <bool> has-hidden: HomeView.hidden-sources.length > 0;
     changed has-hidden => { if !root.has-hidden { root.show-hidden = false; } }
@@ -279,8 +281,7 @@ export component HomeCustomizer inherits DialogShell {
             }
         }
 
-        if !root.show-hidden && HomeView.has-shortcuts
-            && Style.shown(root.theme-target, "my-tracks-visibility", 0, root.theme-parent, true): HorizontalLayout {
+        if !root.show-hidden && HomeView.has-shortcuts && root.show-my-tracks-option: HorizontalLayout {
             cross-axis-alignment: center;
             Text {
                 text: @tr("Show My Tracks in Shortcuts");

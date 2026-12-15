@@ -23,6 +23,8 @@ export component MediaCard inherits Clickable {
     in property <string> title;
     in property <string> subtitle: "";
     in property <bool> is-explicit;
+    // @style show-explicit=explicit-visibility
+    private property <bool> show-explicit: true;
     in property <[ArtistRef]> collaborators;
     in property <bool> wide;
     in property <image> cover;
@@ -145,7 +147,7 @@ export component MediaCard inherits Clickable {
                 overflow: elide;
                 accessible-role: none;
             }
-            if root.is-explicit && Style.shown(root.theme-target, "explicit-visibility", 0, root.theme-parent, true): ExplicitBadge {
+            if root.is-explicit && root.show-explicit: ExplicitBadge {
                 theme-parent: root.theme-context;
             }
         }
